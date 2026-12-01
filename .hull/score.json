@@ -1,6 +1,6 @@
 {
   "structure": 23,
-  "docs": 7,
+  "docs": 5,
   "duplicateOwners": 0,
   "reachIns": 45,
   "components": 27,
@@ -73,8 +73,6 @@
     "structure/test_proportion [[\"ui_components\"],\"ui_components\"]": 1,
     "structure/test_proportion [[\"ui_engine\"],\"ui_engine\"]": 1,
     "structure/test_proportion [[\"ui_spec\"],\"ui_spec\"]": 1,
-    "docs/prose [[\"ci\"],\".github/RELEASE_NOTES.md\"]": 1,
-    "docs/prose [[\"documentation\"],\"DOCUMENTATION.md\"]": 5,
-    "docs/prose [[\"lint\"],\"lint/README.md\"]": 1
+    "docs/prose [[\"documentation\"],\"DOCUMENTATION.md\"]": 5
   }
 }

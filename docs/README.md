@@ -2,7 +2,7 @@
 hull_files:
   - tools/docs/docs.mjs
   - DOCUMENTATION.md
-hull_hash: 678ddc323814a4089ed5294204f968183a4f77d5839c8bd9cdca0b66d665e35b
+hull_hash: 6251d87f81d3825f0872ae96b46bdd97624bf252a7d18a0cd4fcc4a6d1865211
 ---
 # Documentation
 

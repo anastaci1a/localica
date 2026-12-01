@@ -5637,15 +5637,9 @@ names = [
   ".github/compatibility/QueueJourney.kt#io.github.anastaci1a.localica.queue.QueueJourney", ".github/compatibility/QueueJourney.kt#io.github.anastaci1a.localica.queue.QueueVisit"
 ]
 commands = [
-  "bash .github/compatibility/build.sh",
-  "bash .github/compatibility/run.sh",
-  "bash .github/dependency-cache-audit.sh",
-  "bash .github/distribution-smoke.sh",
-  "bash .github/gradle-transient-retry.sh",
-  "bash .github/local/run-script-lines.sh",
-  "bash .github/local/with-emulator.sh",
-  "bash .github/prepare-device-tests.sh",
-  "bash .github/run-device-tests.sh",
+  "bash .github/compatibility/build.sh", "bash .github/compatibility/run.sh", "bash .github/dependency-cache-audit.sh",
+  "bash .github/distribution-smoke.sh", "bash .github/gradle-transient-retry.sh", "bash .github/local/run-script-lines.sh",
+  "bash .github/local/with-emulator.sh", "bash .github/prepare-device-tests.sh", "bash .github/run-device-tests.sh",
   "bash .github/run-fixture-reduction-defaults.sh",
   "bash .github/run-navigation-random-files.sh",
   "bash .github/run-navigation-random-owned.sh",
@@ -5691,7 +5685,8 @@ commands = [
   "python3 .github/test-evidence/source_methods.py",
   "python3 .github/test-evidence/supervise.py",
   "python3 .github/test-evidence/teardown_offline.py",
-  "sh tools/git/merge-union-dedupe.sh"
+  "sh tools/git/merge-union-dedupe.sh",
+  "npm install --prefix .hull --no-save --package-lock=false --ignore-scripts marked@15.0.12"
 ]
 config = [
   ".github/emulator-readiness.py#--normalize-navigation", ".github/emulator-readiness.py#--output", ".github/emulator-readiness.py#--timeout",
@@ -5753,7 +5748,8 @@ public = [
   "config:.github/workflows/prototype.yml#secrets.LASTFM_API_KEY", "config:benchmark/build.gradle.kts#project.:benchmark", "name:.github/ISSUE_TEMPLATE/bug_report.md", "name:.github/ISSUE_TEMPLATE/feature_request.md", "name:.github/RELEASE_TEMPLATE.md",
   "name:.github/prototype-risk-classes.txt", "name:tools/performance/macrobenchmark/seed-scale.cjs#seedScale", "name:tools/ui-consolidation/stage.json",
   "name:.github/check-workflow-files.mjs", "name:.github/check-commit-identity.mjs", "name:.github/workflows/prototype.yml", "name:.github/workflows/android.yml", "name:.github/workflows/documentation.yml", "name:.github/workflows/tooling-contracts.yml",
-  "name:.github/run-ui-lint.sh", "name:.github/test-evidence/observe.py", "name:.github/test-evidence/publish.mjs"
+  "name:.github/run-ui-lint.sh", "name:.github/test-evidence/observe.py", "name:.github/test-evidence/publish.mjs",
+  "command:npm install --prefix .hull --no-save --package-lock=false --ignore-scripts marked@15.0.12"
 ]
 uses = [
   "command:./gradlew :lint:test", "command:./gradlew assembleDebug", "command:./gradlew testDebugUnitTest", "command:bash tools/performance/macrobenchmark/hosted.sh", "command:node tools/performance/macrobenchmark/plan.mjs",
@@ -5993,7 +5989,8 @@ uses = [
   "name:DOCUMENTATION.md", "name:io.github.anastaci1a.localica.statistics.StatisticsDatabase.statistics", "name:io.github.anastaci1a.localica.statistics.StatisticsDao.record", "name:io.github.anastaci1a.localica.queue.QueueDatabase.queues",
   "name:io.github.anastaci1a.localica.PlayerBackgroundPolarityTest.nativeBlurRetainsVerifiedInkAsDistinctUnavailableThenRecovers",
   "name:io.github.anastaci1a.localica.PlayerArtworkOpticsTest.headerGlassKeepsTheCoverAcrossExpansionAndCollapse", "name:.github/compatibility/QueueJourney.kt#io.github.anastaci1a.localica.queue.JourneyModes",
-  "name:.github/compatibility/QueueJourney.kt#io.github.anastaci1a.localica.queue.QueueJourney", "name:.github/compatibility/QueueJourney.kt#io.github.anastaci1a.localica.queue.QueueVisit", "command:node .hull/hull.mjs check", "name:.github/workflows/documentation.yml"
+  "name:.github/compatibility/QueueJourney.kt#io.github.anastaci1a.localica.queue.QueueJourney", "name:.github/compatibility/QueueJourney.kt#io.github.anastaci1a.localica.queue.QueueVisit", "command:node .hull/hull.mjs check", "name:.github/workflows/documentation.yml",
+  "config:tools/docs/docs.mjs#env.HULL_RECEIPT"
 ]
 
 [components.lint]
@@ -6140,14 +6137,16 @@ config = [
   "tools/docs/package.json#dependencies.marked",
   "tools/docs/package.json#scripts.build",
   "tools/docs/package.json#scripts.check",
-  "tools/docs/package.json#scripts.test"
+  "tools/docs/package.json#scripts.test",
+  "tools/docs/docs.mjs#env.HULL_RECEIPT"
 ]
 deps = [
   "build", "ci", "application", "editing", "ui_components", "ui_engine", "library", "ui_layout", "lint", "icons", "navigation", "ui", "queue", "playback", "lyrics"
 ]
 public = [
   "command:npm run build --prefix tools/docs", "command:npm run check --prefix tools/docs", "command:npm test --prefix tools/docs", "config:DOCUMENTATION.md#Required standard", "name:tools/docs/docs.mjs#check", "name:tools/docs/docs.mjs#outputPath",
-  "name:tools/docs/docs.mjs#parser", "name:tools/docs/docs.mjs#proseErrors", "name:tools/docs/docs.mjs#root", "name:tools/docs/docs.mjs#words", "command:npm ci --prefix tools/docs", "name:docs/icon-packs.md", "name:DOCUMENTATION.md"
+  "name:tools/docs/docs.mjs#parser", "name:tools/docs/docs.mjs#proseErrors", "name:tools/docs/docs.mjs#root", "name:tools/docs/docs.mjs#words", "command:npm ci --prefix tools/docs", "name:docs/icon-packs.md", "name:DOCUMENTATION.md",
+  "config:tools/docs/docs.mjs#env.HULL_RECEIPT"
 ]
 uses = [
   "config:DOCUMENTATION.md#Required standard", "name:tools/docs/docs.mjs#check", "name:tools/docs/docs.mjs#outputPath", "name:tools/docs/docs.mjs#parser", "name:tools/docs/docs.mjs#proseErrors", "name:tools/docs/docs.mjs#root", "name:tools/docs/docs.mjs#words",
@@ -6166,5 +6165,6 @@ uses = [
   "name:app/src/main/java/io/github/anastaci1a/localica/ui/LibraryDataSettings.kt", "name:app/src/main/java/io/github/anastaci1a/localica/library/LibraryViews.kt",
   "name:app/src/main/java/io/github/anastaci1a/localica/queue/QueueController.kt", "name:app/src/main/java/io/github/anastaci1a/localica/playback/PlaybackConnection.kt",
   "name:app/src/main/java/io/github/anastaci1a/localica/lyrics/LyricsRepository.kt", "name:.github/test-evidence/observe.py",
-  "name:.github/test-evidence/publish.mjs", "name:app/src/main/java/io/github/anastaci1a/localica/ui/GlassOriginPreparation.kt", "command:./gradlew :app:compileReleaseKotlin"
+  "name:.github/test-evidence/publish.mjs", "name:app/src/main/java/io/github/anastaci1a/localica/ui/GlassOriginPreparation.kt", "command:./gradlew :app:compileReleaseKotlin",
+  "command:node .hull/hull.mjs check", "command:npm install --prefix .hull --no-save --package-lock=false --ignore-scripts marked@15.0.12"
 ]
