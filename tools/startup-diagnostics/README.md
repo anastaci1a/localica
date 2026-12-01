@@ -1,3 +1,10 @@
+---
+hull_files:
+  - tools/startup-diagnostics/run.py
+  - tools/startup-diagnostics/analyze.py
+  - tools/startup-diagnostics/test_analyze.py
+hull_hash: da9c94912f86b53494bc15449c5e732320fb6acff31a074716ba6fee3df679f3
+---
 # Startup diagnostics
 
 Measure a debuggable APK on an owned disposable emulator. The controller never runs through the normal JUnit suite; the seed test skips unless explicitly selected with its opt-in argument. These tools clear the target app's data. Keep output outside the repository.

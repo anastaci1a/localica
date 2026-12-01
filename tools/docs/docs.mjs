@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
@@ -31,12 +32,26 @@ export function parser() {
   md.use({extensions:[{name:'displayMath',level:'block',start:src=>src.indexOf('$$'),tokenizer(src){const m=/^\$\$\n([\s\S]*?)\n\$\$(?:\n|$)/.exec(src);if(m)return {type:'displayMath',raw:m[0],text:m[1]};},renderer(t){return katex.renderToString(t.text,{displayMode:true,throwOnError:true,strict:'error',trust:false})+'\n';}}]});
   return md;
 }
+const standard = 'DOCUMENTATION.md', requiredSection = /## Required standard\n[\s\S]*?(?=\n## Scope and review)/;
+const body = source => source.replace(/^---\n[\s\S]*?\n---\n/,'');
+function maintainedProse(file, visible) {
+  const content = visible.replace(/<!--[\s\S]*?-->/g,'');
+  if (file !== standard) return content;
+  const block = requiredSection.exec(visible)?.[0] ?? '';
+  if (createHash('sha256').update(block).digest('hex') !== 'fb367451d0fafd0ecafa5106ec18ac5180e34561c9d3e388ea0db828723517a7' || requiredSection.exec(content)?.[0] !== block)
+    throw new Error('required standard must be verbatim');
+  const tokens = parser().lexer(visible);
+  const first = tokens.findIndex(t => t.type === 'heading' && t.depth === 2 && t.text === 'Required standard');
+  const last = tokens.findIndex(t => t.type === 'heading' && t.depth === 2 && t.text === 'Scope and review');
+  if (first < 0 || last <= first || visible.indexOf(block) !== visible.lastIndexOf(block) ||
+      tokens.slice(first,last).map(t => t.raw).join('') !== block+'\n') throw new Error('required standard must be visible');
+  return content.replace(requiredSection,'');
+}
 export function proseErrors(source,file) {
   const errors=[];
   const lines=source.split('\n').length-Number(source.endsWith('\n'));
   if(lines>200)errors.push(`page has ${lines} source lines; maximum is 200`);
-  let content=source.replace(/^---\n[\s\S]*?\n---\n/,'').replace(/<!--[\s\S]*?-->/g,'');
-  if(file==='DOCUMENTATION.md')content=content.replace(/## Required standard\n[\s\S]*?(?=\n## Scope and review)/,'');
+  const content=maintainedProse(file,body(source));
   const tokens=parser().lexer(content);
   if(/^docs\/(?:architecture|interface|development)\//.test(file)){
     const blocks=tokens.filter(t=>t.type!=='space');

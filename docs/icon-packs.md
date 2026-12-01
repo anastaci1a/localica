@@ -1,3 +1,9 @@
+---
+hull_files:
+  - app/src/main/java/io/github/anastaci1a/localica/icons/IconPackStore.kt
+  - app/src/main/java/io/github/anastaci1a/localica/icons/IconPackNames.kt
+hull_hash: ece914039aa0be6366de116203d24b7695ce72dc603878dc84e3264b3b6b0ef4
+---
 # Icon packs
 
 Import a pack in **Settings → Interface → Icon packs**. Each pack stays in internal storage after import; its original ZIP is no longer needed. Tap a pack to apply it throughout the app immediately. The built-in set is always available.

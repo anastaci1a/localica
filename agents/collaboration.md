@@ -1,3 +1,10 @@
+---
+hull_files:
+  - .github/workflows/prototype.yml
+  - .github/workflows/android.yml
+  - DOCUMENTATION.md
+hull_hash: 41ca3bbba9bb1ac3799b5fa97db74f0afd5a45ec41ce70c639fd1ad9ae58e1e7
+---
 # Collaboration and handoffs
 
 Dot is the existing collaborating development agent, historically working on a separate computer/workspace. Its current runtime and availability are not established. Dot names a collaborator role, not a branch, directory or presumed local session.

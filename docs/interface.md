@@ -1,3 +1,10 @@
+---
+hull_files:
+  - docs/interface/materials-and-controls.md
+  - docs/interface/navigation.md
+  - docs/architecture/ui-system.md
+hull_hash: 8026c858c419da61f2ed373dc521149aea149fc83fa395fe9b9314ee770755c8
+---
 # interface: moved
 
 This guide has moved to smaller pages. Use the [documentation map](README.md) to choose a topic.

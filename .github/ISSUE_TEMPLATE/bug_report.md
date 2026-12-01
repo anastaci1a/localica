@@ -4,6 +4,9 @@ about: Describe a glitch and how to reproduce it.
 title: ''
 labels: bug
 assignees: ''
+hull_files:
+  - DOCUMENTATION.md
+hull_hash: a337a437749c88061d8836f1ee54737a45db9e81e143ca69a40d63e12160f220
 ---
 
 # Bug report

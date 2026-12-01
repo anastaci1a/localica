@@ -1,3 +1,12 @@
+---
+hull_files:
+  - docs/architecture/overview.md
+  - docs/architecture/library.md
+  - docs/architecture/file-editing.md
+  - docs/architecture/glass.md
+  - docs/architecture/ui-system.md
+hull_hash: 19b0e78aa11d1a35b3af9a3ddd9d413ebe35c40999ea756cc41d19b303f0b831
+---
 # structure: moved
 
 This guide has moved to smaller pages. Use the [documentation map](README.md) to choose a topic.

@@ -27,6 +27,7 @@ KEY_INSTANCE = 'GRADLE_BUILD_ACTION_CACHE_KEY_JOB_INSTANCE'
 SNAPSHOT = 'bash .github/dependency-cache-audit.sh snapshot'
 REPORT = 'bash .github/dependency-cache-audit.sh report'
 COMPATIBILITY_BUILD = 'bash .github/compatibility/build.sh'
+UPLOAD_RETRY = './.github/actions/upload-artifact-retry'
 # Every job that runs setup-gradle and the cache entry it restores. setup-gradle is read-only on every branch but
 # main, so a reader must name an entry written on main by a warmer, Android job or its dedicated producer.
 CACHE_KEYS = {
@@ -54,12 +55,11 @@ AUDITED = [key for key in CACHE_KEYS if key[0] in ('prototype.yml', 'dependency-
 
 def load(name):
     data = yaml.safe_load((WORKFLOWS / name).read_text())
-    if 'on' not in data:
-        data['on'] = data[True]  # an unquoted `on:` key parses as a boolean
+    data['on'] = data['on'] if 'on' in data else data[True]  # PyYAML reads unquoted on as a boolean.
+    for job in data['jobs'].values():
+        if 'uses' in job:
+            job.setdefault('steps', [])
     return data
-
-
-UPLOAD_RETRY = './.github/actions/upload-artifact-retry'
 
 
 def uses(step):

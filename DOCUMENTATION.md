@@ -1,3 +1,9 @@
+---
+hull_files:
+  - tools/docs/docs.mjs
+  - tools/docs/docs.test.mjs
+hull_hash: c727d0b4d856ad1f511e8967a615f93b7520fc6567e9f86302759fdb11acbfe3
+---
 # Documentation standard
 
 Apply this standard to maintained documentation, contributor instructions and templates. The [documentation map](docs/README.md) assigns each topic an authoritative home.

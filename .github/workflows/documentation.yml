@@ -1,26 +1,6 @@
 name: Documentation
 
-on:
-  push:
-    branches: [main]
-    paths:
-      - '*.md'
-      - 'agents/**'
-      - 'docs/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - '.github/RELEASE_TEMPLATE.md'
-      - '.github/workflows/documentation.yml'
-      - 'tools/docs/**'
-  pull_request:
-    paths:
-      - '*.md'
-      - 'agents/**'
-      - 'docs/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - '.github/RELEASE_TEMPLATE.md'
-      - '.github/workflows/documentation.yml'
-      - 'tools/docs/**'
-  workflow_dispatch:
+on: workflow_call
 
 permissions:
   contents: read
@@ -32,15 +12,43 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: {fetch-depth: 0, persist-credentials: false}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '22'
+        with: {node-version: '22', package-manager-cache: false}
       - run: npm ci --prefix tools/docs --ignore-scripts
+      - run: npm install --prefix .hull --no-save --package-lock=false --ignore-scripts marked@15.0.12
       - run: npm test --prefix tools/docs
       - run: npm run check --prefix tools/docs
+      - name: Check structure and maintained pages
+        env:
+          HULL_REVIEW_KEY: ${{ vars.HULL_REVIEW_KEY }}
+          HULL_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HULL_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$HULL_BASE"
+          if [[ -z "$base" || "$base" == 0000000000000000000000000000000000000000 ]]; then
+            base=$(git merge-base HEAD "refs/remotes/origin/$HULL_DEFAULT_BRANCH")
+          fi
+          check_status=0
+          node .hull/hull.mjs check --base "$base" > "$RUNNER_TEMP/hull-receipt.json" || check_status=$?
+          cat "$RUNNER_TEMP/hull-receipt.json"
+          node -e 'const fs = require("node:fs"); const r = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); if (r.verdict !== "pass") { console.error("Hull verdict must be pass:", r.verdict); process.exit(1); }' "$RUNNER_TEMP/hull-receipt.json"
+          test "$check_status" -eq 0
+      - name: Preserve hull receipt
+        if: always()
+        uses: ./.github/actions/upload-artifact-retry
+        with:
+          name: hull-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hull-receipt.json
+          if-no-files-found: error
       - run: npm run build --prefix tools/docs
+        env:
+          HULL_RECEIPT: ${{ runner.temp }}/hull-receipt.json
       - uses: ./.github/actions/upload-artifact-retry
         with:
           name: documentation-site

@@ -124,3 +124,6 @@ jobs:
             tooling-contract-reports/
             tooling-ui-lint-reports/
           if-no-files-found: error
+  hull:
+    needs: identity
+    uses: ./.github/workflows/documentation.yml

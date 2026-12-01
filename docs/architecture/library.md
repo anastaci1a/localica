@@ -1,3 +1,8 @@
+---
+hull_files:
+  - app/src/main/java/io/github/anastaci1a/localica/library/LibraryDatabase.kt
+hull_hash: 4f562ab2f97869458d9cd1d44e5b129d33f276d3150ff9bf854f111efe24bcc8
+---
 # Library
 
 The library is a Room database of songs found in folders the user granted. A song's identity is its provider authority plus document ID, never a file path. Scans add and refresh songs but never lose what the app alone knows: dates, references and saved occurrences. Shared queries turn one immutable snapshot into every list.

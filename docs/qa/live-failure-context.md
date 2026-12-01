@@ -1,3 +1,9 @@
+---
+hull_files:
+  - .github/test-evidence/observe.py
+  - .github/test-evidence/publish.mjs
+hull_hash: b9905ae4bb6e51f2f4e0ad464b9706a9b2c44be794d67b8fae47bfbf18af1dc4
+---
 # Bounded first-failure follow-on diagnostics
 
 The live observer/publisher pair still emits and uploads its original provisional

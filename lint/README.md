@@ -1,3 +1,13 @@
+---
+hull_files:
+  - lint/build.gradle.kts
+  - lint/src/main/java/io/github/anastaci1a/localica/lint/LocalicaIssueRegistry.kt
+  - lint/src/main/resources/popup-owners.txt
+  - lint/src/main/resources/popup-roles.txt
+  - lint/src/main/resources/popup-hosts.txt
+  - .github/run-ui-lint.sh
+hull_hash: 6e7a2027e95fbad6d63e951a90114cbc86002ecab5f643d1a4ec360243efdf27
+---
 # UI policy lint foundation
 
 This JVM tooling module provides eighteen ERROR rules and paired source fixtures. The application loads it through `lintChecks`. Existing incidents are frozen in the generated app baseline; the immutable comparison rejects added identities and equal-count substitutions.

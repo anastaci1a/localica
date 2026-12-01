@@ -20,3 +20,5 @@ tools/docs/node_modules/
 # Python bytecode
 __pycache__/
 *.pyc
+
+.hull/node_modules/

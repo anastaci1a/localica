@@ -1,3 +1,9 @@
+---
+hull_files:
+  - docs/development/release.md
+  - docs/product.md
+hull_hash: 5f58d7f36d4d84cfbda5d88aa68d9679267e908c484f7c6cc4fd4b3272f0e8d0
+---
 # Roadmap
 
 [Release history](https://github.com/anastaci1a/localica/releases) identifies distributed builds. The milestones below describe planned outcomes, not claims of release or physical-device verification. Issues own acceptance criteria; [release gates](development/release.md) own distribution readiness.

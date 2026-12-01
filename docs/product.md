@@ -1,3 +1,12 @@
+---
+hull_files:
+  - app/src/main/java/io/github/anastaci1a/localica/LocalicaApplication.kt
+  - app/src/main/java/io/github/anastaci1a/localica/library/LibraryViews.kt
+  - app/src/main/java/io/github/anastaci1a/localica/queue/QueueController.kt
+  - app/src/main/java/io/github/anastaci1a/localica/playback/PlaybackConnection.kt
+  - app/src/main/java/io/github/anastaci1a/localica/lyrics/LyricsRepository.kt
+hull_hash: 373f18d2fe3fd9f39ee21881e5b1abf457e39f75b28072c50456083b0ca62b71
+---
 # Product
 
 Localica plays music stored on an Android device. Core playback, editing, lyrics and listening statistics work offline without an account. Optional online metadata requires explicit consent. See [architecture](architecture/overview.md) and the [interface map](README.md#interface).

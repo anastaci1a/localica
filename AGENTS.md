@@ -1,3 +1,9 @@
+---
+hull_files:
+  - .github/check-workflow-files.mjs
+  - agents/README.md
+hull_hash: abbd2deedcfa39778eb55e5480f3626ac46ea487f7995bc4e136d196c4e43eaa
+---
 # Contributor entry point
 
 Read the [working instructions](agents/README.md), [documentation standard](DOCUMENTATION.md) and [documentation map](docs/README.md) before changing Localica. Keep behavior, ownership and evidence clear enough for another contributor to review.

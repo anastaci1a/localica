@@ -1,3 +1,10 @@
+---
+hull_files:
+  - gradle/wrapper/gradle-wrapper.properties
+  - app/build.gradle.kts
+  - .github/workflows/documentation.yml
+hull_hash: 60ccc8281b68e4da0c1e95b4b414d55e546198279035d83b27fde0eaab7e57ed
+---
 # Build
 
 Use the pinned Gradle wrapper, JDK 17 and Android SDK. Debug serves tests; distribution produces non-debuggable R8-minified installs; release is unsigned. Stable application ID and signing allow in-place updates.
