@@ -1,10 +1,17 @@
+---
+hull_files:
+  - gradle/wrapper/gradle-wrapper.properties
+  - app/build.gradle.kts
+  - .github/workflows/documentation.yml
+hull_hash: 60ccc8281b68e4da0c1e95b4b414d55e546198279035d83b27fde0eaab7e57ed
+---
 # Build
 
 Use the pinned Gradle wrapper, JDK 17 and Android SDK. Debug serves tests; distribution produces non-debuggable R8-minified installs; release is unsigned. Stable application ID and signing allow in-place updates.
 
 - Android 8 or newer. MP3 and AAC/M4A are the primary formats.
 - A build without a Last.fm key compiles and disables syncing.
-- Documentation has its own small Node toolchain and needs no Android SDK.
+- Run the documentation commands from the root of a fresh clone with Node.js 22 or newer.
 - Status: Implemented. Separate production signing is not configured.
 
 ## Toolchain
@@ -80,19 +87,15 @@ APK-producing Gradle steps receive the optional Actions secret `LASTFM_API_KEY`.
 
 ## Documentation
 
-Use Node.js 22 or newer. From a fresh clone, install only the documentation tooling:
-
 ```sh
-git clone https://github.com/anastaci1a/localica.git
-cd localica
 npm ci --prefix tools/docs --ignore-scripts
+npm install --prefix .hull --no-save --package-lock=false --ignore-scripts marked@15.0.12
 npm test --prefix tools/docs
 npm run check --prefix tools/docs
-npm run build --prefix tools/docs
+export HULL_RECEIPT="$(git rev-parse --path-format=absolute --git-path hull-receipt.json)"
+node .hull/hull.mjs check --base origin/main > "$HULL_RECEIPT" && npm run build --prefix tools/docs
 ```
 
 Open `build/docs-site/docs/index.html` to review the site locally. Mathematical blocks render to HTML and MathML during the build. Fonts and styles are local assets.
 
-The [documentation workflow](../../.github/workflows/documentation.yml) runs these checks for pull requests and pushes to `main`, and uploads the built site as a workflow artifact. Nothing is published to a website.
-
-The checks cover prose limits, page length, the opening overview, links and fragments, headings, image descriptions and rendered navigation. The [writing standard](../../DOCUMENTATION.md) defines them. Review meaning and remote evidence separately.
+The [documentation workflow](../../.github/workflows/documentation.yml) runs these checks on the tree accepted by the repository ownership job, and uploads the built site as a workflow artifact. Nothing is published to a website.

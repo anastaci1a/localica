@@ -1,3 +1,10 @@
+---
+hull_files:
+  - app/src/main/java/io/github/anastaci1a/localica/ui/GlassActionButton.kt
+  - app/src/main/java/io/github/anastaci1a/localica/ui/layout/PopupViewportSlot.kt
+  - lint/src/main/resources/popup-owners.txt
+hull_hash: 2c0ce0ef90643ebe7959aba9ae285b1ca09300702744824d5f5a63529a9fd2b9
+---
 # UI system
 
 Every screen is built from one shared UI system. `ui.engine` owns motion, clocks and drawing. `ui.spec` holds the numbers. `ui.components` are the controls and popups. `ui.layout` places them. Each role has exactly one implementation. Screens supply content and intent only. They never choose motion, popup homes or draw paths. A lint gate enforces this.

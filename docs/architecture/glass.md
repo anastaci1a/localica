@@ -1,3 +1,9 @@
+---
+hull_files:
+  - app/src/main/java/io/github/anastaci1a/localica/ui/GlassMorph.kt
+  - app/src/main/java/io/github/anastaci1a/localica/ui/GlassRendererRuntime.kt
+hull_hash: 38725fa804db4ab52a5e1909f2db2cd6f3a4cbb60857d1c834a616a85b09b0b8
+---
 # Glass
 
 Glass uses two renderers: Normal (lens) or None (flat fills). Proposed: every glass element has a presence, from 0 to 1, and a shape. Glass appears by raising presence and disappears by lowering it, never by fading. Press also drives a shared touch glow; squish and morph change shape. Each renderer shows what it can.

@@ -1,3 +1,10 @@
+---
+hull_files:
+  - .github/check-commit-identity.mjs
+  - .github/check-workflow-files.mjs
+  - docs/development/testing.md
+hull_hash: 7e963614251488d1cdf7e9a6fea63f51f532743590d4bfc863f0a150e5412db5
+---
 # Working instructions
 
 Read the [documentation map](../docs/README.md) before editing. Follow the [documentation standard](../DOCUMENTATION.md) and [collaboration contract](collaboration.md). Task-specific owner instructions take precedence.

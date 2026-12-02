@@ -1,3 +1,8 @@
+---
+hull_files:
+  - .github/run-ui-lint.sh
+hull_hash: 4f8904589261e83b7a7cb2ae3db1dd1836f5d9e8e795cc1b958e0a9884df38b4
+---
 # Testing
 
 Test in proportion to the change. While implementing, run focused checks that cover what changed. Run the complete suite once, on a frozen final candidate. A failure is evidence to keep and explain, not something to rerun away. Tests assert what the user would see: presented pixels, lifecycles and interruptions, not only state.

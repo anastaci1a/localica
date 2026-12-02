@@ -1,3 +1,9 @@
+---
+hull_files:
+  - tools/docs/docs.mjs
+  - tools/docs/docs.test.mjs
+hull_hash: 096cbdeff96b9c10b7a152b4d34491e01378701432719ec132646df8d57109f3
+---
 # Documentation standard
 
 Apply this standard to maintained documentation, contributor instructions and templates. The [documentation map](docs/README.md) assigns each topic an authoritative home.
@@ -22,7 +28,7 @@ Apply this standard to maintained documentation, contributor instructions and te
 
 ## Scope and review
 
-The checker inventories root Markdown, `agents/`, maintained `docs/`, issue templates and release templates. `docs/project-history/` and published release notes are historical evidence; preserve their content and acceptance history.
+The documentation site includes root Markdown, `agents/`, maintained `docs/`, issue templates and release templates. Hull checks owned Markdown in every directory. `docs/project-history/` and published release notes are historical evidence; preserve their content and acceptance history.
 
 Items 1–10 above are retained verbatim; #929 adds items 11–14. Its longer items are the only maintained-prose exception to the bullet limit. Table cells follow the paragraph limit.
 

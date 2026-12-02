@@ -1,3 +1,8 @@
+---
+hull_files:
+  - app/src/main/java/io/github/anastaci1a/localica/editing/TagEditingController.kt
+hull_hash: 601449c0bf334ebca9966ac5f4e59078a0a8411d940a2500d13636100d8c5692
+---
 # File editing
 
 Localica changes audio files only through explicit, verified, recoverable writes. Every write edits a private copy, verifies it, records how to undo it, and only then replaces the original. One lock serializes scans and writes. A song whose bytes are uncertain is held out of playback until it is recovered. Nothing is ever substituted silently.

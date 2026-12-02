@@ -1,3 +1,9 @@
+---
+hull_files:
+  - app/src/main/java/io/github/anastaci1a/localica/ui/GlassOriginPreparation.kt
+  - app/src/main/java/io/github/anastaci1a/localica/ui/GlassMorph.kt
+hull_hash: 1679963a8d478dd59b4e820bb08c03eb8c1a47f5a3e886fd13a3501d3a2c31d1
+---
 # Continuous lyrics-source phase — isolated validation plan
 
 Base: delivered dev73 cbf72276f60d373c9494e56351c2219a3b51233b.

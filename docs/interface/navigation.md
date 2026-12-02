@@ -1,3 +1,9 @@
+---
+hull_files:
+  - app/src/main/java/io/github/anastaci1a/localica/navigation/NavigationModels.kt
+  - app/src/main/java/io/github/anastaci1a/localica/ui/LocalicaUiRoot.kt
+hull_hash: 2323e9a5a591d3e77fb4c585a945944ed4d7f9c0dcc525e2f3efe7c5797dca41
+---
 # Navigation
 
 The app is a row of tabs the user chooses, with one glass selector that follows taps and page swipes. Each tab keeps its own route and scroll position. Back always takes exactly one step, from the most temporary thing on screen to the most permanent. Bottom controls float over content, and lists pad themselves to clear them.

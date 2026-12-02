@@ -1,3 +1,9 @@
+---
+hull_files:
+  - settings.gradle.kts
+  - app/src/main/java/io/github/anastaci1a/localica/LocalicaApplication.kt
+hull_hash: 974417e8576eefe010da116d2c0347e3b3d1727d8d4bc350686f46208c5b4591
+---
 # Architecture overview
 
 Localica is one Kotlin and Compose `app` module with constructor injection. Files become a Room library. Queries turn the library into lists. A queue is a saved list of occurrences. One service plays the active queue. Storage and playback never depend on Compose or graphics.

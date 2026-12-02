@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
@@ -31,12 +32,26 @@ export function parser() {
   md.use({extensions:[{name:'displayMath',level:'block',start:src=>src.indexOf('$$'),tokenizer(src){const m=/^\$\$\n([\s\S]*?)\n\$\$(?:\n|$)/.exec(src);if(m)return {type:'displayMath',raw:m[0],text:m[1]};},renderer(t){return katex.renderToString(t.text,{displayMode:true,throwOnError:true,strict:'error',trust:false})+'\n';}}]});
   return md;
 }
+const standard = 'DOCUMENTATION.md', requiredSection = /## Required standard\n[\s\S]*?(?=\n## Scope and review)/;
+const body = source => source.replace(/^---\n[\s\S]*?\n---\n/,'');
+function maintainedProse(file, visible) {
+  const content = visible.replace(/<!--[\s\S]*?-->/g,'');
+  if (file !== standard) return content;
+  const block = requiredSection.exec(visible)?.[0] ?? '';
+  if (createHash('sha256').update(block).digest('hex') !== 'fb367451d0fafd0ecafa5106ec18ac5180e34561c9d3e388ea0db828723517a7' || requiredSection.exec(content)?.[0] !== block)
+    throw new Error('required standard must be verbatim');
+  const tokens = parser().lexer(visible);
+  const first = tokens.findIndex(t => t.type === 'heading' && t.depth === 2 && t.text === 'Required standard');
+  const last = tokens.findIndex(t => t.type === 'heading' && t.depth === 2 && t.text === 'Scope and review');
+  if (first < 0 || last <= first || visible.indexOf(block) !== visible.lastIndexOf(block) ||
+      tokens.slice(first,last).map(t => t.raw).join('') !== block+'\n') throw new Error('required standard must be visible');
+  return content.replace(requiredSection,'');
+}
 export function proseErrors(source,file) {
   const errors=[];
   const lines=source.split('\n').length-Number(source.endsWith('\n'));
   if(lines>200)errors.push(`page has ${lines} source lines; maximum is 200`);
-  let content=source.replace(/^---\n[\s\S]*?\n---\n/,'').replace(/<!--[\s\S]*?-->/g,'');
-  if(file==='DOCUMENTATION.md')content=content.replace(/## Required standard\n[\s\S]*?(?=\n## Scope and review)/,'');
+  const content=maintainedProse(file,body(source));
   const tokens=parser().lexer(content);
   if(/^docs\/(?:architecture|interface|development)\//.test(file)){
     const blocks=tokens.filter(t=>t.type!=='space');
@@ -78,7 +93,11 @@ export function check(base=root){
 }
 function escape(s){return s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
 export function build(base=root,destination=path.join(base,'build/docs-site/docs')){
- const {files,errors}=check(base);if(errors.length)throw new Error(errors.join('\n'));
+ const files=inventory(base), git=(...args)=>execFileSync('git',args,{cwd:base,encoding:'utf8'}).trim();
+ const receipt=JSON.parse(fs.readFileSync(process.env.HULL_RECEIPT,'utf8'));
+ if(receipt.verdict!=='pass'||receipt.candidate?.tree!==git('rev-parse','HEAD^{tree}'))throw new Error('render requires the checked tree');
+ const blob=file=>execFileSync('git',['cat-file','blob',receipt.candidate.tree+':'+file],{cwd:base,maxBuffer:64*1024*1024});
+ git('diff','--quiet','HEAD','--');git('--literal-pathspecs','ls-files','--error-unmatch','--',...files);
  fs.mkdirSync(destination,{recursive:true});const written=[];
  const put=(name,data)=>{fs.mkdirSync(path.dirname(path.join(destination,name)),{recursive:true});fs.writeFileSync(path.join(destination,name),data);written.push(name);};
  const assets=new Set();
@@ -92,11 +111,11 @@ export function build(base=root,destination=path.join(base,'build/docs-site/docs
    return relative(dest)+(hash?'#'+hash:'');
   };
   md.use({renderer:{heading(t){const id=slug(t.text),n=seen.get(id)||0;seen.set(id,n+1);return `<h${t.depth} id="${id}${n?'-'+n:''}">${this.parser.parseInline(t.tokens)}</h${t.depth}>\n`;},link(t){return `<a href="${escape(rewrite(t.href))}">${this.parser.parseInline(t.tokens)}</a>`;},image(t){return `<img src="${escape(rewrite(t.href))}" alt="${escape(t.text)}" loading="lazy">`;},html(t){return t.text.replace(/\b(href|src|poster)=["']([^"']+)["']/g,(_,a,h)=>`${a}="${escape(rewrite(h))}"`);}}});
-  const source=fs.readFileSync(path.join(base,file),'utf8').replace(/^---\n[\s\S]*?\n---\n/,'');
+  const source=body(blob(file).toString('utf8'));
   const title=/^# (.*)$/m.exec(source)?.[1]||file;
   put(out,`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} · Localica</title><link rel="stylesheet" href="${relative('style.css')}"><link rel="stylesheet" href="${relative('math/katex.min.css')}"></head><body><a class="skip" href="#content">Skip to content</a><nav aria-label="Documentation"><a href="${relative('index.html')}">Localica</a><a href="${relative('guide/index.html')}">Documentation</a><a href="${relative('standard.html')}">Writing standard</a><a href="${relative('contributors/index.html')}">Contributing</a></nav><main id="content">${md.parse(source)}</main><footer><a href="${repository}/blob/main/${file}">Page source</a></footer></body></html>\n`);
  }
- for(const asset of assets)put(asset.replace('docs/',''),fs.readFileSync(path.join(base,asset)));
+ for(const asset of assets)put(asset.replace('docs/',''),blob(path.relative(base,fs.realpathSync(path.join(base,asset)))));
  const dist=path.join(root,'tools/docs/node_modules/katex/dist');put('math/katex.min.css',fs.readFileSync(path.join(dist,'katex.min.css')));
  for(const name of fs.readdirSync(path.join(dist,'fonts')))put('math/fonts/'+name,fs.readFileSync(path.join(dist,'fonts',name)));
  put('math/LICENSE',fs.readFileSync(path.join(root,'tools/docs/node_modules/katex/LICENSE')));

@@ -1,3 +1,10 @@
+---
+hull_files:
+  - app/src/main/AndroidManifest.xml
+  - app/build.gradle.kts
+  - docs/product.md
+hull_hash: 6615406a2f7b916db51b98e1fbcb5b89ed4badc3dc639de3127d376b0313006a
+---
 # Localica
 
 An Android player for music stored on your device. Browse folders, albums and artists, organize playlists, and keep separate listening queues.

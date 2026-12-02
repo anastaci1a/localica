@@ -1,3 +1,10 @@
+---
+hull_files:
+  - docs/development/build.md
+  - docs/development/ci.md
+  - docs/development/testing.md
+hull_hash: 4e0496f83ea4d2789ff0be8ae8897f1636d8c85f6448abe9312c8e08d8514eaf
+---
 # build: moved
 
 This guide has moved to smaller pages. Use the [documentation map](README.md) to choose a topic.

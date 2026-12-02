@@ -1,3 +1,9 @@
+---
+hull_files:
+  - app/src/main/java/io/github/anastaci1a/localica/ui/GlassActionButton.kt
+  - app/src/main/java/io/github/anastaci1a/localica/ui/GlassRendererRuntime.kt
+hull_hash: f01a76729010e0035cc9212e767e9fe79c5b12272d61b7f5c54c2800e0c9d366
+---
 # Materials and controls
 
 Floating controls are Liquid Glass. Panels are frost. Content is plain. Each surface type has one material, one set of shape tokens and one feedback rule, so a control looks and feels the same on every screen. Screens pick a role; the [UI system](../architecture/ui-system.md) supplies the rest.

@@ -1,3 +1,10 @@
+---
+hull_files:
+  - .github/workflows/android.yml
+  - .github/workflows/prototype.yml
+  - .github/workflows/tooling-contracts.yml
+hull_hash: d93039fdcaf407defa25fb7855feffba80644ff38db97e90224fb20d75fed20e
+---
 # Continuous integration
 
 CI proves one thing: that an exact source tree builds and passes every test exactly once on API 26 and API 36. Evidence is bound to source and APK hashes. Anything missing, extra, duplicated or degraded fails closed. Infrastructure trouble may be retried under strict conditions; a test failure never is.

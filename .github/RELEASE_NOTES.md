@@ -9,7 +9,7 @@ This optimized, non-debuggable build uses R8 and updates the existing app in pla
 ## Changes
 
 - Glass backdrop blur strength now follows display density: lighter on very dense displays, slightly stronger on less dense ones.
-- App Kotlin/Java source changes from 53,514 to 53,520 lines: 9 added, 3 removed, net +6. One shared density-based radius replaces the fixed blur radius, and one obsolete lint baseline entry is removed.
+- App Kotlin/Java grew from 53,514 to 53,520 lines (+9/−3, net +6). A shared density-based blur radius replaces the fixed radius. One obsolete lint baseline entry was removed.
 - Refresh shard scheduling from complete v0.34.14 and v0.34.13 producers 44336375980 and 44221675774.
 
 ## Resolved issues

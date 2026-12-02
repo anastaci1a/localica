@@ -1,3 +1,9 @@
+---
+hull_files:
+  - tools/docs/docs.mjs
+  - DOCUMENTATION.md
+hull_hash: 6251d87f81d3825f0872ae96b46bdd97624bf252a7d18a0cd4fcc4a6d1865211
+---
 # Documentation
 
 Start with [Product](product.md) for scope and [Roadmap](roadmap.md) for planned outcomes. Architecture explains models; interface pages describe the experience; development pages explain verification and delivery.
