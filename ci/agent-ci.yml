@@ -1,0 +1,173 @@
+# A green run reports the candidate's own build and tests passed under this pinned workflow.
+name: Isolated agent CI
+'on':
+  push:
+    branches: ['ci-*']
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      apk-digest: ${{ steps.pair.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            17
+      - name: Verify the pinned Gradle wrapper
+        run: |
+          sha256sum --check --strict <<'SHA256'
+          734b3879d3501dce471cf0522d3bcbafe76873d9fc5129345b67fb43bd15e933  gradlew
+          81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f  gradle/wrapper/gradle-wrapper.jar
+          cf1a984a946684359380acf9ef64061c4a330fc38d2e7da3b83e106ad05c06e1  gradle/wrapper/gradle-wrapper.properties
+          SHA256
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          cache-disabled: true
+      - name: Build and run host checks
+        shell: bash
+        run: |
+          rm -rf app/build/test-results/testDebugUnitTest app/build/reports/lint-results-debug.xml
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --no-daemon --no-build-cache --max-workers=4 -Dorg.gradle.jvmargs='-Xmx6g -Dfile.encoding=UTF-8' | tee host-checks.log
+          grep -Fx '> Task :app:testDebugUnitTest' host-checks.log
+          grep -Fx '> Task :app:lintDebug' host-checks.log
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          cases = [case for xml in Path("app/build/test-results/testDebugUnitTest").glob("TEST-*.xml")
+                   for case in ET.parse(xml).iter("testcase")]
+          skips = sorted(f"{case.get('classname')}#{case.get('name')}" for case in cases if case.find("skipped") is not None)
+          if skips != [
+              "io.github.anastaci1a.localica.icons.OpticalCentringPacksTest#privatePackTable",
+              "io.github.anastaci1a.localica.ui.PackPlayPauseMorphTest#exportFrameStripsForReview",
+          ]:
+              raise SystemExit(f"Unexpected unit test skips: {skips}")
+          if len(cases) - len(skips) < 1812 or any(child.tag in {"failure", "error"} for case in cases for child in case):
+              raise SystemExit("Expected at least 1812 passing unit tests and no failures or errors")
+          lint = ET.parse("app/build/reports/lint-results-debug.xml").getroot()
+          if lint.tag != "issues" or any(issue.get("severity") == "Error" for issue in lint.iter("issue")):
+              raise SystemExit("Expected a debug lint XML report without errors")
+          PY
+      - name: Freeze the instrumentation APK pair
+        id: pair
+        working-directory: app/build/outputs/apk
+        run: |
+          sha256sum debug/app-debug.apk androidTest/debug/app-debug-androidTest.apk > apk.sha256
+          echo "digest=$(sha256sum apk.sha256 | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: agent-apk-pair
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            app/build/outputs/apk/apk.sha256
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: build-results
+          path: |
+            app/build/reports/
+            app/build/test-results/testDebugUnitTest/
+            host-checks.log
+
+  focused:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - api: 26
+            target: google_apis
+            gpu: swiftshader_indirect
+            features: '-feature -GLDMA'
+            size: reset
+            density: reset
+            disable-animations: true
+          - api: 36
+            target: default
+            gpu: lavapipe
+            features: ''
+            size: '720x1280'
+            density: '280'
+            disable-animations: false
+    env:
+      FOCUSED_TEST: io.github.anastaci1a.localica.WorkflowPersistenceTest#everyListDensitySurvivesPreferencesReopeningByName
+    steps:
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: agent-apk-pair
+          path: apks
+      - name: Verify the build job's APK pair
+        working-directory: apks
+        env:
+          APK_DIGEST: ${{ needs.build.outputs.apk-digest }}
+        run: |
+          echo "$APK_DIGEST  apk.sha256" | sha256sum --check --strict
+          sha256sum --check --strict apk.sha256
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -memory 3072 -show-kernel ${{ matrix.features }}
+          disable-animations: ${{ matrix.disable-animations }}
+          script: |
+            adb shell wm size ${{ matrix.size }}
+            adb shell wm density ${{ matrix.density }}
+            adb shell getprop ro.build.version.sdk > device-api.txt
+            adb install -t apks/debug/app-debug.apk
+            adb install -t apks/androidTest/debug/app-debug-androidTest.apk
+            timeout 10m adb shell am instrument -w -r -e class "$FOCUSED_TEST" io.github.anastaci1a.localica.debug.test/io.github.anastaci1a.localica.NavigationRandomOwnedSession > instrumentation.txt
+      - name: Require the selected method to pass on the requested API
+        env:
+          EXPECTED_API: ${{ matrix.api }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+
+          cls, method = os.environ["FOCUSED_TEST"].split("#")
+          text = Path("instrumentation.txt").read_text()
+          def values(field):
+              return re.findall(r"^" + field + r"([^\r\n]*)$", text, re.M)
+
+          if (Path("device-api.txt").read_text().strip() != os.environ["EXPECTED_API"]
+                  or values("INSTRUMENTATION_STATUS_CODE: ") != ["1", "0"]
+                  or values("INSTRUMENTATION_CODE: ") != ["-1"]
+                  or values("INSTRUMENTATION_STATUS: class=") != [cls, cls]
+                  or values("INSTRUMENTATION_STATUS: test=") != [method, method]
+                  or "OK (1 test)" not in text.splitlines()
+                  or re.search(r"INSTRUMENTATION_(?:FAILED|ABORTED)|FAILURES!!!|Process crashed|shortMsg=", text, re.I)):
+              raise SystemExit("Expected one passing focused test on the requested API")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: focused-api-${{ matrix.api }}
+          path: |
+            instrumentation.txt
+            device-api.txt
+            apks/apk.sha256
