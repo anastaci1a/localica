@@ -41,7 +41,7 @@ class PopupImeLiveSceneSetupTest {
                     assertTrue(message, condition())
                 }
                 await("Native controller connects") { playback.state.value.connected && !playback.queues.state.value.loading }
-                playback.playFromList(listOf(track), track.id)
+                playback.play(track)
                 await("Synthetic file reaches the real native player") { playback.state.value.trackUri == track.uri }
                 instrumentation.runOnMainSync { playback.queues.playbackRequested(false) }
                 await("Capture begins paused") { !playback.state.value.isPlaying }

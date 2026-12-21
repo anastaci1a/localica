@@ -88,7 +88,7 @@ class FlatNoneRealAppTest {
                 instrumentation.runOnMainSync { playback = PlaybackConnection(context) }
                 val connection = requireNotNull(playback)
                 await(15000) { connection.state.value.connected && !connection.queues.state.value.loading }
-                instrumentation.runOnMainSync { connection.playFromList(listOf(track), track.id) }
+                instrumentation.runOnMainSync { connection.play(track) }
                 visible(By.desc("Collapse player"))
                 checkpoint("player")
                 visible(By.desc("More actions")).click()

@@ -165,13 +165,13 @@ class QueueRandomizePlaybackTest {
 
         suspend fun randomize(id: String, seed: Int): Boolean {
             val done = CompletableDeferred<Boolean>()
-            queues.randomize(id, Random(seed)) { done.complete(it) }
+            queues.randomizeOrder(id, Random(seed)) { done.complete(it != null) }
             return withTimeout(10_000) { done.await() }
         }
 
         suspend fun reverse(id: String): Boolean {
             val done = CompletableDeferred<Boolean>()
-            queues.reverse(id) { done.complete(it) }
+            queues.reverseOrder(id) { done.complete(it != null) }
             return withTimeout(10_000) { done.await() }
         }
 

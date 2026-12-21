@@ -174,10 +174,10 @@ class PlaybackIntentTest {
             queues.appendTo(first.id, emptyList()) { receipts.add("$prefix-append" to it) }
             queues.moveQueueBefore(first.id, null) { receipts.add("$prefix-moveQueue" to it) }
             queues.removeEntries(emptySet()) { receipts.add("$prefix-remove" to it) }
-            queues.moveEntry("missing", 1) { receipts.add("$prefix-edit" to it) }
+            queues.moveBefore(first.id, setOf("missing"), null, null) { receipts.add("$prefix-edit" to it) }
             queues.reverseOrder(first.id) { receipts.add("$prefix-order" to (it != null)) }
             queues.swipeTo("missing") { receipts.add("$prefix-swipe" to it) }
-            queues.refreshTrack(track) { receipts.add("$prefix-refresh" to it) }
+            queues.refreshTracks(listOf(track)) { receipts.add("$prefix-refresh" to it) }
             queues.requestSeek(100, null) { applied, sample ->
                 assertNull(sample)
                 receipts.add("$prefix-seek" to applied)
@@ -1181,7 +1181,7 @@ class PlaybackIntentTest {
         store.snapshot = LibrarySnapshot(tracks = indexed)
         suspend fun reverse() {
             val done = CompletableDeferred<Boolean>()
-            queues.reverse(first.id) { done.complete(it) }
+            queues.reverseOrder(first.id) { done.complete(it != null) }
             assertTrue(withTimeout(5000) { done.await() })
         }
         reverse() // Warm this exact immutable snapshot, not the fixture's empty library.
@@ -1195,13 +1195,13 @@ class PlaybackIntentTest {
         reverse()
         assertEquals(opening.entries.reversed(), queues.state.value.library.active!!.entries)
         val randomized = CompletableDeferred<Boolean>()
-        queues.randomize(first.id, kotlin.random.Random(7)) { randomized.complete(it) }
+        queues.randomizeOrder(first.id, kotlin.random.Random(7)) { randomized.complete(it != null) }
         assertTrue(withTimeout(5000) { randomized.await() })
         val randomOrder = queues.state.value.library.active!!
         assertEquals(opening.entries.map { it.id }.toSet(), randomOrder.entries.map { it.id }.toSet())
         assertEquals(opening.currentEntryId, randomOrder.entries.first().id)
         val reverted = CompletableDeferred<Boolean>()
-        queues.revertOrder(first.id, checkpoint) { reverted.complete(it) }
+        queues.revertOrderWithCommit(first.id, checkpoint) { reverted.complete(it != null) }
         assertTrue(withTimeout(5000) { reverted.await() })
         val restored = queues.state.value.library.active!!
         assertEquals(opening.entries, restored.entries)
@@ -1244,7 +1244,7 @@ class PlaybackIntentTest {
             store.snapshot = LibrarySnapshot(tracks = indexed)
             suspend fun reverse() {
                 val done = CompletableDeferred<Boolean>()
-                queues.reverse(first.id) { done.complete(it) }
+                queues.reverseOrder(first.id) { done.complete(it != null) }
                 assertTrue(withTimeout(5000) { done.await() })
             }
             reverse()
@@ -1278,12 +1278,12 @@ class PlaybackIntentTest {
     @Test fun cachedAttachedOrdersStillWaitForDurableAndUriCompletionAndRespectRecovery() = fixture(duplicateOccurrences = true) {
         store.snapshot = LibrarySnapshot(tracks = listOf(track))
         val warmed = CompletableDeferred<Boolean>()
-        queues.reverse(first.id) { warmed.complete(it) }
+        queues.reverseOrder(first.id) { warmed.complete(it != null) }
         assertTrue(withTimeout(5000) { warmed.await() })
         val opening = queues.state.value.library.active!!
         val saved = dao.gateNextSave()
         val done = CompletableDeferred<Boolean>()
-        queues.reverse(first.id) { done.complete(it) }
+        queues.reverseOrder(first.id) { done.complete(it != null) }
         withTimeout(5000) { saved.entered.await() }
         assertFalse("No acknowledgement while durable save is held", done.isCompleted)
         assertEquals(opening.entries, queues.state.value.library.active!!.entries)
@@ -1303,7 +1303,7 @@ class PlaybackIntentTest {
         val requests = player.trueRequests
         val builds = itemBuilds.get()
         val blocked = CompletableDeferred<Boolean>()
-        queues.reverse(first.id) { blocked.complete(it) }
+        queues.reverseOrder(first.id) { blocked.complete(it != null) }
         assertTrue(withTimeout(5000) { blocked.await() }) // Durable order may change; playback stays blocked.
         withContext(Dispatchers.Main) {
             assertEquals(0, player.engine.mediaItemCount)
@@ -2245,7 +2245,7 @@ class PlaybackIntentTest {
         val firstRead = store.gateNextSnapshot()
         withContext(Dispatchers.Main) { player.seekVisits.clear() }
         val pending = CompletableDeferred<Boolean>()
-        queues.reverse(first.id) { pending.complete(it) }
+        queues.reverseOrder(first.id) { pending.complete(it != null) }
         firstRead.entered.await()
         withContext(Dispatchers.Main) { player.engine.seekTo(1, 321) }
         val secondRead = store.gateNextSnapshot()

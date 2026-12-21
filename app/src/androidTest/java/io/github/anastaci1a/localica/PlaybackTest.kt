@@ -90,7 +90,7 @@ class PlaybackTest {
                     instrumentation.runOnMainSync { playback.retry() }
                     await { playback.state.value.isPlaying && playback.state.value.problem == null }
                     val stillMissing = missing.copy(uri = "file:///unavailable-skip.mp3", id = "unavailable-skip")
-                    instrumentation.runOnMainSync { playback.playFromList(listOf(stillMissing, missing), stillMissing.id) }
+                    instrumentation.runOnMainSync { playback.queues.tap(listOf(stillMissing, missing), stillMissing.id) }
                     await { playback.state.value.problem != null && playback.state.value.hasNext }
                     instrumentation.runOnMainSync { playback.next(); playback.retry() }
                     await { playback.state.value.isPlaying && playback.state.value.trackId == missing.id }

@@ -28,9 +28,9 @@ class RevertOrderPersistenceTest {
         try {
             withTimeout(10000) { controller.state.first { !it.loading } }
             val checkpoint = OrderCheckpoint.capture(opening.entries.map { it.id }, opening.order)
-            assertTrue(completed { controller.reverse(opening.id, it) })
-            assertTrue(completed { controller.randomize(opening.id, it) })
-            assertTrue(completed { controller.reverse(opening.id, it) })
+            assertTrue(completed { done -> controller.reverseOrder(opening.id) { done(it != null) } })
+            assertTrue(completed { done -> controller.randomizeOrder(opening.id) { done(it != null) } })
+            assertTrue(completed { done -> controller.reverseOrder(opening.id) { done(it != null) } })
             assertTrue(completed { controller.append(opening.id, listOf(tracks.first()), it) })
             assertTrue(completed { controller.removeEntries(opening.id, setOf(opening.entries.first().id), it) })
             assertTrue(completed { controller.rename(opening.id, "Renamed", it) })
@@ -62,18 +62,18 @@ class RevertOrderPersistenceTest {
             }
             withTimeout(10000) { controller.state.first { !it.loading } }
             val checkpoint = OrderCheckpoint.capture(opening.entries.map { it.id }, opening.order)
-            assertTrue(completed { controller.reverse(opening.id, it) })
-            assertTrue(completed { controller.randomize(opening.id, it) })
-            assertTrue(completed { controller.reverse(opening.id, it) })
+            assertTrue(completed { done -> controller.reverseOrder(opening.id) { done(it != null) } })
+            assertTrue(completed { done -> controller.randomizeOrder(opening.id) { done(it != null) } })
+            assertTrue(completed { done -> controller.reverseOrder(opening.id) { done(it != null) } })
             controller.rename(opening.id, "Renamed")
             assertTrue(completed { controller.removeEntries(setOf(opening.entries.first().id), opening.id, it) })
             val current = controller.state.value.library.active!!
             db.openHelper.writableDatabase.execSQL("CREATE TRIGGER reject_revert BEFORE UPDATE OF orderState ON queues BEGIN SELECT RAISE(ABORT, 'Injected write failure'); END")
-            assertFalse(completed { controller.revertOrder(opening.id, checkpoint, it) })
+            assertFalse(completed { done -> controller.revertOrderWithCommit(opening.id, checkpoint) { done(it != null) } })
             assertEquals(current, controller.state.value.library.active)
             assertEquals(current, db.queues().read().active)
             db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_revert")
-            assertTrue(completed { controller.revertOrder(opening.id, checkpoint, it) })
+            assertTrue(completed { done -> controller.revertOrderWithCommit(opening.id, checkpoint) { done(it != null) } })
             val restored = controller.state.value.library.active!!
             assertEquals(QueueEdits.revertOrder(current, checkpoint), restored)
             assertEquals(restored, db.queues().read().active)

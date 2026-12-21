@@ -56,7 +56,7 @@ class StatisticsStorageTest {
                 val done = CompletableDeferred<Boolean>(); block { done.complete(it) }
                 assertTrue(withTimeout(5000) { done.await() })
             }
-            edit { controller.refreshTrack(song.copy(title = "Tags changed"), it) }
+            edit { controller.refreshTracks(listOf(song.copy(title = "Tags changed")), it) }
             assertEquals(1234L, controller.state.value.playlists.single().modifiedAt)
             edit { controller.rename("mix", "Mix", it) }
             assertEquals(1234L, controller.state.value.playlists.single().modifiedAt)

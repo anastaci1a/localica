@@ -2,7 +2,7 @@
 hull_files:
   - docs/development/release.md
   - docs/product.md
-hull_hash: 5f58d7f36d4d84cfbda5d88aa68d9679267e908c484f7c6cc4fd4b3272f0e8d0
+hull_hash: e2b63a4a5912fae5a1a21faf4cefe95a25e602c7a13d1a3ac6d2df855a30c93c
 ---
 # Roadmap
 

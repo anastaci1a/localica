@@ -102,7 +102,6 @@ class PlaybackConnection(context: Context) : PlaybackActions, AutoCloseable {
     }
 
     override fun play(track: Track) { queues.tap(listOf(track), track.id) }
-    fun playFromList(tracks: List<Track>, selectedId: String) { queues.tap(tracks, selectedId) }
     fun previous() { queues.previous() }
     fun next() { queues.next() }
     fun retry() { queues.retryPlayback() }

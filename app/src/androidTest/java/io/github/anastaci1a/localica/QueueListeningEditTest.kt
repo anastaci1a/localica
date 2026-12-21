@@ -164,7 +164,7 @@ class QueueListeningEditTest {
                     time += 100_000
                 }
                 val saved = CompletableDeferred<Boolean>()
-                queues.refreshTrack(songs.first { it.id == trackId }.copy(title = "Edited title")) { saved.complete(it) }
+                queues.refreshTracks(listOf(songs.first { it.id == trackId }.copy(title = "Edited title"))) { saved.complete(it) }
                 assertTrue(saved.await())
             }
             awaitMain { player.isPlaying }

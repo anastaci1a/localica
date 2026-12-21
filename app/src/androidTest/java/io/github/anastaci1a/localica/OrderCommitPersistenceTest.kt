@@ -47,9 +47,9 @@ class OrderCommitPersistenceTest {
             assertEquals(before.order, commit.order)
             assertEquals(before.currentEntryId, commit.currentEntryId)
         }
-        assertTrue(completed { f.controller.randomize(before.id, it) })
-        assertTrue(completed { f.controller.applySort(before.id, TrackSort.Manual, true, it) })
-        assertTrue(completed { f.controller.revertOrder(before.id, checkpoint, it) })
+        assertTrue(completed { done -> f.controller.randomizeOrder(before.id) { done(it != null) } })
+        assertTrue(completed { done -> f.controller.applySortOrder(before.id, TrackSort.Manual, true) { done(it != null) } })
+        assertTrue(completed { done -> f.controller.revertOrderWithCommit(before.id, checkpoint) { done(it != null) } })
         assertEquals(before, f.queue())
         assertEquals(f.controller.state.value.library, f.db.queues().read())
     }
@@ -105,7 +105,7 @@ class OrderCommitPersistenceTest {
         assertSame(before.entries, f.queue().entries)
         assertEquals(before, f.db.queues().read().active)
         assertNull(receipt { f.controller.randomizeOrder("missing", it) })
-        assertFalse(completed { f.controller.randomize("missing", it) })
+        assertFalse(completed { done -> f.controller.randomizeOrder("missing") { done(it != null) } })
         f.db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_order")
         val sorted = requireNotNull(receipt { f.controller.applySortOrder(before.id, TrackSort.Title, true, it) })
         assertTrue(sorted.changed)
@@ -148,7 +148,7 @@ class OrderCommitPersistenceTest {
             assertSame(unchanged.second.entries, unchanged.first!!.revision)
             assertSame(changed.first!!.revision, unchanged.first!!.revision)
             assertNull(changed.first!!.currentEntryId)
-            assertTrue(completed { f.controller.randomize(opening.id, it) })
+            assertTrue(completed { done -> f.controller.randomizeOrder(opening.id) { done(it != null) } })
             assertEquals(f.playlist(), f.db.playlists().read().single())
         }
     }
@@ -162,7 +162,7 @@ class OrderCommitPersistenceTest {
         assertNull(receipt { f.controller.randomizeOrder(id, it) })
         assertSame(before.entries, f.playlist().entries)
         assertEquals(before, f.db.playlists().read().single())
-        assertFalse(completed { f.controller.randomize(id, it) })
+        assertFalse(completed { done -> f.controller.randomizeOrder(id) { done(it != null) } })
         f.db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_order")
         val committed = requireNotNull(receipt { f.controller.randomizeOrder(id, it) })
         assertTrue(committed.changed)

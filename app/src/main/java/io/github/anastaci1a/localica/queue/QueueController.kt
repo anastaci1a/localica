@@ -545,7 +545,6 @@ class QueueController(private val dao: QueueDao, private val preferences: QueueP
         mutable.update { it.copy(browsedId = recent?.id) }
         if (activeRemoved) activate(play = wasPlaying)
     }
-    fun removeEntry(id: String) = editQueue(null) { QueueEdits.remove(it, id) }
     fun removeEntries(ids: Set<String>, queueId: String? = null, complete: (Boolean) -> Unit = {}) = submit(reject = { complete(false) }) {
         try {
             capture()
@@ -554,9 +553,6 @@ class QueueController(private val dao: QueueDao, private val preferences: QueueP
             save(state.value.library.update(edited)); if (active.id == state.value.library.activeId) activate(null); complete(true)
         } catch (failure: Exception) { complete(false); throw failure }
     }
-    fun moveEntry(id: String, offset: Int, queueId: String? = null, complete: (Boolean) -> Unit = {}) = editQueue(queueId, complete) { QueueEdits.move(it, id, offset) }
-    fun moveBefore(queueId: String, entries: Set<String>, beforeId: String?, complete: (Boolean) -> Unit = {}) =
-        moveBefore(queueId, entries, beforeId, null, complete)
     internal fun moveBefore(queueId: String, entries: Set<String>, beforeId: String?, expectedOrder: List<String>?,
         complete: (Boolean) -> Unit) = editQueue(queueId, complete) {
         require(expectedOrder == null || it.entries.map { entry -> entry.id } == expectedOrder) {
@@ -567,29 +563,19 @@ class QueueController(private val dao: QueueDao, private val preferences: QueueP
     fun shuffle() = requestModes { it.copy(shuffle = !it.shuffle) }
     fun repeat() = requestModes { it.copy(advancedRepeat = null,
         repeat = QueueRepeat.entries[(it.repeat.ordinal + 1) % QueueRepeat.entries.size]) }
-    fun randomize(queueId: String, complete: (Boolean) -> Unit = {}) =
-        randomize(queueId, kotlin.random.Random.Default, complete)
-    internal fun randomize(queueId: String, random: kotlin.random.Random, complete: (Boolean) -> Unit) =
-        randomizeOrder(queueId, random) { complete(it != null) }
     internal fun randomizeOrder(queueId: String, complete: (OrderCommit?) -> Unit) =
         randomizeOrder(queueId, kotlin.random.Random.Default, complete)
     internal fun randomizeOrder(queueId: String, random: kotlin.random.Random, complete: (OrderCommit?) -> Unit) =
         editOrder(queueId, complete, "randomize") { queue ->
             QueueEdits.randomize(queue, queue.id == state.value.library.activeId, random)
         }
-    fun reverse(queueId: String, complete: (Boolean) -> Unit = {}) =
-        reverseOrder(queueId) { complete(it != null) }
     internal fun reverseOrder(queueId: String, complete: (OrderCommit?) -> Unit) =
         editOrder(queueId, complete, "reverse") { queue -> withContext(Dispatchers.Default) { QueueEdits.reverse(queue) } }
-    fun applySort(queueId: String, method: io.github.anastaci1a.localica.library.TrackSort, ascending: Boolean, complete: (Boolean) -> Unit = {}) =
-        applySortOrder(queueId, method, ascending) { complete(it != null) }
     internal fun applySortOrder(queueId: String, method: io.github.anastaci1a.localica.library.TrackSort, ascending: Boolean, complete: (OrderCommit?) -> Unit) =
         editOrder(queueId, complete, "sort") { queue ->
             val snapshot = if (method == io.github.anastaci1a.localica.library.TrackSort.Manual) null else sortSnapshot()
             withContext(Dispatchers.Default) { QueueEdits.sort(queue, method, ascending, snapshot) }
         }
-    fun revertOrder(queueId: String, checkpoint: io.github.anastaci1a.localica.library.OrderCheckpoint, complete: (Boolean) -> Unit = {}) =
-        revertOrderWithCommit(queueId, checkpoint) { complete(it != null) }
     internal fun revertOrderWithCommit(queueId: String, checkpoint: io.github.anastaci1a.localica.library.OrderCheckpoint, complete: (OrderCommit?) -> Unit) =
         editOrder(queueId, complete, "revert") { queue -> withContext(Dispatchers.Default) { QueueEdits.revertOrder(queue, checkpoint) } }
     private fun editOrder(queueId: String, complete: (OrderCommit?) -> Unit, operation: String,
@@ -1072,7 +1058,6 @@ class QueueController(private val dao: QueueDao, private val preferences: QueueP
             if (continuation.isActive) continuation.resumeWithException(IllegalStateException("Playback controller is unavailable."))
         }
     }
-    fun refreshTrack(track: Track, complete: (Boolean) -> Unit) = refreshTracks(listOf(track), complete)
     fun refreshTracks(tracks: List<Track>, complete: (Boolean) -> Unit) = submit(reject = { complete(false) }) {
         try {
             capture()

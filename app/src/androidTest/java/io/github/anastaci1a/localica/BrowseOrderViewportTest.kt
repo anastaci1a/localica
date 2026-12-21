@@ -717,7 +717,7 @@ class BrowseOrderViewportTest {
             val committedEntries = fixture.queue.entries
             waitForAction("Close"); action("Close")
             val refreshed = CompletableDeferred<Boolean>()
-            fixture.queues!!.refreshTrack(otherTrack.copy(title = "Changed other song")) { refreshed.complete(it) }
+            fixture.queues!!.refreshTracks(listOf(otherTrack.copy(title = "Changed other song"))) { refreshed.complete(it) }
             runBlocking { assertTrue(withTimeout(5000) { refreshed.await() }) }
             assertEquals(committedEntries, fixture.queue.entries)
             assertNotSame("Another collection's change publishes the target's equal replacement list",

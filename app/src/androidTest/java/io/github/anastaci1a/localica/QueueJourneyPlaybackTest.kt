@@ -84,7 +84,7 @@ class QueueJourneyPlaybackTest {
                 assertEquals(listOf(song.uri, song.uri), queues.state.value.library.active!!.artworkNeighbors())
             }
             val moved = CompletableDeferred<Boolean>()
-            queues.moveEntry(expectedNext.entryId, -2, queue.id) { moved.complete(it) }
+            queues.moveBefore(queue.id, setOf(expectedNext.entryId), ids[ids.indexOf(expectedNext.entryId) - 2], null) { moved.complete(it) }
             assertTrue(runBlocking { withTimeout(10000) { moved.await() } })
             assertEquals(expectedNext, queues.state.value.library.active!!.journey!!.next)
             // Natural advancement uses the exact planned visit and leaves the preceding visit buffered.
@@ -93,7 +93,7 @@ class QueueJourneyPlaybackTest {
             check { queues.state.value.library.active?.journey?.current == expectedNext }
             instrumentation.runOnMainSync { player.pause() }
             queues.previous(alwaysSong = true); at(6)
-            queues.removeEntry(expectedNext.entryId)
+            queues.removeEntries(setOf(expectedNext.entryId))
             await { queues.state.value.library.active!!.entries.none { it.id == expectedNext.entryId } }
             assertTrue(queues.state.value.library.active!!.journey!!.history.none { it.entryId == expectedNext.entryId })
         } finally {

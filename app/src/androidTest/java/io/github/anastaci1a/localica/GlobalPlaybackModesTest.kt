@@ -89,7 +89,7 @@ class GlobalPlaybackModesTest {
             val checkpoint = io.github.anastaci1a.localica.library.OrderCheckpoint.capture(
                 beforeRandomize.entries.map { it.id }, beforeRandomize.order)
             val done = CompletableDeferred<Boolean>()
-            queues.randomize(second.id) { done.complete(it) }
+            queues.randomizeOrder(second.id) { done.complete(it != null) }
             assertTrue(runBlocking { withTimeout(10000) { done.await() } })
             val randomized = queues.state.value.library.active!!
             assertEquals(second.entries.map { it.id }.toSet(), randomized.entries.map { it.id }.toSet())
@@ -99,7 +99,7 @@ class GlobalPlaybackModesTest {
             verifyTraversal(second.currentEntryId!!)
             val beforeRevertJourney = queues.state.value.library.active!!.journey!!
             val reverted = CompletableDeferred<Boolean>()
-            queues.revertOrder(second.id, checkpoint) { reverted.complete(it) }
+            queues.revertOrderWithCommit(second.id, checkpoint) { reverted.complete(it != null) }
             assertTrue(runBlocking { withTimeout(10000) { reverted.await() } })
             val restored = queues.state.value.library.active!!
             assertEquals(beforeRandomize.entries, restored.entries)

@@ -30,7 +30,7 @@ class InitialSaveTransportTest {
         val reversed = CompletableDeferred<Boolean>()
         val laterSeek = CompletableDeferred<Boolean>()
         f.main {
-            f.queues.reverse(initial.activeId!!) { reversed.complete(it) }
+            f.queues.reverseOrder(initial.activeId!!) { reversed.complete(it != null) }
             f.queues.requestSeek(4567, next.token) { accepted, _ -> laterSeek.complete(accepted) }
         }
         // This bounded negative wait exposes a later transport illegally bypassing the structural head.

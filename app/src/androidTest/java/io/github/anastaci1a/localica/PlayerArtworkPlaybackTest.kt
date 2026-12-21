@@ -86,7 +86,7 @@ class PlayerArtworkPlaybackTest {
                 controller.volume = 0f
                 // The existing twenty-second fixture lasts one hundred seconds at this native playback rate.
                 controller.setPlaybackSpeed(.2f)
-                connection.playFromList(listOf(song, song, song), song.id)
+                connection.queues.tap(listOf(song, song, song), song.id)
             }
             compose.waitUntil(20000) { connection.state.value.isPlaying && connection.state.value.trackId == song.id &&
                 latest?.roles?.any { it.visual.artwork != null } == true && latest?.transitioning == false }

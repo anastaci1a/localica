@@ -108,13 +108,13 @@ class QueuePlaybackTest {
                 queues.settings(QueueSettings(switching = QueueSwitch.Paused))
                 queues.removeQueues(queues.state.value.library.queues.map { it.id }.toSet())
                 await { queues.state.value.library.queues.isEmpty() }
-                playback.playFromList(tracks, "Second")
+                queues.tap(tracks, "Second")
                 await { playback.state.value.isPlaying && playback.state.value.trackId == "Second" }
                 val firstQueue = queues.state.value.library.active!!
                 assertEquals(listOf("First", "Second", "Third"), firstQueue.entries.map { it.track.id })
                 instrumentation.runOnMainSync { playback.seekTo(1500); playback.toggle() }
                 await { !playback.state.value.isPlaying && playback.state.value.positionMs >= 1400 }
-                playback.playFromList(listOf(tracks[0]), "First")
+                playback.play(tracks[0])
                 await { playback.state.value.isPlaying && queues.state.value.library.queues.size == 2 }
                 queues.switchTo(firstQueue.id)
                 await { playback.state.value.trackId == "Second" && !playback.state.value.isPlaying && playback.state.value.positionMs >= 1400 }
@@ -126,7 +126,7 @@ class QueuePlaybackTest {
                 instrumentation.runOnMainSync { playback.toggle() }
                 await { playback.state.value.isPlaying }
                 val beforeMove = playback.state.value.positionMs
-                queues.moveEntry(firstQueue.entries.last().id, -1)
+                queues.moveBefore(firstQueue.id, setOf(firstQueue.entries.last().id), firstQueue.entries[1].id, null) {}
                 await { queues.state.value.library.active!!.entries[1].track.id == "Third" }
                 assertEquals("Second", playback.state.value.trackId)
                 assertTrue(playback.state.value.isPlaying)
@@ -138,7 +138,7 @@ class QueuePlaybackTest {
                     queues.withFileEdit("Second") {
                         await { !playback.state.value.isPlaying }
                         val refreshed = java.util.concurrent.atomic.AtomicBoolean(false)
-                        queues.refreshTrack(tracks[1].copy(title = "Updated title")) { refreshed.set(it) }
+                        queues.refreshTracks(listOf(tracks[1].copy(title = "Updated title"))) { refreshed.set(it) }
                         await { refreshed.get() }
                     }
                 }

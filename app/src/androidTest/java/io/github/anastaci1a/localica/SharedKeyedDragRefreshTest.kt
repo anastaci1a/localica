@@ -145,7 +145,7 @@ class SharedKeyedDragRefreshTest {
             val first = CompletableDeferred<Boolean>()
             val stale = CompletableDeferred<Boolean>()
             withContext(Dispatchers.Main) {
-                controller.moveBefore(queue.id, setOf(ids.last()), ids.first()) { first.complete(it) }
+                controller.moveBefore(queue.id, setOf(ids.last()), ids.first(), null) { first.complete(it) }
                 controller.moveBefore(queue.id, setOf(ids[1]), null, ids) { stale.complete(it) }
             }
             assertTrue(withTimeout(5000) { first.await() })

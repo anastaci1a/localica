@@ -172,7 +172,7 @@ class QueueRecoveryTest {
         barrier()
         assertEquals(notice, queues.state.value.problem)
         val edited = CompletableDeferred<Boolean>()
-        queues.moveEntry(original.entries.first().id, 0, complete = { edited.complete(it) })
+        queues.moveBefore(original.id, setOf(original.entries.first().id), original.entries[1].id, null) { edited.complete(it) }
         assertTrue(withTimeout(7000) { edited.await() })
         assertEquals("Passive activation of the same safe occurrence keeps its blocked-future notice",
             notice, queues.state.value.problem)

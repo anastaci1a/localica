@@ -3,7 +3,7 @@ hull_files:
   - app/src/main/AndroidManifest.xml
   - app/build.gradle.kts
   - docs/product.md
-hull_hash: 6615406a2f7b916db51b98e1fbcb5b89ed4badc3dc639de3127d376b0313006a
+hull_hash: 9159a1724c912905127b3bafbc713ac047d026ad8454ea372a39aa6cea82e7d8
 ---
 # Localica
 

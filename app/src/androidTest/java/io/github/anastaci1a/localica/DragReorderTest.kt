@@ -360,7 +360,7 @@ class DragReorderTest {
         val first = CompletableDeferred<Boolean>()
         val stale = CompletableDeferred<Boolean>()
         compose.runOnIdle {
-            controller.moveBefore(playlist.id, setOf(ids.last()), ids.first()) { first.complete(it) }
+            controller.moveBefore(playlist.id, setOf(ids.last()), ids.first(), null) { first.complete(it) }
             controller.moveBefore(playlist.id, setOf(ids[1]), null, ids) { stale.complete(it) }
         }
         runBlocking { assertTrue(withTimeout(5000) { first.await() }); assertFalse(withTimeout(5000) { stale.await() }) }

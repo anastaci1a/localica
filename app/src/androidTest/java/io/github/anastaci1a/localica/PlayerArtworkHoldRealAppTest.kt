@@ -116,10 +116,10 @@ class PlayerArtworkHoldRealAppTest {
                 await { connection.state.value.connected }
                 instrumentation.runOnMainSync { connection.clear() }
                 await { connection.state.value.trackUri == null }
-                instrumentation.runOnMainSync { connection.playFromList(tracks, current.id) }
+                instrumentation.runOnMainSync { connection.queues.tap(tracks, current.id) }
                 await(15000) { connection.state.value.let { it.trackId == current.id && it.isPlaying && it.durationMs != null } }
                 assertNull(connection.state.value.problem)
-                // playFromList publishes a player request; expandOnPlay opens the player itself.
+                // tap publishes a player request; expandOnPlay opens the player itself.
                 // Tapping the title here would open lyrics and remove the artwork hold target.
                 assertNotNull("The full player did not open", device.wait(Until.findObject(By.desc("Collapse player")), 15000))
                 assertNotNull("Lyrics unexpectedly open", device.wait(Until.findObject(By.desc("Show lyrics")), 5000))

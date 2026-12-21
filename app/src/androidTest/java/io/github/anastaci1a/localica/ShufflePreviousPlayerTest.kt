@@ -84,7 +84,7 @@ class ShufflePreviousPlayerTest {
                     await(15_000) { queues.state.value.settings == QueueSettings() }
                     val tracks = (0..6).map { index -> Track(Uri.fromFile(file).toString(), "Shuffle $repeatMode song $index",
                         fileName = file.name, relativePath = file.name, id = "${file.name}:$repeatMode:$index") }
-                    main { connection.playFromList(tracks, tracks[3].id) }
+                    main { queues.tap(tracks, tracks[3].id) }
                     await(15_000) { healthy(); connection.state.value.trackId == tracks[3].id && connection.state.value.isPlaying }
                     assertNotNull(device.findFresh(By.desc("Collapse player"), 15_000))
                     click("Pause")

@@ -174,7 +174,7 @@ class QueueFileEditTest {
                 }
                 val failed = CompletableDeferred<Boolean>()
                 dao.failNextSave = true
-                queues.refreshTrack(entries.last().track.copy(title = "Must not publish")) { failed.complete(it) }
+                queues.refreshTracks(listOf(entries.last().track.copy(title = "Must not publish"))) { failed.complete(it) }
                 assertFalse(failed.await())
                 assertSame(result, queues.state.value.library)
                 assertSame(result, dao.read())

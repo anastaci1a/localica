@@ -44,10 +44,10 @@ class ReverseOrderPersistenceTest {
         assertEquals(before.positionMs, reversed.positionMs)
         assertEquals(before.journey, reversed.journey)
         assertEquals(reversed, f.db.queues().read().active)
-        assertTrue(completed { f.controller.reverse(before.id, it) })
+        assertTrue(completed { done -> f.controller.reverseOrder(before.id) { done(it != null) } })
         assertEquals(before.entries, f.queue().entries)
         assertEquals(SavedOrder(before.entries.map { it.id }), f.queue().order)
-        assertTrue(completed { f.controller.revertOrder(before.id, checkpoint, it) })
+        assertTrue(completed { done -> f.controller.revertOrderWithCommit(before.id, checkpoint) { done(it != null) } })
         assertEquals(before, f.queue())
         assertEquals(before, f.db.queues().read().active)
     }
@@ -65,7 +65,7 @@ class ReverseOrderPersistenceTest {
         assertTrue(reversed.modifiedAt > before.modifiedAt)
         assertEquals(before.copy(entries = reversed.entries, order = reversed.order, modifiedAt = reversed.modifiedAt), reversed)
         assertEquals(reversed, f.db.playlists().read().single())
-        assertTrue(completed { f.controller.reverse(before.id, it) })
+        assertTrue(completed { done -> f.controller.reverseOrder(before.id) { done(it != null) } })
         assertEquals(before.entries, f.playlist().entries)
         assertEquals(SavedOrder(before.entries.map { it.id }), f.playlist().order)
         assertTrue(completed { f.controller.revertOrder(before.id, checkpoint, it) })
@@ -78,7 +78,7 @@ class ReverseOrderPersistenceTest {
         f.db.openHelper.writableDatabase.execSQL(
             "CREATE TRIGGER reject_reverse BEFORE UPDATE OF orderState ON queues BEGIN SELECT RAISE(ABORT, 'Injected order failure'); END")
         assertNull(receipt { f.controller.reverseOrder(before.id, it) })
-        assertFalse(completed { f.controller.reverse(before.id, it) })
+        assertFalse(completed { done -> f.controller.reverseOrder(before.id) { done(it != null) } })
         assertSame(before.entries, f.queue().entries)
         assertEquals(before, f.db.queues().read().active)
         f.db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_reverse")
@@ -86,7 +86,7 @@ class ReverseOrderPersistenceTest {
         assertEquals(before.entries.reversed(), f.queue().entries)
         assertEquals(f.queue(), f.db.queues().read().active)
         assertNull(receipt { f.controller.reverseOrder("missing", it) })
-        assertFalse(completed { f.controller.reverse("missing", it) })
+        assertFalse(completed { done -> f.controller.reverseOrder("missing") { done(it != null) } })
     }
 
     @Test fun playlistFailedReverseLeavesDurableOrderUntouchedAndCanRetry() = playlistFixture { f ->
@@ -94,7 +94,7 @@ class ReverseOrderPersistenceTest {
         f.db.openHelper.writableDatabase.execSQL(
             "CREATE TRIGGER reject_reverse BEFORE UPDATE ON playlists BEGIN SELECT RAISE(ABORT, 'Injected order failure'); END")
         assertNull(receipt { f.controller.reverseOrder(before.id, it) })
-        assertFalse(completed { f.controller.reverse(before.id, it) })
+        assertFalse(completed { done -> f.controller.reverseOrder(before.id) { done(it != null) } })
         assertSame(before.entries, f.playlist().entries)
         assertEquals(before, f.db.playlists().read().single())
         f.db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_reverse")
@@ -102,7 +102,7 @@ class ReverseOrderPersistenceTest {
         assertEquals(before.entries.reversed(), f.playlist().entries)
         assertEquals(f.playlist(), f.db.playlists().read().single())
         assertNull(receipt { f.controller.reverseOrder("missing", it) })
-        assertFalse(completed { f.controller.reverse("missing", it) })
+        assertFalse(completed { done -> f.controller.reverseOrder("missing") { done(it != null) } })
     }
 
     @Test fun queueEmptyAndSingletonReverseDoNotWriteOrResetSavedSort() {
@@ -114,7 +114,7 @@ class ReverseOrderPersistenceTest {
             assertFalse(commit.changed)
             assertSame(before.entries, commit.revision)
             assertEquals(before.order, commit.order)
-            assertTrue(completed { f.controller.reverse(before.id, it) })
+            assertTrue(completed { done -> f.controller.reverseOrder(before.id) { done(it != null) } })
             assertEquals(before, f.queue())
             assertEquals(before, f.db.queues().read().active)
         }
@@ -129,7 +129,7 @@ class ReverseOrderPersistenceTest {
             assertFalse(commit.changed)
             assertSame(before.entries, commit.revision)
             assertEquals(before.order, commit.order)
-            assertTrue(completed { f.controller.reverse(before.id, it) })
+            assertTrue(completed { done -> f.controller.reverseOrder(before.id) { done(it != null) } })
             assertEquals(before, f.playlist())
             assertEquals(before, f.db.playlists().read().single())
         }
@@ -142,7 +142,7 @@ class ReverseOrderPersistenceTest {
             val sorted = CompletableDeferred<List<QueueEntry>>()
             val first = CompletableDeferred<Pair<OrderCommit?, ListeningQueue>>()
             val second = CompletableDeferred<Pair<OrderCommit?, ListeningQueue>>()
-            f.controller.applySort(f.queue().id, TrackSort.Title, false) { sorted.complete(f.queue().entries) }
+            f.controller.applySortOrder(f.queue().id, TrackSort.Title, false) { sorted.complete(f.queue().entries) }
             withTimeout(10_000) { entered.await() }
             f.controller.reverseOrder(f.queue().id) { first.complete(it to f.queue()) }
             f.controller.reverseOrder(f.queue().id) { second.complete(it to f.queue()) }

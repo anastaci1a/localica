@@ -149,7 +149,7 @@ class LiveOrderPersistenceTest {
             withTimeout(10_000) { controller.state.first { !it.loading } }
 
             val firstAttempt = CompletableDeferred<Boolean>()
-            controller.applySort(opening.id, TrackSort.Title, true) { firstAttempt.complete(it) }
+            controller.applySortOrder(opening.id, TrackSort.Title, true) { firstAttempt.complete(it != null) }
             withTimeout(10_000) { source.entered.await() }
             source.snapshot.set(changedSnapshot)
             db.openHelper.writableDatabase.execSQL("CREATE TRIGGER reject_live_sort BEFORE UPDATE ON queues BEGIN SELECT RAISE(ABORT, 'Injected write failure'); END")
@@ -161,7 +161,7 @@ class LiveOrderPersistenceTest {
                 opening.entries.map { SongRow(it.id, it.track) }, TrackSort.Title, true))
 
             db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_live_sort")
-            assertTrue(completed { controller.applySort(opening.id, TrackSort.Title, true, it) })
+            assertTrue(completed { done -> controller.applySortOrder(opening.id, TrackSort.Title, true) { done(it != null) } })
             val titled = controller.state.value.library.active!!
             assertEquals(listOf("second", "first", "duplicate"), titled.entries.map { it.id })
             assertEquals(opening.order, titled.order)
@@ -169,7 +169,7 @@ class LiveOrderPersistenceTest {
             assertQueueHistory(opening, titled)
 
             record(statistics, "a", 1)
-            assertTrue(completed { controller.applySort(opening.id, TrackSort.MostPlayed, false, it) })
+            assertTrue(completed { done -> controller.applySortOrder(opening.id, TrackSort.MostPlayed, false) { done(it != null) } })
             val counted = controller.state.value.library.active!!
             assertEquals(listOf("first", "duplicate", "second"), counted.entries.map { it.id })
             assertEquals(SavedOrder(ids, TrackSort.MostPlayed, false), counted.order)
@@ -181,7 +181,7 @@ class LiveOrderPersistenceTest {
             val latest = statistics.counts.first().applyTo(changedSnapshot)
             assertFalse(LiveOrder(latest).isApplied(counted.order,
                 counted.entries.map { SongRow(it.id, it.track) }, TrackSort.MostPlayed, false))
-            assertTrue(completed { controller.applySort(opening.id, TrackSort.MostPlayed, false, it) })
+            assertTrue(completed { done -> controller.applySortOrder(opening.id, TrackSort.MostPlayed, false) { done(it != null) } })
             val recounted = controller.state.value.library.active!!
             assertEquals(listOf("second", "first", "duplicate"), recounted.entries.map { it.id })
             assertEquals(counted.order, recounted.order)
@@ -190,7 +190,7 @@ class LiveOrderPersistenceTest {
             assertEquals(original.entries.associateBy { it.id }, recounted.entries.associateBy { it.id })
             assertTrue(recounted.entries.all { it.track.playCount == 0L })
 
-            assertTrue(completed { controller.applySort(opening.id, TrackSort.Manual, true, it) })
+            assertTrue(completed { done -> controller.applySortOrder(opening.id, TrackSort.Manual, true) { done(it != null) } })
             val restored = controller.state.value.library.active!!
             assertEquals(original.entries, restored.entries)
             assertEquals(original.order, restored.order)
