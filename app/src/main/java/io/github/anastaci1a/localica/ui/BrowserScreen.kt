@@ -68,9 +68,14 @@ import kotlin.math.roundToInt
 import io.github.anastaci1a.localica.ui.spec.Space
 import io.github.anastaci1a.localica.ui.spec.StockUiSpec
 
+/** Whether the full-span header slot has content: the inputs that decide the content, never a measurement. */
+internal fun browseHeaderPresent(fixed: Boolean, library: LibraryUiState, playlistProblem: String?, queue: Boolean,
+    empty: Boolean) = fixed || library.problem != null || library.unavailableFolders.isNotEmpty() ||
+    playlistProblem != null || library.loading || (library.snapshot.folders.isEmpty() && !queue) || empty
+
 /** Optional screen and per-cell work evidence (kind, route or item key); no behavior depends on it. */
 internal data class BrowseScrollFrame(val index: Int, val offset: Int, val headerHeight: Int?, val rowHeight: Int?,
-    val viewportWidth: Int = 0, val noticeWidth: Int? = null, val noticeLookahead: Boolean? = null, val noticeContent: Int? = null,
+    val viewportWidth: Int = 0,
     val headerTop: Int? = null, val searchPill: Boolean = false, val serial: Int = 0, val frameTime: Long = 0)
 internal class BrowseScrollFrameProbe {
     var request by mutableIntStateOf(0)
@@ -666,36 +671,27 @@ internal fun BrowserScreen(library: LibraryUiState, playlists: PlaylistState, ro
     val returnListMatches = loadedResult != null && (!queryPending || presentedReturnOwner === returnOwner)
     // A zero-height notice is canonicalized to item 1 at offset 0 by the grid.
     // Its index alone cannot distinguish that visual home from a scrolled list.
-    val noticeMeasurement = remember { BrowseNoticeMeasurement() }
-    val noticeContent = remember(library.problem, library.unavailableFolders.isNotEmpty(),
-        playlists.problem, library.loading,
-        library.snapshot.folders.isEmpty() && route.collection?.kind != MediaKind.Queue,
-        result.items.isEmpty() && !library.loading && !queryPending) { Any() }
-    val measuresNotice = !artDetail && !showSearchPill && !showFilters
-    val noticeDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
-    val scrolledFromTop by remember(gridState, noticeMeasurement, noticeContent, measuresNotice,
-        density, noticeDirection) { derivedStateOf {
-        val height = noticeMeasurement.height(noticeContent, gridState.layoutInfo.viewportSize.width,
-            density, noticeDirection)
-        gridState.canScrollBackward && !(measuresNotice && height == 0 &&
-            gridState.firstVisibleItemIndex == 1 && gridState.firstVisibleItemScrollOffset == 0)
+    val headerPresent = browseHeaderPresent(artDetail || showSearchPill || showFilters, library, playlists.problem,
+        route.collection?.kind == MediaKind.Queue, result.items.isEmpty() && !library.loading && !queryPending)
+    val scrolledFromTop by remember(gridState, headerPresent) { derivedStateOf {
+        gridState.canScrollBackward && (headerPresent ||
+            gridState.firstVisibleItemIndex != 1 || gridState.firstVisibleItemScrollOffset != 0)
     } }
     // A quick-search pill grows the header above the grid's retained item 1 / offset 0 anchor.
     // Shown at the visual top it must be revealed; a scrolled list keeps its place. The grid is
     // read without observation: scroll position must not recompose this screen.
-    val hadSearchPill = remember(route.key) { booleanArrayOf(showSearchPill) }
-    val revealSearchHeader = showSearchPill && !hadSearchPill[0] && androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation {
-        gridState.firstVisibleItemIndex == 1 && gridState.firstVisibleItemScrollOffset == 0 &&
-            noticeMeasurement.height(noticeContent, gridState.layoutInfo.viewportSize.width, density, noticeDirection) == 0
+    val hadHeader = remember(route.key) { booleanArrayOf(headerPresent) }
+    val revealSearchHeader = showSearchPill && !hadHeader[0] && androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation {
+        gridState.firstVisibleItemIndex == 1 && gridState.firstVisibleItemScrollOffset == 0
     }
     SideEffect {
-        hadSearchPill[0] = showSearchPill
+        hadHeader[0] = headerPresent
         if (revealSearchHeader) gridState.requestScrollToItem(0)
     }
     val clearableFilter = (route.tab == MainTab.Library && route.collection == null && route.filter != null) ||
         (artistDetail && validAlbums.isNotEmpty())
     // Recompose only when the offered action changes, not at every scroll start/stop.
-    val returnAction by remember(gridState, clearableFilter, noticeContent, measuresNotice, density, noticeDirection) { derivedStateOf {
+    val returnAction by remember(gridState, clearableFilter, headerPresent) { derivedStateOf {
         listReturnAction(scrolledFromTop, gridState.isScrollInProgress, clearableFilter)
     } }
     DisposableEffect(playbackFollow) { onDispose { playbackFollow.cancel() } }
@@ -1061,7 +1057,7 @@ internal fun BrowserScreen(library: LibraryUiState, playlists: PlaylistState, ro
                     scrollFrameProbe.frame = BrowseScrollFrame(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset,
                         layout.visibleItemsInfo.firstOrNull { it.index == 0 }?.size?.height,
                         layout.visibleItemsInfo.firstOrNull { it.index > 0 }?.size?.height,
-                        layout.viewportSize.width, noticeMeasurement.width, noticeMeasurement.lookahead, noticeMeasurement.contentIdentity,
+                        layout.viewportSize.width,
                         layout.visibleItemsInfo.firstOrNull { it.index == 0 }?.offset?.y, pillMode, scrollFrameProbe.serial + 1,
                         android.view.animation.AnimationUtils.currentAnimationTimeMillis())
                     scrollFrameProbe.serial++
@@ -1109,16 +1105,8 @@ internal fun BrowserScreen(library: LibraryUiState, playlists: PlaylistState, ro
                         maxOf(with(density) { returnControlHeight.toDp() } + floatingControlClearance,
                             with(density) { actionControlHeight.toDp() }) + StockUiSpec.space.getValue(Space.Comfortable))) {
                 item(key = "browser-notice", contentType = "notice", span = { GridItemSpan(maxLineSpan) }) {
-                    if (measuresNotice) {
-                        // The grid canonicalizes a zero-height notice to item 1 / offset 0 and then
-                        // deactivates item 0. Pinning keeps the actual notice composed and measured
-                        // there, so its content changes are observed instead of inferred.
-                        val pinnable = androidx.compose.ui.layout.LocalPinnableContainer.current
-                        DisposableEffect(pinnable) { val pin = pinnable?.pin(); onDispose { pin?.release() } }
-                    }
                     // Grid gutters belong to tiles; full-span headers keep their viewport alignment.
                     Column(Modifier.requiredWidth(with(density) { viewportWidth.toDp() }).testTag("browse-full-span")
-                        .then(if (measuresNotice) Modifier.measureBrowseNotice(noticeMeasurement, noticeContent) else Modifier)
                         .onSizeChanged { if (artDetail) collectionHeaderHeight = it.height }
                         .then(if (pinchHeader != null) Modifier.collectionPinchHeader(pinchHeader, displayedStyle) else Modifier)) {
                         if (artDetail) {

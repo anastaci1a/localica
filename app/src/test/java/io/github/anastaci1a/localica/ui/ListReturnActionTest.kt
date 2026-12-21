@@ -1,5 +1,7 @@
 package io.github.anastaci1a.localica.ui
 
+import io.github.anastaci1a.localica.library.FolderSelection
+import io.github.anastaci1a.localica.library.LibrarySnapshot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runCurrent
@@ -39,6 +41,20 @@ class ListReturnActionTest {
         assertEquals(ListReturnAction.ScrollTop, listReturnAction(false, true, true))
         assertEquals(ListReturnAction.ClearFilter, listReturnAction(false, false, true))
         assertEquals(ListReturnAction.None, listReturnAction(false, false, false))
+    }
+
+    @Test fun headerIsPresentExactlyWhenOneOfItsSlotChildrenRenders() {
+        for (inputs in 0 until 256) {
+            fun on(bit: Int) = inputs and (1 shl bit) != 0
+            val library = LibraryUiState(LibrarySnapshot(if (on(5)) emptyList() else listOf(FolderSelection("root", "Music"))),
+                loading = on(4), problem = if (on(1)) LibraryProblem.LoadFailed else null,
+                unavailableFolders = if (on(2)) setOf("lost") else emptySet())
+            // The slot renders nothing (height zero) unless a fixed header, the library notice, a playlist
+            // problem (even empty), progress, Add music folders (never on a Queue) or the empty-list box renders.
+            val rendered = on(0) || on(1) || on(2) || on(3) || on(4) || (on(5) && !on(6)) || on(7)
+            assertEquals("inputs ${inputs.toString(2)}", rendered,
+                browseHeaderPresent(on(0), library, if (on(3)) "" else null, on(6), on(7)))
+        }
     }
 
     @Test fun aReadyResultCannotTransferAnOldPressToANewOwner() = runTest {

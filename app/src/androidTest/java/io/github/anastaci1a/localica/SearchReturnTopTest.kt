@@ -186,9 +186,9 @@ class SearchReturnTopTest {
         }
     }
 
-    @Test fun noticeMeasurementTracksNonzeroContentAndNewRouteOwnership() {
+    @Test fun headerFactTracksNonzeroContentAndNewRouteOwnership() {
         fixture(false)
-        // Initial UNKNOWN must become a measured zero before an arrow is offered.
+        // An empty header is at home from the first frame: no arrow is offered.
         arrow.assertDoesNotExist()
         compose.runOnIdle { libraryProblem = LibraryProblem.LoadFailed }
         compose.waitForIdle()
@@ -238,7 +238,6 @@ class SearchReturnTopTest {
             compose.runOnIdle { scrollProbe.request++ }
             compose.waitUntil(5000) { scrollProbe.serial > serial }
             val frame = requireNotNull(scrollProbe.frame)
-            assertEquals("Receipt width equals the actual grid viewport", frame.viewportWidth, frame.noticeWidth)
             assertEquals("Required notice width equals that viewport", frame.viewportWidth.toFloat(), header.width, 0f)
             evidence += "rtl=$rtl route=$currentRoute browser=$browser header=$header frame=$frame"
             return browser to header
@@ -329,7 +328,6 @@ class SearchReturnTopTest {
         }
         fun canonicalTop(frame: BrowseScrollFrame) {
             assertEquals(1, frame.index); assertEquals(0, frame.offset); assertNull(frame.headerHeight)
-            assertEquals("The zero notice is measured while pinned", frame.viewportWidth, frame.noticeWidth)
         }
         try {
             arrow.assertDoesNotExist()
@@ -347,13 +345,13 @@ class SearchReturnTopTest {
             }
             arrow.assertDoesNotExist()
             val revealed = frame()
-            assertEquals(0, revealed.index); assertNull("No receipt while the notice is not measured", revealed.noticeWidth)
-            // Hidden again, the zero notice is pinned and measured at the canonical top.
+            assertEquals(0, revealed.index)
+            // Hidden again, the zero notice is at the canonical top.
             pill(false, "top-off")
             arrow.assertDoesNotExist()
             val restored = frame()
             canonicalTop(restored)
-            assertEquals("Row bounds are unchanged by the pinned notice", pinned.rowHeight, restored.rowHeight)
+            assertEquals("Row bounds are unchanged by the zero notice", pinned.rowHeight, restored.rowHeight)
             // A scrolled list keeps its place in every frame while the header grows above it.
             list.performScrollToIndex(50)
             arrow.assertIsDisplayed()
