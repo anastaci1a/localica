@@ -82,7 +82,7 @@ class PopupDurationPolicyTest {
         owner.dispose()
     }
 
-    @Test fun contactCapturesSpeedAndTheFollowingIntentUsesTheNewSpeed() = EngineHarness(spec = spec).use { h ->
+    @Test fun contactReleaseReadsTheLiveSpeedAndTheFollowingIntentPlansAgain() = EngineHarness(spec = spec).use { h ->
         val joins = Joins()
         h.clock.events = joins
         val owner = ExpandCollapse(h.clock, spec.expansion, false)
@@ -94,10 +94,10 @@ class PopupDurationPolicyTest {
         h.setContext(120, 1.5f)
         val release = owner.contactRelease(0f, h.clock.stampNow)
         assertTrue(release.expanded)
-        val expected = expansionDuration(spec.expansion, 1000.0, 1000.0, .7, 0.0, 1.0, (4.0 / 3) / .5, 1.0 / 120)
+        val expected = expansionDuration(spec.expansion, 1000.0, 1000.0, .7, 0.0, 1.0, 1.0 / 1.5, 1.0 / 120)
         assertEquals(expected, release.durationSeconds.toDouble(), 1e-6)
         val before = joins.values.size
-        owner.target(true)
+        h.setContext(120, 1f); owner.target(true)
         assertTrue(joins.values.size > before)
         owner.dispose()
     }
