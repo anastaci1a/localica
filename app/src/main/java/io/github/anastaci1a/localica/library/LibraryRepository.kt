@@ -20,11 +20,6 @@ class LibraryRepository(
     suspend fun playbackSnapshot(trackIds: Set<String>): LibraryPlaybackRead = store.playbackSnapshot(trackIds)
     private val scanLock = Mutex()
     suspend fun <T> withExclusiveFiles(block: suspend () -> T): T = withContext(io) { scanLock.withLock { block() } }
-    suspend fun refreshMetadata(track: Track, metadata: AudioMetadata): Track {
-        val refreshed = metadataTrack(track, metadata)
-        store.updateMetadata(refreshed)
-        return refreshed
-    }
     suspend fun refreshMetadataBatch(tracks: List<Pair<Track, AudioMetadata>>): List<Track> {
         val refreshed = tracks.map { (track, metadata) -> metadataTrack(track, metadata) }
         store.updateMetadataBatch(refreshed)

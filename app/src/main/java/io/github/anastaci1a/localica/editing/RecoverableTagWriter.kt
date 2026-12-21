@@ -130,8 +130,6 @@ class RecoverableTagWriter(private val directory: File, private val documents: E
         return Recovery(track, uri, original, hash)
     }
 
-    fun canWrite(track: Track) = documents.writable(track) != null
-
     data class Receipt(val track: Track, val originalHash: String, val writtenHash: String)
     data class Source(val uri: String, val size: Long)
 

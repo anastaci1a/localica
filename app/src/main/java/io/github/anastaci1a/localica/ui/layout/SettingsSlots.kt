@@ -10,14 +10,6 @@ import androidx.compose.ui.unit.Dp
 import io.github.anastaci1a.localica.ui.spec.*
 
 /** Stock settings slots share validated spacing without changing caller semantics or hit targets. */
-@Composable internal fun SettingsOptionBody(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(LocalUiSpec.current.spec.space.getValue(Space.Base)), content = content)
-}
-
-@Composable internal fun SettingsOptionActions(content: @Composable RowScope.() -> Unit) {
-    Row(content = content)
-}
-
 @Composable internal fun SettingsDialogBody(content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(LocalUiSpec.current.spec.space.getValue(Space.Base)), content = content)
 }
@@ -32,10 +24,6 @@ import io.github.anastaci1a.localica.ui.spec.*
 /** Stacked rows inside one settings entry (folders, tabs, filters, packs) at the compact row gap. */
 @Composable internal fun SettingsEntryList(content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(LocalUiSpec.current.spec.space.getValue(Space.Compact)), content = content)
-}
-
-@Composable internal fun SettingsCaption(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier, content = content)
 }
 
 @Composable internal fun SettingsEntryHost(modifier: Modifier, content: @Composable BoxScope.() -> Unit) {

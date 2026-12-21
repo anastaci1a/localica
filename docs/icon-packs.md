@@ -2,7 +2,7 @@
 hull_files:
   - app/src/main/java/io/github/anastaci1a/localica/icons/IconPackStore.kt
   - app/src/main/java/io/github/anastaci1a/localica/icons/IconPackNames.kt
-hull_hash: ece914039aa0be6366de116203d24b7695ce72dc603878dc84e3264b3b6b0ef4
+hull_hash: 38e200f78dcd9423cb54af08b337e7b2d44e9f3193804b5010d25509b5377a8f
 ---
 # Icon packs
 

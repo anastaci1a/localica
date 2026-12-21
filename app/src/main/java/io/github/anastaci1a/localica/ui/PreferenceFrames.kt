@@ -29,7 +29,6 @@ internal fun Modifier.settingsRowPart(part: SettingsRowPart) =
     semantics { this[SettingsRowPartKey] = part }
 
 internal val SettingsRowInset = PreferenceFrameSpec.rowInset
-internal val SettingsIconSize = PreferenceFrameSpec.iconSize
 /** The leading icon slot: the icon plus its gap to the text. */
 internal val SettingsIconSlotWidth = PreferenceFrameSpec.iconSlotWidth
 

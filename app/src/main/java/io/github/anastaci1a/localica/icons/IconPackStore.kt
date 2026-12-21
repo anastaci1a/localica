@@ -311,7 +311,4 @@ object IconPacks {
             mask.recycle()
         }
     }
-
-    /** The stored icon for [id] as decoded alpha, for tests. */
-    internal fun maskFor(id: String): Bitmap? = maskState.value[id]
 }

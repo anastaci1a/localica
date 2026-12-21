@@ -9,7 +9,6 @@ enum class HomeKind { Surface,Quiet,Contextual,Detached,Page,Search }; enum clas
     val available: Boolean get()=kind==HomeKind.Detached || kind==HomeKind.Page || bound && node?.retained==false
     internal fun bind(node: SurfaceView,host: HostKey) { this.node=node; this.host=host; bound=true }
     internal fun unbind(node: SurfaceView) { require(bound && node===this.node) { "Only the bound node unbinds its home" }; bound=false } }
-@Composable fun rememberHomeRef(key: Any,kind: HomeKind=HomeKind.Surface)=remember(key,kind) { HomeRef(key,kind) }
 /** [shared] keys the content element that is the home's face (I-new): it opens out of the trigger, and [select] makes the chosen row the one that closes back into it. */
 @Stable interface PopupState { val visible: Boolean; val home: HomeRef?; val shared: Any?; val expansion: ExpansionView; fun open(home: HomeRef,shared: Any?=null); fun dismiss(); fun select(shared: Any) }
 internal class PopupController(val key: Any,internal val motion: PopupMotion): PopupState {
