@@ -2,6 +2,7 @@ package io.github.anastaci1a.localica.queue
 
 import io.github.anastaci1a.localica.library.Track
 import io.github.anastaci1a.localica.library.SongListView
+import io.github.anastaci1a.localica.playlist.OrderEdits
 import java.util.UUID
 import io.github.anastaci1a.localica.library.*
 
@@ -99,15 +100,9 @@ object QueueEdits {
         return library.active?.takeIf(::matches) ?: library.queues.firstOrNull(::matches)
     }
 
-    /** Reverse the current physical order, not the retained automatic-sort baseline. */
-    fun reverse(queue: ListeningQueue): ListeningQueue = reordered(queue, queue.entries.reversed())
-
-    fun randomize(queue: ListeningQueue, keepCurrentFirst: Boolean, random: kotlin.random.Random = kotlin.random.Random.Default): ListeningQueue {
-        val current = queue.entries.firstOrNull { keepCurrentFirst && it.id == queue.currentEntryId }
-        val remaining = queue.entries.filterNot { it.id == current?.id }.shuffled(random)
-        val entries = if (current == null) remaining else listOf(current) + remaining
-        return queue.copy(entries = entries, order = SavedOrder(entries.map { it.id }))
-    }
+    /** The order edits shared with playlists; the cursor and playback stay with the queue. */
+    val order = OrderEdits("queue", ListeningQueue::entries, ListeningQueue::order, QueueEntry::id, QueueEntry::track) { queue, entries, saved ->
+        queue.copy(entries = entries, order = saved) }
 
     fun create(tracks: List<Track>, selectedId: String, name: String): ListeningQueue {
         return create(tracks, tracks.indexOfFirst { it.id == selectedId }, name)
@@ -139,28 +134,6 @@ object QueueEdits {
         return queue.copy(entries = entries, order = queue.order.reconcile(entries.map { it.id }),
             currentEntryId = if (currentRemoved) entries.getOrNull(index.coerceAtMost(entries.lastIndex))?.id else queue.currentEntryId,
             positionMs = if (currentRemoved) 0 else queue.positionMs)
-    }
-    fun move(queue: ListeningQueue, entryId: String, offset: Int): ListeningQueue {
-        val from = queue.entries.indexOfFirst { it.id == entryId }
-        if (from < 0) return queue
-        val entries = io.github.anastaci1a.localica.library.OccurrenceMoves.byOffset(queue.entries, from, offset)
-        return reordered(queue, entries)
-    }
-    private fun reordered(queue: ListeningQueue, entries: List<QueueEntry>) = if (entries == queue.entries) queue
-        else queue.copy(entries = entries, order = SavedOrder(entries.map { it.id }))
-    fun moveBefore(queue: ListeningQueue, ids: Set<String>, beforeId: String?) = reordered(queue,
-        OccurrenceMoves.before(queue.entries, ids, beforeId) { it.id })
-    fun sort(queue: ListeningQueue, method: TrackSort, ascending: Boolean, snapshot: LibrarySnapshot? = null): ListeningQueue {
-        val byId = queue.entries.associateBy { it.id }
-        val rows = queue.entries.map { SongRow(it.id, it.track) }
-        val ids = snapshot?.let { LiveOrder(it).target(queue.order, rows, method, ascending) }
-            ?: queue.order.apply(rows, method, ascending)
-        return queue.copy(entries = ids.map { byId.getValue(it) }, order = queue.order.copy(sort = method, ascending = ascending))
-    }
-    fun revertOrder(queue: ListeningQueue, checkpoint: OrderCheckpoint): ListeningQueue {
-        val current = queue.entries.associateBy { it.id }
-        val restored = checkpoint.reconcile(queue.entries.map { it.id })
-        return queue.copy(entries = restored.physical.map(current::getValue), order = restored.saved)
     }
     fun oldestInactive(library: QueueLibrary): String? = library.queues.filterNot { it.id == library.activeId }
         .minWithOrNull(compareBy<ListeningQueue> { it.createdAt }.thenBy { it.id })?.id

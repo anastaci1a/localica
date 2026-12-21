@@ -78,7 +78,7 @@ class LiveOrderTest {
         assertFalse(live.isApplied(order, rows, TrackSort.Title, false))
 
         val playlist = ManualPlaylist(name = "Mix", entries = rows, order = order)
-        val sorted = PlaylistEdits.sort(playlist, TrackSort.Title, false, LibrarySnapshot(tracks = rows.map { it.track }))
+        val sorted = PlaylistEdits.order.sort(playlist, TrackSort.Title, false, LibrarySnapshot(tracks = rows.map { it.track }))
         assertEquals(rows, sorted.entries)
         assertEquals(order.copy(ascending = false), sorted.order)
         assertTrue(live.isApplied(sorted.order, sorted.entries, TrackSort.Title, false))
@@ -115,7 +115,7 @@ class LiveOrderTest {
         assertEquals(listOf("other", "duplicate-first", "duplicate-second"), live.target(order, rows, TrackSort.Title, false))
         assertEquals(listOf("duplicate-first", "duplicate-second", "other"), live.target(order, rows, TrackSort.MostPlayed, true))
 
-        val sorted = PlaylistEdits.sort(ManualPlaylist(name = "Mix", entries = rows), TrackSort.Title, true, snapshot)
+        val sorted = PlaylistEdits.order.sort(ManualPlaylist(name = "Mix", entries = rows), TrackSort.Title, true, snapshot)
         assertEquals(live.target(order, rows, TrackSort.Title, true), sorted.entries.map { it.id })
         sorted.entries.forEach { entry -> assertSame(rows.single { it.id == entry.id }, entry) }
         assertEquals(listOf("first-playlist", "second-playlist", null), sorted.entries.map { it.sourcePlaylistId })
@@ -130,14 +130,14 @@ class LiveOrderTest {
         val live = LiveOrder(snapshot)
 
         assertFalse(live.isApplied(appended.order, appended.entries, TrackSort.Title, true))
-        val sorted = PlaylistEdits.sort(appended, TrackSort.Title, true, snapshot)
+        val sorted = PlaylistEdits.order.sort(appended, TrackSort.Title, true, snapshot)
         assertEquals(listOf("alpha", added.id, "charlie"), sorted.entries.map { it.id })
         assertTrue(live.isApplied(sorted.order, sorted.entries, TrackSort.Title, true))
         assertEquals(appended.order.manual, sorted.order.manual)
-        assertEquals(appended.entries, PlaylistEdits.sort(sorted, TrackSort.Manual, true, snapshot).entries)
+        assertEquals(appended.entries, PlaylistEdits.order.sort(sorted, TrackSort.Manual, true, snapshot).entries)
 
         val removed = PlaylistEdits.remove(sorted, setOf("charlie"))
-        val restored = PlaylistEdits.sort(removed, TrackSort.Manual, true, snapshot)
+        val restored = PlaylistEdits.order.sort(removed, TrackSort.Manual, true, snapshot)
         assertEquals(listOf(rows[0], added), restored.entries)
         assertEquals(restored.entries.map { it.id }, restored.order.manual)
         assertEquals("Zulu", restored.entries.last().track.title)
@@ -153,10 +153,10 @@ class LiveOrderTest {
         val snapshot = LibrarySnapshot(tracks = entries.map { it.track } + added.track.copy(title = "Beta"))
 
         assertFalse(LiveOrder(snapshot).isApplied(appended.order, rows, TrackSort.Title, true))
-        val sorted = QueueEdits.sort(appended, TrackSort.Title, true, snapshot)
+        val sorted = QueueEdits.order.sort(appended, TrackSort.Title, true, snapshot)
         assertEquals(listOf("alpha", added.id, "charlie"), sorted.entries.map { it.id })
         assertEquals(appended.order.manual, sorted.order.manual)
-        assertEquals(appended.entries, QueueEdits.sort(sorted, TrackSort.Manual, true, snapshot).entries)
+        assertEquals(appended.entries, QueueEdits.order.sort(sorted, TrackSort.Manual, true, snapshot).entries)
     }
 
     @Test fun queueLiveSortPreservesSnapshotsCursorPositionAndCompleteJourney() {
@@ -181,7 +181,7 @@ class LiveOrderTest {
             track("a", "Zulu", 2).copy(uri = "current:a"), track("b", "Alpha", 8).copy(uri = "current:b"),
         ))
 
-        val sorted = QueueEdits.sort(queue, TrackSort.MostPlayed, false, snapshot)
+        val sorted = QueueEdits.order.sort(queue, TrackSort.MostPlayed, false, snapshot)
         assertEquals(listOf("second", "first", "duplicate"), sorted.entries.map { it.id })
         assertEquals(queue.currentEntryId, sorted.currentEntryId)
         assertEquals(queue.positionMs, sorted.positionMs)
@@ -189,7 +189,7 @@ class LiveOrderTest {
         assertEquals(queue.journey, sorted.journey)
         assertEquals(queue.order.manual, sorted.order.manual)
         sorted.entries.forEach { entry -> assertSame(entries.single { it.id == entry.id }, entry) }
-        assertEquals(queue, QueueEdits.sort(sorted, TrackSort.Manual, true, snapshot))
+        assertEquals(queue, QueueEdits.order.sort(sorted, TrackSort.Manual, true, snapshot))
     }
 
     @Test fun manualRestorationReconcilesMembershipAndIgnoresLiveKeysAndDirection() {

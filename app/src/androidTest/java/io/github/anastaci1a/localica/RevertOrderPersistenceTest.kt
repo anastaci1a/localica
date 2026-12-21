@@ -21,7 +21,7 @@ class RevertOrderPersistenceTest {
     @Test fun playlistRevertUsesCurrentMembershipAndFailedPersistenceCanRetry() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, PlaylistDatabase::class.java).build()
-        val opening = PlaylistEdits.sort(PlaylistEdits.append(ManualPlaylist(name = "Mix"), tracks), TrackSort.Title, false)
+        val opening = PlaylistEdits.order.sort(PlaylistEdits.append(ManualPlaylist(name = "Mix"), tracks), TrackSort.Title, false)
         db.playlists().save(emptyList(), listOf(opening))
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val controller = PlaylistController(db.playlists(), scope)
@@ -42,7 +42,7 @@ class RevertOrderPersistenceTest {
             db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_revert")
             assertTrue(completed { controller.revertOrder(opening.id, checkpoint, it) })
             val restored = controller.state.value.playlists.single()
-            val expected = PlaylistEdits.revertOrder(current, checkpoint)
+            val expected = PlaylistEdits.order.revertOrder(current, checkpoint)
             assertEquals(expected.copy(modifiedAt = restored.modifiedAt), restored)
             assertEquals(restored, db.playlists().read().single())
         } finally { scope.cancel(); db.close() }
@@ -52,7 +52,7 @@ class RevertOrderPersistenceTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val db = Room.inMemoryDatabaseBuilder(context, QueueDatabase::class.java).build()
-        val opening = QueueEdits.sort(QueueEdits.create(tracks, 2, "Mix"), TrackSort.Title, false).copy(positionMs = 1234)
+        val opening = QueueEdits.order.sort(QueueEdits.create(tracks, 2, "Mix"), TrackSort.Title, false).copy(positionMs = 1234)
         db.queues().save(QueueLibrary(), QueueLibrary(listOf(opening), opening.id))
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         lateinit var controller: QueueController
@@ -75,7 +75,7 @@ class RevertOrderPersistenceTest {
             db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_revert")
             assertTrue(completed { done -> controller.revertOrderWithCommit(opening.id, checkpoint) { done(it != null) } })
             val restored = controller.state.value.library.active!!
-            assertEquals(QueueEdits.revertOrder(current, checkpoint), restored)
+            assertEquals(QueueEdits.order.revertOrder(current, checkpoint), restored)
             assertEquals(restored, db.queues().read().active)
             assertEquals(current.currentEntryId, restored.currentEntryId)
             assertEquals(1234L, restored.positionMs)

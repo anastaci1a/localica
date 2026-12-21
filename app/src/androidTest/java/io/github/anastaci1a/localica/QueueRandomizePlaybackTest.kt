@@ -234,7 +234,7 @@ class QueueRandomizePlaybackTest {
             val ids = entries.map { it.id }
             val journey = QueueJourney.start(ids, "$id-first", JourneyModes.from(settings), Random(17))
                 .select("$id-current", ids, Random(18)).select("$id-middle", ids, Random(19)).copy(cursor = 1)
-            val sorted = QueueEdits.sort(ListeningQueue(id = id, name = id, entries = entries,
+            val sorted = QueueEdits.order.sort(ListeningQueue(id = id, name = id, entries = entries,
                 currentEntryId = "$id-current", positionMs = 1234, journey = journey), TrackSort.Title, ascending)
             return sorted.copy(journey = journey.reconcile(sorted.entries.map { it.id },
                 sorted.currentEntryId, JourneyModes.from(settings)))

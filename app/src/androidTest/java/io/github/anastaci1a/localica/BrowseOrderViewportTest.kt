@@ -285,7 +285,7 @@ class BrowseOrderViewportTest {
                 if (queue) {
                     val manual = ListeningQueue(id = "mix", name = "Mix",
                         entries = rows.map { QueueEntry(it.id, it.track) }, currentEntryId = currentId, positionMs = 1234)
-                    val opening = if (initiallySorted) QueueEdits.sort(manual, TrackSort.Title, true) else manual
+                    val opening = if (initiallySorted) QueueEdits.order.sort(manual, TrackSort.Title, true) else manual
                     val other = manual.copy(id = "other", name = "Other",
                         entries = rows.map { QueueEntry("other-${it.id}", it.track) } + QueueEntry("other-exclusive", otherTrack),
                         currentEntryId = "other-$currentId")
@@ -298,7 +298,7 @@ class BrowseOrderViewportTest {
                     withTimeout(10_000) { queued!!.state.first { !it.loading } }
                 } else {
                     val manual = ManualPlaylist(id = "mix", name = "Mix", entries = rows)
-                    val opening = if (initiallySorted) PlaylistEdits.sort(manual, TrackSort.Title, true) else manual
+                    val opening = if (initiallySorted) PlaylistEdits.order.sort(manual, TrackSort.Title, true) else manual
                     val other = ManualPlaylist(id = "other", name = "Other",
                         entries = rows.map { it.copy(id = "other-${it.id}") } + SongRow("other-exclusive", otherTrack))
                     playlistDb.playlists().save(emptyList(), listOf(opening, other))

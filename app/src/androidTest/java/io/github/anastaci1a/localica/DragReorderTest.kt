@@ -364,7 +364,7 @@ class DragReorderTest {
             controller.moveBefore(playlist.id, setOf(ids[1]), null, ids) { stale.complete(it) }
         }
         runBlocking { assertTrue(withTimeout(5000) { first.await() }); assertFalse(withTimeout(5000) { stale.await() }) }
-        assertEquals(listOf(ids.last()) + ids.dropLast(1), controller.state.value.playlists.single().entries.map { it.id })
+        assertEquals(listOf(ids.last()) + ids.dropLast(1) to "The playlist changed. Try dragging again.", controller.state.value.let { it.playlists.single().entries.map { entry -> entry.id } to it.problem })
     }
 
     /** #533: adjacent hovering rows start the drag exactly where they hover, fly into the

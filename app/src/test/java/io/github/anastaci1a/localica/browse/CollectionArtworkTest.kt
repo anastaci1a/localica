@@ -96,10 +96,10 @@ class CollectionArtworkTest {
         fun catalog(value: ManualPlaylist) = BrowseQueries.evaluate(library, listOf(value), BrowseRoute(MainTab.Playlists), sorts = preferences).items.single()
         assertEquals(listOf("zulu"), catalog(playlist).coverUris)
         assertEquals(listOf("z-first", "a-second", "z-again"), catalog(playlist).songs.map { it.id })
-        val applied = PlaylistEdits.sort(playlist, TrackSort.Title, true)
+        val applied = PlaylistEdits.order.sort(playlist, TrackSort.Title, true)
         assertEquals(listOf("alpha"), catalog(applied).coverUris)
         assertEquals(3, catalog(applied).songs.map { it.id }.distinct().size)
-        val reordered = PlaylistEdits.moveBefore(applied, setOf("z-again"), "a-second")
+        val reordered = PlaylistEdits.order.moveBefore(applied, setOf("z-again"), "a-second")
         assertEquals(listOf("zulu"), catalog(reordered).coverUris)
         assertEquals(listOf("custom"), catalog(reordered.copy(coverUri = "custom")).coverUris)
     }

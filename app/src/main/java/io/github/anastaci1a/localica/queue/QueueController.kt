@@ -554,12 +554,7 @@ class QueueController(private val dao: QueueDao, private val preferences: QueueP
         } catch (failure: Exception) { complete(false); throw failure }
     }
     internal fun moveBefore(queueId: String, entries: Set<String>, beforeId: String?, expectedOrder: List<String>?,
-        complete: (Boolean) -> Unit) = editQueue(queueId, complete) {
-        require(expectedOrder == null || it.entries.map { entry -> entry.id } == expectedOrder) {
-            "The queue changed. Try dragging again."
-        }
-        QueueEdits.moveBefore(it, entries, beforeId)
-    }
+        complete: (Boolean) -> Unit) = editQueue(queueId, complete) { QueueEdits.order.moveBefore(it, entries, beforeId, expectedOrder) }
     fun shuffle() = requestModes { it.copy(shuffle = !it.shuffle) }
     fun repeat() = requestModes { it.copy(advancedRepeat = null,
         repeat = QueueRepeat.entries[(it.repeat.ordinal + 1) % QueueRepeat.entries.size]) }
@@ -567,17 +562,17 @@ class QueueController(private val dao: QueueDao, private val preferences: QueueP
         randomizeOrder(queueId, kotlin.random.Random.Default, complete)
     internal fun randomizeOrder(queueId: String, random: kotlin.random.Random, complete: (OrderCommit?) -> Unit) =
         editOrder(queueId, complete, "randomize") { queue ->
-            QueueEdits.randomize(queue, queue.id == state.value.library.activeId, random)
+            QueueEdits.order.randomize(queue, queue.currentEntryId.takeIf { queue.id == state.value.library.activeId }, random)
         }
     internal fun reverseOrder(queueId: String, complete: (OrderCommit?) -> Unit) =
-        editOrder(queueId, complete, "reverse") { queue -> withContext(Dispatchers.Default) { QueueEdits.reverse(queue) } }
+        editOrder(queueId, complete, "reverse") { queue -> withContext(Dispatchers.Default) { QueueEdits.order.reverse(queue) } }
     internal fun applySortOrder(queueId: String, method: io.github.anastaci1a.localica.library.TrackSort, ascending: Boolean, complete: (OrderCommit?) -> Unit) =
         editOrder(queueId, complete, "sort") { queue ->
             val snapshot = if (method == io.github.anastaci1a.localica.library.TrackSort.Manual) null else sortSnapshot()
-            withContext(Dispatchers.Default) { QueueEdits.sort(queue, method, ascending, snapshot) }
+            withContext(Dispatchers.Default) { QueueEdits.order.sort(queue, method, ascending, snapshot) }
         }
     internal fun revertOrderWithCommit(queueId: String, checkpoint: io.github.anastaci1a.localica.library.OrderCheckpoint, complete: (OrderCommit?) -> Unit) =
-        editOrder(queueId, complete, "revert") { queue -> withContext(Dispatchers.Default) { QueueEdits.revertOrder(queue, checkpoint) } }
+        editOrder(queueId, complete, "revert") { queue -> withContext(Dispatchers.Default) { QueueEdits.order.revertOrder(queue, checkpoint) } }
     private fun editOrder(queueId: String, complete: (OrderCommit?) -> Unit, operation: String,
         edit: suspend (ListeningQueue) -> ListeningQueue) {
         var before: ListeningQueue? = null
@@ -588,13 +583,8 @@ class QueueController(private val dao: QueueDao, private val preferences: QueueP
             val previous = before
             // StateFlow retains its old value for equivalent replacements. Its published
             // entries, rather than the edit's temporary list, own the completion revision.
-            complete(if (success && previous != null && after != null) OrderCommit(
-                revision = after.entries,
-                order = after.order,
-                changed = OrderCommit.hasChanged(previous.order, after.order,
-                    previous.entries, after.entries) { it.id },
-                currentEntryId = after.currentEntryId.takeIf { after.id == library.activeId },
-            ) else null)
+            complete(if (success && previous != null && after != null) QueueEdits.order.commit(previous, after,
+                after.currentEntryId.takeIf { after.id == library.activeId }) else null)
         }) { current -> before = current; edit(current) }
     }
     private fun editQueue(queueId: String?, complete: (Boolean) -> Unit = {},

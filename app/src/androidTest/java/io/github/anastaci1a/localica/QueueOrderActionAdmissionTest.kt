@@ -67,18 +67,18 @@ class QueueOrderActionAdmissionTest {
                         BrowseStyle(), false, {}, { _, _ -> }, {},
                         mutableOrder = queue.order, mutableOrderIds = queue.entries.map { it.id },
                         onRandomize = { done -> admit("Randomize") { success ->
-                            if (success) queue = QueueEdits.randomize(queue, keepCurrentFirst = true,
+                            if (success) queue = QueueEdits.order.randomize(queue, queue.currentEntryId,
                                 random = object : Random() { override fun nextBits(bitCount: Int) = 0 })
                             done(success)
                         } },
                         onReverseOrder = { done -> admit("Reverse") { success ->
-                            if (success) queue = QueueEdits.reverse(queue)
+                            if (success) queue = QueueEdits.order.reverse(queue)
                             done(if (success) queue.order else null)
                         } },
                         onRevertOrder = { opening, done ->
                             checkpoints += opening
                             admit("Revert") { success ->
-                                if (success) queue = QueueEdits.revertOrder(queue, opening)
+                                if (success) queue = QueueEdits.order.revertOrder(queue, opening)
                                 done(success)
                             }
                         })

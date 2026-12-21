@@ -5,7 +5,7 @@ hull_files:
   - app/src/main/java/io/github/anastaci1a/localica/queue/QueueController.kt
   - app/src/main/java/io/github/anastaci1a/localica/playback/PlaybackConnection.kt
   - app/src/main/java/io/github/anastaci1a/localica/lyrics/LyricsRepository.kt
-hull_hash: b542401c5ffacb3086743acc767674784805138f17d6da4eeb7e8782a4da4dc1
+hull_hash: cd11dc94bf44c0b0da6751331f86c8ddadbe851f3a84f03cd2d5ebdff927e874
 ---
 # Product
 

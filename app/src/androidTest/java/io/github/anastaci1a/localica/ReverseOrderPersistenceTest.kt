@@ -209,7 +209,7 @@ class ReverseOrderPersistenceTest {
         try {
             val entries = tracks.take(count).mapIndexed { index, track -> QueueEntry("entry-$index", track, "origin-$index") }
             val current = entries.lastOrNull()?.id
-            val queue = QueueEdits.sort(ListeningQueue(name = "Mix", entries = entries, currentEntryId = current,
+            val queue = QueueEdits.order.sort(ListeningQueue(name = "Mix", entries = entries, currentEntryId = current,
                 positionMs = 1234, journey = QueueJourney.start(entries.map { it.id }, current, JourneyModes.from(settings))),
                 TrackSort.Title, true)
             db.queues().save(QueueLibrary(), QueueLibrary(listOf(queue), queue.id))
@@ -237,7 +237,7 @@ class ReverseOrderPersistenceTest {
         val db = Room.inMemoryDatabaseBuilder(context, PlaylistDatabase::class.java).build()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         try {
-            val playlist = PlaylistEdits.sort(ManualPlaylist(name = "Mix", createdAt = 1, modifiedAt = 42,
+            val playlist = PlaylistEdits.order.sort(ManualPlaylist(name = "Mix", createdAt = 1, modifiedAt = 42,
                 entries = tracks.take(count).mapIndexed { index, track -> SongRow("entry-$index", track) }), TrackSort.Title, true)
             db.playlists().save(emptyList(), listOf(playlist))
             val controller = PlaylistController(db.playlists(), scope, sortSnapshot = sortSnapshot)

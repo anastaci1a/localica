@@ -117,8 +117,8 @@ class WorkflowPersistenceTest {
         val tracks = listOf("Z", "A", "Z").map { Track("song:$it", it, fileName = "$it.mp3", relativePath = "$it.mp3") }
         val queue = QueueEdits.create(tracks, 2, "Queue").copy(positionMs = 1234)
         val playlist = PlaylistEdits.append(ManualPlaylist(name = "Mix"), tracks)
-        val sortedQueue = QueueEdits.sort(queue, TrackSort.Title, true)
-        val sortedPlaylist = PlaylistEdits.sort(playlist, TrackSort.Title, true)
+        val sortedQueue = QueueEdits.order.sort(queue, TrackSort.Title, true)
+        val sortedPlaylist = PlaylistEdits.order.sort(playlist, TrackSort.Title, true)
         try {
             q.queues().save(QueueLibrary(), QueueLibrary(listOf(sortedQueue), queue.id))
             p.playlists().save(emptyList(), listOf(sortedPlaylist))
@@ -129,8 +129,8 @@ class WorkflowPersistenceTest {
             val restoredPlaylist = p.playlists().read().single()
             assertEquals(sortedQueue, restoredQueue)
             assertEquals(sortedPlaylist, restoredPlaylist)
-            assertEquals(queue.entries, QueueEdits.sort(restoredQueue, TrackSort.Manual, true).entries)
-            assertEquals(playlist.entries, PlaylistEdits.sort(restoredPlaylist, TrackSort.Manual, true).entries)
+            assertEquals(queue.entries, QueueEdits.order.sort(restoredQueue, TrackSort.Manual, true).entries)
+            assertEquals(playlist.entries, PlaylistEdits.order.sort(restoredPlaylist, TrackSort.Manual, true).entries)
             assertEquals(queue.currentEntryId, restoredQueue.currentEntryId)
             assertEquals(1234L, restoredQueue.positionMs)
         } finally { q.close(); p.close(); context.deleteDatabase(qName); context.deleteDatabase(pName) }

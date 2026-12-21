@@ -75,7 +75,7 @@ class StatisticsStorageTest {
         try {
             val song = Track("uri", "Song", fileName = "song.mp3", relativePath = "song.mp3", addedAt = 1234)
             val first = QueueEdits.create(listOf(song, song), 0, "Mix", listOf("playlist-a", "playlist-b"))
-            val moved = QueueEdits.move(first, first.entries.last().id, -1)
+            val moved = QueueEdits.order.move(first, first.entries.last().id, -1)
             queues.queues().save(QueueLibrary(), QueueLibrary(listOf(moved), moved.id))
             val restored = queues.queues().read().active!!
             assertEquals(listOf("playlist-b", "playlist-a"), restored.entries.map { it.sourcePlaylistId })

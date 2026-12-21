@@ -33,7 +33,7 @@ class LiveOrderDialogTest {
                     mutableOrder = playlist.order, mutableOrderIds = playlist.entries.map { it.id },
                     mutableOrderRows = playlist.entries, orderSnapshot = snapshot,
                     onApplySort = { method, ascending, done ->
-                        if (!fail) playlist = PlaylistEdits.sort(playlist, method, ascending, snapshot)
+                        if (!fail) playlist = PlaylistEdits.order.sort(playlist, method, ascending, snapshot)
                         done(!fail)
                     })
             }

@@ -42,14 +42,14 @@ class QueueEditsTest {
     }
     @Test fun `reorder preserves current occurrence and position`() {
         val queue = QueueEdits.create(listOf(song("a"), song("b")), "b", "Queue").copy(positionMs = 500)
-        val moved = QueueEdits.move(queue, queue.currentEntryId!!, -1)
+        val moved = QueueEdits.order.move(queue, queue.currentEntryId!!, -1)
         assertEquals(listOf("b", "a"), moved.entries.map { it.track.id })
         assertEquals(queue.currentEntryId, moved.currentEntryId)
         assertEquals(500L, moved.positionMs)
     }
     @Test fun `randomize pins only the current occurrence and preserves duplicate songs and cursor`() {
         val queue = QueueEdits.create(listOf(song("a"), song("b"), song("a"), song("c")), 2, "Queue").copy(positionMs = 1234)
-        val edited = QueueEdits.randomize(queue, true, kotlin.random.Random(12))
+        val edited = QueueEdits.order.randomize(queue, queue.currentEntryId, kotlin.random.Random(12))
         assertEquals(queue.currentEntryId, edited.entries.first().id)
         assertEquals(queue.entries.map { it.id }.toSet(), edited.entries.map { it.id }.toSet())
         assertEquals(2, edited.entries.count { it.track.id == "a" })
@@ -60,15 +60,15 @@ class QueueEditsTest {
     @Test fun `inactive randomization has no pinned occurrence and handles empty and singleton`() {
         val queue = QueueEdits.create((0..8).map { song("$it") }, 4, "Queue")
         val expected = queue.entries.shuffled(kotlin.random.Random(3))
-        val edited = QueueEdits.randomize(queue, false, kotlin.random.Random(3))
+        val edited = QueueEdits.order.randomize(queue, random = kotlin.random.Random(3))
         assertEquals(expected, edited.entries)
         assertEquals(queue.currentEntryId, edited.currentEntryId)
         assertEquals(queue.positionMs, edited.positionMs)
         assertEquals(io.github.anastaci1a.localica.library.SavedOrder(edited.entries.map { it.id }), edited.order)
         val only = QueueEdits.create(listOf(song("a")), 0, "Only")
-        assertEquals(only, QueueEdits.randomize(only, true))
+        assertEquals(only, QueueEdits.order.randomize(only, only.currentEntryId))
         val empty = QueueEdits.remove(only, only.entries.single().id)
-        assertEquals(empty, QueueEdits.randomize(empty, true))
+        assertEquals(empty, QueueEdits.order.randomize(empty, empty.currentEntryId))
     }
     @Test fun `cap requires enough inactive removals and never permits current removal`() {
         val first = QueueEdits.create(listOf(song("a")), "a", "First").copy(createdAt = 1)

@@ -77,38 +77,28 @@ class PlaylistController(private val dao: PlaylistDao,
     fun append(id: String, tracks: List<Track>, complete: (Boolean) -> Unit = {}) = edit(id, complete) { PlaylistEdits.append(it, tracks) }
     fun cover(id: String, uri: String?, complete: (Boolean) -> Unit = {}) = edit(id, complete) { it.copy(coverUri = uri) }
     fun removeEntries(id: String, entries: Set<String>, complete: (Boolean) -> Unit = {}) = edit(id, complete) { PlaylistEdits.remove(it, entries) }
-    fun move(id: String, entry: String, offset: Int, complete: (Boolean) -> Unit = {}) = edit(id, complete) { PlaylistEdits.move(it, entry, offset) }
+    fun move(id: String, entry: String, offset: Int, complete: (Boolean) -> Unit = {}) = edit(id, complete) { PlaylistEdits.order.move(it, entry, offset) }
     internal fun moveBefore(id: String, entries: Set<String>, beforeId: String?, expectedOrder: List<String>?,
-        complete: (Boolean) -> Unit) = edit(id, complete) {
-        require(expectedOrder == null || it.entries.map { entry -> entry.id } == expectedOrder) {
-            "The playlist changed. Try dragging again."
-        }
-        PlaylistEdits.moveBefore(it, entries, beforeId)
-    }
+        complete: (Boolean) -> Unit) = edit(id, complete) { PlaylistEdits.order.moveBefore(it, entries, beforeId, expectedOrder) }
     fun applySort(id: String, method: io.github.anastaci1a.localica.library.TrackSort, ascending: Boolean, complete: (Boolean) -> Unit = {}) =
         edit(id, complete) {
             val snapshot = if (method == io.github.anastaci1a.localica.library.TrackSort.Manual) null else sortSnapshot?.invoke()
-            PlaylistEdits.sort(it, method, ascending, snapshot)
+            PlaylistEdits.order.sort(it, method, ascending, snapshot)
         }
     internal fun randomizeOrder(id: String, complete: (OrderCommit?) -> Unit) =
-        editOrder(id, complete) { PlaylistEdits.randomize(it) }
+        editOrder(id, complete) { PlaylistEdits.order.randomize(it) }
     internal fun reverseOrder(id: String, complete: (OrderCommit?) -> Unit) =
-        editOrder(id, complete) { PlaylistEdits.reverse(it) }
+        editOrder(id, complete) { PlaylistEdits.order.reverse(it) }
     private fun editOrder(id: String, complete: (OrderCommit?) -> Unit, change: suspend (ManualPlaylist) -> ManualPlaylist) {
         var before: ManualPlaylist? = null
         edit(id, complete = { success ->
             val after = state.value.playlists.firstOrNull { it.id == id }
             val previous = before
-            complete(if (success && previous != null && after != null) OrderCommit(
-                revision = after.entries,
-                order = after.order,
-                changed = OrderCommit.hasChanged(previous.order, after.order,
-                    previous.entries, after.entries) { it.id },
-            ) else null)
+            complete(if (success && previous != null && after != null) PlaylistEdits.order.commit(previous, after) else null)
         }) { current -> before = current; change(current) }
     }
     fun revertOrder(id: String, checkpoint: io.github.anastaci1a.localica.library.OrderCheckpoint, complete: (Boolean) -> Unit = {}) =
-        edit(id, complete) { PlaylistEdits.revertOrder(it, checkpoint) }
+        edit(id, complete) { PlaylistEdits.order.revertOrder(it, checkpoint) }
     fun delete(id: String, complete: (Boolean) -> Unit = {}) { submit(complete) { playlists -> playlists.filterNot { it.id == id } } }
     fun refreshTracks(tracks: List<Track>, complete: (Boolean) -> Unit) = submit(complete) { playlists ->
         val byId = tracks.associateBy { it.id }

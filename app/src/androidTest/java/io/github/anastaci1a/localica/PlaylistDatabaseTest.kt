@@ -51,7 +51,7 @@ class PlaylistDatabaseTest {
             try { database.playlists().save(saved, invalid); fail("Duplicate entry IDs must fail") }
             catch (_: android.database.SQLException) { }
             assertEquals(saved, database.playlists().read())
-            val edited = listOf(PlaylistEdits.move(playlist.copy(name = "Renamed"), playlist.entries[1].id, -1))
+            val edited = listOf(PlaylistEdits.order.move(playlist.copy(name = "Renamed"), playlist.entries[1].id, -1))
             database.playlists().save(saved, edited)
             assertEquals(edited, database.playlists().read())
             database.playlists().save(edited, emptyList())

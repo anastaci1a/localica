@@ -26,12 +26,12 @@ class OccurrenceMovesTest {
         val song = Track("uri", "Song", fileName = "song.mp3", relativePath = "song.mp3")
         val queue = QueueEdits.create(List(5) { song }, 2, "Queue").copy(positionMs = 4500)
         val ids = setOf(queue.entries[1].id, queue.entries[3].id)
-        val moved = QueueEdits.moveBefore(queue, ids, queue.entries[0].id)
+        val moved = QueueEdits.order.moveBefore(queue, ids, queue.entries[0].id)
         assertEquals(listOf(1, 3, 0, 2, 4).map { queue.entries[it].id }, moved.entries.map { it.id })
         assertEquals(queue.currentEntryId, moved.currentEntryId)
         assertEquals(4500L, moved.positionMs)
         val playlist = PlaylistEdits.append(ManualPlaylist(name = "List"), List(5) { song })
-        val edited = PlaylistEdits.moveBefore(playlist, setOf(playlist.entries[1].id, playlist.entries[3].id), null)
+        val edited = PlaylistEdits.order.moveBefore(playlist, setOf(playlist.entries[1].id, playlist.entries[3].id), null)
         assertEquals(listOf(0, 2, 4, 1, 3).map { playlist.entries[it].id }, edited.entries.map { it.id })
     }
     @Test fun missingOrSelectedInsertionAnchorsRejectStaleMoves() {

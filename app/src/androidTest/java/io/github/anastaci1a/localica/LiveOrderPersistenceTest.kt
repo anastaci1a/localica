@@ -59,7 +59,7 @@ class LiveOrderPersistenceTest {
             val original = ManualPlaylist(id = "playlist", name = "Mix", entries = listOf(
                 SongRow("first", alpha), SongRow("second", beta), SongRow("duplicate", alpha),
             ))
-            val opening = PlaylistEdits.sort(original, TrackSort.Title, true)
+            val opening = PlaylistEdits.order.sort(original, TrackSort.Title, true)
             db.playlists().save(emptyList(), listOf(opening))
             val statistics = StatisticsRepository(statisticsDb.statistics(), statisticsScope)
             val source = SortSource(originalSnapshot, statistics)
@@ -137,7 +137,7 @@ class LiveOrderPersistenceTest {
             val modes = JourneyModes.from(settings)
             val journey = QueueJourney.start(ids, "first", modes, Random(19))
                 .select("duplicate", ids, Random(20)).select("second", ids, Random(21)).copy(cursor = 1)
-            val opening = QueueEdits.sort(original.copy(journey = journey), TrackSort.Title, true)
+            val opening = QueueEdits.order.sort(original.copy(journey = journey), TrackSort.Title, true)
             db.queues().save(QueueLibrary(), QueueLibrary(listOf(opening), opening.id))
             val statistics = StatisticsRepository(statisticsDb.statistics(), statisticsScope)
             val source = SortSource(originalSnapshot, statistics)

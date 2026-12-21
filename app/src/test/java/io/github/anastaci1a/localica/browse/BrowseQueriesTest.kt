@@ -117,7 +117,7 @@ class BrowseQueriesTest {
         val sorted = BrowseQueries.evaluate(library, listOf(playlist), route, LibraryQuery(sort = TrackSort.Title))
         assertEquals(3, sorted.rows.map { it.id }.distinct().size)
         assertEquals(listOf("one", "two", "one"), sorted.rows.map { it.track.id })
-        val applied = PlaylistEdits.sort(playlist, TrackSort.Title, true)
+        val applied = PlaylistEdits.order.sort(playlist, TrackSort.Title, true)
         assertEquals(listOf("one", "one", "two"), BrowseQueries.evaluate(library, listOf(applied), route).rows.map { it.track.id })
         assertEquals(listOf("one", "two", "one"), playlist.entries.map { it.track.id })
     }

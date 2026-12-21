@@ -48,7 +48,7 @@ class LibraryViewsTest {
         assertEquals(playlist.entries.map { it.id }, rows.map { it.id })
         val queue = QueueEdits.create(rows.map { it.track }, 2, "Session")
         assertEquals(queue.entries[2].id, queue.currentEntryId)
-        val reordered = PlaylistEdits.move(playlist, playlist.entries.last().id, -2)
+        val reordered = PlaylistEdits.order.move(playlist, playlist.entries.last().id, -2)
         val removed = PlaylistEdits.remove(reordered, setOf(playlist.entries[1].id))
         assertEquals(listOf(playlist.entries[2].id, playlist.entries[0].id), removed.entries.map { it.id })
         assertEquals(3, queue.entries.size)
