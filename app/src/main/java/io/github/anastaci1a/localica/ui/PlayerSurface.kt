@@ -154,7 +154,6 @@ internal fun BoxWithConstraintsScope.PlayerSurface(state: PlaybackState, expande
     var dragging by remember { mutableStateOf(false) }
     val seekPosition = rememberPlayerSeekPosition(sampled, artworkVisit)
     val scrubCancel = remember { SeekCancelTargetState() }
-    val scrubDragging = scrubCancel.active
     var scrubOverCancel by remember { mutableStateOf(false) }
     DisposableEffect(scrubCancel) { onDispose { scrubCancel.update(false) } }
     var sourcesVisible by remember { mutableStateOf(false) }
