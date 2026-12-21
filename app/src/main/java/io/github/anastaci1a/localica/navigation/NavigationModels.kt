@@ -90,8 +90,8 @@ data class InterfaceSettings(
     val speedTenths: Int get() = animationSpeedTenths.coerceIn(MinimumAnimationSpeedTenths, MaximumAnimationSpeedTenths)
     val animationSpeed: Float get() = speedTenths / 10f
 }
-const val MinimumAnimationSpeedTenths = 5
-const val MaximumAnimationSpeedTenths = 15
+const val MinimumAnimationSpeedTenths = (io.github.anastaci1a.localica.ui.spec.MinimumAnimationSpeed * 10).toInt()
+const val MaximumAnimationSpeedTenths = (io.github.anastaci1a.localica.ui.spec.MaximumAnimationSpeed * 10).toInt()
 /** The old "Faster animations" (a 2/3 time scale) is exactly 1.5×. */
 const val FasterAnimationSpeedTenths = 15
 

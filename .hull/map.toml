@@ -1396,7 +1396,7 @@ names = [
 ]
 commands = []
 config = ["app/src/main/java/io/github/anastaci1a/localica/navigation/NavigationPersistence.kt#SharedPreferences.interface"]
-deps = ["home","library","playback","playlist","queue","ui","ui_engine","application"]
+deps = ["home","library","playback","playlist","queue","ui","ui_engine","ui_spec","application"]
 public = [
   "name:io.github.anastaci1a.localica.navigation.ArtworkAction", "name:io.github.anastaci1a.localica.navigation.ArtworkLayout", "name:io.github.anastaci1a.localica.navigation.ArtworkTransition", "name:io.github.anastaci1a.localica.navigation.BrowseRoute",
   "name:io.github.anastaci1a.localica.navigation.FasterAnimationSpeedTenths", "name:io.github.anastaci1a.localica.navigation.GlassAppearance", "name:io.github.anastaci1a.localica.navigation.GlassBlurDefault", "name:io.github.anastaci1a.localica.navigation.GlassContrastWeightDefault",
@@ -1457,7 +1457,7 @@ uses = [
   "name:io.github.anastaci1a.localica.playback.PlaybackState", "name:io.github.anastaci1a.localica.playlist.ManualPlaylist", "name:io.github.anastaci1a.localica.playlist.PlaylistState", "name:io.github.anastaci1a.localica.queue.QueueEdits",
   "name:io.github.anastaci1a.localica.queue.QueueLibrary", "name:io.github.anastaci1a.localica.queue.QueueUiState", "name:io.github.anastaci1a.localica.ui.BrowserScreen", "name:io.github.anastaci1a.localica.ui.FolderSettings",
   "name:io.github.anastaci1a.localica.ui.GlassBackend", "name:io.github.anastaci1a.localica.ui.GlassContrastWeightSteps", "name:io.github.anastaci1a.localica.ui.GlassSettingsControls", "name:io.github.anastaci1a.localica.ui.LibraryUiState",
-  "name:io.github.anastaci1a.localica.ui.LocalReducedMotion", "name:io.github.anastaci1a.localica.ui.LocalicaScreen", "name:io.github.anastaci1a.localica.ui.LocalicaTheme", "name:io.github.anastaci1a.localica.ui.effectiveGlassBackend", "name:io.github.anastaci1a.localica.ui.navigationStateSaver",
+  "name:io.github.anastaci1a.localica.ui.LocalReducedMotion", "name:io.github.anastaci1a.localica.ui.LocalicaScreen", "name:io.github.anastaci1a.localica.ui.LocalicaTheme", "name:io.github.anastaci1a.localica.ui.effectiveGlassBackend", "name:io.github.anastaci1a.localica.ui.navigationStateSaver", "name:io.github.anastaci1a.localica.ui.spec.MaximumAnimationSpeed", "name:io.github.anastaci1a.localica.ui.spec.MinimumAnimationSpeed",
   "config:app/src/main/java/io/github/anastaci1a/localica/home/Pins.kt#SharedPreferences.pins", "name:io.github.anastaci1a.localica.EngineTheme", "name:io.github.anastaci1a.localica.awaitExpectedWindowFocus", "name:io.github.anastaci1a.localica.awaitRowActions",
   "name:io.github.anastaci1a.localica.home.PinPreferences.read", "name:io.github.anastaci1a.localica.library.SavedOrderCodec.decode",
   "name:io.github.anastaci1a.localica.library.SavedOrderCodec.encode", "name:io.github.anastaci1a.localica.library.Track.id", "name:io.github.anastaci1a.localica.library.Track.title", "name:io.github.anastaci1a.localica.library.Track.uri",
@@ -3640,7 +3640,7 @@ names = [
   "io.github.anastaci1a.localica.ui.spec.ExpansionGeometryDomain", "io.github.anastaci1a.localica.ui.spec.ExpansionSpec", "io.github.anastaci1a.localica.ui.spec.FlexGlow", "io.github.anastaci1a.localica.ui.spec.FlexSpec",
   "io.github.anastaci1a.localica.ui.spec.GlassDialogHeight", "io.github.anastaci1a.localica.ui.spec.ListMotionSpec", "io.github.anastaci1a.localica.ui.spec.LocalUiSpec",
   "io.github.anastaci1a.localica.ui.spec.LyricsLineSpec", "io.github.anastaci1a.localica.ui.spec.MarqueeSpec", "io.github.anastaci1a.localica.ui.spec.MaterialRole", "io.github.anastaci1a.localica.ui.spec.MaterialTokens",
-  "io.github.anastaci1a.localica.ui.spec.MinimumContactBand", "io.github.anastaci1a.localica.ui.spec.MotionAccess",
+  "io.github.anastaci1a.localica.ui.spec.MaximumAnimationSpeed", "io.github.anastaci1a.localica.ui.spec.MinimumAnimationSpeed", "io.github.anastaci1a.localica.ui.spec.MinimumContactBand", "io.github.anastaci1a.localica.ui.spec.MotionAccess",
   "io.github.anastaci1a.localica.ui.spec.MotionProfile", "io.github.anastaci1a.localica.ui.spec.MotionProfileSpec", "io.github.anastaci1a.localica.ui.spec.MotionSpec", "io.github.anastaci1a.localica.ui.spec.NativeRelocationFrame",
   "io.github.anastaci1a.localica.ui.spec.NativeRelocationPlacement", "io.github.anastaci1a.localica.ui.spec.NativeRelocationResult", "io.github.anastaci1a.localica.ui.spec.NativeRelocationTarget", "io.github.anastaci1a.localica.ui.spec.NativeRelocationWindow",
   "io.github.anastaci1a.localica.ui.spec.PageCornerRadius", "io.github.anastaci1a.localica.ui.spec.PlayerHandleSpec", "io.github.anastaci1a.localica.ui.spec.PopupCornerRadius", "io.github.anastaci1a.localica.ui.spec.PopupDirection",
@@ -3727,7 +3727,7 @@ public = [
   "name:io.github.anastaci1a.localica.ui.spec.ExpansionGeometryDomain", "name:io.github.anastaci1a.localica.ui.spec.ExpansionSpec", "name:io.github.anastaci1a.localica.ui.spec.FlexGlow", "name:io.github.anastaci1a.localica.ui.spec.FlexSpec",
   "name:io.github.anastaci1a.localica.ui.spec.GlassDialogHeight", "name:io.github.anastaci1a.localica.ui.spec.ListMotionSpec", "name:io.github.anastaci1a.localica.ui.spec.LocalUiSpec",
   "name:io.github.anastaci1a.localica.ui.spec.LyricsLineSpec", "name:io.github.anastaci1a.localica.ui.spec.MarqueeSpec", "name:io.github.anastaci1a.localica.ui.spec.MaterialRole", "name:io.github.anastaci1a.localica.ui.spec.MaterialTokens",
-  "name:io.github.anastaci1a.localica.ui.spec.MinimumContactBand", "name:io.github.anastaci1a.localica.ui.spec.MotionAccess",
+  "name:io.github.anastaci1a.localica.ui.spec.MaximumAnimationSpeed", "name:io.github.anastaci1a.localica.ui.spec.MinimumAnimationSpeed", "name:io.github.anastaci1a.localica.ui.spec.MinimumContactBand", "name:io.github.anastaci1a.localica.ui.spec.MotionAccess",
   "name:io.github.anastaci1a.localica.ui.spec.MotionProfile", "name:io.github.anastaci1a.localica.ui.spec.MotionProfileSpec", "name:io.github.anastaci1a.localica.ui.spec.MotionSpec", "name:io.github.anastaci1a.localica.ui.spec.NativeRelocationFrame",
   "name:io.github.anastaci1a.localica.ui.spec.NativeRelocationPlacement", "name:io.github.anastaci1a.localica.ui.spec.NativeRelocationResult",
   "name:io.github.anastaci1a.localica.ui.spec.NativeRelocationTarget", "name:io.github.anastaci1a.localica.ui.spec.NativeRelocationWindow", "name:io.github.anastaci1a.localica.ui.spec.PageCornerRadius", "name:io.github.anastaci1a.localica.ui.spec.PlayerHandleSpec",
