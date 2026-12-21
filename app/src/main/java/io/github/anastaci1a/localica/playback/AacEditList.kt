@@ -90,20 +90,25 @@ internal data class AacEditList(
             fun timescale(): Long { require(version() in 0..1); return uint(if (version() == 0) 12 else 20) }
             fun duration() = if (version() == 0) uint(16) else long(24)
             fun one(name: String) = children(name).single()
-            fun children(name: String): List<Box> {
-                val result = mutableListOf<Box>()
-                var p = 0
-                while (p < size) {
-                    require(p <= size - 8)
-                    val length = uint(p)
-                    val header = if (length == 1L) 16 else 8
-                    val actual = if (length == 1L) long(p + 8) else length
-                    require(actual >= header && actual <= size - p)
-                    if (int(p + 4) == type(name)) result += Box(data, start + p + header, start + p + actual.toInt())
-                    p += actual.toInt()
-                }
-                return result
+            fun children(name: String): List<Box> = mp4Boxes(data, start, size) { p, header, length ->
+                if (int(p + 4) == type(name)) Box(data, start + p + header, start + p + length) else null
             }
         }
     }
+}
+
+/** Walks the boxes in data[start, start + size) and keeps the non-null results of [box]. */
+internal fun <T : Any> mp4Boxes(data: ByteBuffer, start: Int, size: Int, box: (offset: Int, header: Int, length: Int) -> T?): List<T> {
+    val result = mutableListOf<T>()
+    var p = 0
+    while (p < size) {
+        require(p <= size - 8)
+        val shortSize = data.getInt(start + p).toLong() and 0xffffffffL
+        val header = if (shortSize == 1L) 16 else 8
+        val length = if (shortSize == 1L) data.getLong(start + p + 8) else shortSize
+        require(length >= header && length <= size - p)
+        box(p, header, length.toInt())?.let { result += it }
+        p += length.toInt()
+    }
+    return result
 }

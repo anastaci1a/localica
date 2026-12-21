@@ -173,19 +173,8 @@ private class EditBox(val data: ByteBuffer, val start: Int, val end: Int) {
     fun scale() = uint(if (version() == 0) 12 else 20)
     fun headerDuration() = duration(if (version() == 0) 16 else 24)
     fun one(name: String) = children(name).single()
-    fun children(name: String?): List<EditBox> {
-        val result = mutableListOf<EditBox>()
-        var p = 0
-        while (p < size) {
-            require(p <= size - 8)
-            val shortSize = uint(p)
-            val header = if (shortSize == 1L) 16 else 8
-            val length = if (shortSize == 1L) long(p + 8) else shortSize
-            require(length >= header && length <= size - p)
-            if (name == null || uint(p + 4) == editType(name).toLong()) result += EditBox(data, start + p + header, start + p + length.toInt())
-            p += length.toInt()
-        }
-        return result
+    fun children(name: String?): List<EditBox> = mp4Boxes(data, start, size) { p, header, length ->
+        if (name == null || uint(p + 4) == editType(name).toLong()) EditBox(data, start + p + header, start + p + length) else null
     }
 }
 

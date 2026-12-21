@@ -1507,7 +1507,7 @@ names = [
   "io.github.anastaci1a.localica.playback.PlaybackRenderersFactory", "io.github.anastaci1a.localica.playback.PlaybackService",
   "io.github.anastaci1a.localica.playback.PlaybackState", "io.github.anastaci1a.localica.playback.QueueTransportPlayer", "io.github.anastaci1a.localica.playback.RecoveryAdmission", "io.github.anastaci1a.localica.playback.RoundedAudioEdit",
   "io.github.anastaci1a.localica.playback.SeekAcknowledgement", "io.github.anastaci1a.localica.playback.StartupAudioOutput", "io.github.anastaci1a.localica.playback.StartupAudioOutputProvider", "io.github.anastaci1a.localica.playback.TrackedDataSource",
-  "io.github.anastaci1a.localica.playback.finishPlaybackShutdown", "io.github.anastaci1a.localica.playback.normalAacLcConfig", "io.github.anastaci1a.localica.playback.roundedAudioEdit", "io.github.anastaci1a.localica.playback.track",
+  "io.github.anastaci1a.localica.playback.finishPlaybackShutdown", "io.github.anastaci1a.localica.playback.mp4Boxes", "io.github.anastaci1a.localica.playback.normalAacLcConfig", "io.github.anastaci1a.localica.playback.roundedAudioEdit", "io.github.anastaci1a.localica.playback.track",
   "app/src/androidTest/assets/tone.mp3", "app/src/androidTest/java/**#playback", "app/src/main/**#playback", "app/src/test/**#playback",
   "io.github.anastaci1a.localica.AacEditListExtractionTest", "io.github.anastaci1a.localica.ContinuousPlaybackTest", "io.github.anastaci1a.localica.LargeQueueTransportTest", "io.github.anastaci1a.localica.LegacyMp3BoundaryTest",
   "io.github.anastaci1a.localica.MediaButtonColdProcessFixture", "io.github.anastaci1a.localica.MediaButtonResumptionTest",
