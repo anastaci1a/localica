@@ -34,6 +34,7 @@ internal const val MAX_ARTWORK_CACHE_BYTES = 48 * 1024 * 1024
 /** Decode edges, ascending. Intermediate buckets keep 5-column tiles from rounding up to 384. */
 internal val ARTWORK_BUCKETS = intArrayOf(128, 192, 256, 384, 768)
 internal fun artworkBucket(pixels: Int): Int = ARTWORK_BUCKETS.firstOrNull { pixels <= it } ?: ARTWORK_BUCKETS.last()
+internal fun artworkPeekOrder(pixels: Int) = ARTWORK_BUCKETS.filter { it >= pixels } + ARTWORK_BUCKETS.reversed().filter { it < pixels }
 internal const val ARTWORK_DECODE_PARALLELISM = 3
 
 /** Warm hits do not queue behind unrelated decodes; cold loads are cancellable and at most
@@ -82,10 +83,7 @@ internal class ArtworkCacheStore(parallelism: Int = ARTWORK_DECODE_PARALLELISM,
     /** A memory-only first frame, including known missing art; never starts a reader. */
     fun peek(uris: List<String>, pixels: Int = 0): ArtworkCache.CachedArtwork? = synchronized(cache) {
         for (uri in uris) {
-            val sizes = if (pixels <= 0) ARTWORK_BUCKETS.toList() else {
-                val wanted = bucket(pixels)
-                ARTWORK_BUCKETS.filter { it >= wanted } + ARTWORK_BUCKETS.reversed().filter { it < wanted }
-            }
+            val sizes = artworkPeekOrder(pixels)
             val cover = sizes.firstNotNullOfOrNull { edge -> cache.get(Key(uri, edge, revision.value))?.let { ArtworkCache.CachedArtwork(it.bitmap, edge) } }
                 ?: return@synchronized null
             if (cover.bitmap != null) return@synchronized cover

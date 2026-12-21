@@ -55,13 +55,8 @@ internal data class ArtistPhotoVisual(val image: ImageBitmap, val visual: Player
 /** Shared decoded images are bounded; disk revision and file identity invalidate stale pixels. */
 internal object ArtistPhotoPixels {
     private data class Key(val file: java.io.File, val fetchedAt: Long, val edge: Int, val thumbnail: Boolean)
-    private data class Identity(val file: java.io.File, val fetchedAt: Long, val thumbnail: Boolean)
-    private fun identity(photo: CachedArtistPhoto, thumbnail: Boolean) = Identity(photo.file, photo.fetchedAt, thumbnail)
-    // A newly mounted cell has not measured yet. Reuse its last decoded size until it does.
-    // Aliases hold no pixels and cannot retain an image evicted by the byte-bounded cache.
-    private val latest = LruCache<Identity, Key>(512)
     private fun key(photo: CachedArtistPhoto, thumbnail: Boolean, edge: Int) =
-        Key(if (thumbnail && edge <= 256) photo.thumbnailFile ?: photo.file else photo.file, photo.fetchedAt, edge, thumbnail)
+        Key(if (thumbnail && edge <= 256) photo.thumbnailFile ?: photo.file else photo.file, photo.fetchedAt, ArtworkCache.bucket(edge), thumbnail)
     private val cache = object : LruCache<Key, ArtistPhotoVisual>(16 * 1024 * 1024) {
         override fun sizeOf(key: Key, value: ArtistPhotoVisual) = value.image.asAndroidBitmap().allocationByteCount +
             listOfNotNull(value.visual.palette.wash, value.visual.palette.softWash, value.visual.palette.collectionWash)
@@ -69,7 +64,7 @@ internal object ArtistPhotoPixels {
     }
     /** No stat, decode, palette work or disk access on a composition-time hit. */
     fun peek(photo: CachedArtistPhoto, thumbnail: Boolean = false, edge: Int = if (thumbnail) 256 else 1080): ArtistPhotoVisual? =
-        cache.get(key(photo, thumbnail, edge)) ?: latest.get(identity(photo, thumbnail))?.let { cache.get(it) }
+        artworkPeekOrder(edge).firstNotNullOfOrNull { cache.get(key(photo, thumbnail, it)) }
     suspend fun read(photo: CachedArtistPhoto, thumbnail: Boolean = false, edge: Int = if (thumbnail) 256 else 1080): ArtistPhotoVisual? {
         require(edge > 0)
         val key = key(photo, thumbnail, edge)
@@ -80,7 +75,7 @@ internal object ArtistPhotoPixels {
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         val options = BitmapFactory.Options()
         // Sample at the visible/lazy-prefetch cell's measured size; never decode the full library.
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (options.inSampleSize.coerceAtLeast(1) * 2) >= edge) {
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (options.inSampleSize.coerceAtLeast(1) * 2) >= key.edge) {
             options.inSampleSize = options.inSampleSize.coerceAtLeast(1) * 2
         }
         val bitmap = BitmapFactory.decodeFile(file.absolutePath, options) ?: return null
@@ -89,7 +84,6 @@ internal object ArtistPhotoPixels {
             else PlayerVisual(image, playerPalette(bitmap), contentKey = "artist-photo:$key")
         return ArtistPhotoVisual(image, visual, photo).also {
             cache.put(key, it)
-            latest.put(identity(photo, thumbnail), key)
         }
     }
 }
@@ -115,7 +109,6 @@ internal fun rememberArtistPhotoDisplay(request: ArtistPhotoRequest?, environmen
         val state = if (allowed && cacheKey != null) environment?.photos?.peekKey(cacheKey) else null
         val cached = state?.photo?.let { photo ->
             ArtistPhotoPixels.peek(photo, thumbnail, edge.coerceAtLeast(256))
-                ?: ArtistPhotoPixels.peek(photo, thumbnail)
                 ?: if (!thumbnail) ArtistPhotoPixels.peek(photo, thumbnail = true) else null
         }
         ArtistPhotoDisplay(cached, allowed && request != null && (state == null || state.photo != null && cached == null))

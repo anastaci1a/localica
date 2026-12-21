@@ -64,7 +64,7 @@ class ArtistPhotoFirstFrameTest {
                 val bytes = ByteArrayOutputStream().also { bitmap(android.graphics.Color.RED).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
                 val photo = disk.savePhoto("Artist:memory", RemoteArtist(ArtistPhotoChoice(ArtistPhotoProvider.DEEZER, "8"), "Artist", emptyList()), bytes, 1)
                 photos.loadIndex()
-                requireNotNull(ArtistPhotoPixels.read(photo, thumbnail = true))
+                requireNotNull(ArtistPhotoPixels.read(photo, thumbnail = true, edge = 300)).also { requireNotNull(ArtistPhotoPixels.read(photo, thumbnail = true, edge = 128)) }
             }
             compose.runOnUiThread {
                 val previous = android.os.StrictMode.getThreadPolicy()
@@ -73,7 +73,7 @@ class ArtistPhotoFirstFrameTest {
                         .detectDiskReads().detectDiskWrites().penaltyDeath().build())
                     repeat(100) {
                         val photo = requireNotNull(photos.peekKey(key)?.photo)
-                        assertSame(decoded, ArtistPhotoPixels.peek(photo, thumbnail = true))
+                        listOf(ArtistPhotoPixels.peek(photo, thumbnail = true), ArtistPhotoPixels.peek(photo, thumbnail = true, edge = 384)).forEach { assertSame(decoded, it) }
                     }
                 } finally { android.os.StrictMode.setThreadPolicy(previous) }
             }
