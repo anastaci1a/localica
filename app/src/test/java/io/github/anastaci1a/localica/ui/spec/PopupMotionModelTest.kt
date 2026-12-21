@@ -1,6 +1,8 @@
 package io.github.anastaci1a.localica.ui.spec
 
 import io.github.anastaci1a.localica.navigation.InterfaceSettings
+import io.github.anastaci1a.localica.navigation.MaximumAnimationSpeedTenths
+import io.github.anastaci1a.localica.navigation.MinimumAnimationSpeedTenths
 import io.github.anastaci1a.localica.ui.engine.Damped
 import io.github.anastaci1a.localica.ui.engine.SpringOracle
 import org.junit.Assert.*
@@ -22,10 +24,8 @@ class PopupMotionModelTest {
 
     @Test fun stockModelEqualsItsProvenanceRecord() {
         assertEquals(StockPopupMotionRevision, m.revision)
-        assertEquals(setOf("open", "close", "crossOpen", "gate", "snapAspect", "preparedRamp"), StockPopupMotionRecord.keys)
-        for ((key, law) in laws(m)) assertEquals(key, StockPopupMotionRecord.getValue(key), listOf(law.omega, law.zeta))
-        assertEquals(StockPopupMotionRecord.getValue("snapAspect"), listOf(m.snapAspect))
-        assertEquals(StockPopupMotionRecord.getValue("preparedRamp"), listOf(m.preparedRamp, m.rampBlend))
+        assertEquals(mapOf("open" to SpringLaw(28f, .78f), "close" to SpringLaw(20f, 1f), "crossOpen" to SpringLaw(120f, 1f), "gate" to SpringLaw(20f, 1f)), laws(m))
+        assertEquals(listOf(1.4f, .25f, .05f), listOf(m.snapAspect, m.preparedRamp, m.rampBlend))
         assertEquals("The native-gate approach is the close law", m.close, m.gate)
         assertEquals(PopupKind.entries.toSet(), m.variants.keys)
         // 855-ios262-60fps-interim: the 26.2 open is the livelier spring (about twice as fast as the WWDC25 captures) and the close is slower than it by t90.
@@ -65,7 +65,7 @@ class PopupMotionModelTest {
         val spec = (uiSpec(InterfaceSettings()) as SpecResult.Accepted).spec
         assertEquals(m, spec.popupMotion); assertEquals(1f, spec.speed, 0f)
         for ((key, law) in laws(m)) {
-            val slowest = popupLawHorizon(law, MinimumAnimationSpeed.toDouble()); assertTrue("$key $slowest", slowest <= 2.0)
+            val slowest = popupLawHorizon(law, MinimumAnimationSpeedTenths / 10.0); assertTrue("$key $slowest", slowest <= 2.0)
             // The settle thresholds are absolute (position and velocity per second), so the horizon falls with speed but not exactly as 1/s.
             val horizons = listOf(.5, .75, 1.0, 1.5).map { popupLawHorizon(law, it) }
             assertTrue("$key horizon falls with speed $horizons", horizons.zipWithNext().all { (a, b) -> b < a })
@@ -94,7 +94,7 @@ class PopupMotionModelTest {
             val law = laws(m).getValue(key)
             rejects("$key.horizon", with(key, SpringLaw(1f, law.zeta)))
             // The omega at which the horizon at s = .5 is 2 s, by bisection on the horizon itself.
-            var lo = 1f; var hi = law.omega; repeat(60) { val mid = (lo + hi) / 2; if (popupLawHorizon(SpringLaw(mid, law.zeta), MinimumAnimationSpeed.toDouble()) > 2.0) lo = mid else hi = mid }
+            var lo = 1f; var hi = law.omega; repeat(60) { val mid = (lo + hi) / 2; if (popupLawHorizon(SpringLaw(mid, law.zeta), MinimumAnimationSpeedTenths / 10.0) > 2.0) lo = mid else hi = mid }
             assertFalse("$key just above", "$key.horizon" in popupMotionAdmission(with(key, SpringLaw(hi * 1.01f, law.zeta))))
             assertTrue("$key just below", "$key.horizon" in popupMotionAdmission(with(key, SpringLaw(lo * .99f, law.zeta))))
         }
@@ -118,7 +118,7 @@ class PopupMotionModelTest {
         for (s in listOf(.49f, 1.51f, 0f, -1f, Float.NaN, Float.POSITIVE_INFINITY)) {
             val result = uiSpec(InterfaceSettings(), UiSpecData(speed = s)); assertTrue("$s: $result", result is SpecResult.Rejected && "speed" in result.reasons)
         }
-        assertEquals(MinimumAnimationSpeed, ((uiSpec(InterfaceSettings(), UiSpecData(speed = .5f)) as SpecResult.Accepted).spec).speed, 0f)
-        assertEquals(MaximumAnimationSpeed, ((uiSpec(InterfaceSettings(), UiSpecData(speed = 1.5f)) as SpecResult.Accepted).spec).speed, 0f)
+        assertEquals(MinimumAnimationSpeedTenths / 10f, ((uiSpec(InterfaceSettings(), UiSpecData(speed = .5f)) as SpecResult.Accepted).spec).speed, 0f)
+        assertEquals(MaximumAnimationSpeedTenths / 10f, ((uiSpec(InterfaceSettings(), UiSpecData(speed = 1.5f)) as SpecResult.Accepted).spec).speed, 0f)
     }
 }

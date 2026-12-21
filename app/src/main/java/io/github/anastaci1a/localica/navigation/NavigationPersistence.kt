@@ -52,7 +52,7 @@ class InterfacePreferences(context: Context) {
         preferences.edit().putString("tabs", value.tabs.joinToString(",") { it.name }).putBoolean("history", value.tabHistory)
             .putBoolean("confirm-exit", value.confirmExit).putBoolean("expand-on-play", value.expandOnPlay)
             .putBoolean("album-artist", value.albumArtistFirst).putBoolean("reduced-motion", value.reducedMotion)
-            .putInt("animation-speed-tenths", value.animationSpeedTenths.coerceIn(MinimumAnimationSpeedTenths, MaximumAnimationSpeedTenths))
+            .putInt("animation-speed-tenths", value.speedTenths)
             // A downgrade keeps the closest old state.
             .putBoolean("faster-motion", value.animationSpeedTenths >= FasterAnimationSpeedTenths)
             .putBoolean("respect-system-animation-scale", value.respectSystemAnimationScale)

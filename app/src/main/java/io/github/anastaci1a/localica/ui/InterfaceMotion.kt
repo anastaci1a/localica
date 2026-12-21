@@ -22,8 +22,6 @@ import androidx.lifecycle.LifecycleOwner
 import kotlin.coroutines.CoroutineContext
 import io.github.anastaci1a.localica.navigation.FasterAnimationSpeedTenths
 import io.github.anastaci1a.localica.navigation.InterfaceSettings
-import io.github.anastaci1a.localica.navigation.MaximumAnimationSpeedTenths
-import io.github.anastaci1a.localica.navigation.MinimumAnimationSpeedTenths
 import kotlin.math.ln
 import kotlin.math.pow
 
@@ -36,18 +34,18 @@ internal object Corners {
 }
 /** #860 §7.3: normal · 3/4 / s, floored as before; exact for the old Standard (1.0×) and Faster (1.5×) states. */
 internal fun InterfaceSettings.motionDuration(normal: Int) =
-    if (reducedMotion) 0 else normal * 30 / (4 * animationSpeedTenths.coerceIn(MinimumAnimationSpeedTenths, MaximumAnimationSpeedTenths))
+    if (reducedMotion) 0 else normal * 30 / (4 * speedTenths)
 
 /** The legacy non-engine speed input, 4/3 · s: 4/3 at 1.0× and the old Faster 2 at 1.5×. */
 internal val InterfaceSettings.legacyMotionSpeed: Float
-    get() = 4f * animationSpeedTenths.coerceIn(MinimumAnimationSpeedTenths, MaximumAnimationSpeedTenths) / 30f
+    get() = 4f * speedTenths / 30f
 
 /** The speed as the settings show it, in tenths from 0.5× to 1.5×. */
 internal val InterfaceSettings.animationSpeedLabel: String
-    get() = animationSpeedTenths.coerceIn(MinimumAnimationSpeedTenths, MaximumAnimationSpeedTenths).let { "${it / 10}.${it % 10}×" }
+    get() = speedTenths.let { "${it / 10}.${it % 10}×" }
 
 /** The artwork swipe spring stiffness, 380 · (650/380)^(ln s / ln 1.5): exactly 380 at 1.0× and 650 at the old Faster 1.5×. */
-internal fun InterfaceSettings.artworkSwipeStiffness(): Float = when (animationSpeedTenths.coerceIn(MinimumAnimationSpeedTenths, MaximumAnimationSpeedTenths)) {
+internal fun InterfaceSettings.artworkSwipeStiffness(): Float = when (speedTenths) {
     10 -> 380f
     FasterAnimationSpeedTenths -> 650f
     else -> (380.0 * (650.0 / 380.0).pow(ln(animationSpeed.toDouble()) / ln(1.5))).toFloat()

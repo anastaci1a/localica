@@ -75,7 +75,7 @@ data class InterfaceSettings(
     val reducedMotion: Boolean = false,
     val artworkTap: ArtworkAction = ArtworkAction.Lyrics,
     val artworkHold: ArtworkAction = ArtworkAction.Menu,
-    /** #860: animation speed in tenths, 5..15 (0.5× to 1.5×); 10 is normal. */
+    /** #860: animation speed in tenths, 5..15 (0.5× to 1.5×); 10 is normal. Read it as [speedTenths] or [animationSpeed], the multiplier s: both repair a value outside 5..15 to the nearest step. */
     val animationSpeedTenths: Int = 10,
     /** #862: apply the platform animator duration scale (and its 0 as Reduce motion). */
     val respectSystemAnimationScale: Boolean = true,
@@ -87,8 +87,8 @@ data class InterfaceSettings(
     val lyricDelayMs: Int = 0,
     val longScroll: LongScrollStyle = LongScrollStyle.FlyThrough,
 ) {
-    /** The speed multiplier s; stored tenths outside 5..15 are repaired to the nearest step. */
-    val animationSpeed: Float get() = animationSpeedTenths.coerceIn(MinimumAnimationSpeedTenths, MaximumAnimationSpeedTenths) / 10f
+    val speedTenths: Int get() = animationSpeedTenths.coerceIn(MinimumAnimationSpeedTenths, MaximumAnimationSpeedTenths)
+    val animationSpeed: Float get() = speedTenths / 10f
 }
 const val MinimumAnimationSpeedTenths = 5
 const val MaximumAnimationSpeedTenths = 15

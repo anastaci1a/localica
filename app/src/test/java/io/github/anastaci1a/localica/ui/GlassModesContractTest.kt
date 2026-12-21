@@ -17,11 +17,11 @@ class GlassModesContractTest {
     @Test fun normalIsTheDefault() {
         assertEquals("Normal", GlassAppearance().renderer.name)
     }
-    @Test fun materialSpecificationReportsEveryCurrentRenderer() {
-        for (mode in GlassRendererMode.entries) {
-            val settings = io.github.anastaci1a.localica.navigation.InterfaceSettings(glass = GlassAppearance(renderer = mode))
-            val accepted = io.github.anastaci1a.localica.ui.spec.uiSpec(settings) as io.github.anastaci1a.localica.ui.spec.SpecResult.Accepted
-            for (tokens in accepted.spec.material.values) assertEquals(mode.name, tokens.mode.name)
+    @Test fun everyStoredModeResolvesToItsBackend() {
+        for ((stored, backends) in mapOf("Normal" to listOf(GlassBackend.AverageFallback, GlassBackend.Normal), "FlatNone" to listOf(GlassBackend.FlatNone, GlassBackend.FlatNone))) {
+            val mode = GlassRendererMode.fromStored(stored)
+            assertEquals(stored, mode.name)
+            assertEquals(backends, listOf(32, 33).map { effectiveGlassBackend(mode, it) })
         }
     }
 }
