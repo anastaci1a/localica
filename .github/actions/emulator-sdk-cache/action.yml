@@ -2,15 +2,18 @@ name: Verified emulator SDK archive cache
 description: Restore a revision-keyed emulator archive, verify its checksum, and retry one corrupt download.
 outputs:
   revision:
-    description: Stable Android Emulator revision selected from the official repository
+    description: Pinned Android Emulator revision
     value: ${{ steps.package.outputs.revision }}
   archive-sha1:
     description: Official archive checksum, verified before installation
     value: ${{ steps.package.outputs.sha1 }}
+  build:
+    description: Pinned emulator build ID for the emulator runner's emulator-build input, which otherwise reinstalls stable
+    value: ${{ steps.package.outputs.build }}
 runs:
   using: composite
   steps:
-    - name: Resolve the stable emulator archive identity
+    - name: Resolve the pinned emulator archive identity
       id: package
       shell: bash
       run: python3 .github/emulator-sdk.py resolve

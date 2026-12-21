@@ -3,7 +3,7 @@ hull_files:
   - docs/development/build.md
   - docs/development/ci.md
   - docs/development/testing.md
-hull_hash: 4e0496f83ea4d2789ff0be8ae8897f1636d8c85f6448abe9312c8e08d8514eaf
+hull_hash: ae38cfc6e00ec3b1cde0623322ec58adbdd5696a186da61018c9c0e10e4b9ae6
 ---
 # build: moved
 

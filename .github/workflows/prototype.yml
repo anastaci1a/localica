@@ -336,6 +336,7 @@ jobs:
           bash .github/run-prototype-tests.sh
       run: bash .github/local/with-emulator.sh
     - name: Prepare the verified emulator SDK
+      id: emulator-sdk
       if: inputs.runner != 'self-hosted'
       uses: ./.github/actions/emulator-sdk-cache
     - name: Restore the exact SDK system image revision
@@ -348,6 +349,7 @@ jobs:
       if: inputs.runner != 'self-hosted'
       with:
         api-level: 26
+        emulator-build: ${{ steps.emulator-sdk.outputs.build }}
         target: google_apis
         arch: x86_64
         profile: pixel_2
@@ -447,6 +449,7 @@ jobs:
       if: ${{ !cancelled() }}
       run: bash .github/dependency-cache-audit.sh report
     - name: Prepare the verified emulator SDK
+      id: emulator-sdk
       uses: ./.github/actions/emulator-sdk-cache
     - name: Restore the exact SDK system image revision
       id: emulator-image-cache
@@ -456,6 +459,7 @@ jobs:
     - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
       with:
         api-level: 26
+        emulator-build: ${{ steps.emulator-sdk.outputs.build }}
         target: google_apis
         arch: x86_64
         profile: pixel_2
@@ -577,6 +581,7 @@ jobs:
           bash .github/run-prototype-tests.sh
       run: bash .github/local/with-emulator.sh
     - name: Prepare the verified emulator SDK
+      id: emulator-sdk
       if: inputs.runner != 'self-hosted'
       uses: ./.github/actions/emulator-sdk-cache
     - name: Restore the exact SDK system image revision
@@ -591,6 +596,7 @@ jobs:
       if: inputs.runner != 'self-hosted'
       with:
         api-level: 36
+        emulator-build: ${{ steps.emulator-sdk.outputs.build }}
         target: default
         arch: x86_64
         profile: pixel_2
@@ -615,6 +621,7 @@ jobs:
       if: ${{ !cancelled() && steps.emulator-recovery.outputs.restart == 'true' }}
       with:
         api-level: 36
+        emulator-build: ${{ steps.emulator-sdk.outputs.build }}
         target: default
         arch: x86_64
         profile: pixel_2
@@ -718,6 +725,7 @@ jobs:
       if: ${{ !cancelled() }}
       run: bash .github/dependency-cache-audit.sh report
     - name: Prepare the verified emulator SDK
+      id: emulator-sdk
       uses: ./.github/actions/emulator-sdk-cache
     - name: Restore the exact SDK system image revision
       id: emulator-image-cache
@@ -727,6 +735,7 @@ jobs:
     - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
       with:
         api-level: 36
+        emulator-build: ${{ steps.emulator-sdk.outputs.build }}
         target: default
         arch: x86_64
         profile: pixel_2
@@ -1136,6 +1145,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           sudo rm -rf /usr/share/dotnet
       - uses: ./.github/actions/emulator-sdk-cache
+        id: emulator-sdk
         if: inputs.performance == 'generate'
       - uses: ./.github/actions/system-image-cache
         id: emulator-image-cache
@@ -1146,6 +1156,7 @@ jobs:
         if: inputs.performance == 'generate'
         with:
           api-level: 36
+          emulator-build: ${{ steps.emulator-sdk.outputs.build }}
           target: default
           arch: x86_64
           profile: pixel_2
@@ -1253,6 +1264,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           sudo rm -rf /usr/share/dotnet
       - uses: ./.github/actions/emulator-sdk-cache
+        id: emulator-sdk
       - uses: ./.github/actions/system-image-cache
         id: emulator-image-cache
         with:
@@ -1260,6 +1272,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 36
+          emulator-build: ${{ steps.emulator-sdk.outputs.build }}
           target: default
           arch: x86_64
           profile: pixel_2

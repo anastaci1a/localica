@@ -3,6 +3,7 @@ from dataclasses import replace
 import hashlib
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -38,15 +39,6 @@ def package_for(data, revision='37.2.13'):
                        hashlib.sha1(data).hexdigest(), len(data))
 
 
-def catalog_entry(revision, channel='channel-0', host='linux', checksum='a' * 40):
-    major, minor, micro = revision.split('.')
-    return f'''<remotePackage path="emulator"><revision><major>{major}</major>
-      <minor>{minor}</minor><micro>{micro}</micro></revision><channelRef ref="{channel}"/>
-      <archives><archive><host-os>{host}</host-os><host-bits>64</host-bits><complete>
-      <size>123</size><checksum>{checksum}</checksum><url>emulator-linux_x64-123.zip</url>
-      </complete></archive></archives></remotePackage>'''
-
-
 class EmulatorSdkTest(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -72,47 +64,28 @@ class EmulatorSdkTest(unittest.TestCase):
             destination.write_bytes(response)
         return fetch, calls
 
-    def test_catalog_chooses_latest_stable_linux_archive(self):
-        xml = '<repository>' + ''.join((catalog_entry('38.0.0', 'channel-2'),
-            catalog_entry('37.2.12'), catalog_entry('37.2.13'),
-            catalog_entry('39.0.0', host='macosx'))) + '</repository>'
-        chosen = sdk.available_package(xml)
-        self.assertEqual('37.2.13', chosen.revision)
-        self.assertEqual(sdk.REPOSITORY + 'emulator-linux_x64-123.zip', chosen.url)
-        self.assertEqual(123, chosen.size)
-
-    def test_catalog_requires_checksum_and_a_repository_archive_name(self):
-        for invalid in (catalog_entry('37.2.13', checksum=''),
-                        catalog_entry('37.2.13').replace('emulator-linux_x64-123.zip', '../outside.zip')):
-            with self.subTest(invalid=invalid), self.assertRaises(sdk.ArchiveError):
-                sdk.available_package('<repository>' + invalid + '</repository>')
-
-    def test_local_sdk_metadata_preserves_the_official_license_and_revision(self):
-        entry = catalog_entry('37.2.13').replace('<archives>', '<uses-license ref="sdk-license"/><archives>')
-        package = sdk.available_package('<repository><license id="sdk-license" type="text">SDK terms</license>'
-                                        + entry + '</repository>')
-        root = sdk.ET.fromstring(package.metadata)
-        self.assertEqual('SDK terms', sdk.child(root, 'license').text)
-        local = sdk.child(root, 'localPackage')
+    def test_local_sdk_metadata_records_the_exact_revision(self):
+        local = sdk.ET.fromstring(sdk.local_metadata('37.2.13')).find('localPackage')
         self.assertEqual('emulator', local.get('path'))
-        self.assertEqual('sdk-license', sdk.child(local, 'uses-license').get('ref'))
-        self.assertEqual('13', sdk.value(sdk.child(local, 'revision'), 'micro'))
+        self.assertEqual('13', local.findtext('revision/micro'))
 
     def test_cache_identity_changes_with_revision_and_checksum(self):
         self.assertNotEqual(self.package.key, replace(self.package, revision='37.2.14').key)
         self.assertNotEqual(self.package.key, replace(self.package, sha1='b' * 40).key)
 
-    def test_catalog_retry_emits_the_resolved_identity_and_refreshes_its_request(self):
-        xml = ('<repository>' + catalog_entry('37.2.13') + '</repository>').encode()
+    def test_resolve_emits_the_pinned_identity_without_reading_the_floating_catalog(self):
         with patch.dict(os.environ, {'RUNNER_TEMP': str(self.root), 'GITHUB_OUTPUT': str(self.root / 'outputs')}), \
                 patch.object(sys, 'argv', ['emulator-sdk.py', 'resolve']), \
-                patch.object(sdk, 'urlopen', side_effect=[io.BytesIO(b'broken XML'), io.BytesIO(xml)]) as fetch, \
-                patch.object(sdk.time, 'sleep'), patch.object(sys, 'stdout', io.StringIO()):
+                patch.object(sdk, 'urlopen', side_effect=AssertionError('Unexpected network access')), \
+                patch.object(sys, 'stdout', io.StringIO()):
             sdk.main()
-        self.assertEqual(2, fetch.call_count)
-        self.assertEqual('no-cache', fetch.call_args_list[1].args[0].get_header('Cache-control'))
-        self.assertIn('revision=37.2.13\n', (self.root / 'outputs').read_text())
-        self.assertTrue((self.root / 'localica-emulator-sdk/state.json').is_file())
+        outputs = (self.root / 'outputs').read_text()
+        for line in ('revision=37.2.13', 'build=16740729', 'sha1=f41f9e31eb5ca64926603c03265c50bbc0ff4172',
+                     'key=android-emulator-archive-v1-linux-x64-r37.2.13-f41f9e31eb5ca64926603c03265c50bbc0ff4172'):
+            self.assertIn(line + '\n', outputs)
+        state = json.loads((self.root / 'localica-emulator-sdk/state.json').read_text())
+        self.assertEqual({'revision': '37.2.13', 'url': sdk.REPOSITORY + 'emulator-linux_x64-16740729.zip',
+                          'sha1': 'f41f9e31eb5ca64926603c03265c50bbc0ff4172', 'size': 349658551}, state['package'])
 
     def test_verified_cache_hit_never_downloads(self):
         self.path.parent.mkdir()
@@ -187,7 +160,9 @@ class EmulatorSdkTest(unittest.TestCase):
         with patch.object(subprocess, 'check_output', return_value='Path | Version | Description\nemulator | 37.2.13 | Android Emulator\n'):
             self.assertEqual('37.2.13', sdk.installed_revision(self.root))
 
-    def test_every_hosted_emulator_job_prepares_the_verified_sdk(self):
+    def test_every_hosted_emulator_job_prepares_the_verified_sdk_and_boots_its_pinned_build(self):
+        action = yaml.safe_load((ROOT / '.github/actions/emulator-sdk-cache/action.yml').read_text())
+        self.assertEqual('${{ steps.package.outputs.build }}', action['outputs']['build']['value'])
         count = 0
         for file in (ROOT / '.github/workflows').glob('*.yml'):
             workflow = yaml.safe_load(file.read_text())
@@ -195,9 +170,11 @@ class EmulatorSdkTest(unittest.TestCase):
                 steps = job.get('steps', [])
                 for index, step in enumerate(steps):
                     if step.get('uses', '').startswith('reactivecircus/android-emulator-runner@'):
-                        with self.subTest(workflow=file.name, job=name):
-                            self.assertTrue(any(s.get('uses') == './.github/actions/emulator-sdk-cache'
-                                                for s in steps[:index]))
+                        with self.subTest(workflow=file.name, job=name, step=index):
+                            prepared = [s for s in steps[:index] if s.get('uses') == './.github/actions/emulator-sdk-cache']
+                            self.assertEqual(1, len(prepared))
+                            # The runner reinstalls the stable emulator unless it is given the pinned build (#1122).
+                            self.assertEqual('${{ steps.%s.outputs.build }}' % prepared[0]['id'], step['with']['emulator-build'])
                         count += 1
         self.assertGreater(count, 0)
 

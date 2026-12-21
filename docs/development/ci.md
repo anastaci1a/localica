@@ -3,7 +3,7 @@ hull_files:
   - .github/workflows/android.yml
   - .github/workflows/prototype.yml
   - .github/workflows/tooling-contracts.yml
-hull_hash: d93039fdcaf407defa25fb7855feffba80644ff38db97e90224fb20d75fed20e
+hull_hash: 5e8a66aca45a4bb084c6ddc6446455890374e6b2e3076384d1ead2a09742046b
 ---
 # Continuous integration
 
@@ -72,7 +72,7 @@ Jobs stream guest kernel messages into the log and keep the emulator crash datab
 
 | Cache | Rule |
 | --- | --- |
-| SDK archive, emulator, system images | Keyed by exact revision and checksum, verified against the [official SDK repository](https://dl.google.com/android/repository/repository2-1.xml). Saved only from `main` (#681). AVD userdata and snapshots are not cached. |
+| SDK archive, emulator, system images | Keyed by exact revision and checksum, verified against the [official SDK repository](https://dl.google.com/android/repository/repository2-1.xml). `emulator-sdk.py` pins emulator 37.2.13, because 37.3.10 renders API 36 through SwiftShader, and every emulator runner step installs that build (#1122). Saved only from `main` (#681). AVD userdata and snapshots are not cached. |
 | Gradle dependencies | `localica-static-checks` and `localica-test-apks`, restored by compile jobs and saved only from `main`. |
 
 Each compile job records `dependency-downloads=N` and annotates the run when N is above zero. Compile steps use `gradle-transient-retry.sh`: at most three attempts after HTTP 429/5xx, timeout, reset or unreachable network. Tests, compile errors, lint and other 4xx never retry. A failed SDK download retries once.

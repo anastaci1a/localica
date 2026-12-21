@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Cache and install the checksum-verified stable Linux emulator archive."""
+"""Cache and install the checksum-verified, pinned Linux emulator archive."""
 import argparse
-import copy
 from dataclasses import asdict, dataclass
 import hashlib
 from http.client import HTTPException
@@ -14,13 +13,11 @@ import stat
 import subprocess
 import sys
 import tempfile
-import time
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 import zipfile
 
 REPOSITORY = 'https://dl.google.com/android/repository/'
-CATALOG = REPOSITORY + 'repository2-1.xml'
 
 
 class ArchiveError(ValueError):
@@ -33,84 +30,36 @@ class Package:
     url: str
     sha1: str
     size: int
-    metadata: str = ''
 
     @property
     def key(self):
         return f'android-emulator-archive-v1-linux-x64-r{self.revision}-{self.sha1}'
 
-
-def child(element, name):
-    return next((e for e in element if e.tag.rsplit('}', 1)[-1] == name), None)
-
-
-def value(element, name, default=''):
-    found = child(element, name)
-    return found.text.strip() if found is not None and found.text else default
+    @property
+    def build(self):
+        return re.search(r'-(\d+)\.zip$', self.url).group(1)
 
 
-def local_metadata(revision, license_element=None):
+# 37.3.10 renders API 36 GLES through SwiftShader (#1122). The catalog has since dropped 37.2.13,
+# so its identity comes from the 2026-10-31 stable entry; validate_archive still checks every byte.
+PINNED = Package('37.2.13', REPOSITORY + 'emulator-linux_x64-16740729.zip',
+                 'f41f9e31eb5ca64926603c03265c50bbc0ff4172', 349658551)
+
+
+def local_metadata(revision):
     common = 'http://schemas.android.com/repository/android/common/02'
     generic = 'http://schemas.android.com/repository/android/generic/02'
     xsi = 'http://www.w3.org/2001/XMLSchema-instance'
     ET.register_namespace('common', common)
     ET.register_namespace('xsi', xsi)
     root = ET.Element('{' + common + '}repository', {'xmlns:generic': generic})
-    if license_element is not None:
-        root.append(copy.deepcopy(license_element))
     package = ET.SubElement(root, 'localPackage', {'path': 'emulator', 'obsolete': 'false'})
     ET.SubElement(package, 'type-details', {'{' + xsi + '}type': 'generic:genericDetailsType'})
     version = ET.SubElement(package, 'revision')
     for name, part in zip(('major', 'minor', 'micro'), revision.split('.')):
         ET.SubElement(version, name).text = part
     ET.SubElement(package, 'display-name').text = 'Android Emulator'
-    if license_element is not None:
-        ET.SubElement(package, 'uses-license', {'ref': license_element.get('id')})
     return ET.tostring(root, encoding='unicode')
-
-
-def available_package(xml):
-    candidates = []
-    root = ET.fromstring(xml)
-    for package in root.iter():
-        if package.tag.rsplit('}', 1)[-1] != 'remotePackage' or package.get('path') != 'emulator':
-            continue
-        channel = child(package, 'channelRef')
-        revision = child(package, 'revision')
-        if channel is None or channel.get('ref') != 'channel-0' or revision is None:
-            continue
-        if int(value(revision, 'preview', '0')) != 0:
-            continue
-        version = tuple(int(value(revision, part, '0')) for part in ('major', 'minor', 'micro'))
-        if version[0] <= 0 or any(part < 0 for part in version):
-            raise ArchiveError('Invalid stable emulator revision')
-        archives = child(package, 'archives')
-        for archive in archives if archives is not None else []:
-            if value(archive, 'host-os') != 'linux' or value(archive, 'host-bits', '64') != '64':
-                continue
-            if value(archive, 'host-arch', 'x86_64') != 'x86_64':
-                continue
-            complete = child(archive, 'complete')
-            url = value(complete, 'url') if complete is not None else ''
-            checksum = value(complete, 'checksum').lower() if complete is not None else ''
-            size = value(complete, 'size') if complete is not None else ''
-            if not re.fullmatch(r'emulator[-_]linux_x64-\d+\.zip', url):
-                raise ArchiveError('Unexpected Linux emulator archive URL')
-            if not re.fullmatch(r'[0-9a-f]{40}', checksum) or not size.isdecimal() or int(size) <= 0:
-                raise ArchiveError('Missing emulator archive checksum or size')
-            use = child(package, 'uses-license')
-            license_element = None
-            if use is not None:
-                license_element = next((e for e in root if e.tag.rsplit('}', 1)[-1] == 'license'
-                                        and e.get('id') == use.get('ref')), None)
-                if license_element is None:
-                    raise ArchiveError('The emulator SDK license reference has no repository definition')
-            revision_text = '.'.join(map(str, version))
-            metadata = local_metadata(revision_text, license_element)
-            candidates.append((version, Package(revision_text, REPOSITORY + url, checksum, int(size), metadata)))
-    if not candidates:
-        raise ArchiveError('No stable Linux x86_64 emulator archive in the SDK repository')
-    return max(candidates, key=lambda item: item[0])[1]
 
 
 def validate_archive(path, package):
@@ -195,8 +144,7 @@ def install_archive(package, path, sdk, check=installed_revision):
                 executable = entry.external_attr >> 16 & 0o111
                 extracted.chmod(0o755 if entry.is_dir() or executable else 0o644)
         # SDK archives omit the installed-package registration that sdkmanager writes.
-        # Preserve the official license and exact revision so its later install is a no-op.
-        (stage / 'emulator/package.xml').write_text(package.metadata or local_metadata(package.revision))
+        (stage / 'emulator/package.xml').write_text(local_metadata(package.revision))
         target = sdk / 'emulator'
         if target.is_symlink():
             target.unlink()
@@ -225,19 +173,11 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     state = root / 'state.json'
     if args.mode == 'resolve':
-        for attempt in (1, 2):
-            try:
-                request = Request(CATALOG, headers={'Cache-Control': 'no-cache'} if attempt == 2 else {})
-                with urlopen(request, timeout=60) as response:
-                    package = available_package(response.read())
-                break
-            except (OSError, HTTPException, ET.ParseError, ArchiveError):
-                if attempt == 2:
-                    raise
-                time.sleep(1)
+        package = PINNED
         path = root / 'archives' / f'emulator-{package.revision}-{package.sha1}.zip'
         state.write_text(json.dumps({'package': asdict(package), 'archive': str(path)}))
-        outputs({'path': str(path), 'key': package.key, 'revision': package.revision, 'sha1': package.sha1})
+        outputs({'path': str(path), 'key': package.key, 'revision': package.revision, 'sha1': package.sha1,
+                 'build': package.build})
     else:
         saved = json.loads(state.read_text())
         package = Package(**saved['package'])
