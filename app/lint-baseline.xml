@@ -228,7 +228,7 @@
         errorLine2="            ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="201"
+            line="206"
             column="13"/>
     </issue>
 
