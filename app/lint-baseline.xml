@@ -217,7 +217,7 @@
         errorLine2="            ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="193"
+            line="197"
             column="13"/>
     </issue>
 
@@ -228,7 +228,7 @@
         errorLine2="            ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="206"
+            line="205"
             column="13"/>
     </issue>
 
@@ -239,7 +239,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="518"
+            line="517"
             column="33"/>
     </issue>
 
@@ -250,7 +250,7 @@
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="520"
+            line="519"
             column="35"/>
     </issue>
 
@@ -261,7 +261,7 @@
         errorLine2="                ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="629"
+            line="616"
             column="17"/>
     </issue>
 
@@ -272,7 +272,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="629"
+            line="616"
             column="37"/>
     </issue>
 
@@ -283,7 +283,7 @@
         errorLine2="            ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="719"
+            line="706"
             column="13"/>
     </issue>
 
@@ -294,7 +294,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="719"
+            line="706"
             column="33"/>
     </issue>
 
@@ -305,7 +305,7 @@
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="840"
+            line="827"
             column="9"/>
     </issue>
 
@@ -327,7 +327,7 @@
         errorLine2="                                      ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FrostedMaterial.kt"
-            line="254"
+            line="261"
             column="39"/>
     </issue>
 
@@ -338,7 +338,7 @@
         errorLine2="                                                          ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FrostedMaterial.kt"
-            line="254"
+            line="261"
             column="59"/>
     </issue>
 
@@ -1141,7 +1141,7 @@
         errorLine2="                                                                ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="594"
+            line="581"
             column="65"/>
     </issue>
 
@@ -1152,7 +1152,7 @@
         errorLine2="                                                     ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="759"
+            line="737"
             column="54"/>
     </issue>
 
@@ -1163,7 +1163,7 @@
         errorLine2="                ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="761"
+            line="739"
             column="17"/>
     </issue>
 
@@ -1174,7 +1174,7 @@
         errorLine2="                                      ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="778"
+            line="756"
             column="39"/>
     </issue>
 
@@ -1185,7 +1185,7 @@
         errorLine2="                                                                         ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="786"
+            line="764"
             column="74"/>
     </issue>
 
@@ -1196,7 +1196,7 @@
         errorLine2="                                                                    ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="974"
+            line="952"
             column="69"/>
     </issue>
 
@@ -1207,7 +1207,7 @@
         errorLine2="                                                                                      ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="974"
+            line="952"
             column="87"/>
     </issue>
 
@@ -1218,7 +1218,7 @@
         errorLine2="                                                                                                             ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1020"
+            line="998"
             column="110"/>
     </issue>
 
@@ -1229,7 +1229,7 @@
         errorLine2="                                                                                    ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1149"
+            line="1117"
             column="85"/>
     </issue>
 
@@ -1240,7 +1240,7 @@
         errorLine2="                                                                                                                            ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1159"
+            line="1127"
             column="125"/>
     </issue>
 
@@ -1251,7 +1251,7 @@
         errorLine2="                                                                                                       ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1161"
+            line="1129"
             column="104"/>
     </issue>
 
@@ -1262,7 +1262,7 @@
         errorLine2="                                                                                                                ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1241"
+            line="1208"
             column="113"/>
     </issue>
 
@@ -1273,7 +1273,7 @@
         errorLine2="                                                                                                                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1241"
+            line="1208"
             column="131"/>
     </issue>
 
@@ -1284,7 +1284,7 @@
         errorLine2="                                                                                                                        ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1260"
+            line="1227"
             column="121"/>
     </issue>
 
@@ -1295,7 +1295,7 @@
         errorLine2="                                                                        ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1322"
+            line="1289"
             column="73"/>
     </issue>
 
@@ -1944,7 +1944,7 @@
         errorLine2="                                                                                                                   ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FrostedMaterial.kt"
-            line="419"
+            line="426"
             column="116"/>
     </issue>
 
@@ -1955,7 +1955,7 @@
         errorLine2="                ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FrostedMaterial.kt"
-            line="422"
+            line="429"
             column="17"/>
     </issue>
 
@@ -1966,7 +1966,7 @@
         errorLine2="                                                    ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FrostedMaterial.kt"
-            line="426"
+            line="433"
             column="53"/>
     </issue>
 
@@ -3573,7 +3573,7 @@
         errorLine2="                                                    ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PinnedHome.kt"
-            line="106"
+            line="100"
             column="53"/>
     </issue>
 
@@ -3584,7 +3584,7 @@
         errorLine2="                                                                                                                                                                             ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PinnedHome.kt"
-            line="120"
+            line="114"
             column="174"/>
     </issue>
 
@@ -3595,7 +3595,7 @@
         errorLine2="                                                           ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PinnedHome.kt"
-            line="122"
+            line="116"
             column="60"/>
     </issue>
 
@@ -3606,7 +3606,7 @@
         errorLine2="                                                                          ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PinnedHome.kt"
-            line="122"
+            line="116"
             column="75"/>
     </issue>
 
@@ -3617,7 +3617,7 @@
         errorLine2="                                                                                       ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PinnedHome.kt"
-            line="122"
+            line="116"
             column="88"/>
     </issue>
 
@@ -3628,7 +3628,7 @@
         errorLine2="                                      ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PinnedHome.kt"
-            line="125"
+            line="119"
             column="39"/>
     </issue>
 
@@ -6642,7 +6642,7 @@
         errorLine2="    ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="958"
+            line="936"
             column="5"/>
     </issue>
 
@@ -6653,7 +6653,7 @@
         errorLine2="    ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="961"
+            line="939"
             column="5"/>
     </issue>
 
@@ -6664,7 +6664,7 @@
         errorLine2="                                                             ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="977"
+            line="955"
             column="62"/>
     </issue>
 
@@ -6675,7 +6675,7 @@
         errorLine2="                    ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1125"
+            line="1096"
             column="21"/>
     </issue>
 
@@ -6686,7 +6686,7 @@
         errorLine2="                                                                                        ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1140"
+            line="1108"
             column="89"/>
     </issue>
 
@@ -6697,7 +6697,7 @@
         errorLine2="                                                                                         ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1159"
+            line="1127"
             column="90"/>
     </issue>
 
@@ -6708,7 +6708,7 @@
         errorLine2="                        ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1170"
+            line="1138"
             column="25"/>
     </issue>
 
@@ -6719,7 +6719,7 @@
         errorLine2="                    ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1181"
+            line="1148"
             column="21"/>
     </issue>
 
@@ -6730,7 +6730,7 @@
         errorLine2="                            ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1222"
+            line="1189"
             column="29"/>
     </issue>
 
@@ -6741,7 +6741,7 @@
         errorLine2="                        ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1242"
+            line="1209"
             column="25"/>
     </issue>
 
@@ -6752,7 +6752,7 @@
         errorLine2="                             ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1308"
+            line="1275"
             column="30"/>
     </issue>
 
@@ -6763,7 +6763,7 @@
         errorLine2="                                                   ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1391"
+            line="1356"
             column="52"/>
     </issue>
 
@@ -7060,7 +7060,7 @@
         errorLine2="        ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FrostedMaterial.kt"
-            line="424"
+            line="431"
             column="9"/>
     </issue>
 
@@ -7907,7 +7907,7 @@
         errorLine2="    ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PinnedHome.kt"
-            line="97"
+            line="91"
             column="5"/>
     </issue>
 
@@ -7918,7 +7918,7 @@
         errorLine2="               ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PinnedHome.kt"
-            line="106"
+            line="100"
             column="16"/>
     </issue>
 
@@ -7929,7 +7929,7 @@
         errorLine2="                                                     ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PinnedHome.kt"
-            line="121"
+            line="115"
             column="54"/>
     </issue>
 
@@ -7940,7 +7940,7 @@
         errorLine2="                ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PinnedHome.kt"
-            line="125"
+            line="119"
             column="17"/>
     </issue>
 
@@ -10184,7 +10184,7 @@
         errorLine2="                 ~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1044"
+            line="1022"
             column="18"/>
     </issue>
 
@@ -10195,7 +10195,7 @@
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1044"
+            line="1022"
             column="34"/>
     </issue>
 
@@ -10206,7 +10206,7 @@
         errorLine2="                         ~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1186"
+            line="1153"
             column="26"/>
     </issue>
 
@@ -10217,7 +10217,7 @@
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1188"
+            line="1155"
             column="29"/>
     </issue>
 
@@ -12659,7 +12659,7 @@
         errorLine2="                                  ~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="500"
+            line="499"
             column="35"/>
     </issue>
 
@@ -12670,7 +12670,7 @@
         errorLine2="                                ~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="502"
+            line="501"
             column="33"/>
     </issue>
 
@@ -12681,7 +12681,7 @@
         errorLine2="                                ~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="507"
+            line="506"
             column="33"/>
     </issue>
 
@@ -12692,7 +12692,7 @@
         errorLine2="                                                                                                                   ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1044"
+            line="1022"
             column="116"/>
     </issue>
 
@@ -12703,7 +12703,7 @@
         errorLine2="                                                                        ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1098"
+            line="1076"
             column="73"/>
     </issue>
 
@@ -12714,7 +12714,7 @@
         errorLine2="                                                     ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1103"
+            line="1081"
             column="54"/>
     </issue>
 
@@ -12725,7 +12725,7 @@
         errorLine2="                                                                ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1185"
+            line="1152"
             column="65"/>
     </issue>
 
@@ -12736,7 +12736,7 @@
         errorLine2="                                                                                                                   ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1188"
+            line="1155"
             column="116"/>
     </issue>
 
@@ -12747,7 +12747,7 @@
         errorLine2="                                                                                 ~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1243"
+            line="1210"
             column="82"/>
     </issue>
 
@@ -12758,7 +12758,7 @@
         errorLine2="                                                                                        ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowserScreen.kt"
-            line="1245"
+            line="1212"
             column="89"/>
     </issue>
 
@@ -15842,7 +15842,7 @@
         errorLine2="                                                                                                             ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FrostedMaterial.kt"
-            line="266"
+            line="273"
             column="110"/>
     </issue>
 
@@ -15853,7 +15853,7 @@
         errorLine2="                            ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FrostedMaterial.kt"
-            line="268"
+            line="275"
             column="29"/>
     </issue>
 
@@ -15864,7 +15864,7 @@
         errorLine2="                                                                                ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FrostedMaterial.kt"
-            line="373"
+            line="380"
             column="81"/>
     </issue>
 
@@ -15875,7 +15875,7 @@
         errorLine2="                                ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FrostedMaterial.kt"
-            line="392"
+            line="399"
             column="33"/>
     </issue>
 
@@ -15886,7 +15886,7 @@
         errorLine2="                                                       ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FrostedMaterial.kt"
-            line="393"
+            line="400"
             column="56"/>
     </issue>
 

@@ -172,6 +172,9 @@ def expected_for(root, api):
         'GlassReadabilityTest': [
             ('entireGlassUsesTheBoundedCurveWithoutTintingItsForeground', 33),
         ],
+        'GlassScrollHoldTest': [
+            ('settleOfARegisteredScrollableRefreshesTheSourceOnceAfterTheDelay', 32, 'maxSdkVersion'),
+        ],
         'LiquidGlassTest': [
             ('tintLiftsShadowsMoreThanHighlightsWithoutBleachingYellow', 33),
             ('lightPillTransmitsAndRefreshesSceneWithoutBlurringForeground', 33),
