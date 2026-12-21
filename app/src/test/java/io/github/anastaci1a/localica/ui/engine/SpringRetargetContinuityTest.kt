@@ -70,7 +70,7 @@ class SpringRetargetContinuityTest {
                     0 -> show()
                     1 -> intent("place") { env = env.copy(right = env.right + r.nextFloat() * 120 - 40, bottom = env.bottom + r.nextFloat() * 120 - 40); motion.place(home, env, 1f) }
                     2 -> intent("acknowledge") { if (e.awaitingNativeGate) e.acknowledgeNativeGate(e.nativeGeneration) }
-                    3 -> intent("speed") { motion.updateSpeed(4f * (5 + r.nextInt(11)) / 30f) }
+                    3 -> intent("speed") { h.setContext(hz, (5 + r.nextInt(11)) / 10f); motion.show(shown) }
                     4 -> repeat(1 + r.nextInt(30)) { h.advance(1.0 / hz) }
                     else -> { repeat(1 + r.nextInt(10)) { h.advance(1.0 / hz) }; show() }
                 }

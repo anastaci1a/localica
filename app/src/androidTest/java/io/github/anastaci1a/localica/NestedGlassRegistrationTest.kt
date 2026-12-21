@@ -249,7 +249,7 @@ class NestedGlassRegistrationTest {
         var complete: FrostedBackdrop? = null
         var buttonLocation: BackdropLocation? = null
         var popupView: View? = null
-        compose.setContent { LocalicaTheme { CompositionLocalProvider(
+        compose.setContent { EngineTheme(speed = .75f) { CompositionLocalProvider(
             LocalReducedMotion provides false, LocalMotionSpeed provides 1f) {
             Box(Modifier.fillMaxSize()) {
                 source = rememberFrostedBackdrop(Unit, dark = false)
@@ -323,7 +323,7 @@ class NestedGlassRegistrationTest {
                 assertEquals("$label y", a.y, b.y, .04f)
             }
         }
-        compose.setContent { LocalicaTheme { CompositionLocalProvider(
+        compose.setContent { EngineTheme(speed = .75f) { CompositionLocalProvider(
             LocalReducedMotion provides false, LocalMotionSpeed provides 1f,
             LocalGlassAppearance provides GlassAppearance(blur = 0f, whiteTint = 0f,
                 contrast = 0f, shadowStrength = 0f)) {

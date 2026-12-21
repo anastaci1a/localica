@@ -51,12 +51,11 @@ class AnimationSpeedCompatibilityTest {
         assertTrue((5..14).all { tenths(it).artworkSwipeStiffness() < tenths(it + 1).artworkSwipeStiffness() })
     }
 
-    /** The legacy input maps to the engine's time scale 1 / s for every step: the sheet law, which keeps updateSpeed, takes T / s. */
-    @Test fun legacySpeedDrivesTheEngineTimeScaleToOneOverS() {
+    /** The setting's speed is the engine's time scale 1 / s for every step: the sheet law takes T / s. */
+    @Test fun settingSpeedDrivesTheEngineTimeScaleToOneOverS() {
         for (t in 5..15) EngineHarness().use { h ->
-            h.setContext(120)
+            h.setContext(120, tenths(t).animationSpeed)
             val owner = ExpandCollapse(h.clock, StockUiSpec.sheetExpansion, false)
-            owner.updateSpeed(tenths(t).legacyMotionSpeed)
             owner.setBasis(ExpansionBasis(Rect(0f, 0f, 100f, 100f), Rect(0f, 0f, 1100f, 100f), 1f)); owner.target(true)
             val duration = StockUiSpec.sheetExpansion.referenceDurationMs / 1000.0 / (t / 10.0)
             h.advance(duration - .004); assertFalse("t=$t", owner.phase.settled)

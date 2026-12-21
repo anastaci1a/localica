@@ -48,7 +48,7 @@ class SpringReachabilityPropertyTest {
                     val stamp = h.clock.stampNow; val ahead = stampAt(stamp, .01); val flying = !phase.settled
                     val p0 = phase.rawValue(stamp); val v0 = phase.rawVelocity(stamp); val pAhead = phase.rawValue(ahead); val remaining = abs(owner.main.target - p0)
                     val next = (5 + r.nextInt(11)) / 10f
-                    if (r.nextBoolean()) { speed = next; h.setContext(hz, speed); owner.target(owner.expanded) } else owner.updateSpeed(4f * next / 3f)
+                    r.nextBoolean(); speed = next; h.setContext(hz, speed); owner.target(owner.expanded)
                     assertEquals(p0, phase.rawValue(stamp), 1e-9); assertEquals(v0, phase.rawVelocity(stamp), 1e-6)
                     if (flying && remaining > .02) assertEquals("the flight keeps its captured speed", pAhead, phase.rawValue(ahead), 1e-9)
                 }
@@ -120,7 +120,7 @@ class SpringReachabilityPropertyTest {
         h.setContext(120, 1.5f)
         val rig = PopupRig(h, ExpansionBasis(Rect(0f, 0f, 100f, 100f), Rect(0f, 0f, 400f, 100f), 1f), PopupKind.Menu, bound = false); val owner = rig.owner
         owner.target(true); val start = h.clock.stampNow
-        h.advance(switch); h.setContext(120, 1.0f); owner.target(true); owner.updateSpeed(4f / 3)
+        h.advance(switch); h.setContext(120, 1.0f); owner.target(true)
         // The flight keeps omega = 1.5 w to its end; the value at the switch is the Faster spring's, so a re-plan at omega = w would leave the band instead.
         val (xs, vs) = SpringOracle.at(0.0, 0.0, 1.0, w * 1.5, z, (h.clock.stampNow.nanos - start.nanos) / 1e9)
         assertEquals(xs, owner.main.rawValue(h.clock.stampNow), 1e-9); assertEquals(vs, owner.main.rawVelocity(h.clock.stampNow), 1e-6)

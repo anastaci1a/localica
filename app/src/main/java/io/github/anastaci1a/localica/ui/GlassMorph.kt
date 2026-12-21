@@ -558,7 +558,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
         if (!visible && popupFlight.present && (departingHold || !childHome.handedOff)) motion.hold() else motion.release()
         motion.show(visible)
     }
-    SideEffect { motion.updateSpeed(speed); show(visible) }
+    SideEffect { show(visible) }
     var searchHeightLimit by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(Int.MAX_VALUE) }
     val dismissNow: () -> Unit = {
         // Hide releases semantics at the event; a refusing caller re-shows on its next composition.

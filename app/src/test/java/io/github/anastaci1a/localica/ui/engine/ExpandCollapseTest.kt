@@ -163,10 +163,10 @@ class ExpandCollapseTest {
     }
     @Test fun durationTravelTimesThePhaseOnlyAndLocalSpeedReplacesTheRootFactorOnce() {
         val domain=(uiSpec(io.github.anastaci1a.localica.navigation.InterfaceSettings(),null,ExpansionGeometryDomain(1000f,3000f,1f/60)) as SpecResult.Accepted).spec
-        fun phases(root: Float,speed: Float?,basis: ExpansionBasis,bind: Boolean=false)=EngineHarness(spec=domain,speed=root).use { h ->
+        fun phases(root: Float,speed: Float?,basis: ExpansionBasis,bind: Boolean=false)=EngineHarness(spec=domain,speed=speed?.times(.75f)?:root).use { h ->
             val c=ExpandCollapse(h.clock,domain.expansion,false); c.setBasis(basis)
             val rect=if(bind) MotionRect(h.clock,basis.startBounds,EdgeRanges(3000f,3000f,3000f,3000f)).also { c.bind(it) } else null
-            speed?.let(c::updateSpeed); c.target(true)
+            c.target(true)
             val samples=List(40) { h.advance(1.0/120); c.phase.valueAt(h.clock.stampNow) to rect?.valueAt(h.clock.stampNow) }
             h.advance(2.0); assertTrue(c.phase.settled); val end=rect?.valueAt(h.clock.stampNow); c.dispose(); assertEquals(0,h.clock.activeCount); samples to end
         }

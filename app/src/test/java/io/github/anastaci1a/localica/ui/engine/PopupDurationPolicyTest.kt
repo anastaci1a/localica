@@ -25,7 +25,6 @@ class PopupDurationPolicyTest {
         val joins = Joins()
         h.clock.events = joins
         val popup = PopupWindowMotion(h.clock, spec.expansion, "page", false, false)
-        popup.updateSpeed(4f / 3f)
         popup.show(true)
         popup.place(home, envelope, 1f, detached = true)
         assertEquals(home, popup.bounds!!.valueAt(h.clock.stampNow))
@@ -40,18 +39,16 @@ class PopupDurationPolicyTest {
         popup.dispose()
     }
 
-    @Test fun localSpeedIsAppliedOnceIncludingTheFasterRoot() {
-        for (speed in listOf(.5f, 1f, 4f / 3f, 2f)) {
+    @Test fun contextSpeedIsAppliedOnce() {
+        for (speed in listOf(.375f, .75f, 1f, 1.5f, .77f)) {
             EngineHarness(spec = spec).use { h ->
-                h.clock.configure(EngineContext(1f / 120, 1000f, MotionAccess.Standard, speed = 1.5f), spec)
+                h.clock.configure(EngineContext(1f / 120, 1000f, MotionAccess.Standard, speed = speed), spec)
                 val joins = Joins()
                 h.clock.events = joins
                 val owner = ExpandCollapse(h.clock, spec.expansion, false)
                 owner.setBasis(ExpansionBasis(home, envelope, 1f, 1000f))
-                owner.updateSpeed(speed)
                 owner.target(true)
-                val scale = when (speed) { 4f / 3f -> 1.0; 2f -> 2.0 / 3; else -> (4.0 / 3) / speed }
-                assertEquals(spec.expansion.referenceDurationMs / 1000.0 * scale, joins.duration(), 1e-7)
+                assertEquals(spec.expansion.referenceDurationMs / 1000.0 / speed, joins.duration(), 1e-7)
                 owner.dispose()
                 assertEquals(0, h.clock.activeCount)
             }
@@ -66,7 +63,7 @@ class PopupDurationPolicyTest {
         owner.setBasis(basis)
         val rect = MotionRect(h.clock, home, EdgeRanges(3000f, 3000f, 3000f, 3000f))
         owner.bind(rect)
-        owner.updateSpeed(1f)
+        h.setContext(120, .75f)
         owner.target(true)
         h.advance(.04)
         val stamp = h.clock.stampNow
@@ -78,8 +75,8 @@ class PopupDurationPolicyTest {
         assertEquals(phase, owner.phase.sampleAt(stamp))
         assertEquals(edges, rect.channels.map { it.sampleAt(stamp) })
         val changed = joins.values.size
-        owner.updateSpeed(2f)
-        assertTrue(joins.values.size > changed)
+        h.setContext(120, 1.5f); owner.target(true)
+        assertTrue(joins.values.size > changed); joins.values.size.let { owner.target(true); assertEquals(it, joins.values.size) }
         assertEquals(phase, owner.phase.sampleAt(stamp))
         assertEquals(edges, rect.channels.map { it.sampleAt(stamp) })
         owner.dispose()
@@ -90,11 +87,11 @@ class PopupDurationPolicyTest {
         h.clock.events = joins
         val owner = ExpandCollapse(h.clock, spec.expansion, false)
         owner.setBasis(ExpansionBasis(Rect(0f, 0f, 100f, 100f), Rect(0f, 0f, 1100f, 100f), 1f))
-        owner.updateSpeed(.5f)
+        h.setContext(120, .375f)
         owner.contactBegin(h.clock.stampNow)
         h.now += 1_000_000_000
         owner.contactMove(700f, h.clock.stampNow)
-        owner.updateSpeed(2f)
+        h.setContext(120, 1.5f)
         val release = owner.contactRelease(0f, h.clock.stampNow)
         assertTrue(release.expanded)
         val expected = expansionDuration(spec.expansion, 1000.0, 1000.0, .7, 0.0, 1.0, (4.0 / 3) / .5, 1.0 / 120)
@@ -116,7 +113,7 @@ class PopupDurationPolicyTest {
         owner.hold()
         owner.target(false)
         val value = owner.phase.valueAt(h.clock.stampNow)
-        owner.updateSpeed(.5f)
+        h.setContext(120, .375f)
         owner.setBasis(ExpansionBasis(home, envelope, 1f, 2000f))
         h.advance(.2)
         assertEquals(value, owner.phase.valueAt(h.clock.stampNow), 0f)
@@ -137,10 +134,10 @@ class PopupDurationPolicyTest {
         owner.target(true)
         h.advance(.04)
         val sample = owner.phase.sampleAt(h.clock.stampNow)
-        for (speed in listOf(0f, -1f, Float.NaN, Float.POSITIVE_INFINITY, Float.MIN_VALUE)) {
-            assertThrows(IllegalArgumentException::class.java) { owner.updateSpeed(speed) }
-            assertEquals(sample, owner.phase.sampleAt(h.clock.stampNow))
-        }
+        for (speed in listOf(0f, -1f, Float.NaN, Float.POSITIVE_INFINITY)) assertThrows(IllegalArgumentException::class.java) { h.setContext(120, speed) }
+        assertEquals(sample, owner.phase.sampleAt(h.clock.stampNow))
+        assertThrows(IllegalArgumentException::class.java) { try { h.setContext(120, Float.MIN_VALUE); owner.target(true) } finally { h.setContext(120) } }
+        assertEquals(sample, owner.phase.sampleAt(h.clock.stampNow))
         assertThrows(IllegalArgumentException::class.java) {
             owner.setBasis(ExpansionBasis(home, envelope, 1f, 3001f))
         }
@@ -207,7 +204,7 @@ class PopupDurationPolicyTest {
         }
         // The actual Page close: opacity starts at exactly 1, never rises and reaches exactly 0 when the phase rests.
         val page = Rect(0f, 0f, 1080f, 1920f)
-        popup.updateSpeed(4f / 3f); popup.show(true); popup.place(page.translate(73.5f, 0f), page, 2.625f, detached = true)
+        popup.show(true); popup.place(page.translate(73.5f, 0f), page, 2.625f, detached = true)
         assertTrue(popup.expansion.acknowledgeNativeGate(popup.expansion.nativeGeneration)); h.advance(4.0)
         assertEquals(1f, opacity.at(popup.expansion.phase.valueAt(h.clock.stampNow)), 0f)
         popup.show(false); previous = 1f

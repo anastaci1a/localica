@@ -69,7 +69,7 @@ class ExpansionClosurePropertyTest {
                 h.clock.configure(EngineContext(1f/listOf(60,90,120)[chain%3],1000f,MotionAccess.Standard,speed=if(chain%2==0) 1f else 1.5f),spec)
                 val c=ExpandCollapse(h.clock,spec.expansion,r.nextBoolean(),"held$chain"); var latest=basis(); c.setBasis(latest)
                 val rect=MotionRect(h.clock,latest.startBounds,EdgeRanges(3000f,3000f,3000f,3000f)); c.bind(rect)
-                c.updateSpeed(.25f+r.nextFloat()*3.75f); c.target(!c.expanded)
+                h.setContext(listOf(60,90,120)[chain%3],.1875f+r.nextFloat()*2.8125f); c.target(!c.expanded)
                 repeat(8) { cycle ->
                     val label="seed812162 chain$chain cycle$cycle"
                     h.advance(r.nextDouble()*.3)
@@ -80,7 +80,7 @@ class ExpansionClosurePropertyTest {
                         // Targets, measurement and speed arriving while the home owns presentation wait for release.
                         if(r.nextBoolean()) c.target(r.nextBoolean())
                         if(r.nextBoolean()) { latest=basis(); c.setBasis(latest) }
-                        if(r.nextBoolean()) c.updateSpeed(.25f+r.nextFloat()*3.75f)
+                        if(r.nextBoolean()) h.setContext(listOf(60,90,120)[chain%3],.1875f+r.nextFloat()*2.8125f)
                         h.advance(r.nextDouble()*.5); val later=h.clock.stampNow
                         assertEquals(label,frozen,listOf(c.phase.valueAt(later))+rect.channels.map { it.valueAt(later) })
                         assertFalse(label,c.retirementReady); c.release()
@@ -88,7 +88,7 @@ class ExpansionClosurePropertyTest {
                     } else when(r.nextInt(3)) {
                         0 -> c.target(!c.expanded)
                         1 -> { latest=basis(); c.setBasis(latest) }
-                        else -> c.updateSpeed(.25f+r.nextFloat()*3.75f)
+                        else -> { h.setContext(listOf(60,90,120)[chain%3],.1875f+r.nextFloat()*2.8125f); c.target(c.expanded) }
                     }
                 }
                 h.advance(30.0); val end=h.clock.stampNow

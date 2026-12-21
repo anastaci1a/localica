@@ -61,7 +61,7 @@ class PopupHostNavigationTest {
         var popupPhaseClock = -1L
         frameState = { "parent=$parentProgress open=$open parentAttached=${parentView?.isAttachedToWindow} popupAttached=${popupView?.isAttachedToWindow}" +
             " popupPhase=$popupPhase popupPhaseClock=$popupPhaseClock ${ownerState(anchor)}" }
-        compose.setContent { LocalicaTheme {
+        compose.setContent { EngineTheme(speed = .375f) {
             CompositionLocalProvider(LocalGlassMorphWorkObserver provides { phase, window, progress ->
                 if (phase == "geometry" && progress != null && window ===
                     (parentView?.parent as? DialogWindowProvider)?.window) parentProgress = progress

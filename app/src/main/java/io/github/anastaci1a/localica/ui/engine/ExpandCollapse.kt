@@ -50,8 +50,6 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
 @Stable class ExpandCollapse internal constructor(private val clock: UiClock,private var spec: ExpansionSpec,initiallyExpanded: Boolean,private val key: Any=Any()): ExpansionView {
     private val motion=MotionFloat(clock,if(initiallyExpanded) 1f else 0f,1f,key=key to "phase"); override val phase: MotionValue get()=motion
     private var logical by mutableStateOf(initiallyExpanded); override val expanded get()=logical; private var touching by mutableStateOf(false); override val inContact get()=touching
-    private var localTimeScale: Double?=null
-    private fun rootTimeScale()=context().sigma
     /** #854: the spring model this owner runs instead of [spec]; null keeps the Eased law. */
     internal var popupLaw: ResolvedPopupLaw?=null; private set
     /** #854 §1.6: the private cross-axis snap phase, committed atomically with [motion] and never published. */
@@ -63,10 +61,10 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
         popupLaw=if(variant==PopupMotionVariant.Legacy) null else ResolvedPopupLaw(model,kind,variant)
         if(cross==null && variant in setOf(PopupMotionVariant.CrossAxisSnap,PopupMotionVariant.Auto)) cross=MotionFloat(clock,motion.rawValue(clock.stampNow).toFloat(),1f,key=key to "cross").also { it.onRest={ notifyLifecycle() } }
     }
-    private fun timeScale()=contact?.let { it.timeScale?:rootTimeScale() }?:localTimeScale?:rootTimeScale()
+    private fun timeScale()=contact?.timeScale?:context().sigma
     private var held by mutableStateOf(false)
     private var basis by mutableStateOf<ExpansionBasis?>(null); override val canContact: Boolean get()=if(held || boundCurve!=null || popupLaw!=null) false else basis?.let { b -> clock.context?.let { ctx -> b.edgeTravelPx>=1f && finiteExpansionFinish(capturedSpec(),b.edgeTravelPx.toDouble()/ctx.fullPlayerReferenceTravelPx,ctx.displayIntervalSeconds.toDouble()) } }?:false; private var bound: MotionRect?=null; private var boundCurve: Curve?=null; private var nativeBoundary: Float?=null; private var nativeSide=false; private var pendingNative by mutableStateOf<Boolean?>(null); internal var nativeGeneration=0L; private set; internal var pendingBasis: ExpansionBasis?=null; private set; internal var pendingTarget: Boolean?=null; private set
-    private data class Contact(val basis: ExpansionBasis,val reference: Double,val p: Double,val edges: DoubleArray?,val previousTarget: Boolean,val spec: ExpansionSpec,val timeScale: Double?)
+    private data class Contact(val basis: ExpansionBasis,val reference: Double,val p: Double,val edges: DoubleArray?,val previousTarget: Boolean,val spec: ExpansionSpec,val timeScale: Double)
     internal val lifecycle=linkedSetOf<(Boolean)->Unit>(); internal fun owns(rect: MotionRectView)=bound===rect
     internal val ownerClock get()=clock
     private val physicalRest: Boolean get() { motion.epoch.intValue; cross?.epoch?.intValue; bound?.channels?.forEach { it.epoch.intValue }; return motion.settled && cross?.settled!=false && bound?.channels?.all { it.settled }!=false }
@@ -97,17 +95,6 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
     private var contact: Contact?=null; private var lastStamp=clock.stampNow; private var identity: Any?=null; private var disposed by mutableStateOf(false)
     init { clock.checkMutation(); require(spec.band>=MinimumContactBand); motion.onRest={ if(touching && clock.context?.access==MotionAccess.Reduced) endReduced() else applyPendingNoop(); notifyLifecycle() } }
     internal fun updateSpec(value: ExpansionSpec) { clock.checkMutation(); require(value.band>=MinimumContactBand); spec=value }
-    internal fun updateSpeed(speed: Float) {
-        val stamp=clock.stampNow; guard(stamp); require(speed.isFinite() && speed>0f)
-        // The legacy speed is 4/3 · s (#860 §7.3). A whole-tenth s maps to its exact time scale 10/tenths, so 1.0× is exactly 1 and the old Faster exactly 2/3.
-        val s=speed.toDouble()*.75; val tenths=Math.round(s*10); val scale=if(tenths>0 && abs(s*10-tenths)<1e-4) 10.0/tenths else (4.0/3)/speed.toDouble()
-        if(localTimeScale==scale) return
-        val old=localTimeScale
-        localTimeScale=scale
-        try {
-            if(!held && !touching && basis!=null) target(logical)
-        } catch(failure: Throwable) { localTimeScale=old; throw failure }
-    }
     private fun context()=requireNotNull(clock.context) { "Publish real EngineContext through U11.00 before expansion intents" }
     private fun guard(stamp: FrameStamp) { clock.checkMutation(); check(!disposed); require(stamp.nanos>=lastStamp.nanos && stamp.nanos>=clock.presentedStamp.nanos) { "Stale expansion input" } }
     private fun endpointSame(old: ExpansionBasis,new: ExpansionBasis)=old.at(if(logical) 1.0 else 0.0).contentEquals(new.at(if(logical) 1.0 else 0.0))
@@ -245,7 +232,7 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
         if(bound!=null) { basis=next; pendingBasis=null }
         apply(prepared,logical,stamp)
     }
-    fun contactBegin(stamp: FrameStamp) { guard(stamp); check(!held && !touching); val current=requireNotNull(basis); check(canContact) { "Contact travel cannot normalize the admitted Float tracker domain" }; val p=motion.rawValue(stamp); val sample=bound?.channels?.map { it.rawValue(stamp) }?.toDoubleArray(); val phaseInput=motion.prepareSegment(Driven(p,motion.rawVelocity(stamp)),motion.target,stamp,policy="DrivenInput"); val entries=mutableListOf(motion to phaseInput); bound?.let { r -> val rect=Rect(sample!![0].toFloat(),sample[1].toFloat(),sample[2].toFloat(),sample[3].toFloat()); entries.addAll(r.entries(r.prepareDrive(rect,stamp,this,DoubleArray(4) { r.channels[it].rawVelocity(stamp) }))) }; contact=Contact(current,context().fullPlayerReferenceTravelPx.toDouble(),p,sample,logical,capturedSpec(),localTimeScale); touching=true; pendingTarget=null; identity=null; lastStamp=stamp; commitAtomic(entries,true) }
+    fun contactBegin(stamp: FrameStamp) { guard(stamp); check(!held && !touching); val current=requireNotNull(basis); check(canContact) { "Contact travel cannot normalize the admitted Float tracker domain" }; val p=motion.rawValue(stamp); val sample=bound?.channels?.map { it.rawValue(stamp) }?.toDoubleArray(); val phaseInput=motion.prepareSegment(Driven(p,motion.rawVelocity(stamp)),motion.target,stamp,policy="DrivenInput"); val entries=mutableListOf(motion to phaseInput); bound?.let { r -> val rect=Rect(sample!![0].toFloat(),sample[1].toFloat(),sample[2].toFloat(),sample[3].toFloat()); entries.addAll(r.entries(r.prepareDrive(rect,stamp,this,DoubleArray(4) { r.channels[it].rawVelocity(stamp) }))) }; contact=Contact(current,context().fullPlayerReferenceTravelPx.toDouble(),p,sample,logical,capturedSpec(),context().sigma); touching=true; pendingTarget=null; identity=null; lastStamp=stamp; commitAtomic(entries,true) }
     fun contactMove(edgeDisplacementPx: Float,stamp: FrameStamp) { guard(stamp); check(touching); require(edgeDisplacementPx.isFinite()); val frozen=contact!!; val p=(frozen.p+edgeDisplacementPx/frozen.basis.edgeTravelPx.toDouble()).coerceIn(0.0,1.0); val drive=motion.prepareDrive(p.toFloat(),stamp,if(p==0.0 || p==1.0) 0.0 else null); val entries=mutableListOf(motion to drive); bound?.let { r -> val x=DoubleArray(4) { frozen.edges!![it]+frozen.basis.delta(it)*(p-frozen.p) }; entries.addAll(r.entries(r.prepareDrive(Rect(x[0].toFloat(),x[1].toFloat(),x[2].toFloat(),x[3].toFloat()),stamp,this,DoubleArray(4) { frozen.basis.delta(it)*drive.next.velocity(0.0) }))) }; lastStamp=stamp; commitAtomic(entries,true) }
     fun contactRelease(edgeVelocityPxPerSecond: Float,stamp: FrameStamp): ReleaseDecision { guard(stamp); check(touching); require(edgeVelocityPxPerSecond.isFinite()); val frozen=contact!!; val law=frozen.spec; val v=edgeVelocityPxPerSecond/frozen.basis.edgeTravelPx.toDouble(); require(v.toFloat().isFinite()); val ctx=context(); val sigma=timeScale(); val objectTime=max(law.floorMs/1000.0,law.referenceDurationMs/1000.0*((frozen.basis.durationTravelPx?:frozen.basis.edgeTravelPx)/frozen.reference).pow(law.sizeExponent.toDouble())); val referenceVelocity=v*sigma*objectTime/(law.referenceDurationMs/1000.0); val q=if(abs(referenceVelocity)<law.deadBand) motion.rawValue(stamp)>=law.stationaryOpenAt else referenceVelocity>0; return finishContact(q,stamp,v) }
     private fun finishContact(q: Boolean,stamp: FrameStamp,v: Double?): ReleaseDecision { val oldSpec=contact!!.spec; val oldScale=timeScale(); val next=if(bound!=null) pendingBasis?:basis!! else basis!!; val prepared=prepare(q,stamp,next,bound,v); touching=false; contact=null; pendingTarget=null; if(bound!=null) { basis=next; pendingBasis=null }; apply(prepared,q,stamp); if(oldSpec!=spec || oldScale!=timeScale()) identity=null; if(v!=null && prepared.duration>0) clock.events?.let { sink -> clock.observe { sink.releaseBridge(motion,requireNotNull(prepared.plan).tauIn,prepared.approvedTau,context().displayIntervalSeconds.toDouble()) } }; return ReleaseDecision(q,prepared.duration.toFloat(),(v?:motion.rawVelocity(stamp)).toFloat()) }

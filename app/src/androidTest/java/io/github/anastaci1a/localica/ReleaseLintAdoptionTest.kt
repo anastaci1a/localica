@@ -129,7 +129,7 @@ class ReleaseLintAdoptionTest {
     }
 
     private fun settings(name: String, reduced: Boolean, speed: Float, interrupt: Boolean = false) {
-        compose.setContent { EngineTheme(reduced = reduced) {
+        compose.setContent { EngineTheme(reduced = reduced, speed = .75f * speed) {
             ControlledScene { CompositionLocalProvider(LocalReducedMotion provides reduced, LocalMotionSpeed provides speed) {
                 Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     Box(Modifier.fillMaxSize().background(Color.White).testTag("lint-content")) {

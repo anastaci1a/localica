@@ -5,7 +5,7 @@ hull_files:
   - docs/architecture/file-editing.md
   - docs/architecture/glass.md
   - docs/architecture/ui-system.md
-hull_hash: 19b0e78aa11d1a35b3af9a3ddd9d413ebe35c40999ea756cc41d19b303f0b831
+hull_hash: 3076b3d05af684e493fb3151b5bab3e6d492bce860a61d7de37913fcdd6691a7
 ---
 # structure: moved
 

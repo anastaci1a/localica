@@ -82,7 +82,6 @@ internal val LocalPopupKind = staticCompositionLocalOf { PopupKind.Legacy }
         expansion.target(shown)
         if (holding) expansion.hold()
     }
-    fun updateSpeed(speed: Float) = expansion.updateSpeed(speed)
     fun updateSpec(spec: ExpansionSpec) = expansion.updateSpec(spec)
     fun dispose() = expansion.dispose()
 }
