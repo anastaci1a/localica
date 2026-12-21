@@ -117,5 +117,7 @@ class RoundedAudioEditTest {
         // Cutting inside any declared box must fail closed.
         for (size in f.payload.indices) if (size !in boundaries)
             assertNull("prefix $size", parse(f.copy(payload = f.payload.copyOf(size))))
+        val wide = ByteBuffer.allocate(16).putInt(1).put("mvhd".toByteArray()).putLong(boundaries.first() + 8L).array() + f.payload.copyOfRange(8, f.payload.size)
+        assertEquals(parse(f)!!.patches.map { it.offset + 8 }, parse(f.copy(payload = wide))!!.patches.map { it.offset })
     }
 }

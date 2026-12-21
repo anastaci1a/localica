@@ -83,6 +83,10 @@ class AacEditListTest {
         val bad = valid.copyOf()
         ByteBuffer.wrap(bad).putInt(Int.MAX_VALUE)
         assertNull(AacEditList.parse(bad))
+        assertEquals(AacEditList.parse(valid), AacEditList.parse(ints(1) + "mvhd".toByteArray() + ints(0, 36) + valid.copyOfRange(8, valid.size)))
+        val trailing = valid + box("udta", ByteArray(8))
+        assertNotNull(AacEditList.parse(trailing))
+        assertNull(AacEditList.parse(trailing.copyOf(trailing.size - 1)))
     }
 
     private fun ints(vararg values: Int): ByteArray = ByteBuffer.allocate(values.size * 4).apply { values.forEach(::putInt) }.array()
