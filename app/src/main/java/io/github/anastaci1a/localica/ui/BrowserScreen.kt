@@ -59,7 +59,6 @@ import io.github.anastaci1a.localica.playlist.*
 import io.github.anastaci1a.localica.queue.*
 import io.github.anastaci1a.localica.home.PinEdits
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -574,19 +573,7 @@ internal fun BrowserScreen(library: LibraryUiState, playlists: PlaylistState, ro
         },
         recoveredReport = { pinchMotion.diagnostics() })
     val refreshBackdrop = LocalBackdropRefresh.current
-    // Observe scroll start/stop in the effect, not this screen's composition.
-    val currentRefreshBackdrop by rememberUpdatedState(refreshBackdrop)
-    val currentArtDetail by rememberUpdatedState(artDetail)
-    val currentCollectionSource by rememberUpdatedState(collectionSource)
-    LaunchedEffect(presentation) {
-        snapshotFlow { gridState.isScrollInProgress }.collectLatest { scrolling ->
-            if (!scrolling) {
-                kotlinx.coroutines.delay(150)
-                currentRefreshBackdrop()
-                if (currentArtDetail) currentCollectionSource.refresh()
-            }
-        }
-    }
+    LaunchedEffect(presentation) { kotlinx.coroutines.delay(150); refreshBackdrop(); collectionSource.refresh() }
     val artworkTransit = remember { ArtworkTransit() }
     val latestBrowse by rememberUpdatedState(browse)
     val latestReducedMotion by rememberUpdatedState(rememberEffectiveReducedMotion(reducedMotion || LocalReducedMotion.current))

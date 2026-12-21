@@ -98,7 +98,7 @@ class BackdropInvalidationTest {
             compose.waitUntil(5000) { source.snapshot != null }
             // On main the suspended capture stamps the newer record complete and discards this queue item.
             compose.waitUntil(5000) { source.readbackRequest > firstRequest }
-            compose.waitUntil(5000) { source.snapshotReadbackRequest == source.readbackRequest }
+            compose.waitUntil(5000) { compose.runOnUiThread { source.revision > 0 && source.snapshotReadbackRequest == source.readbackRequest } }
             compose.runOnUiThread {
                 val bitmap = requireNotNull(source.snapshot).asAndroidBitmap()
                 val pixel = bitmap.getPixel(bitmap.width / 4, bitmap.height / 4)

@@ -41,8 +41,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -224,6 +226,7 @@ internal fun rememberFrostedBackdrop(key: Any?, enabled: Boolean = true, dark: B
     val runtime = LocalGlassRendererRuntime.current
     val source = remember(layer, runtime) { FrostedBackdrop(layer, dark, runtime) }
     val graphicsContext = LocalGraphicsContext.current
+    val gestures = LocalModalGestures.current
     val currentDensity by rememberUpdatedState(LocalDensity.current)
     val currentDirection by rememberUpdatedState(LocalLayoutDirection.current)
     // An unreferenced scene needs a display list, not another full-window raster.
@@ -241,6 +244,10 @@ internal fun rememberFrostedBackdrop(key: Any?, enabled: Boolean = true, dark: B
     val areaReduction = if (Build.VERSION.SDK_INT < 33) rememberMaterialAreaReduction() else null
     LaunchedEffect(source, key, enabled, sampled, graphicsContext) {
         if (thumbnail != null && enabled && sampled) {
+            // Scrolling moves child layers only, so no recording says where it came to rest.
+            launch { snapshotFlow { gestures?.scrolling }.collectLatest { scrolling ->
+                if (scrolling == false && source.readbackBarrier == null && !source.materialOnly) { delay(150); source.refresh() }
+            } }
             source.recordedFrames.trySend(Unit)
             var completedRecording = -1
             var completedRevision = -1

@@ -78,13 +78,7 @@ internal fun PinnedHome(library: LibraryUiState, playlists: PlaylistState, pins:
     val listBackdrop = rememberFrostedBackdrop(items to surroundingBackdrop?.fallback,
         enabled = songs.isNotEmpty(), dark = surroundingBackdrop?.dark == true, retainRaster = false)
     val refreshBackdrop = LocalBackdropRefresh.current
-    LaunchedEffect(items, scroll.isScrollInProgress, carousel.isScrollInProgress) {
-        if (!scroll.isScrollInProgress && !carousel.isScrollInProgress) {
-            kotlinx.coroutines.delay(150)
-            refreshBackdrop()
-            listBackdrop.refresh()
-        }
-    }
+    LaunchedEffect(items) { kotlinx.coroutines.delay(150); refreshBackdrop() }
     val returnOwner = remember(library.snapshot, playlists.playlists, pins) { Any() }
     val returnToList = ListReturnActions(scrollToTopRequest, returnOwner, selectionVisible && !playerOpen && !session.active, listBackEnabled && !session.active,
         listReturnAction(scroll.canScrollBackward, scroll.isScrollInProgress, false), ready = {}, execute = { action ->

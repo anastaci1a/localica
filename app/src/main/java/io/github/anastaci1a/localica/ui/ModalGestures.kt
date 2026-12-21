@@ -67,7 +67,8 @@ internal class ModalGestureScope(
     var generation = 0L
         private set
     private val cancellations = mutableSetOf<() -> Unit>()
-    private val scrolls = mutableMapOf<ScrollableState, Pair<Int, Job?>>()
+    private val scrolls = mutableStateMapOf<ScrollableState, Pair<Int, Job?>>()
+    val scrolling get() = scrolls.keys.any { it.isScrollInProgress }
     /** Shared buttons mounted in this window. Sibling hit paths share no other channel, so a scrollbar
      * asks here at touch-down whether a button lies under the finger (#950); geometry is read only then. */
     val buttons = mutableSetOf<DelegatableNode>()
