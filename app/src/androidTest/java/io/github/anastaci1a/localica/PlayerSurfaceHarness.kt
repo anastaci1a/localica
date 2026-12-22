@@ -88,7 +88,7 @@ internal fun BoxWithConstraintsScope.PlayerSurface(state: PlaybackState, expande
     FixtureTime.WithClock {
     CompositionLocalProvider(
         LocalEngineContext provides EngineContext(1f / 60, currentTravel, spec.spec.access),
-        io.github.anastaci1a.localica.ui.spec.LocalUiSpec provides spec) {
+        io.github.anastaci1a.localica.ui.spec.LocalUiSpec provides spec, LocalReducedMotion provides (settings.reducedMotion || LocalReducedMotion.current)) {
     ProductionPlayerSurface(state, expanded, onExpanded, settings, sheet, onToggle, onSeek, onPrevious, onNext,
         onQueue, onLibrary, lyricsOpen, onLyrics, track, onSettings, actionRows, queueProgress?.let { rememberAnimatableQueueSheet(it, settings) }, frostedBackdrop, glassBackdrop, visual,
         artworkVisit, previousArtwork, nextArtwork, onArtworkVisit, bottomChrome, miniForeground, onSeekRequest, sampleState,

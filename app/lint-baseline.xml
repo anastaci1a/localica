@@ -4735,7 +4735,7 @@
     <issue
         id="LiteralUiSpacing"
         message="Use validated Spec tokens"
-        errorLine1="                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, settings.reducedMotion)"
+        errorLine1="                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, LocalReducedMotion.current)"
         errorLine2="                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
@@ -4746,7 +4746,7 @@
     <issue
         id="LiteralUiSpacing"
         message="Use validated Spec tokens"
-        errorLine1="                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, settings.reducedMotion)"
+        errorLine1="                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, LocalReducedMotion.current)"
         errorLine2="                                          ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
@@ -4757,7 +4757,7 @@
     <issue
         id="LiteralUiSpacing"
         message="Use validated Spec tokens"
-        errorLine1="                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, settings.reducedMotion)"
+        errorLine1="                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, LocalReducedMotion.current)"
         errorLine2="                                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
@@ -4812,7 +4812,7 @@
     <issue
         id="LiteralUiSpacing"
         message="Use validated Spec tokens"
-        errorLine1="                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, settings.reducedMotion)"
+        errorLine1="                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, LocalReducedMotion.current)"
         errorLine2="                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
@@ -4823,7 +4823,7 @@
     <issue
         id="LiteralUiSpacing"
         message="Use validated Spec tokens"
-        errorLine1="                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, settings.reducedMotion)"
+        errorLine1="                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, LocalReducedMotion.current)"
         errorLine2="                                          ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
@@ -4834,7 +4834,7 @@
     <issue
         id="LiteralUiSpacing"
         message="Use validated Spec tokens"
-        errorLine1="                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, settings.reducedMotion)"
+        errorLine1="                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, LocalReducedMotion.current)"
         errorLine2="                                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
@@ -4845,7 +4845,7 @@
     <issue
         id="LiteralUiSpacing"
         message="Use validated Spec tokens"
-        errorLine1="            navigationInset + CollapsedQueueHeight + 20.dp, settings.reducedMotion)"
+        errorLine1="            navigationInset + CollapsedQueueHeight + 20.dp, LocalReducedMotion.current)"
         errorLine2="                                                     ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
@@ -9740,7 +9740,7 @@
     <issue
         id="RawMotionMap"
         message="Use Curve maps and owner-only mutation"
-        errorLine1="            if (lyricProgress > 0f) CompositionLocalProvider(LocalFrostedBackdrop provides lyricBackdrop) { LyricsPanel(track, sampled.positionMs, settings.reducedMotion, onSeek,"
+        errorLine1="            if (lyricProgress > 0f) CompositionLocalProvider(LocalFrostedBackdrop provides lyricBackdrop) { LyricsPanel(track, sampled.positionMs, LocalReducedMotion.current, onSeek,"
         errorLine2="                ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"

@@ -85,7 +85,7 @@ class FloatingControlSystemMotionTest {
             var shown by mutableStateOf(false)
             var appReduced by mutableStateOf(false)
             lateinit var motion: FloatingControlMotion
-            setContent { motion = rememberFloatingControlMotion(shown, appReduced) }
+            setContent { motion = rememberFloatingControlMotion(shown, rememberEffectiveReducedMotion(appReduced)) }
             mainClock.autoAdvance = false
             runOnIdle { shown = true }
             mainClock.advanceTimeBy(64)

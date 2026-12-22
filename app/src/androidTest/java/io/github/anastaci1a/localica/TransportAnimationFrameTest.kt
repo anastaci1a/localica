@@ -242,4 +242,18 @@ class TransportAnimationFrameTest {
             }
         }
     }
+
+    @Test fun surfacePlayPauseSnapsForTheProvidedFactWithTheSettingOff() {
+        var state by mutableStateOf(io.github.anastaci1a.localica.playback.PlaybackState(connected = true, title = "R2", durationMs = 60000))
+        compose.setContent { EngineTheme { BoxWithConstraints(Modifier.fillMaxSize()) { CompositionLocalProvider(LocalReducedMotion provides true) {
+            PlayerSurface(state, false, {}, io.github.anastaci1a.localica.navigation.InterfaceSettings(),
+                remember { androidx.compose.animation.core.Animatable(0f) }, {}, {}, {}, {}, {}, {})
+        } } } }
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { state = state.copy(isPlaying = true) }
+        compose.mainClock.advanceTimeBy(112)
+        val early = compose.onNodeWithContentDescription("Pause").captureNativeFrame()
+        compose.mainClock.advanceTimeBy(400)
+        same(early, compose.onNodeWithContentDescription("Pause").captureNativeFrame(), .02f)
+    }
 }

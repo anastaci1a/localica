@@ -407,7 +407,7 @@ internal fun BoxWithConstraintsScope.PlayerSurface(state: PlaybackState, expande
     CompositionLocalProvider(LocalFrostedBackdrop provides seekCancelBackdrop(frostedBackdrop, lyricBackdrop, p),
         LocalContentColor provides foreground) {
         SeekCancelTarget(scrubCancel, scrubOverCancel,
-            navigationInset + CollapsedQueueHeight + 20.dp, settings.reducedMotion)
+            navigationInset + CollapsedQueueHeight + 20.dp, LocalReducedMotion.current)
     }
     }
     if (viewing && sampled.trackUri != null) ArtworkViewer(sampled.trackUri) { viewing = false }
@@ -491,7 +491,7 @@ internal fun BoxWithConstraintsScope.PlayerSurface(state: PlaybackState, expande
                     ActionMenuItem("Configure tap action", icon = AppIcon.ActionSettings, onClick = { artworkMenu = false; configureTap = true })
                 }
             }
-            if (lyricProgress > 0f) CompositionLocalProvider(LocalFrostedBackdrop provides lyricBackdrop) { LyricsPanel(track, sampled.positionMs, settings.reducedMotion, onSeek,
+            if (lyricProgress > 0f) CompositionLocalProvider(LocalFrostedBackdrop provides lyricBackdrop) { LyricsPanel(track, sampled.positionMs, LocalReducedMotion.current, onSeek,
                 Modifier.offset(x = contentInset, y = lyricsViewport.top.dp).width(contentWidth)
                     .height(lyricsViewport.height.dp).zIndex(-1f).clipToBounds()
                     .graphicsLayer { alpha = lyricMotion.contentAlpha }
@@ -557,7 +557,7 @@ internal fun BoxWithConstraintsScope.PlayerSurface(state: PlaybackState, expande
             // Keep the original pixel rounding without adding a translated graphics layer.
             val titleInputY = with(density) { (titleY.roundToPx() - titlePadding.roundToPx()).toDp() }
             Layout(modifier = Modifier.offset(textX, titleInputY).width(textWidth).zIndex(metadataLayer), content = {
-                MarqueeTitle(sampled.title, settings.reducedMotion,
+                MarqueeTitle(sampled.title, LocalReducedMotion.current,
                     Modifier.fillMaxWidth().scalePlayerText(titleScale + (1f - titleScale) * boundedProgress).testTag("player-title").onGloballyPositioned { polarity.measure("title", it) },
                     style = titleStyle, motionPaused = textMotionPaused)
                 if (titleOpensLyrics) Box(Modifier.testTag("player-lyrics-title-target")
@@ -586,7 +586,7 @@ internal fun BoxWithConstraintsScope.PlayerSurface(state: PlaybackState, expande
                 sampled.album?.let { album -> withStyle(SpanStyle(color = subtitleColor.copy(alpha = subtitleColor.alpha * albumVisibility))) {
                     append(" · "); append(album)
                 } }
-            }, settings.reducedMotion,
+            }, LocalReducedMotion.current,
                 Modifier.offset(textX, subtitleY).width(textWidth).zIndex(metadataLayer).scalePlayerText(subtitleScale + (1f - subtitleScale) * boundedProgress).testTag("player-artist").onGloballyPositioned { polarity.measure("artist", it) },
                 style = MaterialTheme.typography.bodyLarge.copy(color = subtitleColor), motionPaused = textMotionPaused,
                 visiblePrefixLength = artist.length, suffixVisibility = albumVisibility)
@@ -604,13 +604,13 @@ internal fun BoxWithConstraintsScope.PlayerSurface(state: PlaybackState, expande
                 y = transportY).testTag("player-transport-row").onGloballyPositioned { polarity.measure("transport", it) },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((transportWidth - 160.dp) / 2 * transportMotion)) {
                 TransportButton(TransportGlyph.Previous, false, "Previous", onPrevious,
-                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, settings.reducedMotion)
+                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, LocalReducedMotion.current)
                 TransportButton(TransportGlyph.PlayPause, showPause,
                     if (showPause) "Pause" else "Play", onToggle,
                     Modifier.size(48.dp + 16.dp * transportMotion), 24.dp + 16.dp * transportMotion,
-                    foreground, sampled.connected, settings.reducedMotion)
+                    foreground, sampled.connected, LocalReducedMotion.current)
                 TransportButton(TransportGlyph.Next, false, "Next", onNext,
-                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, settings.reducedMotion)
+                    Modifier.size(48.dp), 24.dp + 10.dp * transportMotion, foreground, sampled.connected, LocalReducedMotion.current)
             }
 
         }

@@ -24,8 +24,7 @@ internal enum class TransportGlyph { Previous, PlayPause, Next }
 
 @Composable
 internal fun TransportButton(glyph: TransportGlyph, playing: Boolean, label: String, onClick: () -> Unit,
-    modifier: Modifier, iconSize: Dp, tint: Color, enabled: Boolean, reducedMotion: Boolean) {
-    val reduced = rememberEffectiveReducedMotion(reducedMotion || LocalReducedMotion.current)
+    modifier: Modifier, iconSize: Dp, tint: Color, enabled: Boolean, reduced: Boolean) {
     val speed = LocalMotionSpeed.current
     val shapes = LocalTransportShapes.current
     val images by IconPacks.images.collectAsState()

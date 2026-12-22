@@ -26,12 +26,10 @@ internal class FloatingControlMotion internal constructor(
     fun offsetY(distancePx: Float): Float = (1f - progress) * distancePx
 }
 
-/** Newly mounted controls rise into view; interrupted exits/reentries keep their contour.
- * The effective policy also covers isolated windows/fixtures without the app provider. */
+/** Newly mounted controls rise into view; interrupted exits/reentries keep their contour. */
 @Composable
 internal fun rememberFloatingControlMotion(visible: Boolean,
-    reducedMotion: Boolean = LocalReducedMotion.current): FloatingControlMotion {
-    val reduced = rememberEffectiveReducedMotion(reducedMotion || LocalReducedMotion.current)
+    reduced: Boolean = LocalReducedMotion.current): FloatingControlMotion {
     val speed = LocalMotionSpeed.current
     val animation = remember { Animatable(0f) }
     val target = rememberUpdatedState(visible)

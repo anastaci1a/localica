@@ -576,7 +576,7 @@ internal fun BrowserScreen(library: LibraryUiState, playlists: PlaylistState, ro
     LaunchedEffect(presentation) { kotlinx.coroutines.delay(150); refreshBackdrop(); collectionSource.refresh() }
     val artworkTransit = remember { ArtworkTransit() }
     val latestBrowse by rememberUpdatedState(browse)
-    val latestReducedMotion by rememberUpdatedState(rememberEffectiveReducedMotion(reducedMotion || LocalReducedMotion.current))
+    val latestReducedMotion by rememberUpdatedState(reducedMotion)
     val latestTopInset by rememberUpdatedState(with(density) {
         (if (showSearchPill || showFilters) pillSlotHeight else 0.dp).toPx()
     })

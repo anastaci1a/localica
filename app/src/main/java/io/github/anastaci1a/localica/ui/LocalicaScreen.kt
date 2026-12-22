@@ -84,11 +84,12 @@ fun LocalicaScreen(
     var scrollRequests by rememberSaveable { mutableStateOf(emptyMap<MainTab, Int>()) }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val reducedMotion = rememberEffectiveReducedMotion(settings.reducedMotion)
     LaunchedEffect(navigation.active, settings.tabs) {
         val target = settings.tabs.indexOf(navigation.active).coerceAtLeast(0)
         if (pager.currentPage != target) {
             pagePopupHomes[settings.tabs[pager.currentPage]]?.awaitHandoff()
-            if (settings.reducedMotion) pager.scrollToPage(target)
+            if (reducedMotion) pager.scrollToPage(target)
             else pager.animateScrollToPage(target, animationSpec = androidx.compose.animation.core.tween(settings.motionDuration(400)))
         }
     }
@@ -272,9 +273,9 @@ fun LocalicaScreen(
         androidx.compose.animation.core.tween(settings.motionDuration(220)), label = "Mini-player foreground")
     SideEffect { if (!insideCollection) { browseInk = androidx.compose.ui.graphics.Color.Black; pageBackground = androidx.compose.ui.graphics.Color(0xFFF9F9FB) } }
     val selectionPanel = rememberFloatingSelectionPanel(
-        session.panelVisible && !expanded, settings.reducedMotion)
+        session.panelVisible && !expanded, reducedMotion)
     // The Queue drawer's pill floats above its list (#552); its occupancy also pads the list end.
-    val queueSelectionPanel = rememberFloatingSelectionPanel(session.panelVisible, settings.reducedMotion)
+    val queueSelectionPanel = rememberFloatingSelectionPanel(session.panelVisible, reducedMotion)
     val browseBottomChrome = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
         if (hasPlayer) CompactControlSize + bottomChrome + 8.dp else bottomChrome
     val browseBackdrop = rememberFrostedBackdrop(navigation.route to library.snapshot, !expanded, dark = browseInk == androidx.compose.ui.graphics.Color.White)
@@ -288,7 +289,7 @@ fun LocalicaScreen(
     val bottomShadows = rememberShadowPlane()
     SideEffect { LongScroll.style = settings.longScroll }
     LocalicaTheme(grayTone = settings.grayTone) {
-    CompositionLocalProvider(LocalPageShadows provides bottomShadows, LocalGlassAppearance provides settings.glass, LocalArtworkTransition provides settings.artworkTransition, LocalReducedMotion provides rememberEffectiveReducedMotion(settings.reducedMotion), LocalSessionSelection provides session, LocalSongDragHost provides dragHost,
+    CompositionLocalProvider(LocalPageShadows provides bottomShadows, LocalGlassAppearance provides settings.glass, LocalArtworkTransition provides settings.artworkTransition, LocalReducedMotion provides reducedMotion, LocalSessionSelection provides session, LocalSongDragHost provides dragHost,
         LocalBrowsePresentationCache provides presentationCache, LocalBrowseSortSnapshot provides browseSorts,
         LocalMotionSpeed provides settings.legacyMotionSpeed,
         LocalModalBackdrop provides modalBackdrop,
@@ -323,7 +324,7 @@ fun LocalicaScreen(
                         try {
                             pagePopupHomes[settings.tabs[pager.currentPage]]?.awaitHandoff()
                             val index = settings.tabs.indexOf(tab)
-                            if (settings.reducedMotion) pager.scrollToPage(index)
+                            if (reducedMotion) pager.scrollToPage(index)
                             else pager.animateScrollToPage(index, animationSpec = androidx.compose.animation.core.spring(dampingRatio = .85f, stiffness = 380f))
                         } finally { requestedTab = null }
                     }
@@ -397,7 +398,7 @@ fun LocalicaScreen(
             // a different grid or text field through SaveableStateProvider's ReusableContent.
             key(route.key) { CompositionLocalProvider(LocalBrowseArtwork provides routeArtwork) { holder.SaveableStateProvider(route.key) {
                 if (route.tab == MainTab.Queues && !route.search && (route.collection == null || route.collection.kind == MediaKind.Queue)) QueueScreen(queues, queueController, library,
-                    playlist, playlistController, playback.connected, pins, ::pin, listBackEnabled = true, scrollToTopRequest = scrollRequests[tab] ?: 0, reducedMotion = settings.reducedMotion, selectionVisible = page == pager.settledPage && !queueVisible, isPlaying = playback.isPlaying,
+                    playlist, playlistController, playback.connected, pins, ::pin, listBackEnabled = true, scrollToTopRequest = scrollRequests[tab] ?: 0, reducedMotion = reducedMotion, selectionVisible = page == pager.settledPage && !queueVisible, isPlaying = playback.isPlaying,
                     onOpen = ::openCollection, playerOpen = expanded || playerVisible, presentation = queuePresentation)
                 else if (route.tab == MainTab.Home && !route.search && route.collection == null) {
                     PinnedHome(library, playlist, pins, { settingsCategory = "Folders to scan"; settingsOpen = true },
@@ -405,7 +406,7 @@ fun LocalicaScreen(
                         { item, songs ->
                             if (item.row != null) queueController?.tap(songs.mapView { it.track }, item.row.id, sourceName = "Pinned songs")
                             else openCollection(item)
-                        }, ::pin, { ref, offset -> pins = PinEdits.move(pins, ref, offset); pinPreferences.write(pins) }, listBackEnabled = true, scrollToTopRequest = scrollRequests[tab] ?: 0, reducedMotion = settings.reducedMotion, selectionVisible = page == pager.settledPage, playlistController = playlistController, queues = queueController, playerOpen = expanded)
+                        }, ::pin, { ref, offset -> pins = PinEdits.move(pins, ref, offset); pinPreferences.write(pins) }, listBackEnabled = true, scrollToTopRequest = scrollRequests[tab] ?: 0, reducedMotion = reducedMotion, selectionVisible = page == pager.settledPage, playlistController = playlistController, queues = queueController, playerOpen = expanded)
                 } else BrowserScreen(library, playlist, route, {
                     if (navigation.active == tab && navigation.stacks[tab]?.lastOrNull()?.key == route.key) navigation = navigation.update(it)
                 },
@@ -419,7 +420,7 @@ fun LocalicaScreen(
                     sortingRoute == route.key, { sortingRoute = null }, playingTrackId = playback.trackId, presentationOnly = viewOptions, selectionVisible = page == pager.settledPage,
                     onSearchEdit = { navigation = navigation.editSearch(it) }, onSearchCommit = { navigation = navigation.commitSearch() },
                     libraryFilters = libraryFilters, onFilterSettings = { settingsCategory = "Library filters"; settingsOpen = true },
-                    listBackEnabled = true, scrollToTopRequest = scrollRequests[tab] ?: 0, reducedMotion = settings.reducedMotion, sortOrigin = sortAnchor, onBack = ::back, onAppearance = { ink, background ->
+                    listBackEnabled = true, scrollToTopRequest = scrollRequests[tab] ?: 0, reducedMotion = reducedMotion, sortOrigin = sortAnchor, onBack = ::back, onAppearance = { ink, background ->
                         if (navigation.route.key == route.key) { browseInk = ink; pageBackground = background }
                     })
             } } }
@@ -462,7 +463,7 @@ fun LocalicaScreen(
             Box(Modifier.weight(1f)) { CompositionLocalProvider(LocalBrowseObscuredInset provides queueSelectionPanel.clearance) {
             CompositionLocalProvider(LocalBrowseSelectionPanel provides queueSelectionPanel) {
             queueDrawerState.SaveableStateProvider("player-queue") { QueueScreen(queues, queueController, library,
-                playlist, playlistController, playback.connected, pins, ::pin, reducedMotion = settings.reducedMotion, isPlaying = playback.isPlaying, onOpen = ::openCollection, onMinimize = { queueOpen = false },
+                playlist, playlistController, playback.connected, pins, ::pin, reducedMotion = reducedMotion, isPlaying = playback.isPlaying, onOpen = ::openCollection, onMinimize = { queueOpen = false },
                 selectionVisible = queueOpen && expanded, playerOpen = !queueOpen || !expanded,
                 openingRequest = queueOpeningRequest, presentation = queuePresentation) } } }
             // Floats over the list: it never shortens the viewport, so the items gain no new bottom clip edge.
@@ -526,7 +527,7 @@ fun LocalicaScreen(
     CompositionLocalProvider(LocalGlassDialogAppearance provides playerDialogAppearance) {
     if (repeatOptions) RepeatOptionsDialog(queues.settings, { repeatOptions = false }) { queueController?.requestModes(it) }
     if (customizeActions) CompositionLocalProvider(LocalGlassDialogAppearance provides customizeAppearance) {
-        PlayerActionCustomizer(playerActions, { playerActions = it; actionPreferences.write(it) }, { customizeActions = false; customizeAppearance = null }, settings.reducedMotion)
+        PlayerActionCustomizer(playerActions, { playerActions = it; actionPreferences.write(it) }, { customizeActions = false; customizeAppearance = null }, reducedMotion)
     }
     if (songInfo && indexedTrack != null) SongInformation(indexedTrack, { playerCollectionLookup.cancel(); songInfo = false }, folders = library.snapshot.folders, onAction = { playerAction(it) })
     if (viewArt && indexedTrack != null) ArtworkViewer(indexedTrack.uri, indexedTrack.albumArtist ?: indexedTrack.artist, indexedTrack.album) { viewArt = false }

@@ -59,4 +59,19 @@ class EffectiveReducedMotionTest {
             onNodeWithText("Second").performClick().assertIsSelected()
         }
     }
+
+    @Test fun rootBoundFactSnapsTheListReturnUnderAZeroWindowScale() = runComposeUiTest(effectContext = object : MotionDurationScale { override val scaleFactor = 0f }) {
+        val tracks = (0..99).map { io.github.anastaci1a.localica.library.Track("r1:$it", "Song $it", fileName = "$it.mp3", relativePath = "$it.mp3") }
+        val settings = io.github.anastaci1a.localica.navigation.InterfaceSettings(tabs = listOf(io.github.anastaci1a.localica.navigation.MainTab.Songs, io.github.anastaci1a.localica.navigation.MainTab.Albums))
+        setContent { LocalicaUiRoot(LocalicaUiRootState(settings)) { LocalicaTheme { LocalicaScreen(LibraryUiState(io.github.anastaci1a.localica.library.LibrarySnapshot(
+            listOf(io.github.anastaci1a.localica.library.FolderSelection("root", "Music")), tracks), loading = false),
+            io.github.anastaci1a.localica.playback.PlaybackState(connected = true), {}, {}, {}, {}, {}, {}) } } }
+        waitUntil(timeoutMillis = 5000) { onAllNodesWithText("Song 0").fetchSemanticsNodes().isNotEmpty() }
+        val list = onNodeWithTag("browser-list").performScrollToIndex(65)
+        mainClock.autoAdvance = false
+        onNodeWithTag("tab-option-0").performTouchInput { click() }
+        mainClock.advanceTimeBy(160)
+        assertEquals("Reselection lands at the top, not along the 500 ms frame ease", 0f,
+            list.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value(), 0f)
+    }
 }

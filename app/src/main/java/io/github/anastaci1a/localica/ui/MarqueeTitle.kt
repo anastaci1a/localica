@@ -39,7 +39,7 @@ internal fun MarqueeTitle(title: AnnotatedString, reducedMotion: Boolean, modifi
     // Unspecified forces the UI direction in Compose, even for an opposite-script
     // title. Measurement and drawing must share content direction (or the caller's override).
     val textStyle = marqueeTextStyle(style)
-    if (reducedMotion || LocalReducedMotion.current) {
+    if (reducedMotion) {
         Text(title, modifier, maxLines = 1, style = textStyle, overflow = TextOverflow.Ellipsis)
         return
     }
