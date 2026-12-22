@@ -18,7 +18,7 @@ Every screen is built from one shared UI system. `ui.engine` owns motion, clocks
 
 | Package | Owns | Examples |
 | --- | --- | --- |
-| `ui.spec` | Immutable numbers and tokens: spacing, radii, control sizes, clearances, motion profiles, spring laws, material tokens. | `UiSpec`, `PopupViewportSpec`, `ScrollbarSpec` |
+| `ui.spec` | Immutable numbers and tokens: spacing, radii, control sizes, clearances, motion profiles, spring laws, popup motion. | `UiSpec`, `PopupViewportSpec`, `ScrollbarSpec` |
 | `ui.engine` | The frame clock, motion values, expansion and phase, the compositor, shadow planes and material reduction. | `UiClock`, `ExpandCollapse`, `Compositor`, `PopupWindowMotion` |
 | `ui.components` | What screens call: popup, sheet, drawer, presence, retained layers, reveal and scrollbar input. | `Popup`, `TriggerRole`, `Sheet`, `Drawer`, `Presence` |
 | `ui.layout` | Slots that place content and consume insets. | `PopupViewportSlot`, `SettingsSlots`, `ReturnControlSlot` |

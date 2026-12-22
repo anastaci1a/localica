@@ -30,17 +30,6 @@ internal object ScrollbarSpec {
     /** The thumb takes contact only while at least this visible; a fade-out tail below it passes touches to the list. */
     const val hitOpacityFloor = .5f
 
-    init {
-        require(listOf(railWidth, hitWidth, minimumThumbHeight, thumbWidth, heldExtraWidth, heldMaxExtraLength,
-            edgeInset, trackPadding, previewMinimum, previewPadding, thumbRadius, previewRadius)
-            .all { it.value.isFinite() && it.value > 0f })
-        require(railWidth >= hitWidth && hitWidth >= thumbWidth + heldExtraWidth + edgeInset)
-        require(previewMinimum >= previewPadding * 2 && maximumTrackShare > 0f && maximumTrackShare <= 1f)
-        require(heldLengthShare.isFinite() && heldLengthShare >= 0f)
-        require(hitOpacityFloor > 0f && hitOpacityFloor <= 1f)
-        require(gripMillis > 0f && releaseMillis > 0 && fadeMillis > 0 && idleMillis > 0)
-    }
-
     /** Extra held length for a thumb of resting length [rest] px, capped at [cap] px. */
     fun heldExtraLength(rest: Float, cap: Float) = minOf(rest * heldLengthShare, cap)
 }

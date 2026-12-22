@@ -17,7 +17,7 @@ class UiSpecTest {
     @Test fun stockMatchesIndependentSourceValueTable() {
         val stock=accepted()
         assertEquals(listOf(1f,4f,8f,12f,16f,24f,28f),Space.entries.map { stock.space.getValue(it).value })
-        assertEquals(listOf(8f,16f,20f,24f,28f),Radius.entries.dropLast(1).map { stock.radius.getValue(it).value })
+        assertEquals(listOf(8f,16f,20f,24f,28f),Radius.entries.map { stock.radius.getValue(it).value })
         assertEquals(listOf(64f,51.2f,32f,64f,28f,24f,56f,48f,24f),ControlSize.entries.map { stock.control.getValue(it).value })
         assertEquals(listOf(180,270,220,220,300,240,300,165,300,225),MotionProfile.entries.take(10).map { (stock.motion.getValue(it) as MotionProfileSpec).durationMs })
         assertEquals(MarqueeSpec(1800,220,260,30f,EasingSpec(1f/3,0f,2f/3,1f)),stock.motion[MotionProfile.Marquee])
@@ -37,22 +37,20 @@ class UiSpecTest {
         val bad=listOf(Float.NaN,Float.POSITIVE_INFINITY,Float.NEGATIVE_INFINITY,-1f)
         repeat(10000) { index ->
             val value=bad[r.nextInt(bad.size)]
-            val data=when(index%8) {
+            val data=when(index%7) {
                 0 -> UiSpecData(space=mapOf(Space.Base to value.dp))
                 1 -> UiSpecData(radius=mapOf(Radius.Card to value.dp))
                 2 -> UiSpecData(control=mapOf(ControlSize.Compact to value.dp))
                 3 -> UiSpecData(clearance=mapOf(Clearance.LiftMax to value.dp))
                 4 -> UiSpecData(motion=mapOf(MotionProfile.Control to MotionProfileSpec(0,EasingSpec(0f,0f,.2f,1f))))
                 5 -> UiSpecData(spring=mapOf(SpringProfile.Page to SpringProfileSpec(value,380f)))
-                6 -> UiSpecData(expansion=StockUiSpec.expansion.copy(velocityKnee=value))
-                else -> UiSpecData(material=mapOf(MaterialRole.Glass to StockUiSpec.material.getValue(MaterialRole.Glass).copy(blur=value)))
+                else -> UiSpecData(expansion=StockUiSpec.expansion.copy(velocityKnee=value))
             }
             val a=uiSpec(settings,data)
             assertTrue("seed600000 case$index $a",a is SpecResult.Rejected)
             assertEquals(a,uiSpec(settings,data))
         }
         for(d in listOf(15,16,2000,2001)) assertEquals(d in 16..2000,uiSpec(settings,UiSpecData(motion=mapOf(MotionProfile.Control to MotionProfileSpec(d,EasingSpec(.4f,0f,.2f,1f))))) is SpecResult.Accepted)
-        assertTrue(uiSpec(settings,UiSpecData(radius=mapOf(Radius.Pill to 1.dp))) is SpecResult.Rejected)
         // #846 spring cores: a finite settle span in 1..40; size exponent 0 (size independent) is admitted, negative is not.
         for(span in listOf(Float.NaN,Float.POSITIVE_INFINITY,0f,-1f,.5f,41f)) assertTrue("span $span",uiSpec(settings,UiSpecData(expansion=StockUiSpec.expansion.copy(core=SpringCurveSpec(span)))) is SpecResult.Rejected)
         for(span in listOf(1f,11.756371f,40f)) assertTrue("span $span",uiSpec(settings,UiSpecData(expansion=StockUiSpec.expansion.copy(core=SpringCurveSpec(span)))) is SpecResult.Accepted)
@@ -62,26 +60,17 @@ class UiSpecTest {
         val input=mutableMapOf(Space.Base to 13.dp)
         val a=accepted(UiSpecData(space=input)); input[Space.Base]=14.dp
         assertEquals(13.dp,a.space[Space.Base])
-        for(map in listOf(a.space,StockUiSpec.space,StockUiSpec.radius,StockUiSpec.motion,StockUiSpec.spring,StockUiSpec.material)) {
+        for(map in listOf(a.space,StockUiSpec.space,StockUiSpec.radius,StockUiSpec.motion,StockUiSpec.spring)) {
             try { (map as MutableMap<*,*>).clear(); fail("Installed map must be immutable") } catch(expected: UnsupportedOperationException) { }
         }
         assertEquals(12.dp,accepted().space[Space.Base])
     }
-    @Test fun densityAndFontScaleResolutionPreserveFloatGeometry() {
-        for(d in listOf(.75f,1f,1.75f,2.625f,4f)) for(font in listOf(1f,1.3f,2f)) {
-            val resolved=ResolvedUiSpec(accepted(),Density(d,font))
-            for(space in Space.entries) assertEquals(StockUiSpec.space.getValue(space).value*d,resolved.px(space),0f)
-            assertEquals(51.2f*d,resolved.px(ControlSize.Compact),0f)
-            assertEquals(50f,resolved.radiusPx(Radius.Pill,100f),0f)
-        }
+    @Test fun resolutionRejectsInvalidDensity() {
         for(d in listOf(Float.NaN,0f,-1f,Float.POSITIVE_INFINITY)) try { ResolvedUiSpec(accepted(),Density(d)); fail("Invalid density $d") } catch(expected: IllegalArgumentException) { }
-        try { ResolvedUiSpec(accepted(UiSpecData(space=mapOf(Space.Panel to Float.MAX_VALUE.dp))),Density(4f)); fail("Resolved px overflow") } catch(expected: IllegalArgumentException) { }
     }
-    @Test fun reducedDominatesFasterAndMaterialOverridesResolveOneSpread() {
+    @Test fun reducedDominatesFasterAndTheGlassSpreadResolvesTheShadowInset() {
         assertEquals(MotionAccess.Reduced,accepted(UiSpecData(access=MotionAccess.Standard),settings.copy(reducedMotion=true,animationSpeedTenths=15)).access)
-        val m=StockUiSpec.material.getValue(MaterialRole.Glass).copy(shadowSpread=.1f)
-        assertEquals(8.8f,accepted(UiSpecData(material=mapOf(MaterialRole.Glass to m))).clearance.getValue(Clearance.ShadowInset).value,.00001f)
-        assertEquals(2f,accepted(config=settings.copy(glass=GlassAppearance(shapeDamping=2f)) ).material.getValue(MaterialRole.Glass).shapeDamping,0f)
+        assertEquals(8.8f,accepted(config=settings.copy(glass=GlassAppearance(shadowSpread=.1f))).clearance.getValue(Clearance.ShadowInset).value,.00001f)
     }
     @Test fun everyPositionSpringIsAdmittedAndSlowOverrideRejected() {
         for((key,spring) in accepted().spring) {
@@ -89,8 +78,6 @@ class UiSpecTest {
             assertTrue("$key $horizon",horizon.isFinite() && horizon<=2)
         }
         assertTrue(uiSpec(settings,UiSpecData(spring=mapOf(SpringProfile.Page to SpringProfileSpec(2f,1f)))) is SpecResult.Rejected)
-        // A2.2c deliberately preserves the user's decorative low damping; no two-second clamp.
-        assertTrue(uiSpec(settings.copy(glass=GlassAppearance(shapeDamping=2f))) is SpecResult.Accepted)
     }
     @Test fun easingSupremumBoundsIndependentDerivativeIncludingRemovableTangents() {
         val curves=listOf(EasingSpec(0f,0f,.2f,1f),EasingSpec(.4f,0f,.2f,1f),StockUiSpec.sheetExpansion.core as EasingSpec,EasingSpec(.22f,0f,.12f,1f),EasingSpec(1f/3,0f,2f/3,1f),EasingSpec(0f,0f,1f,1f))

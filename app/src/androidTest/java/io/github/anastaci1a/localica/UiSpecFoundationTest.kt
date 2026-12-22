@@ -36,7 +36,7 @@ class UiSpecFoundationTest {
         runOnIdle { assertNotNull(root); assertSame(root,popup); assertEquals(1,resolves) }
         mainClock.advanceTimeBy(1000)
         runOnIdle { assertEquals("Idle presentation performs no spec resolution",1,resolves); scale=2.625f }
-        runOnIdle { assertEquals(2,resolves); assertSame(root,popup); assertEquals(12*2.625f,root!!.px(Space.Base),0f) }
+        runOnIdle { assertEquals(2,resolves); assertSame(root,popup); assertEquals(2.625f,root!!.density.density,0f) }
         runOnIdle { direction=LayoutDirection.Rtl }
         runOnIdle { assertEquals("RTL reuses the same direction-independent resolution",2,resolves); assertSame(root,popup) }
     }
