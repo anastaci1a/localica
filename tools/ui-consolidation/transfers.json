@@ -292,7 +292,14 @@
       "rule": "RawMotionMap",
       "path": "app/src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt",
       "fqn": "io.github.anastaci1a.localica.ui.cover",
-      "codeSha256": "ac48d65bd98fdfe8728b18ad30c30fb13eeb7919732a63ee1f6c0c61308ae698",
+      "codeSha256": "74c351381a18b73d7869e08722ed61c9849ae317305ba445c368fa40800d9253",
+      "reanchoredFrom": {
+        "codeSha256": "ac48d65bd98fdfe8728b18ad30c30fb13eeb7919732a63ee1f6c0c61308ae698",
+        "errorLine1": "            if (lyricProgress > 0f) CompositionLocalProvider(LocalFrostedBackdrop provides lyricBackdrop) { LyricsPanel(track, sampled.positionMs, settings.reducedMotion, onSeek,",
+        "errorLine2": "                ~~~~~~~~~~~~~~~~~~",
+        "message": "Use Curve maps and owner-only mutation",
+        "ordinal": 0
+      },
       "removedBy": "U10.05",
       "reason": "U10.05 removes (second recorded U10.03 relabel, lead decision 2026-11-07 12:10 PM): lyrics panel lifetime gate (lyrics Component boundary, U10.05); was U10.03 removes: existing player phase consumer, now reading the Engine phase (U10.01 ownership move): if (lyricProgress > 0f) CompositionLocalProvider(LocalFrostedBackdrop provides lyricBackdr",
       "relabel": "U10.03-relabel-2-2026-11-07"

@@ -316,7 +316,7 @@
         errorLine2="    ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FloatingControlMotion.kt"
-            line="40"
+            line="38"
             column="5"/>
     </issue>
 
@@ -921,7 +921,7 @@
         errorLine2="                                  ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="74"
+            line="73"
             column="35"/>
     </issue>
 
@@ -3265,7 +3265,7 @@
         errorLine2="                       ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="162"
+            line="160"
             column="24"/>
     </issue>
 
@@ -3276,7 +3276,7 @@
         errorLine2="                              ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="162"
+            line="160"
             column="31"/>
     </issue>
 
@@ -3287,7 +3287,7 @@
         errorLine2="                                                           ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="287"
+            line="280"
             column="60"/>
     </issue>
 
@@ -3298,7 +3298,7 @@
         errorLine2="                                                                        ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="317"
+            line="310"
             column="73"/>
     </issue>
 
@@ -3309,7 +3309,7 @@
         errorLine2="                                      ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="318"
+            line="311"
             column="39"/>
     </issue>
 
@@ -3320,7 +3320,7 @@
         errorLine2="                                                                               ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="319"
+            line="312"
             column="80"/>
     </issue>
 
@@ -3331,7 +3331,7 @@
         errorLine2="                                                         ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="322"
+            line="315"
             column="58"/>
     </issue>
 
@@ -3342,7 +3342,7 @@
         errorLine2="                               ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="343"
+            line="336"
             column="32"/>
     </issue>
 
@@ -3353,7 +3353,7 @@
         errorLine2="                                                                                             ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="388"
+            line="381"
             column="94"/>
     </issue>
 
@@ -3364,7 +3364,7 @@
         errorLine2="                                                                                                                         ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="388"
+            line="381"
             column="122"/>
     </issue>
 
@@ -3375,7 +3375,7 @@
         errorLine2="                                                                 ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="389"
+            line="382"
             column="66"/>
     </issue>
 
@@ -3386,7 +3386,7 @@
         errorLine2="                                  ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="357"
+            line="350"
             column="35"/>
     </issue>
 
@@ -3397,7 +3397,7 @@
         errorLine2="                                                                                            ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="544"
+            line="537"
             column="93"/>
     </issue>
 
@@ -4123,7 +4123,7 @@
         errorLine2="                                                                                                               ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="81"
+            line="80"
             column="112"/>
     </issue>
 
@@ -4134,7 +4134,7 @@
         errorLine2="                       ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="210"
+            line="180"
             column="24"/>
     </issue>
 
@@ -4145,7 +4145,7 @@
         errorLine2="                                                ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="211"
+            line="181"
             column="49"/>
     </issue>
 
@@ -4156,7 +4156,7 @@
         errorLine2="                                           ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="212"
+            line="182"
             column="44"/>
     </issue>
 
@@ -4167,7 +4167,7 @@
         errorLine2="                                                                                                   ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="212"
+            line="182"
             column="100"/>
     </issue>
 
@@ -4178,7 +4178,7 @@
         errorLine2="                                                                                                                                        ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="212"
+            line="182"
             column="137"/>
     </issue>
 
@@ -4189,7 +4189,7 @@
         errorLine2="                                     ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="213"
+            line="183"
             column="38"/>
     </issue>
 
@@ -4200,7 +4200,7 @@
         errorLine2="                                                            ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="213"
+            line="183"
             column="61"/>
     </issue>
 
@@ -4211,7 +4211,7 @@
         errorLine2="                                                       ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="214"
+            line="184"
             column="56"/>
     </issue>
 
@@ -4222,7 +4222,7 @@
         errorLine2="                                                            ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="215"
+            line="185"
             column="61"/>
     </issue>
 
@@ -4233,7 +4233,7 @@
         errorLine2="                                                                   ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="217"
+            line="187"
             column="68"/>
     </issue>
 
@@ -4244,7 +4244,7 @@
         errorLine2="               ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="228"
+            line="198"
             column="16"/>
     </issue>
 
@@ -4255,7 +4255,7 @@
         errorLine2="                                                      ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="228"
+            line="198"
             column="55"/>
     </issue>
 
@@ -4266,7 +4266,7 @@
         errorLine2="                                                      ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="236"
+            line="206"
             column="55"/>
     </issue>
 
@@ -4277,7 +4277,7 @@
         errorLine2="                       ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="239"
+            line="209"
             column="24"/>
     </issue>
 
@@ -4288,7 +4288,7 @@
         errorLine2="                                       ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="241"
+            line="211"
             column="40"/>
     </issue>
 
@@ -4299,7 +4299,7 @@
         errorLine2="                                                             ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="241"
+            line="211"
             column="62"/>
     </issue>
 
@@ -4310,7 +4310,7 @@
         errorLine2="                                          ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="300"
+            line="270"
             column="43"/>
     </issue>
 
@@ -4321,7 +4321,7 @@
         errorLine2="                                          ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="301"
+            line="271"
             column="43"/>
     </issue>
 
@@ -4332,7 +4332,7 @@
         errorLine2="                                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="301"
+            line="271"
             column="51"/>
     </issue>
 
@@ -4343,7 +4343,7 @@
         errorLine2="                                                           ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="303"
+            line="273"
             column="60"/>
     </issue>
 
@@ -4354,7 +4354,7 @@
         errorLine2="                 ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="306"
+            line="276"
             column="18"/>
     </issue>
 
@@ -4365,7 +4365,7 @@
         errorLine2="                                     ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="306"
+            line="276"
             column="38"/>
     </issue>
 
@@ -4376,7 +4376,7 @@
         errorLine2="                    ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="307"
+            line="277"
             column="21"/>
     </issue>
 
@@ -4387,7 +4387,7 @@
         errorLine2="                                         ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="307"
+            line="277"
             column="42"/>
     </issue>
 
@@ -4398,7 +4398,7 @@
         errorLine2="                                                 ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="307"
+            line="277"
             column="50"/>
     </issue>
 
@@ -4409,7 +4409,7 @@
         errorLine2="                                           ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="308"
+            line="278"
             column="44"/>
     </issue>
 
@@ -4420,7 +4420,7 @@
         errorLine2="                                                                                                      ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="309"
+            line="279"
             column="103"/>
     </issue>
 
@@ -4431,7 +4431,7 @@
         errorLine2="                            ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="312"
+            line="282"
             column="29"/>
     </issue>
 
@@ -4442,7 +4442,7 @@
         errorLine2="                                   ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="313"
+            line="283"
             column="36"/>
     </issue>
 
@@ -4453,7 +4453,7 @@
         errorLine2="                                            ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="313"
+            line="283"
             column="45"/>
     </issue>
 
@@ -4464,7 +4464,7 @@
         errorLine2="                                                                           ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="319"
+            line="289"
             column="76"/>
     </issue>
 
@@ -4475,7 +4475,7 @@
         errorLine2="                                             ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="326"
+            line="296"
             column="46"/>
     </issue>
 
@@ -4486,7 +4486,7 @@
         errorLine2="                ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="328"
+            line="298"
             column="17"/>
     </issue>
 
@@ -4497,7 +4497,7 @@
         errorLine2="                                        ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="328"
+            line="298"
             column="41"/>
     </issue>
 
@@ -4508,7 +4508,7 @@
         errorLine2="                              ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="370"
+            line="332"
             column="31"/>
     </issue>
 
@@ -4519,7 +4519,7 @@
         errorLine2="                                     ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="371"
+            line="333"
             column="38"/>
     </issue>
 
@@ -4530,7 +4530,7 @@
         errorLine2="                                              ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="371"
+            line="333"
             column="47"/>
     </issue>
 
@@ -4541,7 +4541,7 @@
         errorLine2="                                           ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="378"
+            line="340"
             column="44"/>
     </issue>
 
@@ -4552,7 +4552,7 @@
         errorLine2="                                                                                                         ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="380"
+            line="342"
             column="106"/>
     </issue>
 
@@ -4563,7 +4563,7 @@
         errorLine2="                                                                ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="547"
+            line="508"
             column="65"/>
     </issue>
 
@@ -4574,7 +4574,7 @@
         errorLine2="                                                                                     ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="547"
+            line="508"
             column="86"/>
     </issue>
 
@@ -4585,7 +4585,7 @@
         errorLine2="                                                                                            ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="548"
+            line="509"
             column="93"/>
     </issue>
 
@@ -4596,7 +4596,7 @@
         errorLine2="                                                             ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="569"
+            line="530"
             column="62"/>
     </issue>
 
@@ -4607,7 +4607,7 @@
         errorLine2="                                                                    ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="569"
+            line="530"
             column="69"/>
     </issue>
 
@@ -4618,7 +4618,7 @@
         errorLine2="                                                                          ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="572"
+            line="533"
             column="75"/>
     </issue>
 
@@ -4629,7 +4629,7 @@
         errorLine2="                                                                                      ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="572"
+            line="533"
             column="87"/>
     </issue>
 
@@ -4640,7 +4640,7 @@
         errorLine2="                                                                                             ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="572"
+            line="533"
             column="94"/>
     </issue>
 
@@ -4651,7 +4651,7 @@
         errorLine2="                                                                                      ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="573"
+            line="534"
             column="87"/>
     </issue>
 
@@ -4662,7 +4662,7 @@
         errorLine2="                                                                           ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="576"
+            line="537"
             column="76"/>
     </issue>
 
@@ -4673,7 +4673,7 @@
         errorLine2="                                                                       ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="579"
+            line="540"
             column="72"/>
     </issue>
 
@@ -4684,7 +4684,7 @@
         errorLine2="                               ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="595"
+            line="556"
             column="32"/>
     </issue>
 
@@ -4695,7 +4695,7 @@
         errorLine2="                                   ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="608"
+            line="574"
             column="36"/>
     </issue>
 
@@ -4706,7 +4706,7 @@
         errorLine2="                                            ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="640"
+            line="601"
             column="45"/>
     </issue>
 
@@ -4717,7 +4717,7 @@
         errorLine2="                                                    ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="642"
+            line="603"
             column="53"/>
     </issue>
 
@@ -4728,7 +4728,7 @@
         errorLine2="                                                                                                                               ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="644"
+            line="605"
             column="128"/>
     </issue>
 
@@ -4772,7 +4772,7 @@
         errorLine2="                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="649"
+            line="610"
             column="35"/>
     </issue>
 
@@ -4783,7 +4783,7 @@
         errorLine2="                                          ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="649"
+            line="610"
             column="43"/>
     </issue>
 
@@ -4794,7 +4794,7 @@
         errorLine2="                                                                    ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="649"
+            line="610"
             column="69"/>
     </issue>
 
@@ -4805,7 +4805,7 @@
         errorLine2="                                                                            ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="649"
+            line="610"
             column="77"/>
     </issue>
 
@@ -4849,7 +4849,7 @@
         errorLine2="                                                     ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="448"
+            line="410"
             column="54"/>
     </issue>
 
@@ -6246,7 +6246,7 @@
         errorLine2="                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="96"
+            line="94"
             column="35"/>
     </issue>
 
@@ -6257,7 +6257,7 @@
         errorLine2="                                                    ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="124"
+            line="123"
             column="53"/>
     </issue>
 
@@ -6279,7 +6279,7 @@
         errorLine2="                                    ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="288"
+            line="258"
             column="37"/>
     </issue>
 
@@ -7643,7 +7643,7 @@
         errorLine2="        ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="317"
+            line="310"
             column="9"/>
     </issue>
 
@@ -7654,7 +7654,7 @@
         errorLine2="            ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="323"
+            line="316"
             column="13"/>
     </issue>
 
@@ -7665,7 +7665,7 @@
         errorLine2="        ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="365"
+            line="358"
             column="9"/>
     </issue>
 
@@ -7676,7 +7676,7 @@
         errorLine2="            ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="385"
+            line="378"
             column="13"/>
     </issue>
 
@@ -7687,7 +7687,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="387"
+            line="380"
             column="44"/>
     </issue>
 
@@ -7698,7 +7698,7 @@
         errorLine2="                                       ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="388"
+            line="381"
             column="40"/>
     </issue>
 
@@ -7709,7 +7709,7 @@
         errorLine2="                ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="403"
+            line="396"
             column="17"/>
     </issue>
 
@@ -7720,7 +7720,7 @@
         errorLine2="            ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="359"
+            line="352"
             column="13"/>
     </issue>
 
@@ -7731,7 +7731,7 @@
         errorLine2="            ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="470"
+            line="463"
             column="13"/>
     </issue>
 
@@ -7742,7 +7742,7 @@
         errorLine2="            ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="478"
+            line="471"
             column="13"/>
     </issue>
 
@@ -7753,7 +7753,7 @@
         errorLine2="        ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="544"
+            line="537"
             column="9"/>
     </issue>
 
@@ -8204,7 +8204,7 @@
         errorLine2="        ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="468"
+            line="429"
             column="9"/>
     </issue>
 
@@ -8215,7 +8215,7 @@
         errorLine2="        ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="469"
+            line="430"
             column="9"/>
     </issue>
 
@@ -8226,7 +8226,7 @@
         errorLine2="            ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="473"
+            line="434"
             column="13"/>
     </issue>
 
@@ -8237,7 +8237,7 @@
         errorLine2="                                           ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="509"
+            line="470"
             column="44"/>
     </issue>
 
@@ -8248,7 +8248,7 @@
         errorLine2="            ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="520"
+            line="481"
             column="13"/>
     </issue>
 
@@ -8259,7 +8259,7 @@
         errorLine2="                ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="569"
+            line="530"
             column="17"/>
     </issue>
 
@@ -8270,7 +8270,7 @@
         errorLine2="                    ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="572"
+            line="533"
             column="21"/>
     </issue>
 
@@ -8281,7 +8281,7 @@
         errorLine2="                    ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="576"
+            line="537"
             column="21"/>
     </issue>
 
@@ -8292,7 +8292,7 @@
         errorLine2="                    ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="579"
+            line="540"
             column="21"/>
     </issue>
 
@@ -8303,7 +8303,7 @@
         errorLine2="                                      ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="602"
+            line="563"
             column="39"/>
     </issue>
 
@@ -8314,7 +8314,7 @@
         errorLine2="            ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="642"
+            line="603"
             column="13"/>
     </issue>
 
@@ -8325,7 +8325,7 @@
         errorLine2="                 ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="453"
+            line="415"
             column="18"/>
     </issue>
 
@@ -9370,7 +9370,7 @@
         errorLine2="    ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="64"
+            line="63"
             column="5"/>
     </issue>
 
@@ -9381,7 +9381,7 @@
         errorLine2="                                                                                                       ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="319"
+            line="312"
             column="104"/>
     </issue>
 
@@ -9414,7 +9414,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="165"
+            line="161"
             column="42"/>
     </issue>
 
@@ -9425,7 +9425,7 @@
         errorLine2="                                                                        ~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="290"
+            line="260"
             column="73"/>
     </issue>
 
@@ -9436,7 +9436,7 @@
         errorLine2="                                                                       ~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="291"
+            line="261"
             column="72"/>
     </issue>
 
@@ -9447,7 +9447,7 @@
         errorLine2="                      ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="298"
+            line="268"
             column="23"/>
     </issue>
 
@@ -9458,7 +9458,7 @@
         errorLine2="                                ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="298"
+            line="268"
             column="33"/>
     </issue>
 
@@ -9469,7 +9469,7 @@
         errorLine2="                            ~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="299"
+            line="269"
             column="29"/>
     </issue>
 
@@ -9480,7 +9480,7 @@
         errorLine2="                                                                     ~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="338"
+            line="309"
             column="70"/>
     </issue>
 
@@ -9491,7 +9491,7 @@
         errorLine2="                                                                   ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="359"
+            line="321"
             column="68"/>
     </issue>
 
@@ -9502,7 +9502,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="366"
+            line="328"
             column="24"/>
     </issue>
 
@@ -9513,7 +9513,7 @@
         errorLine2="            ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="367"
+            line="329"
             column="13"/>
     </issue>
 
@@ -9524,7 +9524,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="382"
+            line="344"
             column="13"/>
     </issue>
 
@@ -9535,7 +9535,7 @@
         errorLine2="        ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="393"
+            line="355"
             column="9"/>
     </issue>
 
@@ -9546,7 +9546,7 @@
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="393"
+            line="355"
             column="22"/>
     </issue>
 
@@ -9557,7 +9557,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="397"
+            line="359"
             column="25"/>
     </issue>
 
@@ -9568,7 +9568,7 @@
         errorLine2="                                                    ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="397"
+            line="359"
             column="53"/>
     </issue>
 
@@ -9579,7 +9579,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="401"
+            line="363"
             column="9"/>
     </issue>
 
@@ -9590,7 +9590,7 @@
         errorLine2="                                                                          ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="401"
+            line="363"
             column="75"/>
     </issue>
 
@@ -9601,7 +9601,7 @@
         errorLine2="                                                                                                     ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="437"
+            line="399"
             column="102"/>
     </issue>
 
@@ -9612,7 +9612,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="464"
+            line="426"
             column="13"/>
     </issue>
 
@@ -9623,7 +9623,7 @@
         errorLine2="                                                                                    ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="468"
+            line="429"
             column="85"/>
     </issue>
 
@@ -9634,7 +9634,7 @@
         errorLine2="                                                                                                         ~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="476"
+            line="437"
             column="106"/>
     </issue>
 
@@ -9645,7 +9645,7 @@
         errorLine2="                                                 ~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="478"
+            line="439"
             column="50"/>
     </issue>
 
@@ -9656,7 +9656,7 @@
         errorLine2="                                                                ~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="480"
+            line="441"
             column="65"/>
     </issue>
 
@@ -9667,7 +9667,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="484"
+            line="445"
             column="17"/>
     </issue>
 
@@ -9678,7 +9678,7 @@
         errorLine2="                                    ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="488"
+            line="449"
             column="37"/>
     </issue>
 
@@ -9689,7 +9689,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="495"
+            line="456"
             column="44"/>
     </issue>
 
@@ -9700,7 +9700,7 @@
         errorLine2="                                                                                                         ~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="495"
+            line="456"
             column="106"/>
     </issue>
 
@@ -9711,7 +9711,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="509"
+            line="470"
             column="21"/>
     </issue>
 
@@ -9722,7 +9722,7 @@
         errorLine2="                                                                                           ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="512"
+            line="473"
             column="92"/>
     </issue>
 
@@ -9733,7 +9733,7 @@
         errorLine2="                                                                                              ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="517"
+            line="478"
             column="95"/>
     </issue>
 
@@ -9744,7 +9744,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="533"
+            line="494"
             column="17"/>
     </issue>
 
@@ -9755,7 +9755,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="542"
+            line="503"
             column="33"/>
     </issue>
 
@@ -9766,7 +9766,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="558"
+            line="519"
             column="44"/>
     </issue>
 
@@ -9777,7 +9777,7 @@
         errorLine2="                                                                                 ~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="559"
+            line="520"
             column="82"/>
     </issue>
 
@@ -9788,7 +9788,7 @@
         errorLine2="                                                                                            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="559"
+            line="520"
             column="93"/>
     </issue>
 
@@ -9799,7 +9799,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="568"
+            line="529"
             column="17"/>
     </issue>
 
@@ -9810,7 +9810,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="582"
+            line="543"
             column="47"/>
     </issue>
 
@@ -10624,7 +10624,7 @@
         errorLine2="             ~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="320"
+            line="313"
             column="14"/>
     </issue>
 
@@ -10635,7 +10635,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="320"
+            line="313"
             column="30"/>
     </issue>
 
@@ -10822,7 +10822,7 @@
         errorLine2="                                                                                                                    ~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="474"
+            line="435"
             column="117"/>
     </issue>
 
@@ -10833,7 +10833,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="476"
+            line="437"
             column="17"/>
     </issue>
 
@@ -10844,7 +10844,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="477"
+            line="438"
             column="17"/>
     </issue>
 
@@ -10855,7 +10855,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="478"
+            line="439"
             column="17"/>
     </issue>
 
@@ -10866,7 +10866,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="481"
+            line="442"
             column="17"/>
     </issue>
 
@@ -10877,7 +10877,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="482"
+            line="443"
             column="17"/>
     </issue>
 
@@ -10888,7 +10888,7 @@
         errorLine2="                                       ~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="485"
+            line="446"
             column="40"/>
     </issue>
 
@@ -10899,7 +10899,7 @@
         errorLine2="                                                       ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="485"
+            line="446"
             column="56"/>
     </issue>
 
@@ -10910,7 +10910,7 @@
         errorLine2="                                                                      ~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="509"
+            line="470"
             column="71"/>
     </issue>
 
@@ -10921,7 +10921,7 @@
         errorLine2="                                                                                      ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="509"
+            line="470"
             column="87"/>
     </issue>
 
@@ -10932,7 +10932,7 @@
         errorLine2="                                               ~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="515"
+            line="476"
             column="48"/>
     </issue>
 
@@ -10943,7 +10943,7 @@
         errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="515"
+            line="476"
             column="64"/>
     </issue>
 
@@ -10954,7 +10954,7 @@
         errorLine2="                     ~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="536"
+            line="497"
             column="22"/>
     </issue>
 
@@ -10965,7 +10965,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="536"
+            line="497"
             column="38"/>
     </issue>
 
@@ -10976,7 +10976,7 @@
         errorLine2="                                                                                                      ~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="629"
+            line="595"
             column="103"/>
     </issue>
 
@@ -10987,7 +10987,7 @@
         errorLine2="                                                                                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="629"
+            line="595"
             column="119"/>
     </issue>
 
@@ -10998,7 +10998,7 @@
         errorLine2="                                                                                                                                                       ~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="640"
+            line="601"
             column="152"/>
     </issue>
 
@@ -11009,7 +11009,7 @@
         errorLine2="                                                                                                                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="640"
+            line="601"
             column="168"/>
     </issue>
 
@@ -11405,7 +11405,7 @@
         errorLine2="                                                    ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="388"
+            line="381"
             column="53"/>
     </issue>
 
@@ -11460,7 +11460,7 @@
         errorLine2="                                                                            ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="494"
+            line="455"
             column="77"/>
     </issue>
 
@@ -11471,7 +11471,7 @@
         errorLine2="                                                      ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="535"
+            line="496"
             column="55"/>
     </issue>
 
@@ -11482,7 +11482,7 @@
         errorLine2="                 ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="558"
+            line="519"
             column="18"/>
     </issue>
 
@@ -11493,7 +11493,7 @@
         errorLine2="                                                                                   ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="598"
+            line="559"
             column="84"/>
     </issue>
 
@@ -11504,7 +11504,7 @@
         errorLine2="                                                                   ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="624"
+            line="590"
             column="68"/>
     </issue>
 
@@ -12868,7 +12868,7 @@
         errorLine2="                               ~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FloatingControlMotion.kt"
-            line="36"
+            line="34"
             column="32"/>
     </issue>
 
@@ -12879,7 +12879,7 @@
         errorLine2="                               ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FloatingControlMotion.kt"
-            line="42"
+            line="40"
             column="32"/>
     </issue>
 
@@ -12890,7 +12890,7 @@
         errorLine2="                       ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FloatingControlMotion.kt"
-            line="43"
+            line="41"
             column="24"/>
     </issue>
 
@@ -12901,7 +12901,7 @@
         errorLine2="                                              ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FloatingControlMotion.kt"
-            line="43"
+            line="41"
             column="47"/>
     </issue>
 
@@ -12912,7 +12912,7 @@
         errorLine2="                                                                                                    ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/FloatingControlMotion.kt"
-            line="43"
+            line="41"
             column="101"/>
     </issue>
 
@@ -14122,7 +14122,7 @@
         errorLine2="                                                                                                   ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="98"
+            line="93"
             column="100"/>
     </issue>
 
@@ -14133,7 +14133,7 @@
         errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="160"
+            line="158"
             column="61"/>
     </issue>
 
@@ -14144,7 +14144,7 @@
         errorLine2="                                        ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="161"
+            line="159"
             column="41"/>
     </issue>
 
@@ -14155,7 +14155,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="279"
+            line="272"
             column="47"/>
     </issue>
 
@@ -14166,7 +14166,7 @@
         errorLine2="                                        ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="280"
+            line="273"
             column="41"/>
     </issue>
 
@@ -14177,7 +14177,7 @@
         errorLine2="                                                                                                                  ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="335"
+            line="328"
             column="115"/>
     </issue>
 
@@ -14188,7 +14188,7 @@
         errorLine2="                                               ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="391"
+            line="384"
             column="48"/>
     </issue>
 
@@ -14199,7 +14199,7 @@
         errorLine2="                                                                                                        ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt"
-            line="392"
+            line="385"
             column="105"/>
     </issue>
 
@@ -14551,7 +14551,7 @@
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="120"
+            line="119"
             column="19"/>
     </issue>
 
@@ -14562,7 +14562,7 @@
         errorLine2="                                                              ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="120"
+            line="119"
             column="63"/>
     </issue>
 
@@ -14573,7 +14573,7 @@
         errorLine2="                                      ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="337"
+            line="308"
             column="39"/>
     </issue>
 
@@ -15171,7 +15171,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="50"
+            line="49"
             column="18"/>
     </issue>
 
@@ -15182,7 +15182,7 @@
         errorLine2="        ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="51"
+            line="50"
             column="9"/>
     </issue>
 
@@ -15193,7 +15193,7 @@
         errorLine2="                                                ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="51"
+            line="50"
             column="49"/>
     </issue>
 
@@ -15204,7 +15204,7 @@
         errorLine2="                            ~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="53"
+            line="52"
             column="29"/>
     </issue>
 
@@ -15215,7 +15215,7 @@
         errorLine2="                   ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="61"
+            line="60"
             column="20"/>
     </issue>
 
@@ -15226,7 +15226,7 @@
         errorLine2="                                      ~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="68"
+            line="67"
             column="39"/>
     </issue>
 
@@ -15237,7 +15237,7 @@
         errorLine2="                                                                          ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="73"
+            line="72"
             column="75"/>
     </issue>
 
@@ -15248,7 +15248,7 @@
         errorLine2="                           ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="75"
+            line="74"
             column="28"/>
     </issue>
 
@@ -15259,7 +15259,7 @@
         errorLine2="                                             ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="75"
+            line="74"
             column="46"/>
     </issue>
 
@@ -15270,7 +15270,7 @@
         errorLine2="                           ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="77"
+            line="76"
             column="28"/>
     </issue>
 
@@ -15281,7 +15281,7 @@
         errorLine2="                                                    ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TransportButton.kt"
-            line="84"
+            line="83"
             column="53"/>
     </issue>
 
@@ -15974,7 +15974,7 @@
         errorLine2="                     ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="670"
+            line="631"
             column="22"/>
     </issue>
 
@@ -15985,7 +15985,7 @@
         errorLine2="        ~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="677"
+            line="638"
             column="9"/>
     </issue>
 
