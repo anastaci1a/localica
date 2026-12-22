@@ -24,7 +24,7 @@ Revision `855-ios262-60fps-interim-r926` fits iOS 26.2 60 fps captures. Open use
 
 ### Admission
 
-Finite frequencies span 1–400 rad/s and damping 0.5–4. Open overshoot stays within a 0.05 band; close/gate/cross laws do not overshoot from rest. All settle within two seconds from worst admitted state at slowest speed. Named cross-axis opening exemption permits its snap. Tests own admitted-boundary cases.
+Finite frequencies span 1–400 rad/s and damping 0.5–4. Open overshoot stays within a 0.05 band; close/gate/cross laws do not overshoot from rest. All settle within two seconds from worst admitted state at slowest speed. Named cross-axis opening exemption permits its snap. Tests own admitted-boundary cases. Fluid's own pair (#1083) meets the open overshoot rule on its own keys.
 
 From-rest underdamped overshoot is:
 

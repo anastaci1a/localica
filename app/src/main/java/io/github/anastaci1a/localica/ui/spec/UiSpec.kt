@@ -37,19 +37,22 @@ enum class MotionAccess { Standard, Reduced }
 @Immutable data class SpringLaw(val omega: Float, val zeta: Float)
 /** The popup surface families of the #854 model. [Legacy] keeps the v0.33.21 popup spring ([UiSpec.expansion]). */
 enum class PopupKind { Menu, RowMenu, BottomMenu, Dialog, SelectionPill, Legacy }
-enum class PopupMotionVariant { Base, CrossAxisSnap, Auto, Legacy }
+enum class PopupMotionVariant { Base, CrossAxisSnap, Auto, Legacy, Fluid }
 enum class PopupDirection { Open, Close, Gate }
 /** #854/#855 measured Apple popup motion. Every popup trajectory, test reference and admission bound derives from this.
  * Laws are read only through [law], so a revision can make them per kind without touching callers. */
 @Immutable data class PopupMotionModel(val revision: String, val open: SpringLaw, val close: SpringLaw, val crossOpen: SpringLaw, val gate: SpringLaw,
     val snapAspect: Float, val preparedRamp: Float, val rampBlend: Float, val variants: Map<PopupKind,PopupMotionVariant>,
     /** The phase band [-band, 1 + band] every spring channel must stay in; admission and the engine's extremum proofs both read it. */
-    val band: Float = StockPopupExpansionBand) {
+    val band: Float = StockPopupExpansionBand,
+    /** The Fluid variant's own data (#1083); admission requires it exactly when some kind maps to [PopupMotionVariant.Fluid]. */
+    val fluid: FluidMotion? = null) {
     fun variant(kind: PopupKind): PopupMotionVariant = variants[kind] ?: PopupMotionVariant.Base
     internal val reversalReach by lazy { popupReversalReach(this) }
-    /** One channel's law: the main axis by [direction]; only a [cross] open uses the snap law; close and gate run the main law on every edge. */
-    @Suppress("UNUSED_PARAMETER") fun law(kind: PopupKind, direction: PopupDirection, cross: Boolean): SpringLaw =
-        if(cross && direction==PopupDirection.Open) crossOpen else when(direction) { PopupDirection.Open -> open; PopupDirection.Close -> close; PopupDirection.Gate -> gate }
+    /** One channel's law: the main axis by [direction]; only a [cross] open uses the snap law; close and gate run the main law on every edge.
+     * A Fluid kind reads its own pair: open for Open, close for Close and Gate (the gate approach is the close law, as in stock). */
+    fun law(kind: PopupKind, direction: PopupDirection, cross: Boolean): SpringLaw = if(variant(kind)==PopupMotionVariant.Fluid) checkNotNull(fluid).let { if(direction==PopupDirection.Open) it.open else it.close }
+        else if(cross && direction==PopupDirection.Open) crossOpen else when(direction) { PopupDirection.Open -> open; PopupDirection.Close -> close; PopupDirection.Gate -> gate }
 }
 /** Provenance of [StockPopupMotion]: revision 855-ios262-60fps-interim (feedback/issues/855-apple-popup-motion/pass2/INTERIM-MODEL.md,
  * lead swap 2026-11-11), -r926: iOS 26.2 60 fps menu fits open (28, .78), close (20, 1) with the gate = close; open cross snap (120, 1) unchanged from
@@ -59,6 +62,19 @@ internal const val StockPopupMotionRevision = "855-ios262-60fps-interim-r926"
 internal val StockPopupMotion = PopupMotionModel(StockPopupMotionRevision, SpringLaw(28f,.78f), SpringLaw(20f,1f), SpringLaw(120f,1f), SpringLaw(20f,1f), 1.4f, .25f, .05f,
     mapOf(PopupKind.Menu to PopupMotionVariant.Base, PopupKind.RowMenu to PopupMotionVariant.Base, PopupKind.BottomMenu to PopupMotionVariant.CrossAxisSnap, PopupKind.Dialog to PopupMotionVariant.Base,
         PopupKind.SelectionPill to PopupMotionVariant.Base, PopupKind.Legacy to PopupMotionVariant.Legacy))
+/** #1083 Fluid: model constants only, read by the kinds whose variant is Fluid. Springs are [SpringLaw]s at speed 1 (response r is omega 2 pi / r):
+ * the law pair [open] (eject) and [close] (absorb), then [kick], [meltOn], [meltOff] and the zoom pair [zoomOut], [zoomIn]. [delaysMs] are the
+ * queue's stored delays before [scale], admitted on the [quantumMs] timer; [finish] is the finish tolerance (the melt's is one screen pixel).
+ * The other fields are the constants of the pure laws beside [springState]: k, slot 1's scale, the melt radius, the kicks, Z and the content law. */
+@Immutable data class FluidMotion(val open: SpringLaw, val close: SpringLaw, val kick: SpringLaw, val meltOn: SpringLaw, val meltOff: SpringLaw, val zoomOut: SpringLaw, val zoomIn: SpringLaw,
+    val delaysMs: List<Float>, val scale: Float, val quantumMs: Float, val pivotRatio: Float, val companionScale: Float, val melt: Float, val kickAmount: Float, val companionKick: Float,
+    val zoomSmall: Float, val zoomLarge: Float, val zoomFromPt: Float, val zoomSpanPt: Float, val contentBlur: Float, val opacityKnee: Float, val finish: Float)
+/** Provenance of [FluidPopupMotion]: the #1083 Fluid audit, revision E section 3 and derived-tables.txt, at the speed s = 0.7. Menu, RowMenu and
+ * BottomMenu fly Fluid; every other kind and the four stock laws stay [StockPopupMotion]'s. No setting selects it yet. */
+internal val FluidPopupMotion = StockPopupMotion.copy(revision = "1083-fluid-audit-e", variants = StockPopupMotion.variants + listOf(PopupKind.Menu, PopupKind.RowMenu, PopupKind.BottomMenu).associateWith { PopupMotionVariant.Fluid },
+    fluid = FluidMotion(fluidSpring(.75f, .35), fluidSpring(.8f, .49), fluidSpring(1f, .14), fluidSpring(1f, .07), fluidSpring(1f, .42), fluidSpring(1f, .21), fluidSpring(.8f, .315),
+        listOf(100f, 120f, 150f, 300f), .7f, 16f, .5f, .25f, 20f, -80f, 40f, 1.65f, 1.2f, 215f, 305f, 4f, .65f, .001f))
+private fun fluidSpring(zeta: Float, response: Double) = SpringLaw((2*PI/response).toFloat(), zeta)
 /** #860: the slowest and fastest animation speed. Every engine duration divides by the speed and every spring omega multiplies by it. */
 const val MinimumAnimationSpeed = .5f
 const val MaximumAnimationSpeed = 1.5f
@@ -138,20 +154,22 @@ fun uiSpec(settings: InterfaceSettings, geometry: ExpansionGeometryDomain, densi
 /** The from-rest overshoot of a spring with damping ratio [zeta]: exp(-pi zeta/sqrt(1-zeta^2)), and 0 when zeta >= 1. */
 internal fun springOvershoot(zeta: Double): Double = if(zeta>=1) 0.0 else exp(-PI*zeta/sqrt(1-zeta*zeta))
 /** #854 §3.4 admission: finite laws with omega in [1,400] and zeta in [.5,4]; the open overshoot fits the band; the close, gate
- * and cross laws never overshoot from rest; every law settles within 2 s of its worst admitted state at the slowest speed. */
+ * and cross laws never overshoot from rest; every law settles within 2 s of its worst admitted state at the slowest speed.
+ * The Fluid pair (#1083) is admitted on its own two keys under the open rule, because only Fluid kinds can read it. */
 internal fun popupMotionAdmission(m: PopupMotionModel): List<String> {
     val errors=mutableListOf<String>(); val band=m.band
     if(!(band.isFinite() && band>0f && band<=.1f)) return listOf("band")
-    for((key,law) in listOf("open" to m.open,"close" to m.close,"crossOpen" to m.crossOpen,"gate" to m.gate)) {
+    for((key,law) in listOf("open" to m.open,"close" to m.close,"crossOpen" to m.crossOpen,"gate" to m.gate)+m.fluid?.let { listOf("fluid.open" to it.open,"fluid.close" to it.close) }.orEmpty()) {
         if(!(law.omega.isFinite() && law.zeta.isFinite() && law.omega in 1f..400f && law.zeta in .5f..4f)) { errors+=key; continue }
-        if(key!="open" && law.zeta<1f) errors+="$key.overshoot"
-        if(key=="open" && springOvershoot(law.zeta.toDouble())>band) errors+="open.overshoot"
+        val openRule=key=="open" || key.startsWith("fluid.")
+        if(!openRule && law.zeta<1f) errors+="$key.overshoot"
+        if(openRule && springOvershoot(law.zeta.toDouble())>band) errors+="$key.overshoot"
         if(popupLawHorizon(law,MinimumAnimationSpeed.toDouble())>2.0) errors+="$key.horizon"
     }
     if(!(m.snapAspect.isFinite() && m.snapAspect>1f)) errors+="snapAspect"
     if(!(m.preparedRamp.isFinite() && m.preparedRamp in 0f..(.5f) && m.rampBlend.isFinite() && m.rampBlend>0f && m.rampBlend<=.25f)) errors+="ramp"
     if(errors.isEmpty()) for((pair,peak) in m.reversalReach) if(peak.start< -band || peak.endInclusive>1+band) errors+="reversal.$pair"
-    if(PopupKind.entries.any { it !in m.variants } || m.variants[PopupKind.Legacy]!=PopupMotionVariant.Legacy || m.variants.any { (k,v) -> k!=PopupKind.Legacy && v==PopupMotionVariant.Legacy }) errors+="variants"
+    if(PopupKind.entries.any { it !in m.variants } || m.variants[PopupKind.Legacy]!=PopupMotionVariant.Legacy || m.variants.any { (k,v) -> k!=PopupKind.Legacy && v==PopupMotionVariant.Legacy } || (m.fluid!=null)!=(PopupMotionVariant.Fluid in m.variants.values)) errors+="variants"
     return errors
 }
 /** #854 (rule 12): the one closed-form damped spring. The engine's Damped flies it and the admission below composes it (the spec
@@ -184,8 +202,28 @@ internal fun popupReversalReach(m: PopupMotionModel): Map<String,ClosedFloatingP
         return springExtrema(from,0.0,to,w1,z1).let { min(lo,it.start)..max(hi,it.endInclusive) }
     }
     return mapOf("openClose" to reach(m.open,0.0,1.0,m.close,0.0),"closeOpen" to reach(m.close,1.0,0.0,m.open,1.0),
-        "openGate" to reach(m.open,0.0,1.0,m.gate,m.preparedRamp.toDouble()),"gateOpen" to reach(m.gate,0.0,m.preparedRamp.toDouble(),m.open,1.0))
+        "openGate" to reach(m.open,0.0,1.0,m.gate,m.preparedRamp.toDouble()),"gateOpen" to reach(m.gate,0.0,m.preparedRamp.toDouble(),m.open,1.0))+m.fluid?.let { f -> mapOf(
+        "fluid.openClose" to reach(f.open,0.0,1.0,f.close,0.0),"fluid.closeOpen" to reach(f.close,1.0,0.0,f.open,1.0),
+        "fluid.openGate" to reach(f.open,0.0,1.0,f.close,m.preparedRamp.toDouble()),"fluid.gateOpen" to reach(f.close,0.0,m.preparedRamp.toDouble(),f.open,1.0)) }.orEmpty()
 }
+/** #1083 Fluid pure laws (audit sections 1.3 to 1.8). Per axis: the origin, rounded to nearest with ties away from zero, of a [side] square centred on [c] clamped into [lo, hi]. */
+internal fun fluidSquareOrigin(c: Float, lo: Float, hi: Float, side: Float) = (min(max(c,lo),hi)-side/2).let { sign(it)*floor(abs(it)+.5f) }
+/** P′ per axis: the W(Q) square on the pivot centre, clamped into the source's [start, end] inset by half the pivot's [extent]. */
+internal fun fluidPivotOrigin(pivotMid: Float, extent: Float, start: Float, end: Float, menuWidth: Float) = fluidSquareOrigin(pivotMid,start+extent/2,end-extent/2,menuWidth)
+/** k: slot 0's scale at the source, half the pivot's height over the menu's longer side. */
+internal fun FluidMotion.pivotScale(pivotHeight: Float, menuWidth: Float, menuHeight: Float) = pivotRatio*pivotHeight/max(menuWidth,menuHeight)
+/** J per axis: the Ds square a quarter of the way from the pivot centre to the menu centre, clamped into the menu inset by its drawn radius. */
+internal fun FluidMotion.companionOrigin(pivotMid: Float, menuMid: Float, menuStart: Float, menuEnd: Float, ds: Float) = (ds*companionScale/2).let { r -> fluidSquareOrigin(.75f*pivotMid+.25f*menuMid,menuStart+r,menuEnd-r,ds) }
+/** K: a kick of [amount], signed by where the pivot centre sits on the menu's height (0 at or above its top, 1 at or below its bottom) and gained by that height. */
+internal fun fluidKick(amount: Float, pivotMidY: Float, menuTop: Float, menuHeight: Float) = ((pivotMidY-menuTop)/menuHeight).coerceIn(0f,1f).let { c -> (2*c-1)*amount*((menuHeight-60)/140).coerceIn(.5f,1f) }
+/** Z: the content zoom of a menu [menuHeight] tall. */
+internal fun FluidMotion.zoom(menuHeight: Float) = ((menuHeight-zoomFromPt)/zoomSpanPt).coerceIn(0f,1f).let { t -> (1-t)*zoomSmall+t*zoomLarge }
+/** The content law at progress [p] as (opacity, blur radius): a glass background cross-blurs, any other fades in by the knee. */
+internal fun FluidMotion.content(p: Float, glass: Boolean) = if(glass) (p to contentBlur*(1-p)) else ((p/opacityKnee).coerceIn(0f,1f) to 0f)
+/** The queue: an action whose threshold (stored delay x [FluidMotion.scale]) is [thresholdMs] runs at the first timer firing at or after it. */
+internal fun FluidMotion.queueMs(thresholdMs: Float) = ceil(thresholdMs/quantumMs)*quantumMs
+/** The finish test: a channel ends when |(target - value) + velocity x 2 zeta / omega| <= [tolerance] squared. */
+internal fun fluidFinished(value: Double, velocity: Double, target: Double, omega: Double, zeta: Double, tolerance: Double) = abs(target-value+velocity*2*zeta/omega)<=tolerance*tolerance
 /** The settle horizon of [spring] at [speed] from its worst admitted state, |x0| <= 1.05 and |v0| <= 1.1 omega_eff (A2.2). The parameter is not
  * named law: #884 reserves that name for motion-selecting arguments, and this is the spec's own admission math. */
 internal fun popupLawHorizon(spring: SpringLaw, speed: Double): Double {

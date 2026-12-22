@@ -26,6 +26,13 @@ class SpringBandAdmissionTest {
         }
     }
 
+    @Test fun theFourFluidReversalPairsStayInTheBandAtTheTwinsValues() {
+        val reach = popupReversalReach(FluidPopupMotion); assertEquals(popupReversalReach(m), reach.filterKeys { !it.startsWith("fluid.") })
+        // admission-twin.out of the reviewed port note (gate pairs at the prepared ramp 0.25).
+        for ((pair, e) in mapOf("openClose" to (-.015595 to 1.028375), "closeOpen" to (-.015165 to 1.028806), "openGate" to (0.0 to 1.028375), "gateOpen" to (0.0 to 1.028375))) {
+            val r = reach.getValue("fluid.$pair"); assertTrue("$pair $r", r.start >= -band && r.endInclusive <= 1 + band); assertEquals("$pair low", e.first, r.start, 2e-6); assertEquals("$pair high", e.second, r.endInclusive, 2e-6) }
+    }
+
     @Test fun anOutOfBandOverridePairIsRejected() {
         // Each law alone is admissible from rest (open overshoot kappa(.78) = 2 %), but a fast open reversing a close leaves the band.
         val fast = m.copy(open = SpringLaw(100f, .78f))

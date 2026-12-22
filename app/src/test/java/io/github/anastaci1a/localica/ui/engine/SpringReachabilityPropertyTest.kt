@@ -18,24 +18,26 @@ class SpringReachabilityPropertyTest {
     private val autoModel = StockPopupMotion.copy(variants = StockPopupMotion.variants + (PopupKind.Menu to PopupMotionVariant.Auto))
     private val kappa = springOvershoot(StockPopupMotion.open.zeta.toDouble())
     private val span = 4000f
+    private val nativeSide = ExpandCollapse::class.java.getDeclaredField("nativeSide").apply { isAccessible = true }
 
     private fun randomBasis(r: Random): ExpansionBasis {
         fun rect(): Rect { val x = r.nextFloat() * 500; val y = r.nextFloat() * 900; return Rect(x, y, x + r.nextFloat() * 600, y + r.nextFloat() * 900) }
         return ExpansionBasis(rect(), rect(), 1f)
     }
 
-    private fun runChain(h: EngineHarness, index: Int) {
+    private fun runChain(h: EngineHarness, index: Int, fluid: Boolean = false) {
         val r = Random(854_000L + index)
         val hz = listOf(60, 90, 120)[r.nextInt(3)]; var speed = (5 + r.nextInt(11)) / 10f
         h.setContext(hz, speed)
-        val auto = r.nextInt(4) == 0; val kind = if (auto) PopupKind.Menu else kinds[r.nextInt(kinds.size)]; val model = if (auto) autoModel else StockPopupMotion
+        val auto = r.nextInt(4) == 0; val kind = if (auto) PopupKind.Menu else kinds[r.nextInt(kinds.size)]; val model = if (fluid) FluidPopupMotion else if (auto) autoModel else StockPopupMotion
         val gated = r.nextInt(4) == 0; var basis = randomBasis(r)
         val rig = PopupRig(h, basis, kind, model = model, curve = if (gated) Curve.ramp(model.preparedRamp, model.rampBlend) else Curve.linear(0f, 1f), gate = if (gated) model.preparedRamp else null, span = span)
         val owner = rig.owner; val phase = owner.main; val cross = owner.crossPhase(); val log = StringBuilder("hz=$hz speed=$speed kind=$kind auto=$auto gated=$gated")
         fun note(op: String) { val s = h.clock.stampNow; log.append(" | $op p=${phase.rawValue(s)} v=${phase.rawVelocity(s)}") }
+        val fluidKind = model.variant(kind) == PopupMotionVariant.Fluid; val ramp = model.preparedRamp.toDouble()
         fun frame() {
             h.advance(1.0 / hz); val stamp = h.clock.stampNow
-            for (m in listOfNotNull(phase, cross)) { val p = m.rawValue(stamp); assertTrue("phase $p outside [0, ${1 + kappa}]; $log", p >= -1e-9 && p <= 1 + kappa + 1e-9) }
+            for (m in listOfNotNull(phase, cross)) { val p = m.rawValue(stamp); if (fluidKind) fluidBand(p, gated, nativeSide.getBoolean(owner), ramp, log) else assertTrue("phase $p outside [0, ${1 + kappa}]; $log", p >= -1e-9 && p <= 1 + kappa + 1e-9) }
         }
         fun acknowledge() { if (owner.awaitingNativeGate) { note("ack"); owner.acknowledgeNativeGate(owner.nativeGeneration) } }
         repeat(4 + r.nextInt(9)) {
@@ -64,6 +66,14 @@ class SpringReachabilityPropertyTest {
 
     @Test fun randomChainsStayInTheBandBecauseTheSpeedIsCapturedPerFlight() = EngineHarness().use { h ->
         for (i in 0 until chains) try { runChain(h, i) } catch (e: Throwable) { throw AssertionError("chain $i (seed ${854_000L + i}) of $chains: ${e.message}", e) }
+    }
+
+    /** #1083 under [FluidPopupMotion]: a Fluid kind keeps its own range, undershoot included; a prepared origin (gate at the ramp r) flies Fluid from gate rest, so while the
+     * window owns the flight g = (phase - r) / (1 - r) keeps that range (preparation 0.6795 in the Close undershoot); a stock kind keeps [0, 1 + kappa]. */
+    private fun fluidBand(p: Double, gated: Boolean, window: Boolean, r: Double, log: CharSequence) { if (!gated) assertTrue("fluid phase $p outside [-0.0157, 1.0289]; $log", p >= -.0157 && p <= 1.0289)
+        else { assertTrue("prepared phase $p outside [-0.0039, 1.0217]; $log", p >= -.0039 && p <= 1.0217); val g = (p - r) / (1 - r); if (window) assertTrue("window g $g outside [-0.0157, 1.0289]; $log", g >= -.0157 && g <= 1.0289) } }
+    @Test fun fluidChainsStayInTheirRanges() = EngineHarness().use { h ->
+        for (i in 0 until chains) try { runChain(h, i, fluid = true) } catch (e: Throwable) { throw AssertionError("fluid chain $i (seed ${854_000L + i}) of $chains: ${e.message}", e) }
     }
 
     @Test fun dampedExtremaAreExactForEveryReachableState() {
