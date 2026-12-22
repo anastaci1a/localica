@@ -24,7 +24,7 @@ class AnimationSpeedSpecTest {
         for (tenths in 5..15) assertEquals(tenths / 10f, InterfaceSettings(animationSpeedTenths = tenths).animationSpeed, 0f)
         assertEquals(.5f, InterfaceSettings(animationSpeedTenths = 3).animationSpeed, 0f); assertEquals(1.5f, InterfaceSettings(animationSpeedTenths = 99).animationSpeed, 0f)
         assertEquals(1f, InterfaceSettings().animationSpeed, 0f); assertTrue(InterfaceSettings().respectSystemAnimationScale)
-        for (tenths in listOf(-3, 0, 4, 16, 99)) {
+        for (tenths in (5..15) + listOf(-3, 0, 4, 16, 99)) {
             val spec = (uiSpec(InterfaceSettings(animationSpeedTenths = tenths)) as SpecResult.Accepted).spec
             assertEquals("$tenths", InterfaceSettings(animationSpeedTenths = tenths).animationSpeed, spec.speed, 0f)
         }
@@ -49,34 +49,19 @@ class AnimationSpeedSpecTest {
         }
     }
 
-    /** The settled time of a law from rest at travel = reference: sigma times its reference duration (floored by two frames), then stretched by the clock factor. */
     /** Operator 2026-11-11: the slider and the respect toggle also drive the player and Queue drawers' #608 law, whose numbers are the 1x
      * platform-scale reference. Full-travel and quarter-travel (square-root size rule) flights end at T(travel)·(respect ? platform : 1)/s. */
-    @Test fun playerAndQueueDrawerLawFollowsTheSliderAndTheRespectedScale() {
-        val law = StockUiSpec.sheetExpansion
-        assertEquals("the drawers run the #608 measured law", 426.086832f, law.referenceDurationMs, 1e-4f)
-        for (tenths in 5..15) for (platform in scales) for (respect in listOf(true, false)) for (fraction in listOf(1.0, .25)) EngineHarness().use { h ->
+    @Test fun drawerLyricsAndSelectionLawsFollowTheSliderAndTheRespectedScale() {
+        val sheet = StockUiSpec.sheetExpansion
+        assertEquals("the drawers run the #608 measured law", 426.086832f, sheet.referenceDurationMs, 1e-4f)
+        for (tenths in 5..15) for (platform in scales) for (respect in listOf(true, false)) for ((name, law) in listOf("player" to sheet, "lyrics" to StockUiSpec.lyricsExpansion, "selection" to StockUiSpec.selectionExpansion)) for (fraction in listOf(1.0, .25)) EngineHarness().use { h ->
             val s = tenths / 10f; val clock = if (respect) platform else 1f
             h.setContext(120, s, clock)
             val owner = ExpandCollapse(h.clock, law, false); owner.setBasis(ExpansionBasis(Rect(0f, 0f, 100f, 100f), Rect(0f, 0f, 100f, (100 + 1000 * fraction).toFloat()), 1f)); owner.target(true)
             val reference = max(law.floorMs.toDouble(), law.referenceDurationMs * fraction.pow(law.sizeExponent.toDouble())) / 1000
             val duration = max(reference / s, 2.0 / 120)
-            val label = "player s=$s platform=$platform respect=$respect travel=$fraction"
+            val label = "$name s=$s platform=$platform respect=$respect travel=$fraction"
             assertEquals(label, duration, expansionDuration(law, 1000 * fraction, 1000.0, 0.0, 0.0, 1.0, 1.0 / s, 1.0 / 120), 1e-9)
-            h.advance(duration * clock - .004); assertFalse("$label still moving", owner.phase.settled)
-            h.advance(.008); assertTrue("$label settled", owner.phase.settled)
-            owner.dispose()
-        }
-    }
-
-    @Test fun sheetLyricsAndSelectionLawsTakeTOverSpeedStretchedByTheClock() {
-        for (tenths in 5..15) for (platform in scales) for (respect in listOf(true, false)) for ((name, law) in listOf("sheet" to StockUiSpec.sheetExpansion, "lyrics" to StockUiSpec.lyricsExpansion, "selection" to StockUiSpec.selectionExpansion)) EngineHarness().use { h ->
-            val s = tenths / 10f; val clock = if (respect) platform else 1f
-            h.setContext(120, s, clock)
-            val owner = ExpandCollapse(h.clock, law, false); owner.setBasis(travel); owner.target(true)
-            val duration = max((1.0 / s) * max(law.floorMs, law.referenceDurationMs) / 1000.0, 2.0 * (1f / 120).toDouble())
-            assertEquals("$name s=$s", duration, expansionDuration(law, 1000.0, 1000.0, 0.0, 0.0, 1.0, 1.0 / s, (1f / 120).toDouble()), 1e-9)
-            val label = "$name s=$s platform=$platform respect=$respect"
             h.advance(duration * clock - .004); assertFalse("$label still moving", owner.phase.settled)
             h.advance(.008); assertTrue("$label settled", owner.phase.settled)
             owner.dispose()
@@ -96,8 +81,6 @@ class AnimationSpeedSpecTest {
         // effectiveReducedMotion(app, platform scale, respect): the app setting, or a respected scale of 0.
         for (app in listOf(false, true)) for (scale in listOf(0f, .5f, 1f, 2f)) for (respect in listOf(true, false))
             assertEquals("app=$app scale=$scale respect=$respect", app || respect && scale == 0f, effectiveReducedMotion(app, scale, respect))
-        assertFalse("scale 0 with respect off is not Reduced", effectiveReducedMotion(false, 0f, false))
-        assertTrue("scale 0 with respect on is Reduced", effectiveReducedMotion(false, 0f, true))
         assertTrue("the default respects the scale", effectiveReducedMotion(false, 0f))
         // The root folds a respected scale of 0 into the access of the spec; the app setting always does.
         val domain = ExpansionGeometryDomain(1000f, 4000f, 1f / 30)

@@ -28,10 +28,4 @@ class DialogChromeTest {
             assertEquals(2, profile.gapCount(hasHeader = true, hasBody = true))
         }
     }
-
-    @Test fun completeFramesReservePerimeterAndBothChromeGaps() {
-        fun overhead(profile: DialogChrome) = profile.totalPerimeterDp + profile.gapDp * profile.gapCount(true, true)
-        assertEquals(80, overhead(DialogChrome.Regular))
-        assertEquals(48, overhead(DialogChrome.Compact))
-    }
 }

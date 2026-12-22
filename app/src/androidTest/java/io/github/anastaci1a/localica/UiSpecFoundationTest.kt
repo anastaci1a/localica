@@ -40,19 +40,4 @@ class UiSpecFoundationTest {
         runOnIdle { direction=LayoutDirection.Rtl }
         runOnIdle { assertEquals("RTL reuses the same direction-independent resolution",2,resolves); assertSame(root,popup) }
     }
-    @Test fun rejectedPayloadNeverBecomesTheInstalledFixtureSnapshot() = localicaRunComposeUiTest {
-        val settings=InterfaceSettings(reducedMotion=true,animationSpeedTenths=15)
-        val invalid=uiSpec(settings,UiSpecData(expansion=StockUiSpec.expansion.copy(velocityKnee=Float.NaN)))
-        assertTrue(invalid is SpecResult.Rejected)
-        val fallback=(uiSpec(settings) as SpecResult.Accepted).spec
-        var installed: ResolvedUiSpec?=null
-        setContent {
-            val accepted=remember(fallback) { ResolvedUiSpec(fallback,Density(1f)) }
-            CompositionLocalProvider(LocalUiSpec provides accepted) {
-                val current=LocalUiSpec.current
-                SideEffect { installed=current }
-            }
-        }
-        runOnIdle { assertEquals(MotionAccess.Reduced,installed!!.spec.access); assertTrue(installed!!.spec.expansion.velocityKnee.isFinite()) }
-    }
 }

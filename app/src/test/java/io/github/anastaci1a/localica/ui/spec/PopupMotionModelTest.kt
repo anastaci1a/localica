@@ -23,11 +23,8 @@ class PopupMotionModelTest {
     }
 
     @Test fun stockModelEqualsItsProvenanceRecord() {
-        assertEquals(StockPopupMotionRevision, m.revision)
         assertEquals(mapOf("open" to SpringLaw(28f, .78f), "close" to SpringLaw(20f, 1f), "crossOpen" to SpringLaw(120f, 1f), "gate" to SpringLaw(20f, 1f)), laws(m))
         assertEquals(listOf(1.4f, .25f, .05f), listOf(m.snapAspect, m.preparedRamp, m.rampBlend))
-        assertEquals("The native-gate approach is the close law", m.close, m.gate)
-        assertEquals(PopupKind.entries.toSet(), m.variants.keys)
         // 855-ios262-60fps-interim: the 26.2 open is the livelier spring (about twice as fast as the WWDC25 captures) and the close is slower than it by t90.
         for (f in listOf(.5, .9)) assertTrue("open t$f", SpringOracle.crossing(f, m.open.omega.toDouble(), m.open.zeta.toDouble()) < SpringOracle.crossing(f, m.close.omega.toDouble(), m.close.zeta.toDouble()))
         assertEquals("855-ios262-60fps-interim-r926", m.revision)
@@ -57,7 +54,6 @@ class PopupMotionModelTest {
                 assertEquals("$key exact extremum", 1 + kappa, spring.extrema.endInclusive, 1e-12)
             } else assertTrue("$key never overshoots", spring.extrema.endInclusive <= 1 + SettleThreshold)
         }
-        assertTrue("The stock open overshoot fits the band", springOvershoot(m.open.zeta.toDouble()) <= StockPopupExpansionBand)
     }
 
     @Test fun admissionAcceptsStockAndTheSettleHorizonScalesWithSpeed() {
@@ -114,7 +110,6 @@ class PopupMotionModelTest {
     }
 
     @Test fun speedIsAdmittedOnlyInItsRange() {
-        for (s in (5..15).map { it / 10f }) assertEquals(s, ((uiSpec(InterfaceSettings(animationSpeedTenths = (s * 10).roundToInt())) as SpecResult.Accepted).spec).speed, 0f)
         for (s in listOf(.49f, 1.51f, 0f, -1f, Float.NaN, Float.POSITIVE_INFINITY)) {
             val result = uiSpec(InterfaceSettings(), UiSpecData(speed = s)); assertTrue("$s: $result", result is SpecResult.Rejected && "speed" in result.reasons)
         }

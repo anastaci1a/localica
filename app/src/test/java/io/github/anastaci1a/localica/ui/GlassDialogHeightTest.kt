@@ -15,7 +15,6 @@ class GlassDialogHeightTest {
         val sizing = GlassDialogHeight.ViewportFraction(.94f)
         assertEquals(1045, sizing.fixedViewportHeight(1112))
         assertEquals(560, sizing.fixedViewportHeight(596))
-        assertEquals(1045, sizing.fixedViewportHeight(1112))
     }
 
     @Test fun emptyAndTinyViewportsDoNotInventAPixelOfContent() {

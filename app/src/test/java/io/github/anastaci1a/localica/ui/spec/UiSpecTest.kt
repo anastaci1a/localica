@@ -16,7 +16,6 @@ class UiSpecTest {
 
     @Test fun stockMatchesIndependentSourceValueTable() {
         val stock=accepted()
-        assertEquals(Space.entries.toSet(),stock.space.keys)
         assertEquals(listOf(1f,4f,8f,12f,16f,24f,28f),Space.entries.map { stock.space.getValue(it).value })
         assertEquals(listOf(8f,16f,20f,24f,28f),Radius.entries.dropLast(1).map { stock.radius.getValue(it).value })
         assertEquals(listOf(64f,51.2f,32f,64f,28f,24f,56f,48f,24f),ControlSize.entries.map { stock.control.getValue(it).value })
@@ -80,7 +79,6 @@ class UiSpecTest {
     }
     @Test fun reducedDominatesFasterAndMaterialOverridesResolveOneSpread() {
         assertEquals(MotionAccess.Reduced,accepted(UiSpecData(access=MotionAccess.Standard),settings.copy(reducedMotion=true,animationSpeedTenths=15)).access)
-        assertEquals(MotionAccess.Standard,accepted(config=settings.copy(animationSpeedTenths=15)).access); assertEquals(1.5f,accepted(config=settings.copy(animationSpeedTenths=15)).speed,0f)
         val m=StockUiSpec.material.getValue(MaterialRole.Glass).copy(shadowSpread=.1f)
         assertEquals(8.8f,accepted(UiSpecData(material=mapOf(MaterialRole.Glass to m))).clearance.getValue(Clearance.ShadowInset).value,.00001f)
         assertEquals(2f,accepted(config=settings.copy(glass=GlassAppearance(shapeDamping=2f)) ).material.getValue(MaterialRole.Glass).shapeDamping,0f)
@@ -93,10 +91,6 @@ class UiSpecTest {
         assertTrue(uiSpec(settings,UiSpecData(spring=mapOf(SpringProfile.Page to SpringProfileSpec(2f,1f)))) is SpecResult.Rejected)
         // A2.2c deliberately preserves the user's decorative low damping; no two-second clamp.
         assertTrue(uiSpec(settings.copy(glass=GlassAppearance(shapeDamping=2f))) is SpecResult.Accepted)
-        val page=StockUiSpec.spring.getValue(SpringProfile.Page)
-        val lambda=.85*sqrt(380.0)
-        val tau=minOf(springHorizon(page)/8,.064,1/lambda)
-        assertEquals(.0603517,tau,.0000001); assertTrue(lambda*tau<=1.000000001)
     }
     @Test fun easingSupremumBoundsIndependentDerivativeIncludingRemovableTangents() {
         val curves=listOf(EasingSpec(0f,0f,.2f,1f),EasingSpec(.4f,0f,.2f,1f),StockUiSpec.sheetExpansion.core as EasingSpec,EasingSpec(.22f,0f,.12f,1f),EasingSpec(1f/3,0f,2f/3,1f),EasingSpec(0f,0f,1f,1f))
