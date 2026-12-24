@@ -37,8 +37,7 @@ class FrostedSurfaceTest {
             "request=${source.readbackRequest} published=${source.snapshotReadbackRequest} " +
             "size=${source.size} dark=${source.dark} revision=${source.revision} " +
             "consumers=${source.consumers} recorded=${source.recorded} layerReleased=${source.layer.isReleased} " +
-            "draws=${source.snapshotDraws} pending=${source.readbackBarrier?.isPending} " +
-            "abort=${source.lastReadbackAbort} progress=${source.lastReadbackProgress}"
+            "draws=${source.snapshotDraws} pending=${source.readbackBarrier?.isPending}"
         val lastObservations = java.util.concurrent.ConcurrentHashMap<String, String>()
         fun observe(phase: String, state: String = diagnosticState()) {
             if (lastObservations.put(phase, state) != state) android.util.Log.i("FrostToneContinuity",

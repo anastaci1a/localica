@@ -94,15 +94,12 @@ class GlassMorphTest {
     }
 
     @Test fun openingAndLateReversalKeepOneSurfaceAndProducePresentedOriginEvidence() {
-        val work = PopupCompositionWorkRecorder("io.github.anastaci1a.localica.GlassMorphTest#openingAndLateReversalKeepOneSurfaceAndProducePresentedOriginEvidence")
-        var workFailure: Throwable? = null
-        try {
             var open by mutableStateOf(false)
             lateinit var anchor: GlassAnchor
             var popupView: android.view.View? = null
             val markerColors = listOf(Color.Red, Color.Green, Color.Blue, Color.Yellow, Color.Magenta, Color.Cyan)
             compose.setContent { LocalicaTheme {
-                CompositionLocalProvider(LocalReducedMotion provides false, LocalGlassMorphWorkObserver provides work.observer) {
+                CompositionLocalProvider(LocalReducedMotion provides false) {
                     Box(Modifier.fillMaxSize().background(Color(0xFF808080))) {
                         anchor = rememberGlassAnchor()
                         Box(Modifier.align(Alignment.BottomEnd)
@@ -110,8 +107,6 @@ class GlassMorphTest {
                             .padding(32.dp).size(64.dp).glassAnchor(anchor).background(Color(0xFF808080)))
                         GlassMorphPopup(open, anchor, { open = false }, GlassPlacement.Center) {
                             popupView = LocalView.current
-                            val contentWorkWindow = (popupView?.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-                            SideEffect { work.observer("content", contentWorkWindow, null) }
                             Box(Modifier.fillMaxWidth().height(180.dp)) {
                                 Text("Synthetic animated origin", Modifier.align(Alignment.TopCenter))
                             }
@@ -124,7 +119,6 @@ class GlassMorphTest {
             val directory = nativeEvidenceDirectory("popup-origin-well-motion", instrumentation.targetContext.getExternalFilesDir(null))
             fun frame() { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
             fun capture(stage: String, colorIndex: Int) {
-                work.phase("capture-before:$stage")
                 val location = IntArray(2)
                 val expected = markerColors[colorIndex]
                 val marker = android.graphics.drawable.ColorDrawable(expected.toArgb())
@@ -177,7 +171,6 @@ class GlassMorphTest {
                 } finally { compose.runOnUiThread { root.overlay.remove(marker) } }
                 compose.onAllNodesWithTag("glass-morph-surface").assertCountEquals(1)
                 assertTrue("No duplicate physical trigger during motion",anchor.hidden)
-                work.phase("capture-after:$stage")
             }
             compose.waitForIdle()
             compose.mainClock.autoAdvance = false
@@ -210,21 +203,13 @@ class GlassMorphTest {
                 assertFalse(anchor.hidden)
                 assertFalse(anchor.modalPresent)
             } finally { compose.mainClock.autoAdvance = true }
-            work.phase("method-body-returned")
-        } catch (failure: Throwable) {
-            workFailure = failure
-            throw failure
-        } finally { work.finish(workFailure) }
     }
 
     @Test fun realPopupLeavesOneOriginWellThenRestoresTheTriggerWithoutResidue() {
-        val work = PopupCompositionWorkRecorder("io.github.anastaci1a.localica.GlassMorphTest#realPopupLeavesOneOriginWellThenRestoresTheTriggerWithoutResidue")
-        var workFailure: Throwable? = null
-        try {
             var open by mutableStateOf(false)
             lateinit var anchor: GlassAnchor
             compose.setContent { EngineTheme(reduced = true) {
-                CompositionLocalProvider(LocalReducedMotion provides true, LocalGlassMorphWorkObserver provides work.observer, LocalGlassAppearance provides
+                CompositionLocalProvider(LocalReducedMotion provides true, LocalGlassAppearance provides
                     io.github.anastaci1a.localica.navigation.GlassAppearance(shadowStrength = 1f)) {
                     Box(Modifier.fillMaxSize().background(Color(0xFF808080))) {
                         anchor = rememberGlassAnchor()
@@ -232,9 +217,6 @@ class GlassMorphTest {
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End))
                             .padding(32.dp).size(64.dp).glassAnchor(anchor).background(Color(0xFF808080)))
                         GlassMorphPopup(open, anchor, { open = false }, GlassPlacement.Center) {
-                            val contentWorkView = LocalView.current
-                            val contentWorkWindow = (contentWorkView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-                            SideEffect { work.observer("content", contentWorkWindow, null) }
                             Box(Modifier.fillMaxWidth().height(180.dp)) { Text("Synthetic origin receiver") }
                         }
                     }
@@ -269,7 +251,6 @@ class GlassMorphTest {
                 } finally { screenshot.recycle() }
             }
             fun awaitReceiver(stage: String, predicate: () -> Boolean) {
-                work.phase("receiver-before:$stage")
                 android.util.Log.i("GlassWellProbe", "begin=$stage clock=${compose.mainClock.currentTime}")
                 try { compose.waitUntil(5000, predicate) }
                 catch (failure: Throwable) {
@@ -287,7 +268,6 @@ class GlassMorphTest {
                     throw failure
                 }
                 android.util.Log.i("GlassWellProbe", "end=$stage clock=${compose.mainClock.currentTime} center=$lastCenter outside=$lastOutside")
-                work.phase("receiver-after:$stage")
             }
             compose.waitForIdle()
             // Compose idleness is not a native presentation receipt. Verify the
@@ -335,11 +315,6 @@ class GlassMorphTest {
                 second <= 12 && kotlin.math.abs(second-firstShade) <= 2)
             compose.runOnIdle { open = false }
             awaitReceiver("second-restored") { !anchor.hidden && !anchor.modalPresent && kotlin.math.abs(centerRed()-original) <= 1 }
-            work.phase("method-body-returned")
-        } catch (failure: Throwable) {
-            workFailure = failure
-            throw failure
-        } finally { work.finish(workFailure) }
     }
 
     @Test fun cancelledShapeClockRetainsItsBodyUntilANewOwnerFinishesNormally() {

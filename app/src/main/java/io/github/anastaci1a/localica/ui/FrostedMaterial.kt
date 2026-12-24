@@ -98,8 +98,6 @@ internal class FrostedBackdrop(private val glassLayer: GraphicsLayer?, dark: Boo
     var snapshotReadbackRequest = -1
     var readbackBarrier: BackdropReadback? = null
     var snapshotDraws: BackdropReadbackDraws? = null
-    var lastReadbackAbort: String? = null
-    var lastReadbackProgress: String? = null
     var recordedGeneration by mutableStateOf<GlassRendererGeneration?>(null)
     var recordedSize = IntSize.Zero
     // Completed live recordings invalidate retained consumers, including those in another window.
