@@ -61,10 +61,11 @@ internal data class PopupShadowScrim(val phase: Float, val alpha8: Int)
 internal data class PopupShadowComposition(val ownScrim: PopupShadowScrim? = null, val higherWindows: List<Window> = emptyList())
 internal data class PopupShadowReceipt(val ownScrim: PopupShadowScrim?, val higherWindowIds: List<String>)
 
+/** Popup levels are multiples of 3, a factor of 255, so one black scrim never leaves them near a half level, where renderers round differently. */
 internal fun shadowMarkerColor(token: Int, popup: Boolean): Int {
     check(token in 1..if (popup) 0x3ffff else 0xfffffe) { "Native generation encoding exhausted; never wrap" }
-    return if (!popup) Color.BLACK or token else Color.rgb((token ushr 12 and 63) * 4,
-        (token ushr 6 and 63) * 4, (token and 63) * 4)
+    return if (!popup) Color.BLACK or token else Color.rgb((token ushr 12 and 63) * 3,
+        (token ushr 6 and 63) * 3, (token and 63) * 3)
 }
 
 private fun popupMarkerAlphas(receipt: ShadowWindowReceipt, all: List<ShadowWindowReceipt>, windowCount: Int): List<Int> {
@@ -85,7 +86,7 @@ private fun popupMarkerAlphas(receipt: ShadowWindowReceipt, all: List<ShadowWind
         descriptor.ownScrim?.let { alpha(it) }
     }
     // Global codebook injectivity, not just uniqueness among this request's candidates.
-    check((0..63).map { code -> gains.fold(code * 4) { c, a -> (c * (255 - a) + 127) / 255 } }.distinct().size == 64) {
+    check((0..63).map { code -> gains.fold(code * 3) { c, a -> (c * (255 - a) + 127) / 255 } }.distinct().size == 64) {
         "Incomplete: popup composition erases generation codewords"
     }
     return gains
@@ -186,20 +187,21 @@ internal class ShadowNativeCapture(private val rule: ComposeContentTestRule,
                 val image = bitmap.asImageBitmap()
                 val missing = receipts.filter { it.generation.token == 0 || !shadowMarkerMatches(image, it, receipts) }
                     .map { it.windowId }
-                if (missing.isEmpty()) {
+                val expired = System.nanoTime() >= deadline
+                if (missing.isEmpty() || expired) {
                     val context = InstrumentationRegistry.getInstrumentation().targetContext
                     val directory = nativeEvidenceDirectory("shadow-fixture-window-admission", context.cacheDir)
                     check(directory.isDirectory || directory.mkdirs())
-                    val name = "admitted-" + System.nanoTime()
+                    val name = (if (missing.isEmpty()) "admitted-" else "refused-") + System.nanoTime()
                     File(directory, "$name.png").outputStream().use {
                         check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
                     }
                     File(directory, "$name.json").writeText(JSONObject().put("purpose", "native-window-admission-only")
                         .put("windows", org.json.JSONArray(receipts.map { it.windowId }))
                         .put("markers", receipts.toString()).put("fieldImage", false).toString(2))
+                    check(missing.isEmpty()) { "Native window admission timed out: $missing" }
                     return
                 }
-                check(System.nanoTime() < deadline) { "Native window admission timed out: $missing" }
             } finally { bitmap.recycle() }
         }
     }
