@@ -65,7 +65,7 @@ class PlatformDurationScaleWindowTest {
             BindBrowsePinchProgressClock(pinch)
             val scalar = rememberNormalizedMotionFloat(generation to "scalar", 0f)
             val spring = rememberNormalizedMotionFloat(generation to "spring", 0f)
-            val expansion = rememberExpandCollapse(generation to "expansion", false)
+            val expansion = rememberExpandCollapse(generation to "expansion", false) { it.expansion }
             val basis = remember(engine.fullPlayerReferenceTravelPx) {
                 ExpansionBasis(Rect(0f, 0f, 100f, 100f),
                     Rect(0f, 0f, 100f + engine.fullPlayerReferenceTravelPx, 100f), 1f)

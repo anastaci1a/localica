@@ -16,10 +16,7 @@ class BrowsePinchProgressLifecycleTest {
         private val frames = Channel<Long>(Channel.UNLIMITED)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val failure = CompletableDeferred<Throwable>()
-        val clock = UiClock(object : FrameSource {
-            override suspend fun awaitFrame() = frames.receive()
-            override suspend fun <R> awaitFrame(onFrame: (Long) -> R): R = onFrame(frames.receive())
-        }, { Long.MIN_VALUE / 4 }, {})
+        val clock = channelClock(frames)
         val owner = BrowsePinchProgressOwner().also { it.bind(clock, Dispatchers.Unconfined) }
         init {
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -79,10 +76,7 @@ class BrowsePinchProgressLifecycleTest {
             val rootScope = CoroutineScope(SupervisorJob() + ownerDispatcher + handler)
             val callerScope = CoroutineScope(SupervisorJob() + callerDispatcher + handler)
             val frames = Channel<Long>(Channel.UNLIMITED)
-            val clock = UiClock(object : FrameSource {
-                override suspend fun awaitFrame() = frames.receive()
-                override suspend fun <R> awaitFrame(onFrame: (Long) -> R): R = onFrame(frames.receive())
-            }, { Long.MIN_VALUE / 4 }, { check(onOwner) { "Engine mutation requires Main" } })
+            val clock = channelClock(frames) { check(onOwner) { "Engine mutation requires Main" } }
             val owner = BrowsePinchProgressOwner().also { it.bind(clock, ownerDispatcher) }
             rootScope.launch(start = CoroutineStart.UNDISPATCHED) { clock.run() }
             var writes = 0
@@ -165,10 +159,7 @@ class BrowsePinchProgressLifecycleTest {
         val rootScope = CoroutineScope(SupervisorJob() + dispatcher(true))
         val callerScope = CoroutineScope(SupervisorJob() + dispatcher(false))
         val frames = Channel<Long>(Channel.UNLIMITED)
-        val clock = UiClock(object : FrameSource {
-            override suspend fun awaitFrame() = frames.receive()
-            override suspend fun <R> awaitFrame(onFrame: (Long) -> R): R = onFrame(frames.receive())
-        }, { Long.MIN_VALUE / 4 }, { check(onOwner) { "Engine mutation requires Main" } })
+        val clock = channelClock(frames) { check(onOwner) { "Engine mutation requires Main" } }
         val owner = BrowsePinchProgressOwner().also { it.bind(clock, dispatcher(true, true)) }
         rootScope.launch(start = CoroutineStart.UNDISPATCHED) { clock.run() }
         val witness = IllegalStateException("callback failure precedes cancellation")

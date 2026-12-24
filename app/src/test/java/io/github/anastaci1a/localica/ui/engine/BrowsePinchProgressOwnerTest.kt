@@ -36,10 +36,7 @@ class BrowsePinchProgressOwnerTest {
     private class Pump : AutoCloseable {
         private val frames = Channel<Long>(Channel.UNLIMITED)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        val clock = UiClock(object : FrameSource {
-            override suspend fun awaitFrame() = frames.receive()
-            override suspend fun <R> awaitFrame(onFrame: (Long) -> R): R = onFrame(frames.receive())
-        }, { Long.MIN_VALUE / 4 }, {})
+        val clock = channelClock(frames)
         val owner = BrowsePinchProgressOwner().also { it.bind(clock, Dispatchers.Unconfined) }
         init { scope.launch(start = CoroutineStart.UNDISPATCHED) { clock.run() } }
         fun send(nanos: Long) { check(frames.trySend(nanos).isSuccess) }

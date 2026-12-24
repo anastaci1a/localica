@@ -7,7 +7,7 @@ import io.github.anastaci1a.localica.BuildConfig
 import io.github.anastaci1a.localica.ui.spec.*
 import kotlinx.coroutines.channels.Channel
 
-@Immutable class FrameStamp internal constructor(val nanos: Long,val sequence: Long) { fun secondsSince(other: FrameStamp)=(nanos-other.nanos)/1e9f }
+@Immutable class FrameStamp internal constructor(val nanos: Long,val sequence: Long)
 /** [onFrame] runs inside the frame callback, so state it writes is read by that same frame's composition, layout and draw. */
 interface FrameSource { suspend fun awaitFrame(): Long; suspend fun <R> awaitFrame(onFrame: (Long)->R): R=onFrame(awaitFrame()) }
 internal interface ActiveMotion { val id: Long; val presented: Boolean; val settled: Boolean; val reducesWithAccess: Boolean get()=true; fun frame(stamp: FrameStamp) {}; fun endsAt(stamp: FrameStamp): Boolean; fun finish(stamp: FrameStamp); fun reduce(stamp: FrameStamp) }

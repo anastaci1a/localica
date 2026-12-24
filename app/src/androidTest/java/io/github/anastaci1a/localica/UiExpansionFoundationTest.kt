@@ -25,7 +25,7 @@ class UiExpansionFoundationTest {
         val snapshot=remember { ResolvedUiSpec((uiSpec(InterfaceSettings(),geometry=ExpansionGeometryDomain(1000f,3000f,1f/60)) as SpecResult.Accepted).spec,Density(1f)) }
         CompositionLocalProvider(LocalClockOwner provides clock,LocalUiClock provides clock,LocalEngineContext provides EngineContext(1f/120,1000f,access),LocalUiSpec provides snapshot) {
             val rect=rememberMotionRect("native-expansion-rect",Rect(0f,0f,100f,100f),EdgeRanges(1000f,1000f,1000f,1000f))
-            val expansion=rememberExpandCollapse("native-expansion",false)
+            val expansion=rememberExpandCollapse("native-expansion",false) { it.expansion }
             SideEffect { scene.clock=clock; scene.rect=rect; scene.expansion=expansion; scene.evidence=evidence; scene.observer=observer }
             Canvas(Modifier.size(20.dp)) { expansion.phase.value(); rect.value() }
         }

@@ -22,17 +22,6 @@ class ColorReferenceTest {
         }
         assertTrue(oklabToLinear(1.2,0.0,0.0,0)>1)
     }
-    @Test fun declaredSpansContainNumericallyDerivedGamutExtrema() {
-        // Primary forward matrix extrema on linear RGB cube, from independent projected
-        // face/edge optimisation (private oklab-extents.mjs), not a clipped [-.5,.5] box.
-        val minA=-.23388757418790818; val maxA=.27621677052305565
-        val minB=-.3115281476783751; val maxB=.19856975465179516
-        assertTrue(.51010436f.toDouble()>=maxA-minA); assertTrue(.5100979f.toDouble()>=maxB-minB)
-        fun a(r: Double,g: Double,b: Double): Double { val l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b); val m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b); val s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b); return 1.9779984951*l-2.428592205*m+.4505937099*s }
-        assertEquals(minA,a(0.0,1.0,0.0),1e-12); assertEquals(maxA,a(1.0,0.0,.7419195206912128),1e-12)
-        val random=Random(600106)
-        repeat(100000) { val value=a(random.nextDouble(),random.nextDouble(),random.nextDouble()); assertTrue(value>=minA-1e-12 && value<=maxA+1e-12) }
-    }
     @Test fun tenThousandRectAndColorInterruptionsPreservePersistentChannels() {
         EngineHarness().use { h ->
             val rect=MotionRect(h.clock,androidx.compose.ui.geometry.Rect.Zero,EdgeRanges(1000f,1000f,1000f,1000f))

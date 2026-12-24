@@ -55,3 +55,6 @@ internal class PopupRig(h: EngineHarness, val basis: ExpansionBasis, kind: Popup
     val start = edgesOf(basis.startBounds); val end = edgesOf(basis.endBounds)
     fun edge(i: Int, stamp: FrameStamp) = requireNotNull(rect).channels[i].rawValue(stamp)
 }
+
+internal fun EngineHarness.legacyRig(basis: ExpansionBasis, span: Float = 1000f, expanded: Boolean = false) =
+    PopupRig(this, basis, PopupKind.Legacy, expanded, span = span).let { it.owner to requireNotNull(it.rect) }

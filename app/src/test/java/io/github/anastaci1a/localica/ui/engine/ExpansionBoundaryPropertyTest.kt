@@ -18,7 +18,7 @@ class ExpansionBoundaryPropertyTest {
             val hz=listOf(60,90,120)[i%3]; val sigma=if(i%2==0) 1.0 else 2.0/3
             val T=expansionDuration(spec,1000.0,1000.0,p,v,q,sigma,1.0/hz)
             val lo=-spec.band.toDouble(); val hi=(1f+spec.band).toDouble()
-            val plan=expansionPlan(FrameStamp(0,0),spec,T,sigma,listOf(doubleArrayOf(p,v,q,lo,hi)))
+            val plan=boundedPlan(FrameStamp(0,0),spec.core,T,sigma,listOf(doubleArrayOf(p,v,q,lo,hi)))
             val curve=plan.segment(p,v,q,lo..hi)
             assertTrue("lower seed600201 case$i",curve.extrema.start>=lo); assertTrue("upper seed600201 case$i",curve.extrema.endInclusive<=hi)
             val core=unitCurve(spec.core); val tin=plan.tauIn; val tout=plan.tauOut
@@ -41,7 +41,7 @@ class ExpansionBoundaryPropertyTest {
             for(hz in listOf(60,90,120)) for(sigma in listOf(1.0,2.0/3)) for(p in listOf(0.0,1.0)) {
                 val v=if(p==0.0) -Float.MAX_VALUE.toDouble() else Float.MAX_VALUE.toDouble(); val q=p
                 val T=expansionDuration(spec,1000.0,1000.0,p,v,q,sigma,1.0/hz); val lo=-band.toDouble(); val hi=(1f+band).toDouble()
-                val plan=expansionPlan(FrameStamp(0,0),spec,T,sigma,listOf(doubleArrayOf(p,v,q,lo,hi)))
+                val plan=boundedPlan(FrameStamp(0,0),spec.core,T,sigma,listOf(doubleArrayOf(p,v,q,lo,hi)))
                 assertTrue(plan.tauIn>0 && plan.tauIn.isFinite()); val e=plan.segment(p,v,q,lo..hi)
                 assertTrue(e.extrema.start>=lo && e.extrema.endInclusive<=hi); assertEquals(v,e.velocity(0.0),0.0); assertEquals(0.0,e.velocity(T),0.0)
             }
@@ -53,13 +53,13 @@ class ExpansionBoundaryPropertyTest {
         for(hz in listOf(60,90,120)) for(sigma in listOf(1.0,2.0/3)) for(multiplier in listOf(1.5,2.0)) for(i in 0..10000) {
             val p=i/10000.0; val v=measured*multiplier
             val T=expansionDuration(spec,1000.0,1000.0,p,v,1.0,sigma,1.0/hz); val approved=min(sigma/120,T/4)
-            val plan=expansionPlan(FrameStamp(0,0),spec,T,sigma,listOf(doubleArrayOf(p,v,1.0,-spec.band.toDouble(),(1f+spec.band).toDouble())))
+            val plan=boundedPlan(FrameStamp(0,0),spec.core,T,sigma,listOf(doubleArrayOf(p,v,1.0,-spec.band.toDouble(),(1f+spec.band).toDouble())))
             if(multiplier==1.5) assertEquals(approved,plan.tauIn,0.0) else { worst=min(worst,plan.tauIn/approved); assertTrue(plan.tauIn>=.9*approved) }
         }
         // #846: the capped-peak core (max slope 1.633) never clamps the startup bridge, even at twice the measured release.
         assertEquals(1.0,worst,0.0)
         val T=expansionDuration(spec,0.0,1000.0,.7,measured*1.5,1.0,1.0,1.0/120)
-        val small=expansionPlan(FrameStamp(0,0),spec,T,1.0,listOf(doubleArrayOf(.7,measured*1.5,1.0,-.05,(1f+spec.band).toDouble())))
+        val small=boundedPlan(FrameStamp(0,0),spec.core,T,1.0,listOf(doubleArrayOf(.7,measured*1.5,1.0,-.05,(1f+spec.band).toDouble())))
         assertEquals(min(1.0/120,T/4),small.tauIn,0.0) // A35 B/C telemetry review, never a feel gate; small objects are no longer clamped (#846).
     }
     @Test fun admittedSteepPluginsStillHaveFiniteRealChannelVelocities() {
@@ -70,7 +70,7 @@ class ExpansionBoundaryPropertyTest {
             for(p in listOf(0.0,1.0)) for(v in listOf(-Float.MAX_VALUE.toDouble(),Float.MAX_VALUE.toDouble())) {
                 val q=if(v>0) 1.0 else 0.0; val lo=-band.toDouble(); val hi=(1f+band).toDouble()
                 val T=expansionDuration(accepted.spec.expansion,1000.0,1000.0,p,v,q,1.0,1.0/120)
-                val plan=expansionPlan(FrameStamp(0,0),profile,T,1.0,listOf(doubleArrayOf(p,v,q,lo,hi)))
+                val plan=boundedPlan(FrameStamp(0,0),profile.core,T,1.0,listOf(doubleArrayOf(p,v,q,lo,hi)))
                 val e=plan.segment(p,v,q,lo..hi)
                 for(t in listOf(0.0,plan.tauIn/3,plan.tauIn,T-plan.tauOut,T)) assertTrue(e.velocity(t).toFloat().isFinite())
             }

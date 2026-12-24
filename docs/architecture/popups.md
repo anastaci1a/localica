@@ -51,7 +51,7 @@ Content measures glass; padded backdrops fit separately. Shared ui.spec presets 
 
 [MorphFacesTest](../../app/src/androidTest/java/io/github/anastaci1a/localica/MorphFacesTest.kt).
 
-[PopupWindowHostContractTest](../../app/src/androidTest/java/io/github/anastaci1a/localica/PopupWindowHostContractTest.kt).
+[PopupWindowMotionTest](../../app/src/sharedTest/java/io/github/anastaci1a/localica/ui/engine/PopupWindowMotionTest.kt).
 
 [PopupViewportSlotTest](../../app/src/androidTest/java/io/github/anastaci1a/localica/PopupViewportSlotTest.kt).
 

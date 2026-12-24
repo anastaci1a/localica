@@ -62,10 +62,7 @@ class WindowMotionScaleTest {
     private fun pinchFrames(scale: MotionDurationScale): List<Int> {
         val frames = Channel<Long>(Channel.UNLIMITED)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        val clock = UiClock(object : FrameSource {
-            override suspend fun awaitFrame() = frames.receive()
-            override suspend fun <R> awaitFrame(onFrame: (Long) -> R): R = onFrame(frames.receive())
-        }, { Long.MIN_VALUE / 4 }, {})
+        val clock = channelClock(frames)
         val owner = BrowsePinchProgressOwner().also { it.bind(clock, Dispatchers.Unconfined) }
         scope.launch(start = CoroutineStart.UNDISPATCHED) { clock.run() }
         val values = mutableListOf<Int>()

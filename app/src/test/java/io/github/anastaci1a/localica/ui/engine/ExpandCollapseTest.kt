@@ -11,11 +11,7 @@ class ExpandCollapseTest {
         for (access in MotionAccess.entries) for (expanded in listOf(false, true)) {
             EngineHarness(access).use { h ->
                 val old = basis()
-                val c = ExpandCollapse(h.clock, StockUiSpec.expansion, expanded)
-                c.setBasis(old)
-                val rect = MotionRect(h.clock, if (expanded) old.endBounds else old.startBounds,
-                    EdgeRanges(1000f, 1000f, 1000f, 1000f))
-                c.bind(rect)
+                val (c, rect) = h.legacyRig(old, expanded = expanded)
                 for (step in 1..20) {
                     val next = ExpansionBasis(Rect(step.toFloat(), 2f, 100f + step, 90f),
                         Rect(3f, 4f, 200f + step, 120f), 1f)
@@ -36,10 +32,7 @@ class ExpandCollapseTest {
     @Test fun sheetReanchorPolicyPreservesInFlightContinuity() {
         for (speed in listOf(1f, 1.5f)) EngineHarness(speed = speed).use { h ->
             val old = basis()
-            val c = ExpandCollapse(h.clock, StockUiSpec.expansion, false)
-            c.setBasis(old)
-            val rect = MotionRect(h.clock, old.startBounds, EdgeRanges(1000f, 1000f, 1000f, 1000f))
-            c.bind(rect)
+            val (c, rect) = h.legacyRig(old)
             c.target(true)
             h.advance(.04)
             val stamp = h.clock.stampNow
@@ -60,10 +53,7 @@ class ExpandCollapseTest {
     @Test fun sheetReanchorPolicyDefersBasisWhileInContact() {
         EngineHarness().use { h ->
             val old = basis()
-            val c = ExpandCollapse(h.clock, StockUiSpec.expansion, false)
-            c.setBasis(old)
-            val rect = MotionRect(h.clock, old.startBounds, EdgeRanges(1000f, 1000f, 1000f, 1000f))
-            c.bind(rect)
+            val (c, rect) = h.legacyRig(old)
             c.contactBegin(h.clock.stampNow)
             val next = basis(20f, 300f)
             c.setBasis(next, reanchorAtRest = true)
@@ -82,10 +72,7 @@ class ExpandCollapseTest {
     @Test fun sheetReanchorPolicyCannotBypassAPendingNativeGate() {
         EngineHarness().use { h ->
             val old = basis()
-            val c = ExpandCollapse(h.clock, StockUiSpec.expansion, false)
-            c.setBasis(old)
-            val rect = MotionRect(h.clock, old.startBounds, EdgeRanges(1000f, 1000f, 1000f, 1000f))
-            c.bind(rect)
+            val (c, rect) = h.legacyRig(old)
             c.nativeGate(.25f)
             c.target(true)
             h.advance(1.0)
@@ -109,10 +96,7 @@ class ExpandCollapseTest {
     @Test fun defaultBasisPolicyRetainsPresentedGeometryAtRest() {
         EngineHarness().use { h ->
             val old = basis()
-            val c = ExpandCollapse(h.clock, StockUiSpec.expansion, false)
-            c.setBasis(old)
-            val rect = MotionRect(h.clock, old.startBounds, EdgeRanges(1000f, 1000f, 1000f, 1000f))
-            c.bind(rect)
+            val (c, rect) = h.legacyRig(old)
             c.setBasis(basis(20f, 300f))
             assertFalse(c.phase.settled)
             assertEquals(old.startBounds, rect.valueAt(h.clock.stampNow))

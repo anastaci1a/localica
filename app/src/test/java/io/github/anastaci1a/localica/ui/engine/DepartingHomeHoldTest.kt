@@ -8,12 +8,10 @@ import org.junit.Test
 
 class DepartingHomeHoldTest {
     private val basis = ExpansionBasis(Rect(0f, 0f, 100f, 100f), Rect(30f, 50f, 800f, 900f), 1f)
+    private fun EngineHarness.heldClosing() = legacyRig(basis, 2000f).also { (owner, _) -> owner.target(true); advance(.08); owner.hold(); owner.target(false) }
 
     @Test fun holdKeepsTheSamePhaseAndFourEdgesDespiteFramesTargetsAndMeasurement() = EngineHarness().use { h ->
-        val owner = ExpandCollapse(h.clock, StockUiSpec.expansion, false)
-        owner.setBasis(basis)
-        val rect = MotionRect(h.clock, basis.startBounds, EdgeRanges(2000f, 2000f, 2000f, 2000f))
-        owner.bind(rect)
+        val (owner, rect) = h.legacyRig(basis, 2000f)
         owner.target(true)
         h.advance(.08)
         val phase = owner.phase.valueAt(h.clock.stampNow)
@@ -58,14 +56,7 @@ class DepartingHomeHoldTest {
     }
 
     @Test fun liveReductionDrainsHeldWorkWithoutMovingItOrAdmittingRetirement() = EngineHarness().use { h ->
-        val owner = ExpandCollapse(h.clock, StockUiSpec.expansion, false)
-        owner.setBasis(basis)
-        val rect = MotionRect(h.clock, basis.startBounds, EdgeRanges(2000f, 2000f, 2000f, 2000f))
-        owner.bind(rect)
-        owner.target(true)
-        h.advance(.08)
-        owner.hold()
-        owner.target(false)
+        val (owner, rect) = h.heldClosing()
         val phase = owner.phase.valueAt(h.clock.stampNow)
         val edges = rect.valueAt(h.clock.stampNow)
         h.clock.configure(EngineContext(1f / 120, 1000f, MotionAccess.Reduced), StockUiSpec)
@@ -115,14 +106,7 @@ class DepartingHomeHoldTest {
     }
 
     @Test fun reopeningHeldFlightReusesTheOwnerAndItsPhysicalRectangle() = EngineHarness().use { h ->
-        val owner = ExpandCollapse(h.clock, StockUiSpec.expansion, false)
-        owner.setBasis(basis)
-        val rect = MotionRect(h.clock, basis.startBounds, EdgeRanges(2000f, 2000f, 2000f, 2000f))
-        owner.bind(rect)
-        owner.target(true)
-        h.advance(.08)
-        owner.hold()
-        owner.target(false)
+        val (owner, rect) = h.heldClosing()
         owner.target(true)
         val phase = owner.phase.valueAt(h.clock.stampNow)
         val edges = rect.valueAt(h.clock.stampNow)
@@ -138,14 +122,7 @@ class DepartingHomeHoldTest {
     }
 
     @Test fun heldFlightAndHeldClosedRestRunNoFramesUntilRelease() = EngineHarness().use { h ->
-        val owner = ExpandCollapse(h.clock, StockUiSpec.expansion, false)
-        owner.setBasis(basis)
-        val rect = MotionRect(h.clock, basis.startBounds, EdgeRanges(2000f, 2000f, 2000f, 2000f))
-        owner.bind(rect)
-        owner.target(true)
-        h.advance(.08)
-        owner.hold()
-        owner.target(false)
+        val (owner, rect) = h.heldClosing()
         val phase = owner.phase.valueAt(h.clock.stampNow)
         val edges = rect.valueAt(h.clock.stampNow)
         assertEquals(0, h.clock.activeCount)
