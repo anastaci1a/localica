@@ -116,9 +116,8 @@ class UiPolicyDetectorTest : LintDetectorTest() {
 
     fun testEveryProtectedMutatorAndMutableParameters() {
         val methods = mapOf(
-            "MotionFloat" to listOf("retarget", "retargetSpring", "snapTo", "drive", "release", "initialize"),
-            "MotionRect" to listOf("retarget", "retargetSpring", "drive", "release", "initialize"),
-            "MotionColor" to listOf("retarget", "retargetSpring", "drive", "release", "initialize"),
+            "MotionFloat" to listOf("retarget", "snapTo", "drive", "release", "initialize"),
+            "MotionRect" to listOf("retarget", "drive", "release", "initialize"),
             "ExpandCollapse" to listOf("target", "contactBegin", "contactMove", "contactRelease", "contactCancel", "setBasis", "bind"),
             "PersistentShape" to listOf("retarget", "drive"),
             "SurfaceNode" to listOf("request", "transfer", "dismiss"),
@@ -531,13 +530,10 @@ class UiPolicyDetectorTest : LintDetectorTest() {
                 }
                 open class MotionFloat : MotionValue {
                     var onRest: (() -> Unit)? = null
-                    fun retarget() {}; fun retargetSpring() {}; fun snapTo() {}; fun drive() {}; fun release() {}; fun initialize() {}
+                    fun retarget() {}; fun snapTo() {}; fun drive() {}; fun release() {}; fun initialize() {}
                 }
                 class MotionRect : MotionValue {
-                    fun retarget() {}; fun retargetSpring() {}; fun drive() {}; fun release() {}; fun initialize() {}
-                }
-                class MotionColor : MotionValue {
-                    fun retarget() {}; fun retargetSpring() {}; fun drive() {}; fun release() {}; fun initialize() {}
+                    fun retarget() {}; fun drive() {}; fun release() {}; fun initialize() {}
                 }
                 interface ExpansionView { val phase: MotionValue; val expanded: Boolean; val inContact: Boolean }
                 class ExpandCollapse {
@@ -554,7 +550,6 @@ class UiPolicyDetectorTest : LintDetectorTest() {
                 fun boundedPlan() = 0
                 fun rememberMotionFloat() = MotionFloat()
                 fun rememberMotionRect() = MotionRect()
-                fun rememberMotionColor() = MotionColor()
                 fun rememberExpandCollapse() = ExpandCollapse()
                 fun rememberPersistentShape() = PersistentShape()
                 fun rememberSurfaceNode() = SurfaceNode()

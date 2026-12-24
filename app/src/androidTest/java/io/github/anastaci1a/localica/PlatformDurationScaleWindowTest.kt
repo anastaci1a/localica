@@ -48,7 +48,7 @@ class PlatformDurationScaleWindowTest {
     private val contentBounds = AtomicReference<Rect?>()
     private val profile = AtomicReference<String?>()
     private data class Owners(val clock: UiClock, val engine: EngineContext, val systemScale: Float?, val effectiveScale: Float?, val windowScale: Boolean,
-        val scalar: MotionFloat, val spring: MotionFloat, val expansion: ExpandCollapse,
+        val scalar: MotionFloat, val expansion: ExpandCollapse,
         val rect: MotionRect, val basis: ExpansionBasis, val scrollbar: ScrollbarMotion, val generation: Int,
         val pinch: BrowsePinchProgressOwner, val scope: CoroutineScope)
 
@@ -63,8 +63,7 @@ class PlatformDurationScaleWindowTest {
             val clock = ownerClock()
             val pinch = remember(clock) { BrowsePinchProgressOwner() }
             BindBrowsePinchProgressClock(pinch)
-            val scalar = rememberNormalizedMotionFloat(generation to "scalar", 0f)
-            val spring = rememberNormalizedMotionFloat(generation to "spring", 0f)
+            val scalar = rememberMotionFloat(generation to "scalar", 0f, 1f)
             val expansion = rememberExpandCollapse(generation to "expansion", false) { it.expansion }
             val basis = remember(engine.fullPlayerReferenceTravelPx) {
                 ExpansionBasis(Rect(0f, 0f, 100f, 100f),
@@ -83,7 +82,7 @@ class PlatformDurationScaleWindowTest {
             val bottom = insets.getBottom(density)
             SideEffect {
                 expansion.setBasis(basis); expansion.bind(rect)
-                published.set(Owners(clock, engine, systemScale, effectiveScale, windowScale, scalar, spring, expansion, rect, basis, scrollbar, generation, pinch, scope))
+                published.set(Owners(clock, engine, systemScale, effectiveScale, windowScale, scalar, expansion, rect, basis, scrollbar, generation, pinch, scope))
                 profile.set("window=$windowSize density=${density.density} fontScale=${density.fontScale} safeInsets=$left,$top,$right,$bottom")
             }
             Box(Modifier.fillMaxSize().background(Color.White).safeDrawingPadding()) {
@@ -193,7 +192,7 @@ class PlatformDurationScaleWindowTest {
         try {
             withWindow("deterministic", harness.clock) { directory ->
                 val receipts = File(directory, "frames.tsv")
-                receipts.writeText("source\tsystem\troot\taccess\tclockIdentity\tframe\tscalarBits\tspringBits\tphaseBits\trightBits\tfadeBits\treleaseBits\n")
+                receipts.writeText("source\tsystem\troot\taccess\tclockIdentity\tframe\tscalarBits\tphaseBits\trightBits\tfadeBits\treleaseBits\n")
                 for (value in listOf(0f, .5f, 1f, 2f)) {
                     scale(value)
                     val next = generation + 1
@@ -203,7 +202,6 @@ class PlatformDurationScaleWindowTest {
                     val control = EngineHarness()
                     try {
                         lateinit var scalar: MotionFloat
-                        lateinit var spring: MotionFloat
                         lateinit var expansion: ExpandCollapse
                         lateinit var rect: MotionRect
                         var origin = 0L
@@ -213,7 +211,6 @@ class PlatformDurationScaleWindowTest {
                             // #862: a respected system scale of 0 is Reduce motion (the #835 fix folded into the root).
                             assertEquals(if (value == 0f) MotionAccess.Reduced else MotionAccess.Standard, owners.engine.access)
                             scalar = MotionFloat(control.clock, 0f, 1f)
-                            spring = MotionFloat(control.clock, 0f, 1f)
                             expansion = ExpandCollapse(control.clock, StockUiSpec.expansion, false)
                             expansion.setBasis(owners.basis)
                             val r = owners.engine.fullPlayerReferenceTravelPx + 200f
@@ -223,7 +220,6 @@ class PlatformDurationScaleWindowTest {
                             control.clock.configure(owners.engine.copy(durationScale = 1f), owners.clock.spec)
                             origin = harness.now
                             owners.scalar.retarget(1f, motionProfileId(MotionProfile.Control)); scalar.retarget(1f, motionProfileId(MotionProfile.Control))
-                            owners.spring.retargetSpring(1f, springProfileId(SpringProfile.Page)); spring.retargetSpring(1f, springProfileId(SpringProfile.Page))
                             owners.expansion.target(true); expansion.target(true)
                             owners.scrollbar.reveal(); owners.scrollbar.release(.3f)
                         }
@@ -235,7 +231,7 @@ class PlatformDurationScaleWindowTest {
                             main {
                                 harness.advance(.016)
                                 val stamp = harness.clock.stampNow
-                                sample.set(listOf(owners.scalar.valueAt(stamp), owners.spring.valueAt(stamp), owners.expansion.phase.valueAt(stamp),
+                                sample.set(listOf(owners.scalar.valueAt(stamp), owners.expansion.phase.valueAt(stamp),
                                     owners.rect.right.valueAt(stamp), owners.scrollbar.opacity(), owners.scrollbar.releaseOffset()))
                             }
                             val values = sample.get()
@@ -245,12 +241,11 @@ class PlatformDurationScaleWindowTest {
                             val timed = if (value == 0f) Long.MAX_VALUE / 4 else (((frame + 1) * 16_000_000L) / value).toLong()
                             val referenceStamp = FrameStamp(control.now + timed, 0)
                             assertEquals(scalar.valueAt(referenceStamp).toRawBits(), values[0].toRawBits())
-                            assertEquals(spring.valueAt(referenceStamp).toRawBits(), values[1].toRawBits())
-                            assertEquals(expansion.phase.valueAt(referenceStamp).toRawBits(), values[2].toRawBits())
-                            assertEquals(rect.right.valueAt(referenceStamp).toRawBits(), values[3].toRawBits())
+                            assertEquals(expansion.phase.valueAt(referenceStamp).toRawBits(), values[1].toRawBits())
+                            assertEquals(rect.right.valueAt(referenceStamp).toRawBits(), values[2].toRawBits())
                             val scrollbarTime = if (value == 0f) Long.MAX_VALUE / 4 else ((frame * 16_000_000L) / value).toLong()
-                            assertEquals(fade.getValueFromNanos(scrollbarTime).toRawBits(), values[4].toRawBits())
-                            assertEquals(release.getValueFromNanos(scrollbarTime).toRawBits(), values[5].toRawBits())
+                            assertEquals(fade.getValueFromNanos(scrollbarTime).toRawBits(), values[3].toRawBits())
+                            assertEquals(release.getValueFromNanos(scrollbarTime).toRawBits(), values[4].toRawBits())
                             if (frame == 0) {
                                 val pixels = image(directory, "scale-$value-admission")
                                 if (value > 0f) assertEquals(android.graphics.Color.BLUE, pixels.getPixel(pixels.width / 4, pixels.height / 2))
@@ -258,7 +253,7 @@ class PlatformDurationScaleWindowTest {
                             }
                         }
                         assertTrue(harness.now > origin)
-                        main { scalar.dispose(); spring.dispose(); expansion.dispose() }
+                        main { scalar.dispose(); expansion.dispose() }
                     } finally { control.close() }
                 }
                 scale(1f)

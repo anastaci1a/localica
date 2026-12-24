@@ -13,15 +13,14 @@ import java.util.IdentityHashMap
 
 private const val UI = "io.github.anastaci1a.localica.ui"
 private val mutators = mapOf(
-    "MotionFloat" to setOf("retarget", "retargetSpring", "snapTo", "drive", "release", "initialize"),
-    "MotionRect" to setOf("retarget", "retargetSpring", "drive", "release", "initialize"),
-    "MotionColor" to setOf("retarget", "retargetSpring", "drive", "release", "initialize"),
+    "MotionFloat" to setOf("retarget", "snapTo", "drive", "release", "initialize"),
+    "MotionRect" to setOf("retarget", "drive", "release", "initialize"),
     "ExpandCollapse" to setOf("target", "contactBegin", "contactMove", "contactRelease", "contactCancel", "setBasis", "bind"),
     "PersistentShape" to setOf("retarget", "drive"),
     "SurfaceNode" to setOf("request", "transfer", "dismiss"),
 )
 private val reads = setOf("value", "velocity", "sample", "valueAt", "velocityAt", "sampleAt", "outline", "outlineAt")
-private val views = mutators.keys + setOf("MotionValue", "MotionRectView", "MotionColorView", "ExpansionView", "ShapeView", "SurfaceView", "ShapeFrame", "Kinematic")
+private val views = mutators.keys + setOf("MotionValue", "MotionRectView", "ExpansionView", "ShapeView", "SurfaceView", "ShapeFrame", "Kinematic")
 private val deferred = setOf("layout", "drawBehind", "drawWithContent", "drawWithCache", "onDrawBehind", "onDrawWithContent", "Canvas", "offset", "graphicsLayer", "placeWithLayer")
 private val immediate = setOf("run", "let", "also", "apply", "with")
 private val ownerEffects = setOf("LaunchedEffect", "SideEffect", "DisposableEffect")
@@ -200,7 +199,7 @@ internal class UiPolicyDetector : Detector(), SourceCodeScanner {
             }
             val owner = method.containingClass?.qualifiedName.orEmpty()
             edge(node, "$owner.$name")
-            if (layer != null && layer != "engine" && owner.startsWith("$UI.engine.") && ((method.isConstructor && method.containingClass?.name in setOf("UiClock", "FrameStamp", "ExpandCollapse", "MotionFloat", "MotionRect", "MotionColor", "MotionProfileId", "SpringProfileId", "Eased", "Damped", "Rest", "Driven", "EasedPlan", "MotionIntent", "PersistentShape", "SurfaceNode", "ShadowPlane", "HostKey")) || (name == "copy" && method.containingClass?.name in setOf("MotionProfileId", "SpringProfileId")) || name in setOf("prepare", "prepareSegment", "prepareDrive", "commit", "commitDrive", "commitAtomic", "emit", "emitDrive", "claim", "rawValue", "rawVelocity", "finish", "reduce", "configure", "register", "unregister", "dispose", "ownerClock", "updateSpec", "boundedPlan", "expansionDuration", "observe", "allocateId"))) report(UiRuleId.RawUiMotion, node)
+            if (layer != null && layer != "engine" && owner.startsWith("$UI.engine.") && ((method.isConstructor && method.containingClass?.name in setOf("UiClock", "FrameStamp", "ExpandCollapse", "MotionFloat", "MotionRect", "MotionProfileId", "Eased", "Damped", "Rest", "Driven", "EasedPlan", "MotionIntent", "PersistentShape", "SurfaceNode", "ShadowPlane", "HostKey")) || (name == "copy" && method.containingClass?.name in setOf("MotionProfileId")) || name in setOf("prepare", "prepareSegment", "prepareDrive", "commit", "commitDrive", "commitAtomic", "emit", "emitDrive", "claim", "rawValue", "rawVelocity", "finish", "reduce", "configure", "register", "unregister", "dispose", "ownerClock", "updateSpec", "boundedPlan", "expansionDuration", "observe", "allocateId"))) report(UiRuleId.RawUiMotion, node)
             val compose = owner.startsWith("androidx.compose.")
             if (policy) {
                 if (owner.startsWith("androidx.compose.animation.") ||

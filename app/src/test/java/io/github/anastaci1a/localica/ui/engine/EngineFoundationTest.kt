@@ -3,7 +3,6 @@ package io.github.anastaci1a.localica.ui.engine
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import io.github.anastaci1a.localica.ui.spec.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -131,13 +130,10 @@ class EngineFoundationTest {
             val before=rect.valueAt(h.clock.stampNow)
             assertThrows(IllegalArgumentException::class.java) { rect.retarget(Rect(1f,2f,3f,Float.NaN),profile) }; assertEquals(before,rect.valueAt(h.clock.stampNow))
             rect.claim(this); assertThrows(IllegalStateException::class.java) { rect.drive(Rect.Zero,h.clock.stampNow) }; assertThrows(IllegalStateException::class.java) { rect.retarget(Rect.Zero,profile) }
-            val color=MotionColor(h.clock,Color.Red)
-            color.retarget(Color.Blue,profile); val sample=color.valueAt(h.clock.stampNow)
-            assertThrows(IllegalArgumentException::class.java) { color.retarget(Color.Unspecified,profile) }; assertEquals(sample,color.valueAt(h.clock.stampNow))
             val bounded=MotionFloat(h.clock,.5f,1f,0.0..1.0); bounded.drive(1f,h.clock.stampNow); assertEquals(0f,bounded.velocityAt(h.clock.stampNow),0f)
             val edge=MotionFloat(h.clock,0f,1f); val i=edge.prepare(1f,profile)!!; edge.retarget(.5f,profile); val old=bounded.target
             assertThrows(IllegalStateException::class.java) { commitAtomic(listOf(bounded to bounded.prepare(.5f,profile,i.stamp)!!,edge to i)) }; assertEquals(old,bounded.target,0f)
-            rect.dispose(); color.dispose(); edge.dispose(); bounded.dispose()
+            rect.dispose(); edge.dispose(); bounded.dispose()
         }
     }
     @Test fun scalarSamplingAllocatesNoPerReadObjectsAfterWarmup() {

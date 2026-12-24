@@ -55,28 +55,23 @@ class PlatformDurationScaleTest {
             actual.scale(scale)
             val a = MotionFloat(actual.clock, 0f, 1f)
             val b = MotionFloat(control.clock, 0f, 1f)
-            val springA = MotionFloat(actual.clock, 0f, 1f)
-            val springB = MotionFloat(control.clock, 0f, 1f)
             val basis = ExpansionBasis(Rect(0f, 0f, 100f, 100f), Rect(0f, 0f, 1100f, 100f), 1f)
             val (expansionA, rectA) = actual.legacyRig(basis, 1200f)
             val (expansionB, rectB) = control.legacyRig(basis, 1200f)
             a.retarget(1f, motionProfileId(MotionProfile.Control)); b.retarget(1f, motionProfileId(MotionProfile.Control))
-            springA.retargetSpring(1f, springProfileId(SpringProfile.Page))
-            springB.retargetSpring(1f, springProfileId(SpringProfile.Page))
             expansionA.target(true); expansionB.target(true)
             repeat(31) { frame ->
                 val stamp = actual.clock.stampNow
                 val referenceStamp = FrameStamp(1_000_000_000L + (frame * 8_000_000L / scale).toLong(), stamp.sequence)
                 assertEquals(b.valueAt(referenceStamp).toRawBits(), a.valueAt(stamp).toRawBits())
-                assertEquals(springB.valueAt(referenceStamp).toRawBits(), springA.valueAt(stamp).toRawBits())
                 assertEquals(expansionB.phase.valueAt(referenceStamp).toRawBits(), expansionA.phase.valueAt(stamp).toRawBits())
                 assertEquals(rectB.valueAt(referenceStamp), rectA.valueAt(stamp))
                 actual.advance(.008)
             }
             actual.advance(10.0)
-            assertTrue(a.settled); assertTrue(springA.settled); assertTrue(expansionA.phase.settled)
+            assertTrue(a.settled); assertTrue(expansionA.phase.settled)
             assertEquals(basis.endBounds, rectA.value())
-            a.dispose(); b.dispose(); springA.dispose(); springB.dispose(); expansionA.dispose(); expansionB.dispose()
+            a.dispose(); b.dispose(); expansionA.dispose(); expansionB.dispose()
         } }
     }
 
