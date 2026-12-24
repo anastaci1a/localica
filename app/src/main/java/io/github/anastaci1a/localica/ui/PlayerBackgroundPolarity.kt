@@ -392,9 +392,8 @@ internal fun backgroundLightInk(roles: List<Pair<List<BackgroundRgb>, Float>>, a
         }
     }
     if (total <= 0.0) return true
-    fun linear(x: Double) = if (x <= .04045) x / 12.92 else ((x + .055) / 1.055).pow(2.4)
     val red = r / total; val green = g / total; val blue = b / total
-    val luminance = .2126 * linear(red) + .7152 * linear(green) + .0722 * linear(blue)
+    val luminance = BackdropGrade.srgbLuminance(red, green, blue)
     onMean?.invoke(BackgroundMean(red, green, blue, luminance))
     // Compare white (1.05 / (L + .05)) with black ((L + .05) / .05).
     // The old palette cutoff is not a contrast rule for already-toned pixels.
@@ -432,8 +431,7 @@ internal fun backgroundJointContrast(black: List<Pair<List<BackgroundRgb>, Float
         mean ?: return null
         if (listOf(mean.red, mean.green, mean.blue).any { !it.isFinite() || it !in 0.0..1.000001 }) return null
         val r = mean.red.coerceIn(0.0, 1.0); val g = mean.green.coerceIn(0.0, 1.0); val b = mean.blue.coerceIn(0.0, 1.0)
-        fun linear(x: Double) = if (x <= .04045) x / 12.92 else ((x + .055) / 1.055).pow(2.4)
-        return BackgroundMean(r, g, b, .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b))
+        return BackgroundMean(r, g, b, BackdropGrade.srgbLuminance(r, g, b))
     }
     val b = bounded(blackMean) ?: return null
     val w = bounded(whiteMean) ?: return null

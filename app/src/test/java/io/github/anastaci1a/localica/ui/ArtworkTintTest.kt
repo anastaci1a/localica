@@ -36,5 +36,6 @@ class ArtworkTintTest {
 
     @Test fun resultIsOpaque() {
         assertEquals(0xFF, placeholderTint(rgb(10, 200, 30), dark = true) ushr 24)
+        assertEquals(rgb(0x5B, 0x94, 0xE0), placeholderTint(rgb(0x51, 0x93, 0xEB), dark = false))
     }
 }

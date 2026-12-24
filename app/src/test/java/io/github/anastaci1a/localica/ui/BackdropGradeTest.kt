@@ -130,6 +130,12 @@ class BackdropGradeTest {
         assertEquals(0x80_2B2B3A.toInt(), BackdropGrade.applyPixel(0x80_2B2B3A.toInt(), 0f))
     }
 
+    @Test fun colourMathsMatchesReferenceValues() {
+        assertEquals(.2126 * .0402 / 12.92 + .7152, BackdropGrade.srgbLuminance(.0402, 1.0, 0.0), 1e-12)
+        assertArrayEquals(doubleArrayOf(.76688701848621732, -.046270906020958569, -.077995751880508113), BackdropGrade.toLab(.2, .5, .8), 1e-13)
+        assertArrayEquals(doubleArrayOf(.34908996722134411, .12506493692286602, .48811283182254850), BackdropGrade.fromLab(.6, .1, -.1), 1e-13)
+    }
+
     @Test fun toneCarriesTheShiftAndZeroShiftIsIdentity() {
         assertTrue(GlassTone().identity)
         assertFalse(GlassTone(shift = .1f).identity)

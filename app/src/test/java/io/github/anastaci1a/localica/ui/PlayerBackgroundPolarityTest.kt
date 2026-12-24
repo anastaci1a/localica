@@ -64,6 +64,10 @@ class PlayerBackgroundPolarityTest {
     @Test fun alreadyTonedHalfWhiteChoosesTheHigherContrastBlackInk() {
         assertFalse(backgroundLightInk(listOf(listOf(BackgroundRgb(.5f, .5f, .5f)) to 1f), listOf(1f)))
         assertTrue(backgroundLightInk(listOf(listOf(BackgroundRgb(.3f, .3f, .3f)) to 1f), listOf(1f)))
+        val colour = listOf(listOf(BackgroundRgb(.0402f, 1f, 0f)) to 1f)
+        val expected = .2126 * .0402f / 12.92 + .7152
+        backgroundLightInk(colour, listOf(1f)) { assertEquals(expected, it.luminance, 1e-9) }
+        assertEquals(expected, requireNotNull(backgroundSingleContrast(colour, listOf(1f))).mean.luminance, 1e-9)
     }
 
     @Test fun fixedPaintedBackingChoosesIndependentlyOfPriorInk() {

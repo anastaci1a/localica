@@ -1,6 +1,5 @@
 package io.github.anastaci1a.localica.ui
 
-import kotlin.math.abs
 import kotlin.math.cbrt
 import kotlin.math.pow
 
@@ -74,8 +73,10 @@ internal object BackdropGrade {
     }
     private fun inGamut(rgb: DoubleArray) = rgb.all { it >= -1e-9 && it <= 1.0 + 1e-9 }
     fun luminance(r: Double, g: Double, b: Double) = .2126 * r + .7152 * g + .0722 * b
+    /** Relative luminance of an sRGB (0..1) colour. */
+    fun srgbLuminance(r: Double, g: Double, b: Double) = luminance(linear(r), linear(g), linear(b))
     private fun linear(x: Double) = if (x <= .04045) x / 12.92 else ((x + .055) / 1.055).pow(2.4)
-    private fun delinear(x: Double): Double { val v = x.coerceIn(0.0, 1.0); return if (v <= .0031308) v * 12.92 else 1.055 * v.pow(1 / 2.4) - .055 }
+    fun delinear(x: Double): Double { val v = x.coerceIn(0.0, 1.0); return if (v <= .0031308) v * 12.92 else 1.055 * v.pow(1 / 2.4) - .055 }
 
     /** OKLab as [L, a, b] from linear sRGB. */
     fun toLab(r: Double, g: Double, b: Double): DoubleArray {
@@ -94,7 +95,6 @@ internal object BackdropGrade {
             -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s,
             -.0041960863 * l - .7034186147 * m + 1.7076147010 * s)
     }
-    /** sRGB (0..1) to OKLab, for tests and diagnostics. */
+    /** sRGB (0..1) to OKLab. */
     fun labOf(r: Double, g: Double, b: Double) = toLab(linear(r), linear(g), linear(b))
-    @Suppress("unused") private fun near(a: Double, b: Double) = abs(a - b) < 1e-9
 }
