@@ -126,6 +126,9 @@ class SettingsPathRestorationTest {
         compose.onNodeWithTag("pack-icon-tab.home").assertExists()
         repeat(3) { compose.onNodeWithContentDescription("Back from settings").performClick() }
         compose.onNodeWithText("Search settings").performTextInput("Icon packs")
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithTag("search-result:Icon packs").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNode(hasText("Icon packs", substring = false) and !hasSetTextAction()).performClick()
         compose.onNodeWithContentDescription("Back from settings").performClick()
         compose.onNodeWithText("Interface", substring = false).assertIsDisplayed()

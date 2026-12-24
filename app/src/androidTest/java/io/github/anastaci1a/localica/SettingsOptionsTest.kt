@@ -177,6 +177,9 @@ class SettingsOptionsTest {
     @Test fun rootSettingsSearchReachesScannerAndItsSharedFolderPages() {
         compose.setContent { LocalicaTheme { FolderSettings(LibraryUiState(loading = false), {}, {}, {}) } }
         compose.onNode(hasSetTextAction()).performTextInput("scanner")
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithTag("search-result:Scanner").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("Scanner").performClick()
         compose.onNodeWithContentDescription("Search settings input").assertDoesNotExist()
         compose.onNodeWithText("Folders to scan").assertDoesNotExist()
@@ -205,6 +208,9 @@ class SettingsOptionsTest {
             assertFalse(preferences.fullScanOnLaunch)
             compose.setContent { LocalicaTheme { FolderSettings(LibraryUiState(loading = false), {}, {}, {}) } }
             compose.onNode(hasSetTextAction()).performTextInput("Quick Scan")
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithTag("search-result:Scanner").fetchSemanticsNodes().isNotEmpty()
+            }
             compose.onNodeWithText("Scanner").performClick()
             compose.onNodeWithText("Quick Scan adds new songs.", substring = true).performScrollTo().assertIsDisplayed()
             compose.onNode(hasText("Quick Scan") and !isToggleable()).performScrollTo().assertExists()
