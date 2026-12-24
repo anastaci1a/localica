@@ -146,12 +146,6 @@ internal val LocalSurfaceShadows = staticCompositionLocalOf<ShadowPlane?> { null
     return surfaceGlassShadow(radius, if (group == null) null else anchor, group, opacity)
 }
 
-/** Compatibility host for existing synthetic scenes; production uses the Engine viewport host. */
-@Composable internal fun Modifier.pageShadowHost(plane: ShadowPlane): Modifier {
-    val appearance = LocalGlassAppearance.current
-    return shadowPlaneHost(plane, appearance.shadowStrength, appearance.shadowSpread)
-}
-
 /** Quiet homes have a physical shape/identity even while their field is absent. */
 @Composable internal fun Modifier.quietGlassCaster(anchor: GlassAnchor): Modifier {
     val plane=rememberShadowPlane()

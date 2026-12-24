@@ -36,7 +36,7 @@ class TouchProtectionTest {
     /** Every shared control type, each reporting any activation or value change. */
     private enum class Control(val tag: String) {
         GlassButton("glass-button"), PopupOpener("popup-opener"), TextButton("text-button"),
-        SwitchRow("settings-switch"), Slider("slider"), Choices("choice-option-1"), FilterChoice("filter-choice"),
+        SwitchRow("settings-switch"), Slider("slider"), Choices("choice-option-1"),
         Checkbox("checkbox"),
     }
 
@@ -49,7 +49,6 @@ class TouchProtectionTest {
             Control.SwitchRow -> BooleanPreference("Switch", false) { activate() }
             Control.Slider -> InterfaceSlider(.5f, { activate() }, Modifier.testTag(control.tag))
             Control.Choices -> GlassChoices(listOf("First", "Second"), 0, horizontal = true) { activate() }
-            Control.FilterChoice -> Box(Modifier.testTag(control.tag)) { GlassFilterChoice(false, { activate() }, "Filter", true) }
             Control.Checkbox -> InterfaceCheckbox(false, { activate() }, Modifier.testTag(control.tag))
         }
     }

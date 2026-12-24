@@ -57,16 +57,6 @@ class SettingsStockGeometryTest {
         }
     }
 
-    @Composable private fun LegacyReview(candidates: Boolean) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(summary)
-            if (candidates) listOf("Use Album A · song-a.mp3", "Use Unknown album · song-b.mp3").forEach { label ->
-                ActionTextButton({ clicks += label }) { Text(label) }
-            }
-        }
-    }
-
     @Composable private fun LegacyIcons() {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("comparison"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -88,8 +78,6 @@ class SettingsStockGeometryTest {
                     if (!adopted) when (sample) {
                         0 -> LegacyOrder(false)
                         1 -> LegacyOrder(true)
-                        2 -> LegacyReview(true)
-                        3 -> LegacyReview(false)
                         else -> LegacyIcons()
                     } else when (sample) {
                         0, 1 -> SettingsOrderCard(title,
@@ -98,11 +86,6 @@ class SettingsStockGeometryTest {
                             moveDown = { ActionTextButton({ clicks += "down" }, enabled = enabled) { Text("Move down") } },
                             remove = { ActionTextButton({ clicks += "remove" }, enabled = enabled) { Text("Remove") } },
                         )
-                        2, 3 -> SettingsReviewItem(title, summary) {
-                            if (sample == 2) listOf("Use Album A · song-a.mp3", "Use Unknown album · song-b.mp3").forEach { label ->
-                                ActionTextButton({ clicks += label }) { Text(label) }
-                            }
-                        }
                         else -> SettingsIconComparisonRow(SettingsComparisonIcon(primary, "Pack: menu.pin"),
                             SettingsComparisonIcon(comparison, "Built-in: menu.pin"), title, summary, Modifier.testTag("comparison"))
                     }
@@ -186,7 +169,5 @@ class SettingsStockGeometryTest {
 
     @Test fun tabCardMatchesPinnedInlineGeometry() = compare(0)
     @Test fun filterCardMatchesPinnedWrappingGeometry() = compare(1)
-    @Test fun reviewCandidatesMatchPinnedMetadataGeometry() = compare(2)
-    @Test fun unmatchedReviewMatchesPinnedMetadataGeometry() = compare(3)
     @Test fun iconComparisonMatchesPinnedMetadataGeometry() = compare(4)
 }

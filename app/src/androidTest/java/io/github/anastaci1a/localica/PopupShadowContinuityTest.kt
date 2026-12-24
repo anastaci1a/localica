@@ -400,7 +400,7 @@ class PopupShadowContinuityTest {
                 val group = rememberShadowPlane()
                 CompositionLocalProvider(LocalFrostedBackdrop provides source, LocalModalBackdrop provides modal,
                     LocalPageShadows provides group) {
-                    Box(Modifier.fillMaxSize().recordFrostedBackdrop(modal).pageShadowHost(group)) {
+                    Box(Modifier.fillMaxSize().recordFrostedBackdrop(modal).shadowPlaneHost(group, LocalGlassAppearance.current.shadowStrength, LocalGlassAppearance.current.shadowSpread)) {
                         Canvas(Modifier.fillMaxSize().recordFrostedBackdrop(source)) { drawRect(androidx.compose.ui.graphics.Color.White) }
                         if (nested) {
                             GlassMorphPopup(true, rememberGlassAnchor(), {}, GlassPlacement.Center, fitContent = false) {

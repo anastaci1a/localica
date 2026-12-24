@@ -216,7 +216,6 @@ class ShadowContinuityTest {
             assertTrue("The same contour pixels must be cut out: maximum delta=$maximum", maximum <= .03f)
         }
     }
-    @Test fun filterAvailabilityDoesNotCutItsShadowAtEitherEndpoint() = availability("filter")
     @Test fun settingsAvailabilityDoesNotCutItsShadowAtEitherEndpoint() = availability("settings")
     @Test fun dragBubbleLandingDoesNotCutItsShadowAtEitherEndpoint() = availability("bubble")
 
@@ -283,7 +282,6 @@ class ShadowContinuityTest {
                     Box(Modifier.width(160.dp).testTag("shadow-button"), propagateMinConstraints = true) {
                         when (context) {
                             "button" -> GlassActionButton(AppIcon.ActionEllipsis, "Actions", enabled = enabled) {}
-                            "filter" -> GlassFilterChoice(false, {}, "Filter", enabled)
                             "settings" -> SettingsLink("Settings", enabled = enabled) {}
                             "bubble" -> {
                                 GlassDragBubble(Modifier.fillMaxWidth().height(48.dp), landing = { 1f - opacity.value }) {}
@@ -297,7 +295,7 @@ class ShadowContinuityTest {
         compose.mainClock.autoAdvance = false
         val scene = compose.onNodeWithTag("shadow-scene")
         val origin = scene.fetchSemanticsNode().boundsInRoot.topLeft
-        val subject = if (context == "filter") compose.onNode(isToggleable()) else compose.onNodeWithTag("shadow-button")
+        val subject = compose.onNodeWithTag("shadow-button")
         val body = subject.fetchSemanticsNode().boundsInRoot.translate(-origin)
         val d = compose.density.density
         val probe = ShadowFrameProbe(Rect(body.center.x-12*d, body.bottom+4*d, body.center.x+12*d, body.bottom+8*d))

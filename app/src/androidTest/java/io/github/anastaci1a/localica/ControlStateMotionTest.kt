@@ -211,7 +211,6 @@ class ControlStateMotionTest {
             ActionMenuItem("Menu action", enabled, icon = AppIcon.ActionEllipsis) { calls++ }
             SettingsLink("Settings action", enabled = enabled) { calls++ }
             InterfaceCheckbox(false, { calls++ }, Modifier.testTag("checkbox"), enabled)
-            GlassFilterChoice(false, { calls++ }, "Filter action", enabled)
             TransportButton(TransportGlyph.PlayPause, false, "Transport", { calls++ },
                 Modifier.size(48.dp), 24.dp, Color.Black, enabled, false)
         } } }
@@ -221,7 +220,7 @@ class ControlStateMotionTest {
         listOf("Glass icon", "Quiet icon", "Plain icon", "Transport").forEach {
             compose.onNodeWithContentDescription(it).assertIsNotEnabled().performTouchInput { click() }
         }
-        listOf("Glass action", "Menu action", "Settings action", "Filter action").forEach {
+        listOf("Glass action", "Menu action", "Settings action").forEach {
             compose.onNodeWithText(it).assertIsNotEnabled().performTouchInput { click() }
         }
         compose.onNodeWithTag("checkbox").assertIsNotEnabled().performTouchInput { click() }

@@ -180,7 +180,6 @@ internal fun verifyNativeShadowCallers(rule: ComposeContentTestRule, mode: Glass
                     Box(Modifier.width(160.dp).testTag("oracle-control"), propagateMinConstraints = true) {
                         when (kind) {
                             "button" -> GlassActionButton(AppIcon.ActionEllipsis, "Actions", Modifier.glassAnchor(anchor), enabled = available) {}
-                            "filter" -> GlassFilterChoice(false, {}, "Filter", available)
                             "settings" -> SettingsLink("Settings", enabled = available, anchor = anchor) {}
                             "bubble" -> GlassDragBubble(Modifier.fillMaxWidth().height(48.dp), landing = { if (available) 0f else .62f }) {}
                         }
@@ -192,10 +191,10 @@ internal fun verifyNativeShadowCallers(rule: ComposeContentTestRule, mode: Glass
     rule.waitForIdle()
     val scene = rule.onNodeWithTag("oracle-scene")
     ShadowNativeCapture(rule, scene) { clock.stampNow.sequence }.use { capture ->
-        for (caller in listOf("button", "filter", "settings", "bubble")) {
+        for (caller in listOf("button", "settings", "bubble")) {
             rule.runOnIdle { kind = caller; available = true }
             rule.waitForIdle()
-            val subject = if (caller == "filter") rule.onNode(isToggleable()) else rule.onNodeWithTag("oracle-control")
+            val subject = rule.onNodeWithTag("oracle-control")
             val body = subject.fetchSemanticsNode().boundsInRoot.translate(-scene.fetchSemanticsNode().boundsInRoot.topLeft)
             val radius = when (caller) { "settings" -> 20f * rule.density.density; "bubble" -> 16f * rule.density.density; else -> body.height / 2f }
             for ((sample, enabled) in listOf(true, false, true).withIndex()) {

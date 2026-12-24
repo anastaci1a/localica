@@ -2798,39 +2798,6 @@
     <issue
         id="LiteralUiSpacing"
         message="Use validated Spec tokens"
-        errorLine1="    Box(Modifier.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically)) {"
-        errorLine2="                                ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/InterfaceControls.kt"
-            line="442"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="LiteralUiSpacing"
-        message="Use validated Spec tokens"
-        errorLine1="        LiquidGlassSurface(Modifier.height(40.dp).ownButtonDrag(enabled).toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })"
-        errorLine2="                                           ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/InterfaceControls.kt"
-            line="443"
-            column="44"/>
-    </issue>
-
-    <issue
-        id="LiteralUiSpacing"
-        message="Use validated Spec tokens"
-        errorLine1="            Text(label, Modifier.align(Alignment.Center).padding(horizontal = 14.dp), style = MaterialTheme.typography.labelLarge)"
-        errorLine2="                                                                              ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/InterfaceControls.kt"
-            line="446"
-            column="79"/>
-    </issue>
-
-    <issue
-        id="LiteralUiSpacing"
-        message="Use validated Spec tokens"
         errorLine1="    val artwork = RoundedCornerShape(8.dp)"
         errorLine2="                                     ~~~~">
         <location
@@ -7490,17 +7457,6 @@
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/InterfaceControls.kt"
             line="423"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="NonPresetScreenLayout"
-        message="Use stock screen layout slots"
-        errorLine1="    Box(Modifier.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically)) {"
-        errorLine2="    ~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/InterfaceControls.kt"
-            line="442"
             column="5"/>
     </issue>
 

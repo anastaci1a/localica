@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.input.key.*
 import androidx.compose.foundation.focusable
@@ -419,19 +418,6 @@ internal fun InterfaceCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> 
         val d = 1.dp.toPx()
         val check = Path().apply { moveTo(center.x - 4.5f * d, center.y); lineTo(center.x - 1f * d, center.y + 3.5f * d); lineTo(center.x + 5f * d, center.y - 4f * d) }
         drawPath(check, foreground.copy(alpha = progress), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-    }
-}
-
-@Composable
-internal fun GlassFilterChoice(checked: Boolean, onClick: () -> Unit, label: String, enabled: Boolean) {
-    val opacity by animateControlStateFloat(if (enabled) 1f else .38f, enabled, "Filter availability")
-    val selection by animateControlStateFloat(if (checked) .09f else 0f, checked, "Filter selection")
-    Box(Modifier.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically)) {
-        LiquidGlassSurface(Modifier.height(40.dp).ownButtonDrag(enabled).toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
-            .semantics { selected = checked }.glassShadowOpacity { opacity },
-            tint = Color.Black.copy(alpha = selection), pressFeedback = enabled) {
-            Text(label, Modifier.align(Alignment.Center).padding(horizontal = 14.dp), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

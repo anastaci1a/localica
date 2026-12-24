@@ -326,7 +326,7 @@ class GlassShadowTest {
             CompositionLocalProvider(LocalPageShadows provides group, LocalGlassAppearance provides
                 io.github.anastaci1a.localica.navigation.GlassAppearance(shadowStrength = 1f)) {
                 Box(Modifier.size(240.dp, 160.dp).background(Color.White)
-                    .pageShadowHost(group).testTag("shadow-union"), contentAlignment = Alignment.Center) {
+                    .shadowPlaneHost(group, LocalGlassAppearance.current.shadowStrength, LocalGlassAppearance.current.shadowSpread).testTag("shadow-union"), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(104.dp, 52.dp).glassAnchor(anchor).pageGlassCaster())
                 }
             }

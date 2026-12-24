@@ -38,22 +38,6 @@ internal fun SettingsOrderCard(
     }
 }
 
-/** Review metadata and its candidate actions grow together without imposing a minimum height. */
-@Composable
-internal fun SettingsReviewItem(
-    title: String,
-    summary: String,
-    candidateActions: @Composable ColumnScope.() -> Unit,
-) {
-    val spec = LocalUiSpec.current.spec
-    Column(Modifier.fillMaxWidth().padding(vertical = spec.space.getValue(Space.Compact)),
-        verticalArrangement = Arrangement.spacedBy(spec.space.getValue(Space.Tight))) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        Text(summary)
-        candidateActions()
-    }
-}
-
 internal data class SettingsComparisonIcon(val painter: Painter, val contentDescription: String)
 
 /** Two fixed icon samples precede weighted, naturally wrapping metadata in logical order. */
