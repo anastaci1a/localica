@@ -129,55 +129,6 @@ internal fun pairedCircleLensField(point: Offset, centers: Pair<Offset, Offset>,
     return blended.copy(inward = blended.inward + direction *
         ((second.distance - first.distance) * 3f * t * (1f - t) / width))
 }
-internal data class LensRay(val offset: Offset, val normalZ: Float, val height: Float, val normalXY: Offset = Offset.Zero)
-
-/** Shared vertex illumination for ordinary and layered legacy lenses. */
-internal fun lensReflectionColor(ray: LensRay, tone: GlassTone, power: Float = 1f): Int {
-    val facing = (ray.normalXY.x * -.45f + ray.normalXY.y * -.75f + ray.normalZ * .6f) / 1.06066f
-    val grazing = 1f - ray.normalZ
-    val opacity = (.018f * grazing + .26f * grazing * grazing * grazing) * power *
-        if (facing >= 0f) facing else -facing * .3f
-    return glassGray(tone.channel(if (facing >= 0f) 1f else 0f), opacity)
-}
-
-internal fun glassGray(value: Float, opacity: Float): Int {
-    val c = (value * 255f).toInt().coerceIn(0, 255)
-    return ((opacity * 255f).toInt().coerceIn(0, 255) shl 24) or (c shl 16) or (c shl 8) or c
-}
-
-/** Shared mathematical model for both execution adapters. Shape depth changes the
- * surface normal and ray path together; there is no zoom transform or inset plate. */
-internal fun lensRay(field: LensField, span: Float, depth: Float, flattening: Float = 0f): LensRay {
-    if (field.distance < 0f || span <= 0f) return LensRay(Offset.Zero, 1f, 0f)
-    val u = (1f - field.distance / span).coerceIn(0f, 1f)
-    val root = sqrt(max(1f - u * u, .0004f))
-    val requested = depth.coerceIn(.05f, 4f)
-    val opticalDepth = requested / sqrt(1f + requested * requested / 4f)
-    val crown = span * .62f * opticalDepth
-    // A continuously curved shoulder carries most of the optical power. The
-    // center retains finite curvature without magnifying the whole face like a
-    // thick spherical lens. This is the derivative of the same height field,
-    // not an independent rim displacement or a flat-center mask.
-    val shoulder = .4f + .06f * flattening.coerceIn(0f, 1f)
-    val height = crown * root * (1f + shoulder * u * u)
-    val slope = crown / span * u / root * (1f - 2f * shoulder + 3f * shoulder * u * u)
-    val gx = -field.inward.x * slope
-    val gy = -field.inward.y * slope
-    val z = 1f / sqrt(1f + gx * gx + gy * gy)
-    val nx = gx * z
-    val ny = gy * z
-    // Entry and exit interfaces: a single height projection nearly cancels the
-    // changing slope and looks like uniform zoom. The emerging ray bends again.
-    val eta = 1f / 1.33f
-    val k = sqrt(max(1f - eta * eta * (1f - z * z), 0f))
-    val factor = eta * z - k
-    val rz = -eta + factor * z
-    val inside = Offset(nx * factor, ny * factor)
-    val outside = inside * 1.33f
-    val exitZ = sqrt(max(1f - outside.getDistanceSquared(), .01f))
-    val offset = inside * (height / max(-rz, .12f)) + outside * (span * .32f * opticalDepth / exitZ)
-    return LensRay(offset, z, height, Offset(nx, ny))
-}
 
 /** Precision noise in coordinate subtraction must not rebuild a silhouette while
  * its content simply translates. The origin retains full subpixel precision. */
