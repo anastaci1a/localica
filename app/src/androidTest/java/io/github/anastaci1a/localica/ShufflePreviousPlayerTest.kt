@@ -2,7 +2,6 @@ package io.github.anastaci1a.localica
 
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -72,7 +71,6 @@ class ShufflePreviousPlayerTest {
                     }
                     assertNotNull("Full player stays expanded", device.findFresh(By.desc("Collapse player"), 5000))
                     assertNotNull("Displayed song: $title", device.findFresh(By.text(title), 5000))
-                    Log.i("ShufflePreviousProof", "at entry=${visit.entryId} token=${visit.token} cycle=${visit.cycle} title=$title playing=$playing")
                 }
                 fun seek(position: Long) {
                     var request = 0L
@@ -121,7 +119,6 @@ class ShufflePreviousPlayerTest {
                         at(previous, tracks[2].title)
                         click("Next")
                         at(anchor, tracks[3].title)
-                        Log.i("ShufflePreviousProof", "PASS playing Previous anchor=$anchor previous=$previous")
                     }
                     for (index in listOf(2, 1)) {
                         val expected = journey().previous!!
@@ -163,38 +160,30 @@ class ShufflePreviousPlayerTest {
                     } else assertNull("Only Repeat All extends the shuffle cycle", following)
                     val duration = requireNotNull(connection.state.value.durationMs)
                     assertTrue(duration > 1000)
-                    Log.i("ShufflePreviousProof", "before exhaustion seek: ${connection.state.value}")
                     seek(duration - 250)
-                    Log.i("ShufflePreviousProof", "after exhaustion seek: ${connection.state.value}")
                     assertFalse("Exhaustion setup remains paused", connection.state.value.playWhenReady)
-                    Log.i("ShufflePreviousProof", "current semantics Play=${compose.onAllNodesWithContentDescription("Play").fetchSemanticsNodes().size} " +
-                        "ShuffleOn=${compose.onAllNodesWithContentDescription("Shuffle: on").fetchSemanticsNodes().size}")
+                    compose.onNodeWithContentDescription("Play").assertIsDisplayed().assertIsEnabled()
+                    compose.onNodeWithContentDescription("Shuffle: on").assertIsDisplayed()
                     val refreshedLabels = mutableSetOf<String>()
                     fun refresh(node: android.view.accessibility.AccessibilityNodeInfo) {
-                        val old = node.contentDescription?.toString()
-                        val live = node.refresh()
-                        val label = node.contentDescription?.toString()
-                        if (old != null || label != null) Log.i("ShufflePreviousProof", "accessibility refresh old=$old live=$live current=$label")
-                        if (live) {
-                            label?.let(refreshedLabels::add)
+                        if (node.refresh()) {
+                            node.contentDescription?.toString()?.let(refreshedLabels::add)
                             for (index in 0 until node.childCount) node.getChild(index)?.let(::refresh)
                         }
                     }
                     instrumentation.uiAutomation.rootInActiveWindow?.let(::refresh)
-                    compose.onNodeWithContentDescription("Play").assertIsDisplayed().assertIsEnabled()
-                    compose.onNodeWithContentDescription("Shuffle: on").assertIsDisplayed()
                     assertTrue("Fresh accessibility must expose Play", "Play" in refreshedLabels)
                     assertTrue("Fresh accessibility must expose enabled shuffle", "Shuffle: on" in refreshedLabels)
                     click("Play")
+                    // The tap can return over a second after playback starts, so each state awaited here must last.
                     when (repeatMode) {
                         QueueRepeat.Off -> await(15_000) { healthy(); connection.state.value.ended && !connection.state.value.isPlaying }
                         QueueRepeat.All -> await(15_000) { healthy(); connection.state.value.playbackVisit == following!!.token &&
                             journey().current == following && connection.state.value.isPlaying }
                         QueueRepeat.One -> await(15_000) { healthy(); connection.state.value.playbackVisit == last.token &&
-                            connection.state.value.isPlaying && connection.state.value.positionMs < 1000 }
+                            connection.state.value.isPlaying && connection.state.value.positionMs < duration / 2 }
                     }
                     if (repeatMode != QueueRepeat.All) assertEquals(last, journey().current)
-                    Log.i("ShufflePreviousProof", "PASS repeat=$repeatMode entries=${ids.size} anchor=${anchor.token} last=${last.token} next=${following?.token}")
                     main { connection.clear() }
                     await(15_000) { connection.state.value.trackUri == null }
                 }
