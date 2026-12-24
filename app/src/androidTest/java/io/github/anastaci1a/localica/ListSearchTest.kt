@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.layout.Box
@@ -55,7 +56,7 @@ class ListSearchTest {
         var lastSample: SearchMorphSample? = null
         try {
             compose.setContent { LocalicaTheme {
-                CompositionLocalProvider(LocalSearchMorphObserver provides { lastSample = it }) {
+                TracedSearch({ lastSample = it }) {
                     BrowserScreen(LibraryUiState(LibrarySnapshot(folders = listOf(FolderSelection("height-root", "Music")),
                         tracks = tracks), loading = false), PlaylistState(), route, {}, {}, {},
                         { _, _, _ -> }, null, null, true, false, queryDispatcher = Dispatchers.Unconfined)
@@ -374,12 +375,17 @@ class ListSearchTest {
             block()
         } catch (caught: Throwable) {
             failure = caught
+            // The report outlives the device log: keep what the editor and keyboard did before this wait expired (#782).
+            cleanup {
+                caught.addSuppressed(AssertionError("Search and keyboard events:\n" +
+                    shell("logcat -d -v threadtime -s ListSearchReopen:I ImeTracker:I LatinIME:I *:S")
+                        .lines().takeLast(150).joinToString("\n")))
+            }
         } finally {
             cleanup { setup.forEach { android.util.Log.i("ListSearchSlotSetup", it) } }
             cleanup {
                 if (original == "null") shell("settings delete secure $key") else shell("settings put secure $key $original")
                 assertEquals("Restore native keyboard policy", original, shell("settings get secure $key"))
-                compose.awaitSystemImeHardKeyboardPolicy(::shell, (original.toIntOrNull() ?: 0) != 0)
             }
             scales.forEach { (name, value) ->
                 cleanup {
@@ -393,6 +399,18 @@ class ListSearchTest {
     private fun trace(message: String) {
         android.util.Log.i("ListSearchReopen", "${android.os.SystemClock.uptimeMillis()} $message")
     }
+
+    @Composable private fun TracedSearch(onSample: (SearchMorphSample) -> Unit = {}, content: @Composable () -> Unit) =
+        CompositionLocalProvider(
+            LocalTextEditingObservation provides { trace("text $it") },
+            LocalSearchEditTrace provides { trace("editor $it") },
+            LocalSearchMorphObserver provides { sample ->
+                onSample(sample)
+                val value = "opening=${sample.opening} progressStep=${(sample.progress * 10).toInt()} window=${sample.windowFocused} ime=${sample.ime} nativeIme=${sample.nativeIme} source=${sample.imeSource} target=${sample.imeTarget}"
+                if (lastMorph != value) { lastMorph = value; trace("morph $value") }
+            },
+            content = content,
+        )
 
     private fun awaitSearchFocus() {
         // Window focus arrives outside Compose's animation clock. Assert the editor's
@@ -432,14 +450,7 @@ class ListSearchTest {
             fileName = "$n.mp3", relativePath = "$n.mp3") }
         try {
             BrowseSchedulerWatchdog.phase("install list search fixture")
-            compose.setContent { LocalicaTheme { CompositionLocalProvider(
-                LocalTextEditingObservation provides { trace("text $it") },
-                LocalSearchEditTrace provides { trace("editor $it") },
-                LocalSearchMorphObserver provides { sample ->
-                    val value = "opening=${sample.opening} progressStep=${(sample.progress * 10).toInt()} window=${sample.windowFocused} ime=${sample.ime} nativeIme=${sample.nativeIme} source=${sample.imeSource} target=${sample.imeTarget}"
-                    if (lastMorph != value) { lastMorph = value; trace("morph $value") }
-                }
-            ) {
+            compose.setContent { LocalicaTheme { TracedSearch {
                 val root = LocalView.current
                 SideEffect {
                     val value = "activityView=${System.identityHashCode(root)} window=${System.identityHashCode(root.windowToken)} focus=${root.hasWindowFocus()} attached=${root.isAttachedToWindow} shown=${root.isShown}"

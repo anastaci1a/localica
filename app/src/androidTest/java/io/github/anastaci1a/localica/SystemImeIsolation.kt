@@ -1,8 +1,7 @@
 package io.github.anastaci1a.localica
 
 import android.os.ParcelFileDescriptor
-import androidx.compose.ui.test.ComposeTimeoutException
-import androidx.compose.ui.test.junit4.ComposeTestRule
+import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.rules.ExternalResource
 import org.junit.rules.TestRule
@@ -48,31 +47,27 @@ internal class FreshSystemIme : ExternalResource() {
 }
 
 /**
- * Waits until the bound system keyboard has observed a restored `show_ime_with_hard_keyboard`
- * policy (#593). A running IME learns of the change only through a content observer that
- * Android can deliver seconds later. Until then it keeps the previous test's policy: on the API 36
- * hardware-keyboard emulator it shows a full keyboard for the next editor, then collapses it
+ * Waits until the bound system keyboard has observed a written `show_ime_with_hard_keyboard`
+ * policy (#593). A running IME learns of the change only through a content observer, and Android 16
+ * delays that by 10 s for a background process. Until then it keeps the previous class's policy, so
+ * a docked fixture waits for a keyboard that stays hidden (#782), or shows a full one that collapses
  * mid-edit when the late notification lands, which an editor reads as the user hiding the keyboard.
  *
  * Restarting the IME instead is not an option for docked-keyboard fixtures: after `am force-stop`
  * the system can take longer than a setup budget to bind a fresh keyboard.
  */
-internal fun ComposeTestRule.awaitSystemImeHardKeyboardPolicy(
-    shell: (String) -> String, showWithHardKeyboard: Boolean,
-) {
+private fun awaitSystemImeHardKeyboardPolicy(shell: (String) -> String, showWithHardKeyboard: Boolean) {
     // InputMethodService.SettingsObserver: 0 unknown (read at next use), 1 false, 2 true.
     // No observer line means no bound keyboard; the next bind reads the current setting.
     val settled = setOf("0", if (showWithHardKeyboard) "2" else "1")
-    var observed: String? = null
-    try {
-        waitUntil(20_000) {
-            observed = Regex("""SettingsObserver\{mShowImeWithHardKeyboard=(\d+)\}""")
-                .find(shell("dumpsys -t 2 input_method"))?.groupValues?.get(1)
-            observed == null || observed in settled
-        }
-    } catch (timeout: ComposeTimeoutException) {
-        throw AssertionError("The system keyboard never observed show_ime_with_hard_keyboard=" +
-            "$showWithHardKeyboard (observer state $observed)", timeout)
+    val deadline = SystemClock.uptimeMillis() + 20_000
+    while (true) {
+        val observed = Regex("""SettingsObserver\{mShowImeWithHardKeyboard=(\d+)\}""")
+            .find(shell("dumpsys -t 2 input_method"))?.groupValues?.get(1)
+        if (observed == null || observed in settled) return
+        if (SystemClock.uptimeMillis() >= deadline) throw AssertionError("The system keyboard never observed " +
+            "show_ime_with_hard_keyboard=$showWithHardKeyboard (observer state $observed)")
+        SystemClock.sleep(50)
     }
 }
 
@@ -81,6 +76,7 @@ internal fun ComposeTestRule.awaitSystemImeHardKeyboardPolicy(
  * onShown and complete an inset animation while hardware-keyboard policy suppresses its input view;
  * every inset is then zero. A preceding keyboard fixture can mask that missing precondition.
  * Restore the exact setting after Activities retire; Android owns the IME process and binding.
+ * Await each write: a notification still pending from one class lands in the next one's editor.
  */
 internal class NativeImePolicy : TestRule {
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {
@@ -98,6 +94,7 @@ internal class NativeImePolicy : TestRule {
             try {
                 shell("settings put secure $key 1")
                 check(shell("settings get secure $key") == "1") { "Native keyboard policy must precede Activities" }
+                awaitSystemImeHardKeyboardPolicy(::shell, true)
                 events += "before-activities $key=1 original=$original"
                 base.evaluate()
             } catch (caught: Throwable) {
@@ -107,6 +104,7 @@ internal class NativeImePolicy : TestRule {
                     if (original == "null") shell("settings delete secure $key")
                     else shell("settings put secure $key $original")
                     check(shell("settings get secure $key") == original) { "Restore native keyboard policy" }
+                    awaitSystemImeHardKeyboardPolicy(::shell, (original.toIntOrNull() ?: 0) != 0)
                     events += "after-activities $key=$original"
                 } catch (caught: Throwable) {
                     val primary = failure
