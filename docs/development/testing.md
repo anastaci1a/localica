@@ -65,7 +65,7 @@ Final commands, run only after the candidate is frozen:
 
 ### The system keyboard
 
-The system keyboard is device state that survives app resets between classes. A class that shows it through real text entry starts with [`FreshSystemIme`](../../app/src/androidTest/java/io/github/anastaci1a/localica/SystemImeIsolation.kt), which restarts the keyboard process. A test that changes the default keyboard must restart the system keyboard in cleanup, as [FloatingImeLifecycleTest](../../app/src/androidTest/java/io/github/anastaci1a/localica/FloatingImeLifecycleTest.kt) does (#638).
+The system keyboard is device state that survives app resets between classes. A class that shows it through real text entry starts with [`FreshSystemIme`](../../app/src/androidTest/java/io/github/anastaci1a/localica/SystemImeIsolation.kt), which restarts the keyboard process. A test that changes the default keyboard must restart the system keyboard while its own keyboard is selected, as [FloatingImeLifecycleTest](../../app/src/androidTest/java/io/github/anastaci1a/localica/FloatingImeLifecycleTest.kt) does (#638, #1050).
 
 ### Test-package processes
 

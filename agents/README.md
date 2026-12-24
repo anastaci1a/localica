@@ -3,7 +3,7 @@ hull_files:
   - .github/check-commit-identity.mjs
   - .github/check-workflow-files.mjs
   - docs/development/testing.md
-hull_hash: 7e963614251488d1cdf7e9a6fea63f51f532743590d4bfc863f0a150e5412db5
+hull_hash: 7aa4f0f67bc32bf92b77eb59f7bbe38d78316e7d7a0c0d434f4258df316e2ebf
 ---
 # Working instructions
 

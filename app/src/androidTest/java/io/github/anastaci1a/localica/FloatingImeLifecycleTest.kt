@@ -132,6 +132,9 @@ class FloatingImeLifecycleTest {
             records += shell("ime enable " + argument(component))
             records += shell("ime set " + argument(component))
             assertEquals(component, shell("settings get secure default_input_method"))
+            // A system keyboard (LatinIME) process that survives the switch reports its whole window as the
+            // IME inset (#638). Stop it while unbound: stopping a bound one drops shows for 3 s (#1050).
+            restartSystemKeyboard(original.getValue("default_input_method"))
             compose.setContent {
                 val view = LocalView.current
                 val density = LocalDensity.current
@@ -253,14 +256,11 @@ class FloatingImeLifecycleTest {
                     // mCurIntent may retain a historical disconnected service;
                     // only current live binding fields establish contamination.
                     field("mSelectedMethodId") == originalId &&
-                        ((originalId != "null" && bound == originalId) || noBinding)
+                        ((originalId != "null" && bound == originalId && field("mCurMethod") != "null") || noBinding)
                 }
                 records += "method-binding-restoration-verified"
             }
             cleanup { File(output(), "restored-input-method.txt").writeText(restoredMethodDump) }
-            // Switching the default IME to the synthetic service and back leaves the system keyboard
-            // (LatinIME) reporting its whole window as the IME inset (#638). A fresh process fixes it.
-            cleanup { restartSystemKeyboard(original.getValue("default_input_method")) }
             if (cleanupError != null) {
                 cleanup { File(output(), "restoration-windows.txt").writeText(shell("dumpsys -t 2 window")) }
                 cleanup {

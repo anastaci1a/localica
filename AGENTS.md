@@ -2,7 +2,7 @@
 hull_files:
   - .github/check-workflow-files.mjs
   - agents/README.md
-hull_hash: abbd2deedcfa39778eb55e5480f3626ac46ea487f7995bc4e136d196c4e43eaa
+hull_hash: 25713bd3deff4bbacadc3db8a28511d78f7452969674a5906aeb6bc71d1e95e5
 ---
 # Contributor entry point
 

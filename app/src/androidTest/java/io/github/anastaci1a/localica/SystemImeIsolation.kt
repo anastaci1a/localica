@@ -11,8 +11,8 @@ import org.junit.runners.model.Statement
 
 /**
  * Force-stops the system keyboard whose component is [selected] (a `package/service` id from
- * `default_input_method`) so the next input start binds a fresh instance. A null, blank or
- * test-owned id is ignored.
+ * `default_input_method`). If it was unbound, the next input start binds a fresh instance; if bound,
+ * the system drops input starts for 3 s first (#1050). A null, blank or test-owned id is ignored.
  */
 internal fun restartSystemKeyboard(selected: String) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
