@@ -54,7 +54,7 @@ internal fun LocalicaUiRoot(state: LocalicaUiRootState = rememberLocalicaUiRoot(
         uiSpec(settings, ExpansionGeometryDomain(referenceTravel, maxOf(1f, kotlin.math.hypot(window.width.toFloat(), window.height.toFloat())), 1f / 24), density, systemReduced)
     }
     ProvideLocalicaEngineContext(refreshHz, referenceTravel, resolvedSpec, durationScale) {
-        CompositionLocalProvider(LocalLocalicaUiRoot provides state, LocalUiSpec provides resolvedSpec, content = content)
+        CompositionLocalProvider(LocalLocalicaUiRoot provides state, LocalUiSpec provides resolvedSpec, LocalReducedMotion provides (resolvedSpec.spec.access == MotionAccess.Reduced), content = content)
     }
 }
 

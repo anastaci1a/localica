@@ -25,7 +25,7 @@ import org.junit.Test
 import kotlin.math.abs
 
 /** #704 under App Reduced Motion, through the production chain: the root's settings, then the effective
- * Reduced policy that LocalicaScreen provides, then a real browse list's scrollbar and its motion owner. */
+ * Reduced policy that it provides, then a real browse list's scrollbar and its motion owner. */
 class ScrollbarReducedRootTest {
     @get:Rule val compose = applicationRootComposeRule()
     private lateinit var state: LazyGridState
@@ -35,15 +35,13 @@ class ScrollbarReducedRootTest {
         val root = LocalicaUiRootState(InterfaceSettings().copy(reducedMotion = reduced))
         val items = List(2000) { BrowserItem(MediaRef(MediaKind.Album, "a$it"), "T$it", null, emptyList()) }
         compose.setContent { LocalicaUiRoot(root) { LocalicaTheme {
-            CompositionLocalProvider(LocalReducedMotion provides rememberEffectiveReducedMotion(root.settings.value.reducedMotion)) {
-                restColour = MaterialTheme.colorScheme.outlineVariant
-                state = rememberLazyGridState()
-                Box(Modifier.safeDrawingPadding().height(640.dp).width(360.dp).background(Color.White)) {
-                    LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize().testTag("rows"), state = state) {
-                        items(items.size + 1) { index -> Text("Row $index", Modifier.height(64.dp)) }
-                    }
-                    BrowseScrollbar(state, items, TrackSort.Title, Modifier.align(Alignment.CenterEnd))
+            restColour = MaterialTheme.colorScheme.outlineVariant
+            state = rememberLazyGridState()
+            Box(Modifier.safeDrawingPadding().height(640.dp).width(360.dp).background(Color.White)) {
+                LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize().testTag("rows"), state = state) {
+                    items(items.size + 1) { index -> Text("Row $index", Modifier.height(64.dp)) }
                 }
+                BrowseScrollbar(state, items, TrackSort.Title, Modifier.align(Alignment.CenterEnd))
             }
         } } }
         compose.waitForIdle()

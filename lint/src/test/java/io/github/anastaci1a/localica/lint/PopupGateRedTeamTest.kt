@@ -377,7 +377,7 @@ fun f() { androidx.compose.runtime.CompositionLocalProvider(Policy provides 2f, 
  }
 
  fun testSanctioned_LocalReducedMotion_providers() {
-  val file=kotlin("src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt", """package io.github.anastaci1a.localica.ui
+  val file=kotlin("src/main/java/io/github/anastaci1a/localica/ui/LocalicaUiRoot.kt", """package io.github.anastaci1a.localica.ui
 import io.github.anastaci1a.localica.ui.LocalReducedMotion as Policy
 fun f() { androidx.compose.runtime.CompositionLocalProvider(Policy provides true, Policy.provides(true), Policy providesDefault true, Policy.providesDefault(true), Policy providesComputed { true }, Policy.providesComputed({ true })) {} }
 """)

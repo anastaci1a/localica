@@ -6,7 +6,7 @@ hull_files:
   - lint/src/main/resources/popup-roles.txt
   - lint/src/main/resources/popup-hosts.txt
   - .github/run-ui-lint.sh
-hull_hash: 6e7a2027e95fbad6d63e951a90114cbc86002ecab5f643d1a4ec360243efdf27
+hull_hash: cbfb58e39d63a69b69a5e6634aaa2da5b18751582ae6ef581a8436fbe9094b5f
 ---
 # UI policy lint foundation
 

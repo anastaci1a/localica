@@ -9,6 +9,7 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.ui.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -73,5 +74,38 @@ class EffectiveReducedMotionTest {
         mainClock.advanceTimeBy(160)
         assertEquals("Reselection lands at the top, not along the 500 ms frame ease", 0f,
             list.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value(), 0f)
+    }
+
+    /** #1125: the tag editor's dialogs are declared beside the screen, not inside it, so only the root can give them the fact. */
+    @Test fun tagEditorBesideTheScreenHoldsTheEffectiveFact() {
+        val scale = object : MotionDurationScale {
+            override var scaleFactor by mutableFloatStateOf(1f)
+        }
+        val controller = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as LocalicaApplication).tagEditing
+        val track = io.github.anastaci1a.localica.library.Track("reduced-motion:missing", "Reduced song", fileName = "reduced.mp3", relativePath = "reduced.mp3")
+        runComposeUiTest(effectContext = scale) {
+            val root = LocalicaUiRootState(io.github.anastaci1a.localica.navigation.InterfaceSettings(reducedMotion = true))
+            val held = mutableListOf<Boolean>()
+            setContent { LocalicaUiRoot(root) { LocalicaTheme {
+                TagEditorHost(controller) {}
+                checkNotNull(LocalGlassDialogs.current).entries.filter { it.mounted }.forEach { entry ->
+                    CompositionLocalProvider(entry.locals) {
+                        val reduced = LocalReducedMotion.current
+                        SideEffect { held += reduced }
+                    }
+                }
+            } } }
+            runOnIdle { assertFalse("The fixture must not interrupt an editing job", controller.state.value.busy); controller.open(listOf(track)) }
+            try {
+                waitUntil(timeoutMillis = 5000) { onAllNodesWithTag("tag-editor-sheet", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+                runOnIdle {
+                    assertTrue("The open editor is observed", held.isNotEmpty())
+                    assertTrue("App setting, from the editor's first frame: $held", held.all { it })
+                    root.settings.value = root.settings.value.copy(reducedMotion = false)
+                }
+                runOnIdle { assertFalse("Neither source leaves full motion", held.last()); scale.scaleFactor = 0f }
+                runOnIdle { assertTrue("A respected system scale of 0", held.last()) }
+            } finally { runOnIdle { controller.close() } }
+        }
     }
 }
