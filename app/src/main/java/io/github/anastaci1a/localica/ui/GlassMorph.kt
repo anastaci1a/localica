@@ -533,7 +533,8 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
     }
     var measuredOriginWindow by remember { mutableStateOf<android.view.Window?>(null) }
     val searchObserver = LocalSearchMorphObserver.current
-    val body = rememberGlassBody({ anchor.contact.travel + progress.value },
+    // A Fluid flight draws no strain, so it runs no body.
+    val body = if (motion.fluid) remember { mutableStateOf(GlassShape()) } else rememberGlassBody({ anchor.contact.travel + progress.value },
         contact = { if (anchor.contact.pressed) 1f else 0f }, state = anchor.contact.state,
         active = { anchor.contact.modal }, point = { anchor.contact.point })
     var nativePlane by remember { mutableStateOf<ShadowPlane?>(null) }
@@ -626,6 +627,8 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                     }
                     node.followWindow(motion)
                     node.transferWindow(plane)
+                    // The first Fluid frame is t = 0: ownership moves now, not on a draw that would show nothing new.
+                    if (motion.fluid) plane.acknowledge()
                     window.decorView.invalidate()
                     snapshotFlow { node.ownsWindow(plane) }.first { it }
                     if (!gateCurrent()) continue@gateLoop
@@ -636,6 +639,10 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                     // input release must not outlive the new native admission.
                     if (continuousOrigin == null) {
                         window.glassInput(true); gestures.activate()
+                    }
+                    if (motion.fluid) {
+                        anchor.contact.travel = 0f; anchor.contact.pressed = false
+                        anchor.contact.state.momentum.reset(); anchor.contact.state.output.value = GlassShape(); anchor.contact.state.glow.value = GlassGlow()
                     }
                 } else if (motion.expansion.nativeOpening == false && visible && continuousOrigin == null &&
                     popupFlight.expanded && popupFlight.modalPresent && modalWindow != null && modalWindow === popupFlight.window) {
@@ -956,7 +963,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                         // Match the trigger's draw-space deformation. A layout-layer
                         // scale changes global sampling coordinates, causing a small
                         // optical jump when the same body returns to its trigger.
-                        val pose = if (continuousOrigin != null) anchor.originPresentation?.invoke(startHeight()) else null
+                        val pose = if (continuousOrigin != null && !motion.fluid) anchor.originPresentation?.invoke(startHeight()) else null
                         val shape = if (page || reduced && pose == null) GlassShape() else pose?.shape ?: body.value
                         val vertical = pose?.vertical ?: anchor.contact.vertical
                         val scaledField=windowNode.fieldScalesWithBody()
@@ -1037,7 +1044,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                                     inkOverride = if (dark) Color.White else Color(0xFF202124),
                                     pressFeedback = false, shadow = false,
                                     body = {
-                                        if (continuousOrigin != null) anchor.originPresentation?.invoke(startHeight())?.shape ?: body.value
+                                        if (continuousOrigin != null && !motion.fluid) anchor.originPresentation?.invoke(startHeight())?.shape ?: body.value
                                         else body.value
                                     },
                                     depthScale = anchor.depthScale,
@@ -1116,7 +1123,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                         // Every layout retargets the one shared rectangle (position and velocity kept). A nested
                         // action menu freezes its parent until it has returned; IME-owned Back holds one layout.
                         if (!holdImeBack() && (placement != GlassPlacement.Search || childPanels.intValue == 0)) {
-                            motion.place(home, envelope, density.density, detached = detached)
+                            motion.place(home, envelope, density.density, detached = detached, corner = with(density) { PopupCornerRadius.toPx() })
                             if (placement == GlassPlacement.Search) {
                                 searchMotion.target = envelope
                                 popupFlight.searchSlot.bindBottom(requireNotNull(motion.bounds).bottom,

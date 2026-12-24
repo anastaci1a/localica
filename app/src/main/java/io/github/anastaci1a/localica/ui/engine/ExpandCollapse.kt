@@ -46,6 +46,20 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
     while(states.any { val r=limits(it,tout,true); r.start<it[3] || r.endInclusive>it[4] }) { tout/=2; require(tout>0) { "Unrepresentable terminal bridge" } }
     require(tin>0 && tin.isFinite()); states.forEach { val r=limits(it,tin,false); require(r.start>=it[3] && r.endInclusive<=it[4]) { "Startup bridge escaped its proven band" } }; return EasedPlan(stamp,core,T,sigma,tin,tout)
 }
+/** #1083: a Fluid channel's spring from (x, v) toward q in closed form. A queued action is a second spring that starts [due] seconds in from the first one's exact state,
+ * so its time is data and needs no timer. Each spring rests once the finish rule holds for good; a [plain] channel (the melt) tests its distance alone. */
+internal class FluidSpring(private val x: Double,private val v: Double,private val q: Double,spring: SpringLaw,sigma: Double,tolerance: Double,plain: Boolean=false,private val due: Double=Double.POSITIVE_INFINITY,end: Double=q,then: SpringLaw=spring,atLeast: Double=0.0): Trajectory {
+    override val kind=2; private val kernel=SpringKernel(spring.omega/sigma,spring.zeta.toDouble())
+    private val finish=run { val omega=spring.omega/sigma; val zeta=spring.zeta.toDouble(); fun speed(t: Double)=if(plain) 0.0 else kernel.response(x-q,v,t,true)
+        var t=settleEnvelope(x-q,v,omega,zeta,tolerance*tolerance/(SettleThreshold+(if(plain) 0.0 else 2*zeta/omega)*SettleVelocityThreshold))
+        for(step in doubleArrayOf(.016,.001,.0001)) while(t>=step && fluidFinished(q+kernel.response(x-q,v,t-step,false),speed(t-step),q,omega,zeta,tolerance)) t-=step; t }
+    private val next: FluidSpring?=if(due.isInfinite()) null else FluidSpring(own(due,false),own(due,true),end,then,sigma,tolerance,plain)
+    override val duration: Double=maxOf(atLeast,if(next==null) finish else due+next.duration)
+    private fun own(t: Double,d: Boolean)=when { t<=0 -> if(d) v else x; t>=finish -> if(d) 0.0 else q; else -> kernel.response(x-q,v,t,d)+if(d) 0.0 else q }
+    private fun sample(t: Double,d: Boolean): Double=if(next!=null && t>=due) next.sample(t-due,d) else own(t,d)
+    override fun value(t: Double)=sample(t,false)
+    override fun velocity(t: Double)=sample(t,true)
+}
 @Stable class ExpandCollapse internal constructor(private val clock: UiClock,private var spec: ExpansionSpec,initiallyExpanded: Boolean,private val key: Any=Any()): ExpansionView {
     private val motion=MotionFloat(clock,if(initiallyExpanded) 1f else 0f,1f,key=key to "phase"); override val phase: MotionValue get()=motion
     private var logical by mutableStateOf(initiallyExpanded); override val expanded get()=logical; private var touching by mutableStateOf(false); override val inContact get()=touching
@@ -55,6 +69,12 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
     private var cross: MotionFloat?=null
     /** #854 §1.3: the time scale captured when a spring flight leaves rest; every later segment of that flight keeps it. */
     private var flightSigma=1.0
+    /** #1083: a Fluid window's queued channels, committed atomically with [motion]: kick 0 and kick 1 (0 to 1), melt (dp), zoom (0 to 1) and the radius lane (menu widths). A retained face has none. */
+    internal var companions: List<MotionFloat> = emptyList(); private set
+    /** Which queue the companions ran last, the Open one or the Close one, and its time zero while no hold has dropped it. */
+    private var opened=false; private var queuedAt: FrameStamp?=null
+    /** The radius lane's open end: the menu corner in menu widths. */
+    internal var cornerRatio=.5f
     internal fun usePopupLaw(model: PopupMotionModel,kind: PopupKind) {
         clock.checkMutation(); check(!disposed); val variant=model.variant(kind)
         popupLaw=if(variant==PopupMotionVariant.Legacy) null else ResolvedPopupLaw(model,kind,variant)
@@ -65,7 +85,7 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
     private data class Contact(val basis: ExpansionBasis,val reference: Double,val p: Double,val edges: DoubleArray?,val previousTarget: Boolean,val spec: ExpansionSpec)
     internal val lifecycle=linkedSetOf<(Boolean)->Unit>(); internal fun owns(rect: MotionRectView)=bound===rect
     internal val ownerClock get()=clock
-    private val physicalRest: Boolean get() { motion.epoch.intValue; cross?.epoch?.intValue; bound?.channels?.forEach { it.epoch.intValue }; return motion.settled && cross?.settled!=false && bound?.channels?.all { it.settled }!=false }
+    private val physicalRest: Boolean get() { motion.epoch.intValue; cross?.epoch?.intValue; companions.forEach { it.epoch.intValue }; bound?.channels?.forEach { it.epoch.intValue }; return motion.settled && cross?.settled!=false && companions.all { it.settled } && bound?.channels?.all { it.settled }!=false }
     internal val awaitingNativeGate get()=!held && pendingNative!=null && physicalRest
     internal val retirementReady get()=!held && pendingNative==null && physicalRest
     internal val nativeOpening get()=pendingNative
@@ -79,7 +99,8 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
         return nativeGateCurrent(generation,opening)
     }
     /** Native readiness is an intent barrier, never an elapsed-frame cutoff. The #608 trajectory rests at the seam before admission. */
-    internal fun nativeGate(at: Float) { clock.checkMutation(); require(at.isFinite() && at in 0f..1f); check(nativeBoundary==null && !motion.presented || nativeBoundary==at); nativeBoundary=at }
+    internal fun nativeGate(at: Float) { clock.checkMutation(); require(at.isFinite() && at in 0f..1f); check(nativeBoundary==null && !motion.presented || nativeBoundary==at); nativeBoundary=at
+        if(companions.isEmpty() && popupLaw?.variant==PopupMotionVariant.Fluid) companions=listOf("kick0","kick1","melt","zoom","radius").map { name -> MotionFloat(clock,if(name=="radius") .5f else 0f,1f,key=key to name).also { it.onRest={ notifyLifecycle() } } } }
     internal fun acknowledgeNativeGate(generation: Long): Boolean {
         clock.checkMutation(); if(disposed || generation!=nativeGeneration || !awaitingNativeGate) return false
         // A canceled, unadmitted opening returns without ever taking native ownership.
@@ -165,7 +186,7 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
         admitDurationBasis(next)
         val ctx=context(); val display=ctx.displayIntervalSeconds.toDouble(); val x=motion.rawValue(stamp); val v=motion.rawVelocity(stamp); val waiting=nativeWaiting(q)
         val target=waiting?.let { requireNotNull(nativeBoundary).toDouble() }?:if(q) 1.0 else 0.0; val c=cross; val cx=c?.rawValue(stamp)?:x; val cv=c?.rawVelocity(stamp)?:v; val edges=rect?.channels
-        val sigma=if(motion.settled && c?.settled!=false && edges?.all { it.settled }!=false) context().sigma else flightSigma
+        val sigma=if(motion.settled && c?.settled!=false && companions.all { it.settled } && edges?.all { it.settled }!=false) context().sigma else flightSigma
         val direction=if(waiting!=null) PopupDirection.Gate else if(q) PopupDirection.Open else PopupDirection.Close; val snap=snapEdges(law,next)
         val mainLaw=law.model.law(law.kind,direction,false); // The cross phase always runs the cross law, so it stays one uniform-law chain whatever the snap of each segment.
         val crossLaw=law.model.law(law.kind,direction,true); val curve=boundCurve?:IdentityCurve
@@ -173,8 +194,10 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
             doubleArrayOf(e[i].rawValue(stamp)-start-d*curve.at(p.toFloat()),e[i].rawVelocity(stamp)-d*curve.slope(p.toFloat())*pv) } }
         val rest=x==target && v==0.0 && cx==target && cv==0.0 && (reanchor || residualStates?.all { it[0]==0.0 && it[1]==0.0 }!=false)
         val reduced=ctx.access==MotionAccess.Reduced; val policy=if(reduced) "Reduced" else if(initialize) "Initial" else "Continuous"
+        val fluid=law.model.fluid?.takeIf { law.variant==PopupMotionVariant.Fluid }
+        if(fluid!=null && !reduced && !initialize) return prepareFluid(fluid,mainLaw,q && waiting==null,target,stamp,next,edges,residualStates,waiting,sigma,law.model.band.toDouble())
         if(reduced || initialize || rest) {
-            val entries=mutableListOf(motion to motion.prepareSegment(Rest(target),target.toFloat(),stamp,null,policy)); if(c!=null) entries+=c to c.prepareSegment(Rest(target),target.toFloat(),stamp,null,policy)
+            val entries=mutableListOf(motion to motion.prepareSegment(Rest(target),target.toFloat(),stamp,null,policy)); entries+=companions.mapIndexed { i,m -> val end=companionEnd(i,q && waiting==null); m to m.prepareSegment(Rest(end),end.toFloat(),stamp,null,policy) }; if(c!=null) entries+=c to c.prepareSegment(Rest(target),target.toFloat(),stamp,null,policy)
             if(rect!=null) entries+=rect.channels.mapIndexed { i,m -> val edge=next.at(0.0)[i]+next.delta(i)*curve.at(target.toFloat()); m to m.prepareSegment(Rest(edge),edge.toFloat(),stamp,null,policy) }
             return Prepared(entries,null,0.0,0.0,spec,waiting,sigma)
         }
@@ -190,6 +213,38 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
         }
         return Prepared(entries,null,plan.finish,0.0,spec,waiting,sigma)
     }
+    private fun companionEnd(i: Int,open: Boolean)=if(i<4) 0.0 else if(open) cornerRatio.toDouble() else .5
+    /** #1083: the phase on [main] and, when the flight turns to [open] or back, that direction's queue from every companion's live state. An intent that keeps
+     * the direction leaves the running queue alone. A fixed rectangle rests on its envelope and only a changed envelope moves it, at once while no window shows it. */
+    private fun prepareFluid(fluid: FluidMotion,main: SpringLaw,open: Boolean,target: Double,stamp: FrameStamp,next: ExpansionBasis,edges: Array<MotionFloat>?,residuals: List<DoubleArray>?,waiting: Boolean?,sigma: Double,band: Double): Prepared {
+        val finish=fluid.finish.toDouble(); val curve=boundCurve?:IdentityCurve; val x=motion.rawValue(stamp); val v=motion.rawVelocity(stamp)
+        springExtrema(x,v,target,main.omega/sigma,main.zeta.toDouble()).let { proven(it.start>=-band && it.endInclusive<=1+band,"fluid phase $it") }
+        val phase=if(x==target && v==0.0) Rest(target) else FluidSpring(x,v,target,main,sigma,finish)
+        val entries=mutableListOf(motion to motion.prepareSegment(phase,target.toFloat(),stamp))
+        fun due(delay: Int)=fluid.queueMs((fluid.delaysMs[delay]*fluid.scale*sigma).toFloat())/1000.0
+        companions.forEachIndexed { i,m ->
+            fun run(to: Double,spring: SpringLaw,delay: Int=-1,end: Double=to,then: SpringLaw=spring) {
+                val from=m.rawValue(stamp); val speed=m.rawVelocity(stamp)
+                val segment=if(delay<0 && from==to && speed==0.0) Rest(to) else FluidSpring(from,speed,to,spring,sigma,if(i==2) 1.0/next.density else finish,i==2,if(delay<0) Double.POSITIVE_INFINITY else due(delay),end,then)
+                entries+=m to m.prepareSegment(segment,end.toFloat(),stamp)
+            }
+            val end=companionEnd(i,open)
+            if(open==opened) { if(m.kind==3 || i==4 && m.target!=end.toFloat()) run(end,main) } else when(i) {
+                0 -> run(1.0,fluid.kick,0,0.0,main)
+                // Open has no action for kick 1. A Close reversed before its last action leaves it running on to 1, until the next Close clears it.
+                1 -> if(!open) run(1.0,main,2,0.0) else if(m.kind==3) run(0.0,main) else if(queuedAt?.let { (stamp.nanos-it.nanos)/1e9/context().durationScale<due(2) }==true) run(1.0,fluid.close)
+                2 -> run(fluid.melt.toDouble(),fluid.meltOn,if(open) 3 else 0,0.0,fluid.meltOff)
+                3 -> run(1.0,fluid.zoomOut,if(open) 1 else 0,0.0,fluid.zoomIn)
+                else -> if(open) run(1.0,main,0,end) else run(end,main)
+            }
+        }
+        val fixed=curve.at(0f)==curve.at(1f)
+        edges?.forEachIndexed { i,m -> val s=residuals!![i]; val start=next.at(0.0)[i]; val delta=next.delta(i); val edge=start+delta*curve.at(target.toFloat()); val seat=fixed && !nativeSide
+            val still=phase is Rest || fixed || delta==0.0; val segment=if(seat || still && s[0]==0.0 && s[1]==0.0) Rest(edge)
+                else MappedEdge(phase,curve,start,delta,FluidSpring(s[0],s[1],0.0,main,sigma,finish*sqrt(m.range.toDouble()),atLeast=if(still) 0.0 else phase.duration))
+            entries+=m to m.prepareSegment(segment,edge.toFloat(),stamp,policy=if(seat) "Initial" else "Continuous") }
+        return Prepared(entries,null,phase.duration,0.0,spec,waiting,sigma)
+    }
     private fun prepare(q: Boolean,stamp: FrameStamp,next: ExpansionBasis,rect: MotionRect?,releaseVelocity: Double?=null,initialize: Boolean=false,reanchor: Boolean=false): Prepared {
         popupLaw?.let { if(contact==null) return prepareSpring(it,q,stamp,next,rect,initialize,reanchor) }
         admitDurationBasis(next)
@@ -201,7 +256,7 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
         val policy=if(reduced) "Reduced" else if(initialize) "Initial" else "Continuous"; val segment=if(instant || rest) Rest(target) else plan.segment(x,v,target,states.first()[3]..states.first()[4]); val intents=mutableListOf(motion to motion.prepareSegment(segment,target.toFloat(),stamp,plan,policy,releaseVelocity?.toFloat()))
         if(rect!=null) { val physical=if(instant || rest) rect.channels.mapIndexed { i,m -> m.prepareSegment(Rest(basisEdges(next,target)[i]),basisEdges(next,target)[i].toFloat(),stamp,plan,policy) } else if(boundCurve!=null) rect.prepareMapped(next,requireNotNull(boundCurve),segment,target,plan,this) else rect.prepare(next.rect(target),plan,this,edgeV); intents.addAll(rect.entries(physical)) }; return Prepared(intents,plan,if(instant || rest) 0.0 else T,min(sigma/120,T/4),law,waiting)
     }
-    private fun apply(value: Prepared,q: Boolean,stamp: FrameStamp) { value.sigma?.let { flightSigma=it }; if(pendingNative!=value.gate && value.gate!=null) nativeGeneration++; pendingNative=value.gate; logical=q; flightSpec=value.spec; lastStamp=stamp; identity=listOf(q,spec,basis,context()); commitAtomic(value.entries); notifyLifecycle(true) }
+    private fun apply(value: Prepared,q: Boolean,stamp: FrameStamp) { value.sigma?.let { flightSigma=it }; if(pendingNative!=value.gate && value.gate!=null) nativeGeneration++; pendingNative=value.gate; (q && value.gate==null).let { if(it!=opened) { opened=it; queuedAt=stamp } }; logical=q; flightSpec=value.spec; lastStamp=stamp; identity=listOf(q,spec,basis,context()); commitAtomic(value.entries); notifyLifecycle(true) }
     fun target(expanded: Boolean,reason: ExpansionReason=ExpansionReason.Programmatic) { val stamp=clock.stampNow; guard(stamp); if(held) { logical=expanded; identity=null; lastStamp=stamp; return }; if(touching) { pendingTarget=expanded; lastStamp=stamp; return }; val current=requireNotNull(basis) { "Measure an expansion basis before target" }; if(identity==listOf(expanded,spec,current,context()) && pendingBasis==null) return; val initialize=reason==ExpansionReason.Restore && !motion.presented && bound?.channels?.any { it.presented }!=true; val prepared=prepare(expanded,stamp,current,bound,initialize=initialize); apply(prepared,expanded,stamp) }
     /** The departing home owns presentation until disposal. Preserve the same phase and edges. */
     internal fun hold() {
@@ -209,14 +264,14 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
         if(held) return
         // Holding leaves rest too: capture the speed the release will fly at (#854 §1.3).
         if(physicalRest) flightSigma=context().sigma
-        val channels=listOfNotNull(motion,cross)+(bound?.channels?.toList()?:emptyList())
+        val channels=listOfNotNull(motion,cross)+companions+(bound?.channels?.toList()?:emptyList())
         val entries=channels.map { channel ->
             val value=channel.rawValue(stamp)
             channel to channel.prepareSegment(Driven(value,0.0),value.toFloat(),stamp,policy="DrivenInput")
         }
         held=true; identity=null; lastStamp=stamp
         // Frozen destinations also preserve the frame when ordinary live reduction drains these channels.
-        commitAtomic(entries,true)
+        queuedAt=null; commitAtomic(entries,true)
         // A held frame is constant: it runs no frames, even while its departing home stays mounted (an offscreen pager page).
         channels.forEach(clock::unregister)
     }
@@ -235,7 +290,7 @@ internal fun boundedPlan(stamp: FrameStamp,core: UnitCurveSpec,T: Double,sigma: 
     private fun finishContact(q: Boolean,stamp: FrameStamp,v: Double?): ReleaseDecision { val oldSpec=contact!!.spec; val next=if(bound!=null) pendingBasis?:basis!! else basis!!; val prepared=prepare(q,stamp,next,bound,v); touching=false; contact=null; pendingTarget=null; if(bound!=null) { basis=next; pendingBasis=null }; apply(prepared,q,stamp); if(oldSpec!=spec) identity=null; if(v!=null && prepared.duration>0) clock.events?.let { sink -> clock.observe { sink.releaseBridge(motion,requireNotNull(prepared.plan).tauIn,prepared.approvedTau,context().displayIntervalSeconds.toDouble()) } }; return ReleaseDecision(q,prepared.duration.toFloat(),(v?:motion.rawVelocity(stamp)).toFloat()) }
     fun contactCancel() { val stamp=clock.stampNow; guard(stamp); if(!touching) return; finishContact(pendingTarget?:contact!!.previousTarget,stamp,null) }
     private fun endReduced() { val stamp=clock.stampNow; val next=pendingBasis?:basis; val prepared=next?.let { prepare(logical,stamp,it,bound) }; touching=false; contact=null; pendingTarget=null; if(next!=null) { basis=next; pendingBasis=null }; if(prepared!=null) apply(prepared,logical,stamp) }
-    internal fun dispose() { clock.checkMutation(); if(disposed) return; try { check(pendingBasis==null || bound!=null) { "Unbound pending Rebase at owner disposal" } } finally { disposed=true; lifecycle.clear(); motion.onRest=null; motion.dispose(); cross?.let { it.onRest=null; it.dispose() }; bound?.dispose() } }
+    internal fun dispose() { clock.checkMutation(); if(disposed) return; try { check(pendingBasis==null || bound!=null) { "Unbound pending Rebase at owner disposal" } } finally { disposed=true; lifecycle.clear(); motion.onRest=null; motion.dispose(); cross?.let { it.onRest=null; it.dispose() }; companions.forEach { it.onRest=null; it.dispose() }; bound?.dispose() } }
 }
 /** One expansion owner on the law [law] selects. Popups and presences use the stock law; sheets and the lyrics presence keep their v0.33.21 pace (#846). */
 @Composable internal fun rememberExpandCollapse(key: Any,initiallyExpanded: Boolean,law: (UiSpec)->ExpansionSpec): ExpandCollapse { val clock=ownerClock(); val spec=law(LocalUiSpec.current.spec); val owner=remember(clock,key) { ExpandCollapse(clock,spec,initiallyExpanded,key) }; SideEffect { owner.updateSpec(spec) }; DisposableEffect(owner) { onDispose { owner.dispose() } }; return owner }

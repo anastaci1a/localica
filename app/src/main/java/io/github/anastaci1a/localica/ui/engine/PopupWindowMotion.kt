@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Rect
 import io.github.anastaci1a.localica.ui.spec.ExpansionSpec
 import io.github.anastaci1a.localica.ui.spec.PopupKind
+import io.github.anastaci1a.localica.ui.spec.PopupMotionVariant
 
 /** #920: a popup's one stored takeover phase (SPEC.md section 2); every takeover flag is a view of it. */
 internal enum class PopupTakeover { Closed, Admitting, InWindow, Restoring }
@@ -25,23 +26,27 @@ internal val LocalPopupKind = staticCompositionLocalOf { PopupKind.Legacy }
     private val model = clock.spec.popupMotion
     /** Whether this window runs the #854 spring model rather than the Legacy v0.33.21 popup law. */
     val spring = expansion.popupLaw != null
+    /** #1083: whether the phase carries Fluid's g and the companions fly beside it. */
+    val fluid = expansion.popupLaw?.variant == PopupMotionVariant.Fluid
     private val gate = if (!prepared) 0f else if (spring) model.preparedRamp else .25f
     // #854 §1.5: prepared origins ramp C1 off the gate and pass the overshoot; quiet row menus leave the trigger at once.
-    val geometryCurve = if (prepared) (if (spring) Curve.ramp(model.preparedRamp, model.rampBlend) else Curve.window(.25f, 1f))
+    // A Fluid flight starts at the gate: g = (phase - gate) / (1 - gate), read only while the window owns the surface.
+    val geometryCurve = if (fluid) Curve.linear(-gate / (1f - gate), 1f) else if (prepared) (if (spring) Curve.ramp(model.preparedRamp, model.rampBlend) else Curve.window(.25f, 1f))
         else if (quiet && !spring) Curve.window(.14f, 1f) else Curve.linear(0f, 1f)
     val popupCurve = if (prepared) geometryCurve else Curve.linear(0f, 1f)
-    val quietStrength=Curve.window(0f,.14f)
-    val quietContent=Curve.window(0f,.25f)
-    val foreground=Curve.window(.18f,.83f)
+    val quietStrength=if(fluid) Curve.constant(1f) else Curve.window(0f,.14f)
+    val quietContent=if(fluid) Curve.constant(1f) else Curve.window(0f,.25f)
+    val foreground=if(fluid) Curve.linear(0f,1f) else Curve.window(.18f,.83f)
     /** Detached Pages and anchorless dialogs fade their layer late in the same phase, following v0.33's perceived fade:
      * opaque above .85, visibly fading through the middle, and gone below .05. */
     val detachedOpacity=Curve.window(.05f,.85f)
-    val homeWeight=Curve.constant(1f)+Curve.window(0f,.5f).scaled(-1f)
-    val face=Curve.linear(1f,1f-1f/.55f)
+    val homeWeight=if(fluid) Curve.constant(0f) else Curve.constant(1f)+Curve.window(0f,.5f).scaled(-1f)
+    val face=Curve.linear(1f,if(fluid) 0f else 1f-1f/.55f)
     val preparationCurve = Curve.window(0f, .25f).scaled(.68359375f) +
         Curve.window(.25f, .75f).scaled(.31640625f)
     private val ranges = requireNotNull(clock.spec.geometry).maxViewportDiagonalPx.let { EdgeRanges(it, it, it, it) }
     private var rectangle by mutableStateOf<MotionRect?>(null)
+    /** The surface's layout rectangle. Under Fluid it is the menu's envelope from placement to disposal: the flight is drawn inside it. */
     val bounds: MotionRectView? get() = rectangle
     /** The intent: what [show] last asked for. Foreground semantics follow it, so Hide releases them at its event. */
     var shown by mutableStateOf(false); private set
@@ -63,16 +68,17 @@ internal val LocalPopupKind = staticCompositionLocalOf { PopupKind.Legacy }
     fun show(visible: Boolean) { shown = visible; if (rectangle != null) expansion.target(visible) }
     fun hold() { holding = true; if (rectangle != null) expansion.hold() }
     fun release() { holding = false; expansion.release() }
-    fun place(home: Rect, envelope: Rect, density: Float, detached: Boolean = false) {
+    fun place(home: Rect, envelope: Rect, density: Float, detached: Boolean = false, corner: Float = 0f) {
         if (shown || openingEnvelope == null) openingEnvelope = envelope
         val capturedEnvelope = requireNotNull(openingEnvelope)
         // A detached window can present beyond its root viewport; its duration never exceeds the admitted travel.
         val basis = ExpansionBasis(home, capturedEnvelope, density, if (detached) minOf(maxOf(capturedEnvelope.width,
             capturedEnvelope.height), requireNotNull(clock.spec.geometry).maxViewportDiagonalPx) else null)
+        if (fluid && capturedEnvelope.width > 0f) expansion.cornerRatio = corner / capturedEnvelope.width
         if (rectangle == null) {
             expansion.setBasis(basis)
-            val rect = MotionRect(clock, home, ranges, expansion)
-            expansion.bind(rect, geometryCurve)
+            val rect = MotionRect(clock, if (fluid) capturedEnvelope else home, ranges, expansion)
+            expansion.bind(rect, if (fluid) Curve.constant(1f) else geometryCurve)
             rectangle = rect
         } else {
             val initialized = !holding && firstNativeMeasurement && nativeHost?.get()?.let { expansion.initializeNativeHome(basis, it) } == true
