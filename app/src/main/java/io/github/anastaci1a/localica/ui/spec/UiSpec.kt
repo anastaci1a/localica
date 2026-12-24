@@ -116,7 +116,7 @@ private fun <K> dimensions(keys: List<K>, values: List<Float>) = frozen(keys.zip
 private val StockSheetExpansion = ExpansionSpec(EasingSpec(.242192f,.999967f,.511935f,.997652f),426.086832f,.500401615f,1.41952128f,.73607278f,.5f,140f,.25f,.5f,.05f)
 /** The player lyrics presence keeps v0.33.21's 412.5 ms FastOutSlowIn layout tween (motionDuration(550)) and its peak speed (#846). */
 private val StockLyricsExpansion = ExpansionSpec(EasingSpec(.4f,0f,.2f,1f),412.5f,.500401615f,1.41952128f,.73607278f,0f,412.5f,.25f,.5f,.05f)
-/** The floating selection panel and its scroll room keep v0.33.21's quickInsetAnimationSpec: tween(Selection 220 ms / speed) on the
+/** The floating selection panel and its scroll room keep v0.33.21's selection motion: tween(Selection 220 ms / speed) on the
  * Scroll easing cubic-bezier(.4, 0, .2, 1), snapped when reduced. At the default speed 4/3 (slider 1x) that is 165 ms; the old
  * Faster's speed 2 is the slider's 1.5x (110 ms). Size independent. It is not a popup, so it never takes the popup spring (#846, #869). */
 internal const val SelectionPanelMs = 220f*3f/4f

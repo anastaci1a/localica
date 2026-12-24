@@ -171,7 +171,7 @@ class ExpansionPeakVelocityTest {
     }
 
     @Test fun selectionLawReproducesTheV03321QuickInsetTweenAndIsNotThePopupSpring() {
-        // v0.33.21 QuickInsetMotion.quickInsetAnimationSpec: tween(Selection 220 ms / speed) on the Scroll easing,
+        // v0.33.21 selection inset motion: tween(Selection 220 ms / speed) on the Scroll easing,
         // FastOutSlowIn; speed 4/3 by default (165 ms) and 2 when Faster (110 ms) (#869).
         val stock = StockUiSpec
         val spec = stock.selectionExpansion

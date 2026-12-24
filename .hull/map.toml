@@ -3040,7 +3040,7 @@ names = [
   "io.github.anastaci1a.localica.ui.engine.originDividerAlpha", "io.github.anastaci1a.localica.ui.engine.originExpansion", "io.github.anastaci1a.localica.ui.engine.originGap",
   "io.github.anastaci1a.localica.ui.engine.originRightAlpha", "io.github.anastaci1a.localica.ui.engine.outlineEase", "io.github.anastaci1a.localica.ui.engine.outlineReach", "io.github.anastaci1a.localica.ui.engine.ownerClock",
   "io.github.anastaci1a.localica.ui.engine.ownsWindow", "io.github.anastaci1a.localica.ui.engine.placePopupFace", "io.github.anastaci1a.localica.ui.engine.popupContentScale",
-  "io.github.anastaci1a.localica.ui.engine.popupPixelBounds", "io.github.anastaci1a.localica.ui.engine.presentedAlpha", "io.github.anastaci1a.localica.ui.engine.quickInsetAnimationSpec", "io.github.anastaci1a.localica.ui.engine.rememberExpandCollapse",
+  "io.github.anastaci1a.localica.ui.engine.popupPixelBounds", "io.github.anastaci1a.localica.ui.engine.presentedAlpha", "io.github.anastaci1a.localica.ui.engine.rememberExpandCollapse",
   "io.github.anastaci1a.localica.ui.engine.rememberGlassLayer", "io.github.anastaci1a.localica.ui.engine.rememberGlassShadow", "io.github.anastaci1a.localica.ui.engine.rememberMaterialAreaReduction", "io.github.anastaci1a.localica.ui.engine.rememberMorphSlots",
   "io.github.anastaci1a.localica.ui.engine.rememberMotionFloat",
   "io.github.anastaci1a.localica.ui.engine.rememberMotionRect", "io.github.anastaci1a.localica.ui.engine.rememberNativeSurfaceField",
