@@ -11511,61 +11511,6 @@
     <issue
         id="RawShadowOrZOrder"
         message="Use SurfaceTarget and ShadowRole"
-        errorLine1="    canvas.saveLayer(bounds, Paint())"
-        errorLine2="           ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SelectionMotion.kt"
-            line="47"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="RawShadowOrZOrder"
-        message="Use SurfaceTarget and ShadowRole"
-        errorLine1="    canvas.saveLayer(bounds, Paint().apply { blendMode = BlendMode.DstOut })"
-        errorLine2="           ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SelectionMotion.kt"
-            line="49"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="RawShadowOrZOrder"
-        message="Use SurfaceTarget and ShadowRole"
-        errorLine1="    canvas.saveLayer(bounds, Paint().apply { blendMode = BlendMode.Plus })"
-        errorLine2="           ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SelectionMotion.kt"
-            line="52"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="RawShadowOrZOrder"
-        message="Use SurfaceTarget and ShadowRole"
-        errorLine1="    canvas.saveLayer(bounds, Paint().apply { blendMode = BlendMode.DstOut })"
-        errorLine2="           ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SelectionMotion.kt"
-            line="58"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="RawShadowOrZOrder"
-        message="Use SurfaceTarget and ShadowRole"
-        errorLine1="    canvas.saveLayer(bounds, Paint().apply { blendMode = BlendMode.DstOut })"
-        errorLine2="           ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SelectionMotion.kt"
-            line="60"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="RawShadowOrZOrder"
-        message="Use SurfaceTarget and ShadowRole"
         errorLine1="internal fun Modifier.selectorTrackStacking(activity: SelectorTrackActivity) = zIndex(if (activity.raised) 1f else 0f)"
         errorLine2="                                                                               ~~~~~~">
         <location
@@ -14727,28 +14672,6 @@
     <issue
         id="RawUiMotion"
         message="Use Engine trajectories"
-        errorLine1="    tween&lt;Float>(if (reducedMotion) 0 else duration, easing = LinearOutSlowInEasing)"
-        errorLine2="    ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SelectionMotion.kt"
-            line="16"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="RawUiMotion"
-        message="Use Engine trajectories"
-        errorLine1="    tween&lt;Float>(if (reducedMotion) 0 else duration, easing = LinearOutSlowInEasing)"
-        errorLine2="                                                              ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SelectionMotion.kt"
-            line="16"
-            column="63"/>
-    </issue>
-
-    <issue
-        id="RawUiMotion"
-        message="Use Engine trajectories"
         errorLine1="    internal val shift = Animatable(0f)"
         errorLine2="                         ~~~~~~~~~~">
         <location
@@ -15998,50 +15921,6 @@
             file="src/main/java/io/github/anastaci1a/localica/ui/RetainedLayerReadback.kt"
             line="39"
             column="72"/>
-    </issue>
-
-    <issue
-        id="UnownedSurfaceLifetime"
-        message="Retain the SurfaceNode host until dismissal completes"
-        errorLine1="    drawLayer(base)"
-        errorLine2="    ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SelectionMotion.kt"
-            line="48"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="UnownedSurfaceLifetime"
-        message="Retain the SurfaceNode host until dismissal completes"
-        errorLine1="    drawLayer(mask)"
-        errorLine2="    ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SelectionMotion.kt"
-            line="50"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="UnownedSurfaceLifetime"
-        message="Retain the SurfaceNode host until dismissal completes"
-        errorLine1="    drawLayer(selected)"
-        errorLine2="    ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SelectionMotion.kt"
-            line="53"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="UnownedSurfaceLifetime"
-        message="Retain the SurfaceNode host until dismissal completes"
-        errorLine1="    drawLayer(mask)"
-        errorLine2="    ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SelectionMotion.kt"
-            line="61"
-            column="5"/>
     </issue>
 
 </issues>
