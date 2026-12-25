@@ -31,7 +31,7 @@ internal fun LastFmSettings(controller: LastFmController) {
     val canSync = controller.enabled && onlineAllowed && active && username.isNotBlank() && !state.loading && !state.syncing
     val summary by controller.summary.collectAsState()
     val stats = summary?.stats
-    val statsPending = stats == null && (state.loading || saved.snapshot != null)
+    val statsPending = stats == null && (state.loading && !state.unread || saved.snapshot != null)
     val absentStat = if (statsPending) null else "—"
     val counts = summary?.counts ?: LastFmDashboardCounts.from(matches)
     val countsReady = summary?.counts != null || matches.sourceSnapshot != null
@@ -54,7 +54,7 @@ internal fun LastFmSettings(controller: LastFmController) {
                     LastFmDashboardHeader(progress, state.syncing) {
                         AsyncValueText(if (statsPending && !state.syncing) null else progress.countSummary(context.resources), "88888 songs · 8888 artists · 8888 albums",
                             Modifier.testTag(if (state.syncing) "lastfm-progress" else "lastfm-archive-summary"), style = MaterialTheme.typography.bodySmall)
-                        Text(if (lastSync == null) "Last sync: never" else "Last sync: $lastSync",
+                        Text(if (lastSync != null) "Last sync: $lastSync" else if (state.unread) "Last sync: unknown" else "Last sync: never",
                             Modifier.testTag("lastfm-dashboard-last-sync"), style = MaterialTheme.typography.bodySmall)
                     }
                     SettingsStack(inset = Space.Comfortable) { GlassActionRow {
@@ -85,6 +85,7 @@ internal fun LastFmSettings(controller: LastFmController) {
     if (!onlineAllowed) Text("Online features are off. Enable them to sync.")
     if (!active) Text("Last.fm is off. The saved archive and match choices are kept on this device.")
     state.problem?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("lastfm-problem")) }
+    if (state.unread) GlassActionButton(AppIcon.ActionRefresh, "Try again", Modifier.testTag("lastfm-reload"), onClick = controller::reload)
     when (tab) {
         0 -> {
             if (saved.snapshot != null || summary != null) {
@@ -120,7 +121,7 @@ internal fun LastFmSettings(controller: LastFmController) {
         2 -> {
             SettingsHeading("Account and data")
             LastFmConnection(controller, state, onlineAllowed, active, username, { username = it }, canSync)
-            BooleanPreference("Keep syncing in the background", saved.keepSyncingInBackground, controller::keepSyncingInBackground)
+            CompositionLocalProvider(LocalSettingsEnabled provides !state.unread) { BooleanPreference("Keep syncing in the background", saved.keepSyncingInBackground, controller::keepSyncingInBackground) }
             Text("A sync you start can finish after you leave Localica. Its notification shows progress and lets you stop it.", style = MaterialTheme.typography.bodySmall)
             LastFmNotificationPreference()
             SettingsEntry("Use Last.fm counts") {
@@ -133,12 +134,12 @@ internal fun LastFmSettings(controller: LastFmController) {
                 modifier = Modifier.testTag("lastfm-disconnect"), onClick = controller::disconnect) }
             Text("Turning Last.fm off or disconnecting keeps the archive and match choices on this device.", style = MaterialTheme.typography.bodySmall)
             SettingsEntry("Delete synced Last.fm data") { GlassActionButton(AppIcon.ActionTrash, "Delete synced Last.fm data",
-                enabled = saved.snapshot != null || saved.mappings.isNotEmpty(), modifier = Modifier.testTag("lastfm-delete")) { deleting = true } }
+                enabled = state.unread || saved.snapshot != null || saved.mappings.isNotEmpty(), modifier = Modifier.testTag("lastfm-delete")) { deleting = true } }
             SettingsEntry("Reset Last.fm match choices") { GlassActionButton(AppIcon.ActionChevronLeft, "Reset Last.fm match choices", enabled = saved.mappings.isNotEmpty(), onClick = controller::resetMappings) }
         }
     }
     if (deleting) GlassAlertDialog(onDismissRequest = { deleting = false }, title = { Text("Delete synced Last.fm data?") },
-        text = { Text("This deletes only the Last.fm archive, match choices and judgment calls. Your local listening history is kept.") },
+        text = { Text("This deletes only the Last.fm archive, match choices and judgment calls. Your local listening history is kept." + if (state.unread) " The saved username and Last.fm settings are reset too." else "") },
         confirmButton = { GlassActionButton(AppIcon.ActionTrash, "Delete synced data") { controller.deleteSyncedData(); deleting = false } },
         dismissButton = { GlassActionButton(AppIcon.ActionClose, "Cancel") { deleting = false } })
 }
@@ -147,7 +148,7 @@ internal fun LastFmSettings(controller: LastFmController) {
 private fun LastFmConnection(controller: LastFmController, state: LastFmState, onlineAllowed: Boolean, active: Boolean,
     username: String, onUsername: (String) -> Unit, canSync: Boolean) {
     val context = LocalContext.current
-    BooleanPreference("Last.fm", active, controller::setActive)
+    CompositionLocalProvider(LocalSettingsEnabled provides !state.unread) { BooleanPreference("Last.fm", active, controller::setActive) }
     Text("Read-only sync sends your username to Last.fm to fetch play counts. It never uploads listening history or audio.", style = MaterialTheme.typography.bodyMedium)
     SettingsEntry("Last.fm username") { GlassTextField(username, onUsername, label = { Text("Last.fm username") }, singleLine = true,
         enabled = controller.enabled && onlineAllowed && active && !state.loading && !state.syncing,
@@ -156,7 +157,7 @@ private fun LastFmConnection(controller: LastFmController, state: LastFmState, o
         enabled = canSync, modifier = Modifier.testTag("lastfm-sync")) { controller.sync(username) } }
     Text("Wait a minute between syncs. Quick refresh fetches recent changes; Full rescan fetches the complete account.", style = MaterialTheme.typography.bodySmall)
     SettingsEntry("Last sync") { Text(state.saved.snapshot?.let { "Last sync: ${lastFmSyncTime(context, it.syncedAt)} · ${it.username}" }
-        ?: "Last sync: never", Modifier.testTag("lastfm-last-sync")) }
+        ?: if (state.unread) "Last sync: unknown" else "Last sync: never", Modifier.testTag("lastfm-last-sync")) }
 }
 
 private fun lastFmSyncTime(context: android.content.Context, timestamp: Long): CharSequence =

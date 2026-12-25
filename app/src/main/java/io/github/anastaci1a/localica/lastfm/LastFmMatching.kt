@@ -159,7 +159,7 @@ internal class LastFmMatchingEngine(tracks: List<Track>) {
                 }
                 chosen = expand(family.map { it.local }); tier = top.tier; reason = top.reason; score = top.score
             }
-            val copies = chosen.sortedWith(receiverFirst(remote, manual, snapshot.localBaseline.orEmpty())).map { it.track }
+            val copies = (if (chosen.size == 1) chosen else chosen.sortedWith(receiverFirst(remote, manual, snapshot.localBaseline.orEmpty()))).map { it.track }
             sink.resolved(remote, copies, tier, reason, score, manual != null)
         }
     }

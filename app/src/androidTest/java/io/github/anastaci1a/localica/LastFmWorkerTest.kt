@@ -82,6 +82,27 @@ class LastFmWorkerTest {
         } finally { dispose(file) }
     }
 
+    @Test fun aQueuedWorkerLeavesUnreadDataUntouchedAndRequestsNothing() = runBlocking {
+        val file = File(context.cacheDir, "lastfm-unread-${UUID.randomUUID()}.json")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO); var calls = 0
+        try {
+            file.writeText("{truncated")
+            val controller = controller(file, scope, Consent(), LastFmApi { _, _ -> calls++; error("No network") }, 100_000)
+            assertEquals(ListenableWorker.Result.failure(), worker(controller, UUID.randomUUID(), CopyOnWriteArrayList(), CopyOnWriteArrayList()).doWork())
+            assertEquals("{truncated", file.readText()); assertEquals(0, calls)
+            assertTrue(controller.state.value.unread)
+        } finally { scope.cancel(); dispose(file) }
+    }
+
+    @Test fun onlyAMissingFileReadsAsEmpty() = runBlocking {
+        val file = File(context.cacheDir, "lastfm-missing-${UUID.randomUUID()}.json")
+        try {
+            assertEquals(SavedLastFm(), FileLastFmStore(file).read())
+            assertTrue(file.mkdir())
+            assertTrue(runCatching { FileLastFmStore(file).read() }.isFailure)
+        } finally { dispose(file) }
+    }
+
     @Test fun revokingConsentCancelsAWorkerAndNeverPublishesItsPartialPages() = runBlocking {
         val file = File(context.cacheDir, "lastfm-cancel-${UUID.randomUUID()}.json")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO); val consent = Consent()

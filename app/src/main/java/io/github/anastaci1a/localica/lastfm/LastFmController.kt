@@ -9,6 +9,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+private const val UNREAD = "Saved Last.fm data could not be read. Local counts are in use. Try again, or delete the synced data under Data."
+
 class LastFmController(private val store: LastFmStore, private val syncer: LastFmSync,
     library: Flow<LibrarySnapshot>, val enabled: Boolean, val networkConsent: NetworkConsent,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
@@ -25,7 +27,7 @@ class LastFmController(private val store: LastFmStore, private val syncer: LastF
     private val summaryState = MutableStateFlow<LastFmSettingsSummary?>(null)
     val summary = summaryState.asStateFlow()
     private val local = MutableStateFlow<Map<String, Long>>(emptyMap())
-    private val localReady = CompletableDeferred<Unit>()
+    private val localReady = CompletableDeferred<Boolean>()
     private val requestedActive = MutableStateFlow<Boolean?>(null)
     val active = combine(state.map { it.saved.active }.distinctUntilChanged(), requestedActive) { stored, requested -> requested ?: stored }
         .stateIn(scope, SharingStarted.Eagerly, true)
@@ -149,30 +151,21 @@ class LastFmController(private val store: LastFmStore, private val syncer: LastF
                 }
         }
         scope.launch {
-            ready.await()
             var statsSnapshot: LastFmSnapshot? = null
             var stats: LastFmAccountStats? = null
-            combine(state.map { it.saved.snapshot }.distinctUntilChanged(), matches) { snapshot, matched -> snapshot to matched }
+            combine(state.mapNotNull { it.saved.snapshot }.distinctUntilChanged(), matches) { snapshot, matched -> snapshot to matched }
                 .collect { (snapshot, matched) ->
-                    if (snapshot == null) {
-                        writes.withLock {
-                            if (state.value.saved.snapshot == null) publishSummary(null)
-                        }
-                    } else {
-                        if (statsSnapshot !== snapshot) {
-                            val cached = summaryState.value?.takeIf { it.username == snapshot.username &&
-                                it.syncedAt == snapshot.syncedAt && it.stats.entries == snapshot.tracks.size }
-                            stats = cached?.stats ?: withContext(Dispatchers.Default) { snapshot.accountStats() }
-                            statsSnapshot = snapshot
-                        }
-                        // Keep the last completed overview together while matching a replacement archive.
-                        if (matched.sourceSnapshot !== snapshot) return@collect
-                        val cached = summaryState.value?.takeIf { it.username == snapshot.username && it.syncedAt == snapshot.syncedAt }
-                        val counts = if (matched.sourceSnapshot === snapshot) LastFmDashboardCounts.from(matched) else cached?.counts
-                        val prepared = LastFmSettingsSummary(snapshot.username, snapshot.syncedAt, requireNotNull(stats), counts)
-                        writes.withLock {
-                            if (state.value.saved.snapshot === snapshot && prepared != summaryState.value) publishSummary(prepared)
-                        }
+                    if (statsSnapshot !== snapshot) {
+                        val cached = summaryState.value?.takeIf { it.username == snapshot.username &&
+                            it.syncedAt == snapshot.syncedAt && it.stats.entries == snapshot.tracks.size }
+                        stats = cached?.stats ?: withContext(Dispatchers.Default) { snapshot.accountStats() }
+                        statsSnapshot = snapshot
+                    }
+                    // Keep the last completed overview together while matching a replacement archive.
+                    if (matched.sourceSnapshot !== snapshot) return@collect
+                    val prepared = LastFmSettingsSummary(snapshot.username, snapshot.syncedAt, requireNotNull(stats), LastFmDashboardCounts.from(matched))
+                    writes.withLock {
+                        if (state.value.saved.snapshot === snapshot && prepared != summaryState.value) publishSummary(prepared)
                     }
                 }
         }
@@ -182,9 +175,9 @@ class LastFmController(private val store: LastFmStore, private val syncer: LastF
             catch (_: Exception) { mutable.value = state.value.copy(problem = "Could not save Last.fm data. Your archive is kept.") }
         } }
         scope.launch {
-            try { localStatistics.collect { local.value = it.tracks; localReady.complete(Unit) } }
+            try { localStatistics.collect { local.value = it.tracks; localReady.complete(true) } }
             catch (cancelled: CancellationException) { throw cancelled }
-            catch (failure: Exception) { localReady.completeExceptionally(failure) }
+            catch (_: Exception) { localReady.complete(false) }
         }
         scope.launch { networkConsent.allowed.collect { if (!it) {
             syncJob?.cancel(); workerJob?.cancel(); background?.cancelIfConsentDenied()
@@ -203,23 +196,28 @@ class LastFmController(private val store: LastFmStore, private val syncer: LastF
             } }
         }
         scope.launch {
-            try {
-                summaryState.value = try { store.readSummary() }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { null }
-                localReady.await()
-                var saved = store.read()
-                // Old archives have no safe counter boundary. Adopt today's committed local counts once, without a network request.
-                val archive = saved.snapshot
-                if (archive != null && archive.localBaseline == null) {
-                    saved = saved.copy(snapshot = archive.copy(localBaseline = local.value.toMap()))
-                    store.write(saved)
-                }
-                mutable.value = LastFmState(saved = saved, loading = false)
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { mutable.value = LastFmState(loading = false, problem = "Saved Last.fm data or local counts could not be read. Local counts are in use.") }
-            finally { ready.complete(Unit) }
+            summaryState.value = try { store.readSummary() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { null }
+            load(); ready.complete(Unit)
         }
+    }
+    fun reload() { scope.launch { load() } }
+    private suspend fun load() = writes.withLock {
+        if (!state.value.loading) return@withLock
+        var problem = if (localReady.await()) null else "Local play counts could not be read. Your Last.fm archive is kept."
+        mutable.value = try {
+            var saved = store.read()
+            val archive = saved.snapshot
+            if (archive == null) publishSummary(null)
+            // Old archives have no safe counter boundary. Adopt today's committed local counts once, without a network request.
+            else if (archive.localBaseline == null && localReady.await()) {
+                saved = saved.copy(snapshot = archive.copy(localBaseline = local.value.toMap()))
+                try { store.write(saved) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { problem = "Could not save Last.fm data. Your archive is kept." }
+            }
+            state.value.copy(saved = saved, loading = false, problem = problem)
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { state.value.copy(problem = UNREAD) }
     }
     override fun counts(window: ListeningWindow): Flow<Map<String, Long>> =
         if (window.from == Long.MIN_VALUE) selectedCounts else flowOf(emptyMap())
@@ -238,15 +236,16 @@ class LastFmController(private val store: LastFmStore, private val syncer: LastF
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { /* A disposable cache must never fail an archive operation. */ }
     }
-    private suspend fun save(value: SavedLastFm) = withContext(NonCancellable) {
+    private suspend fun save(value: SavedLastFm, replace: Boolean = false) = withContext(NonCancellable) {
+        if (state.value.loading && !replace) throw LastFmFailure(UNREAD)
         store.write(value)
         if (value.snapshot == null) publishSummary(null)
-        mutable.value = mutable.value.copy(saved = value, problem = null)
+        mutable.value = mutable.value.copy(saved = value, loading = false, problem = null)
     }
     private fun edit(change: (SavedLastFm) -> SavedLastFm) {
         edits.trySend { writes.withLock {
             try { save(change(state.value.saved)) }
-            catch (_: Exception) { mutable.value = state.value.copy(problem = "Could not save Last.fm settings. Try again.") }
+            catch (failure: Exception) { mutable.value = state.value.copy(problem = (failure as? LastFmFailure)?.message ?: "Could not save Last.fm settings. Try again.") }
         } }
     }
     private suspend fun settingsSettled() {
@@ -285,15 +284,15 @@ class LastFmController(private val store: LastFmStore, private val syncer: LastF
         requestedActive.value = false
         changeArchive { it.copy(username = "", active = false, activeAttempt = null) }
     }
-    fun deleteSyncedData() = changeArchive { it.copy(snapshot = null, mappings = emptyMap(), useCounts = false, activeAttempt = null) }
-    private fun changeArchive(change: (SavedLastFm) -> SavedLastFm) {
+    fun deleteSyncedData() = changeArchive(replace = true) { it.copy(snapshot = null, mappings = emptyMap(), useCounts = false, activeAttempt = null) }
+    private fun changeArchive(replace: Boolean = false, change: (SavedLastFm) -> SavedLastFm) {
         cancelSync()
         edits.trySend {
             background?.cancelAndAwait()
             writes.withLock {
                 generation++
                 try {
-                    save(change(state.value.saved)); mutable.value = state.value.copy(syncing = false, progress = null)
+                    save(change(state.value.saved), replace); mutable.value = state.value.copy(syncing = false, progress = null)
                     if (state.value.saved.snapshot == null) cacheLock.withLock {
                         cache = null; cacheLoaded = true; complete = null
                         try { matchCache.write(null) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) {}
@@ -359,7 +358,6 @@ class LastFmController(private val store: LastFmStore, private val syncer: LastF
                 progress(update)
             }) { networkConsent.allowed.value && state.value.saved.active && generation == token }
             val baseline = localStatistics.first().tracks.toMap()
-            currentCoroutineContext().ensureActive()
             writes.withLock {
                 currentCoroutineContext().ensureActive()
                 if (generation != token || !networkConsent.allowed.value || !featureActive()) return false

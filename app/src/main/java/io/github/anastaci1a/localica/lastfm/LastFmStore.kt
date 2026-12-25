@@ -34,7 +34,7 @@ class FileLastFmStore(file: File) : LastFmStore {
     }
     override suspend fun read(): SavedLastFm = withContext(Dispatchers.IO) {
         try { atomic.openRead().bufferedReader().use { LastFmSnapshotCodec.decode(it.readText()) } }
-        catch (_: java.io.FileNotFoundException) { SavedLastFm() }
+        catch (failure: java.io.FileNotFoundException) { if (atomic.baseFile.exists()) throw failure else SavedLastFm() }
     }
     override suspend fun write(value: SavedLastFm) = withContext(Dispatchers.IO) {
         val output = atomic.startWrite()

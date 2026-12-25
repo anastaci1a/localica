@@ -69,6 +69,36 @@ class LastFmSettingsTest {
         } finally { scope.cancel() }
     }
 
+    @Test fun unreadDataOffersOnlyTryAgainAndDelete() {
+        val saved = SavedLastFm("fixture-user", snapshot = LastFmSnapshot("fixture-user", 100_000,
+            listOf(LastFmTrack("Artist", "Song", 9)), localBaseline = emptyMap()))
+        var readable = false
+        val store = object : LastFmStore {
+            override suspend fun read() = if (readable) saved else error("Unreadable fixture")
+            override suspend fun write(value: SavedLastFm) = error("Unread data must not change")
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val controller = LastFmController(store, LastFmSync(LastFmApi { _, _ -> error("Unread data must not sync") }, {}),
+            flowOf(LibrarySnapshot()), true, consent(), scope)
+        try {
+            compose.setContent { LocalicaTheme {
+                FolderSettings(LibraryUiState(loading = false), {}, {}, {}, initialCategory = "Last.fm",
+                    lastFmContent = { LastFmSettings(controller) })
+            } }
+            compose.waitUntil(5000) { controller.state.value.unread }
+            compose.onNodeWithTag("lastfm-problem").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("lastfm-dashboard-sync").assertIsNotEnabled()
+            compose.onNode(isToggleable() and hasText("Last.fm")).assertIsNotEnabled()
+            compose.onNodeWithText("Data", useUnmergedTree = true).performScrollTo().performClick()
+            compose.onNode(isToggleable() and hasText("Keep syncing in the background")).assertIsNotEnabled()
+            compose.onNodeWithTag("lastfm-delete").performScrollTo().assertIsEnabled()
+            readable = true
+            compose.onNodeWithTag("lastfm-reload").performScrollTo().performClick()
+            compose.waitUntil(5000) { controller.state.value.saved == saved }
+            compose.onNodeWithTag("lastfm-reload").assertDoesNotExist()
+        } finally { scope.cancel() }
+    }
+
     @Test fun settingsSyncReviewProviderSwitchAndDisconnectKeepLocalCountsUntouched() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val file = File(context.cacheDir, "lastfm-settings-${java.util.UUID.randomUUID()}.json")

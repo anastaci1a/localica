@@ -15,7 +15,7 @@ data class SavedLastFm(val username: String = "", val useCounts: Boolean = false
     val snapshot: LastFmSnapshot? = null, val mappings: Map<String, String> = emptyMap(), val attemptedAt: Long? = null, val active: Boolean = true,
     val keepSyncingInBackground: Boolean = true, val activeAttempt: String? = null)
 data class LastFmState(val saved: SavedLastFm = SavedLastFm(), val loading: Boolean = true,
-    val syncing: Boolean = false, val problem: String? = null, val progress: LastFmProgress? = null)
+    val syncing: Boolean = false, val problem: String? = null, val progress: LastFmProgress? = null) { val unread get() = loading && problem != null }
 enum class LastFmMatchTier { CLEAR, PROBABLE, UNCERTAIN }
 data class LastFmReview(val remote: LastFmTrack, val candidates: List<Track>,
     val reason: String = "Several plausible local recordings", val tier: LastFmMatchTier = LastFmMatchTier.UNCERTAIN)
@@ -98,7 +98,7 @@ object LastFmMatcher {
             io.github.anastaci1a.localica.diagnostics.WorkCounters.lastFmMatches.incrementAndGet()
             LastFmMatchingEngine(tracks).match(snapshot, mappings, checkActive)
         }
-    /** Streams the archive and keeps only per-song totals and groups (#779); equal to [match] for those fields. */
+    /** Streams the archive and keeps only per-song totals (#779); equal to [match] for those fields. */
     fun matchCounts(snapshot: LastFmSnapshot?, tracks: List<Track>, mappings: Map<String, String> = emptyMap(),
         checkActive: () -> Unit = {}): LastFmMatches =
         if (snapshot == null) LastFmMatches(emptyMap(), emptyList()) else {
