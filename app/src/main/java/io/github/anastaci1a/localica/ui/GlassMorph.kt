@@ -25,13 +25,16 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
@@ -522,6 +525,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
     val shadowSpread = LocalGlassAppearance.current.shadowSpread
     val wellCoordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val wellStrength = LocalGlassAppearance.current.shadowStrength
+    val flightShadow = remember { GlassShadowGeometry() }
     val speed = LocalMotionSpeed.current
     val progress = popupFlight.progress
     val continuousOrigin = originPreparation.takeUnless { placement == GlassPlacement.Search }
@@ -935,6 +939,15 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                     // Measure and placement share one edge-rounded rectangle. Keep the
                     // shadow's layer-free placement on legacy Android.
                     val panelBounds = remember { arrayOfNulls<MotionPixelRect>(1) }
+                    val writeSlots by rememberUpdatedState<(FloatArray) -> Unit> { out ->
+                        val home = if (visible && !livePreparedOrigin) origin else returningHome ?: anchor.presentedBounds
+                        val corner = anchor.cornerRadius
+                        panelBounds[0]?.let { motion.slots(home, if (corner == null) home.height / 2f else corner.value * density.density * anchor.presentedScale,
+                            it, windowOrigin, density.density, out) }
+                    }
+                    val flight = remember(motion) { GlassSilhouette({ writeSlots(it) }) { GlassSilhouetteGeometry(emptyList()) } }
+                    // At rest every consumer below is the stock one.
+                    val flying by remember(motion, detached) { derivedStateOf { motion.fluid && !detached && !motion.openAtRest } }
                     Layout(modifier = measureModifier.glassShadowOffset {
                         val pixels = panelBounds[0]
                         androidx.compose.ui.unit.IntOffset(pixels?.left ?: 0, pixels?.top ?: 0)
@@ -960,6 +973,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                     }.onPlaced { wellCoordinates[0] = it; windowPlane.layout=it }.drawWithContent {
                         if (!hasViewport) return@drawWithContent
                         material.materialCorner=radius().toPx()
+                        val outline = if (flying) flight.frame(size) else null
                         // Match the trigger's draw-space deformation. A layout-layer
                         // scale changes global sampling coordinates, causing a small
                         // optical jump when the same body returns to its trigger.
@@ -982,7 +996,10 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                             val home = (returningHome ?: anchor.presentedBounds).translate(-coordinates.backdropPosition(view))
                             val caster = glassWellCaster(size, radius().toPx(), shape.scaleX(vertical),
                                 shape.scaleY(vertical), pose?.horizontalShift ?: 0f)
-                            with(originWell) { draw(home, homeRadius().toPx(), caster, wellStrength) }
+                            with(originWell) {
+                                if (outline == null) draw(home, homeRadius().toPx(), caster, wellStrength)
+                                else clipPath(outline.path, ClipOp.Difference) { draw(home, homeRadius().toPx(), RoundRect.Zero, wellStrength) }
+                            }
                             shadowReceiver[0] = receiverField.receiver(home,homeRadius().toPx(),size,
                                 fieldSx,fieldSy,fieldShift,
                                 physicalSize = (returningHome ?: anchor.presentedBounds).size)
@@ -995,17 +1012,21 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                             val extent = (4f + shadowSpread * 28f + 2f).dp.toPx()
                             val sx = shape.scaleX(vertical)
                             val sy = shape.scaleY(vertical)
-                            val drawn = Rect(surfaceOrigin + Offset((pose?.horizontalShift ?: 0f) + size.width * (1f - sx) / 2f,
+                            val drawn = outline?.bounds?.translate(surfaceOrigin)?.inflate(extent) ?: Rect(surfaceOrigin + Offset((pose?.horizontalShift ?: 0f) + size.width * (1f - sx) / 2f,
                                 size.height * (1f - sy) / 2f), Size(size.width * sx, size.height * sy)).inflate(extent)
                             val neighbors = glassShadowNeighbors(anchor, this).filter { Rect(it.left, it.top, it.right, it.bottom).inflate(extent).overlaps(drawn) }
                             shadowExclusion[0] = nativeShadowExclusion(neighbors, surfaceOrigin, size,
                                 fieldSx, fieldSy, fieldShift, weight = phase())
                         }
                         // Composite field and material once, with the original padded footprint.
-                        nativeField.draw(this,surfaceOpacity(),wellStrength *
-                            (if(anchor.quiet) motion.quietStrength.at(phase()) else if(detached) phase() else 1f),
-                            radius().toPx(),shape.scaleX(vertical),shape.scaleY(vertical),pose?.horizontalShift ?: 0f,
+                        val strength = wellStrength *
+                            (if(anchor.quiet) motion.quietStrength.at(phase()) else if(detached) phase() else 1f)
+                        nativeField.draw(this,surfaceOpacity(),if(outline == null) strength else 0f,radius().toPx(),
+                            shape.scaleX(vertical),shape.scaleY(vertical),pose?.horizontalShift ?: 0f,
                             shadowReceiver[0],shadowExclusion[0]) {
+                            // The native field is the whole menu; a flight casts the shadow of its outline instead.
+                            if (outline != null && wellStrength > 0f && windowNode.ownsWindow(windowPlane)) glassShadows(outline.bodies.map { it to 1f },
+                                strength, shadowSpread, flightShadow, receiver = shadowReceiver[0], exclusion = shadowExclusion[0])
                             // The restored trigger draws into the sampled recording; once it has presented,
                             // this body must not lens it. Waiting for the receipt keeps the pill covered (#847).
                             if (continuousOrigin == null && !visible && !popupFlight.expanded &&
@@ -1018,12 +1039,12 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                             }
                         }
                     }
-                        .graphicsLayer { shape=RoundedCornerShape(radius()); clip=true }.glassPopupHome(childHome)
-                        .recordFrostedBackdrop(completePanel).testTag("glass-morph-surface")
+                        .graphicsLayer { if (!flying) { shape=RoundedCornerShape(radius()); clip=true } }.glassPopupHome(childHome)
+                        .recordFrostedBackdrop(completePanel, displayBacking = !flying).testTag("glass-morph-surface")
                         .pointerInput(Unit) { detectTapGestures { } }, content = {
                         SurfaceLayer(Modifier.presentedAlpha {
                             if (anchor.quiet) motion.quietContent.at(phase()) else 1f
-                        }.recordFrostedBackdrop(material)) {
+                        }.recordFrostedBackdrop(material, displayBacking = !flying)) {
                             if (page) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
                             else {
                                 LiquidGlassSurface(Modifier.fillMaxSize(), source = samplingSource,
@@ -1048,12 +1069,13 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                                         else body.value
                                     },
                                     depthScale = anchor.depthScale,
+                                    silhouette = if (flying) flight else null,
                                     presentation = {
                                         GlassSurfacePresentation(radius(), phase(), phase(), if (anchor.quiet) motion.quietStrength.at(phase()) else 1f)
                                     })
                             }
                         }
-                        SurfaceLayer(Modifier.presentedAlpha { if (page) 1f else motion.foreground.at(phase()) }
+                        SurfaceLayer(Modifier.flightSlot(flight, 0, panelBounds) { flying }.presentedAlpha { if (page) 1f else motion.foreground.at(phase()) }
                             .onPlaced { sharedContent?.destination(it) }
                             .then(contentModifier)
                             .then(if (!motion.shown || !foregroundReady) Modifier.clearAndSetSemantics { }.pointerInput(Unit) {
@@ -1072,7 +1094,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                                 GlassPanelTheme(dark, content)
                             }
                         }
-                        SurfaceLayer(Modifier.presentedAlpha { motion.face.at(phase()) }
+                        SurfaceLayer(Modifier.flightSlot(flight, 1, panelBounds) { flying }.presentedAlpha { motion.face.at(phase()) }
                             .clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
                             CompositionLocalProvider(LocalContentColor provides (anchor.ink.takeIf { it != Color.Unspecified }
                                 ?: if (dark) Color.White else Color(0xFF202124))) { anchor.face?.invoke() }
@@ -1132,6 +1154,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                         }
                         val pixels = glassMorphPixelBounds(requireNotNull(motion.bounds).value().translate(-windowOrigin))
                         panelBounds[0] = pixels
+                        if (motion.fluid) flight.overhang = flightOverhang(start(), pixels, density.density)
                         val width = pixels.width
                         val height = pixels.height
                         val backing = children[0].measure(Constraints.fixed(width, height))
@@ -1147,7 +1170,10 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                             // A retained face may contain a Material Surface with a pointer node.
                             // Alpha and cleared semantics do not remove that invisible hit target.
                             // Keep measuring it for the return morph, but place it only while visible.
-                            placePopupFace(face,(width - face.width) / 2,(height - face.height) / 2,::phase)
+                            // A flight draws it in the trigger's own body, so it stays until the menu's rows take input.
+                            placePopupFace(face,(width - face.width) / 2,(height - face.height) / 2) {
+                                if (!flying) phase() else if (foregroundReady) 1f else 0f
+                            }
                         }
                     }
                 }
@@ -1163,6 +1189,23 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
  * D23: a drawable extent keeps at least one pixel; the window clips a band overshoot. */
 internal fun glassMorphPixelBounds(rect: Rect): MotionPixelRect =
     popupPixelBounds(rect)
+
+/** Draws a popup's content through its own body of a [flight]: cut to that body and at its scale, the menu (slot 0) from the body's top
+ * and the trigger's face (slot 1) about its centre. Both are placed in the middle of the [panel]. */
+private fun Modifier.flightSlot(flight: GlassSilhouette, slot: Int, panel: Array<MotionPixelRect?>, flying: () -> Boolean) = drawWithContent {
+    val pixels = panel[0]
+    if (!flying() || pixels == null) return@drawWithContent drawContent()
+    val outline = flight.frame(size)
+    val s = outline.slots; val at = slot * 6; val scale = s[at + 5]
+    translate(-((pixels.width - size.width.toInt()) / 2).toFloat(), -((pixels.height - size.height.toInt()) / 2).toFloat()) {
+        clipPath(outline.parts[slot]) {
+            translate((s[at] + s[at + 2] - size.width * scale) / 2f,
+                if (slot == 0) s[at + 1] else (s[at + 1] + s[at + 3] - size.height * scale) / 2f) {
+                scale(scale, scale, Offset.Zero) { this@drawWithContent.drawContent() }
+            }
+        }
+    }
+}
 
 /** Both actions press the same shell and keep their own click/drag ownership. */
 @Composable

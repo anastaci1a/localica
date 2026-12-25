@@ -1,10 +1,11 @@
 package io.github.anastaci1a.localica.ui.engine
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import io.github.anastaci1a.localica.ui.spec.ExpansionSpec
-import io.github.anastaci1a.localica.ui.spec.PopupKind
-import io.github.anastaci1a.localica.ui.spec.PopupMotionVariant
+import io.github.anastaci1a.localica.ui.spec.*
+import kotlin.math.ceil
+import kotlin.math.min
 
 /** #920: a popup's one stored takeover phase (SPEC.md section 2); every takeover flag is a view of it. */
 internal enum class PopupTakeover { Closed, Admitting, InWindow, Restoring }
@@ -46,8 +47,14 @@ internal val LocalPopupKind = staticCompositionLocalOf { PopupKind.Legacy }
         Curve.window(.25f, .75f).scaled(.31640625f)
     private val ranges = requireNotNull(clock.spec.geometry).maxViewportDiagonalPx.let { EdgeRanges(it, it, it, it) }
     private var rectangle by mutableStateOf<MotionRect?>(null)
-    /** The surface's layout rectangle. Under Fluid it is the menu's envelope from placement to disposal: the flight is drawn inside it. */
+    /** The surface's layout rectangle. Under Fluid it is the menu's envelope from placement to disposal: [slots] fly in and around it. */
     val bounds: MotionRectView? get() = rectangle
+    /** Writes the flight's two bodies at this frame, in pixels from the corner of the placed [menu]; [home] and [origin] share one space. */
+    fun slots(home: Rect, corner: Float, menu: MotionPixelRect, origin: Offset, density: Float, out: FloatArray) {
+        val fly = expansion.companions
+        requireNotNull(model.fluid).slots(home, corner, menu, origin, density, geometryCurve.at(expansion.phase.value()),
+            fly[0].value(), fly[1].value(), fly[4].value(), out)
+    }
     /** The intent: what [show] last asked for. Foreground semantics follow it, so Hide releases them at its event. */
     var shown by mutableStateOf(false); private set
     val openAtRest get() = expansion.retirementReady && expansion.boundedProgress(popupCurve) == 1f
@@ -74,7 +81,8 @@ internal val LocalPopupKind = staticCompositionLocalOf { PopupKind.Legacy }
         // A detached window can present beyond its root viewport; its duration never exceeds the admitted travel.
         val basis = ExpansionBasis(home, capturedEnvelope, density, if (detached) minOf(maxOf(capturedEnvelope.width,
             capturedEnvelope.height), requireNotNull(clock.spec.geometry).maxViewportDiagonalPx) else null)
-        if (fluid && capturedEnvelope.width > 0f) expansion.cornerRatio = corner / capturedEnvelope.width
+        // The lane ends as a part of the pixels the menu is drawn on, so its corner at rest is the static one.
+        if (fluid && capturedEnvelope.width > 0f) expansion.cornerRatio = corner / popupPixelBounds(capturedEnvelope).width
         if (rectangle == null) {
             expansion.setBasis(basis)
             val rect = MotionRect(clock, if (fluid) capturedEnvelope else home, ranges, expansion)
@@ -91,6 +99,32 @@ internal val LocalPopupKind = staticCompositionLocalOf { PopupKind.Legacy }
     fun updateSpec(spec: ExpansionSpec) = expansion.updateSpec(spec)
     fun dispose() = expansion.dispose()
 }
+
+/** #1083: a Fluid flight's two drawn bodies at [g], in pixels from [menu]'s corner. Slot 0 brings the menu out of a square on its trigger,
+ * slot 1 takes the trigger to a droplet in the menu. [home] shares [menu]'s space once [origin] is taken off; the laws round in dp. */
+internal fun FluidMotion.slots(home: Rect, homeCorner: Float, menu: MotionPixelRect, origin: Offset, density: Float,
+    g: Float, kick: Float, companion: Float, lane: Float, out: FloatArray) {
+    val w = menu.width / density; val h = menu.height / density; val left = menu.left / density; val top = menu.top / density
+    val homeW = home.width / density; val homeH = home.height / density
+    val x = (home.left - origin.x) / density; val y = (home.top - origin.y) / density
+    val midX = x + homeW / 2; val midY = y + homeH / 2; val ds = min(homeW, homeH)
+    fun to(start: Float, end: Float) = start * (1f - g) + end * g
+    fun body(at: Int, cx: Float, cy: Float, width: Float, height: Float, corner: Float, scale: Float, amount: Float) {
+        val halfW = width * scale / 2; val halfH = height * scale / 2; val y0 = cy + fluidKick(amount, midY, top, h) * scale
+        out[at] = (cx - halfW - left) * density; out[at + 1] = (y0 - halfH - top) * density
+        out[at + 2] = (cx + halfW - left) * density; out[at + 3] = (y0 + halfH - top) * density
+        out[at + 4] = corner.coerceIn(0f, min(width, height) / 2) * scale * density; out[at + 5] = scale
+    }
+    body(0, to(fluidPivotOrigin(midX, homeW, x, x + homeW, w) + w / 2, left + w / 2), to(fluidPivotOrigin(midY, homeH, y, y + homeH, w) + w / 2, top + h / 2),
+        w, to(w, h), lane * w, to(pivotScale(homeH, w, h), 1f), kickAmount * kick)
+    body(6, to(midX, companionOrigin(midX, left + w / 2, left, left + w, ds) + ds / 2), to(midY, companionOrigin(midY, top + h / 2, top, top + h, ds) + ds / 2),
+        to(homeW, ds), to(homeH, ds), to(homeCorner / density, ds / 2), to(1f, companionScale), companionKick * companion)
+}
+
+/** How much further than the lens's own margin a flight from [home] may leave the [menu], in pixels. The 32 dp cover a reversal's overshoot:
+ * with that margin, up to 53 dp around a menu over its trigger. Even, so the lens's half resolution samples the scene where it does at rest. */
+internal fun flightOverhang(home: Rect, menu: MotionPixelRect, density: Float) = ceil((maxOf(menu.left - home.left, home.right - menu.right,
+    maxOf(menu.top - home.top, home.bottom - menu.bottom), 0f) + 32f * density) / 2f) * 2f
 
 /** #854: a popup's kind follows its placement and its trigger's role, which bind after the first composition, but it changes only
  * while the popup is not present. One owner then serves a whole presentation: its native gate coroutine, window attachment and faces

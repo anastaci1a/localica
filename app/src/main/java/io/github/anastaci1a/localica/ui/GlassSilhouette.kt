@@ -4,6 +4,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.asAndroidPath
+import kotlin.math.max
+import kotlin.math.min
 
 /** A small compound control shares one outline, optical field and shadow union.
  * Keep display and sampled-resolution geometry separately; translating a control
@@ -12,9 +15,15 @@ internal data class GlassSilhouetteGeometry(val bodies: List<RoundRect>, val fie
     val circles: Pair<Offset, Offset>? = null, val rimSplit: Float = 0f, val splitInner: Float? = null,
     val corner: Float? = null)
 
-internal class GlassSilhouette(private val describe: (Size) -> GlassSilhouetteGeometry) {
+/** With [slots] it is a flight: two bodies written at every draw into one retained frame, in display pixels and free to leave the surface. */
+internal class GlassSilhouette(private val slots: ((FloatArray) -> Unit)? = null, private val describe: (Size) -> GlassSilhouetteGeometry) {
     private val frames = mutableListOf<GlassSilhouetteFrame>()
-    fun frame(size: Size): GlassSilhouetteFrame {
+    val flight = slots != null
+    /** How much further than at rest the lens must record around the surface for a flight, in pixels. */
+    var overhang by mutableFloatStateOf(0f)
+    /** The lens records at a [resolution] of its own, in a [size] rounded up to whole pixels. Another frame is described at that size; a flight stays in the display pixels of its [surface], so its frame has to know both. */
+    fun frame(size: Size, resolution: Float = 1f, surface: Size = size): GlassSilhouetteFrame {
+        if (slots != null) return (frames.firstOrNull() ?: GlassSilhouetteFrame(describe(size), true).also { frames += it }).also { it.resolution = resolution; it.spare = Offset(size.width - surface.width * resolution, size.height - surface.height * resolution); it.fly(slots) }
         val next = describe(size)
         frames.firstOrNull { it.description == next }?.let { return it }
         return GlassSilhouetteFrame(next).also {
@@ -24,14 +33,54 @@ internal class GlassSilhouette(private val describe: (Size) -> GlassSilhouetteGe
     }
 }
 
-internal class GlassSilhouetteFrame(val description: GlassSilhouetteGeometry) {
-    val bodies get() = description.bodies
-    val path = bodies.fold(Path()) { combined, body ->
+internal class GlassSilhouetteFrame(val description: GlassSilhouetteGeometry, private val flight: Boolean = false) {
+    /** A flight's two bodies, six numbers each: left, top, right, bottom, corner and scale. [parts] are their paths. */
+    val slots = FloatArray(if (flight) 12 else 0)
+    private val written = slots.copyOf()
+    val parts = List(if (flight) 2 else 0) { Path() }
+    /** The slot that holds the other and so is the whole outline, or -1 while both show. */
+    var outer = -1; private set
+    var failedUnions = 0; private set
+    val bodies: List<RoundRect> get() = if (!flight) description.bodies else (0..1).filter { shows(it) }.map { slot -> val i = slot * 6
+        RoundRect(slots[i], slots[i + 1], slots[i + 2], slots[i + 3], CornerRadius(slots[i + 4])) }
+    val path = description.bodies.fold(Path()) { combined, body ->
         Path.combine(PathOperation.Union, combined, Path().apply { addRoundRect(body) })
     }
-    val bounds = path.getBounds()
-    val geometry = LensGeometry(bounds, description.corner ?: (bounds.height / 2f))
-    val field by lazy { if (description.fieldWeight > 0f && description.splitInner == null) LensDistanceMap.create(path) else null }
+    private val settled = path.getBounds().let { LensGeometry(it, description.corner ?: (it.height / 2f)) }
+    var resolution = 1f; var spare: Offset = Offset.Zero
+    val bounds: Rect get() = if (!flight) settled.bounds else slots.let { s -> Rect(min(s[0], s[6]), min(s[1], s[7]), max(s[2], s[8]), max(s[3], s[9])) }
+    /** The lens keeps one rounded rectangle: a flight's is its bounds with the corner of the larger body, both at the lens's [resolution]. Its far edges take the [spare] that a surface at rest fills. */
+    val geometry: LensGeometry get() = if (!flight) settled else slots.let { s ->
+        val larger = if ((s[2] - s[0]) * (s[3] - s[1]) >= (s[8] - s[6]) * (s[9] - s[7])) 4 else 10
+        LensGeometry(bounds.let { Rect(it.left * resolution, it.top * resolution, it.right * resolution + spare.x, it.bottom * resolution + spare.y) }, s[larger] * resolution)
+    }
+    fun shows(slot: Int) = outer < 0 || outer == slot
+    /** Whether the body at [a] contains the one at [b], its rounded corners included. */
+    private fun holds(a: Int, b: Int): Boolean {
+        val s = slots
+        val x = max(s[a] - s[b], s[b + 2] - s[a + 2]); val y = max(s[a + 1] - s[b + 1], s[b + 3] - s[a + 3])
+        val r = max(s[a + 4] - s[b + 4], 0f); val cx = max(x + r, 0f); val cy = max(y + r, 0f)
+        return x <= 0f && y <= 0f && (cx == 0f || cy == 0f || cx * cx + cy * cy <= r * r)
+    }
+    /** Rewrites the retained paths, whose contents every recorded draw has already copied. Allocates nothing. */
+    fun fly(write: (FloatArray) -> Unit) {
+        write(written)
+        if (written.contentEquals(slots)) return
+        written.copyInto(slots)
+        for (slot in 0..1) {
+            val i = slot * 6; val part = parts[slot].asAndroidPath()
+            part.rewind()
+            part.addRoundRect(slots[i], slots[i + 1], slots[i + 2], slots[i + 3], slots[i + 4], slots[i + 4], android.graphics.Path.Direction.CW)
+        }
+        outer = if (holds(0, 6)) 0 else if (holds(6, 0)) 1 else -1
+        val outline = path.asAndroidPath(); val first = parts[0].asAndroidPath(); val second = parts[1].asAndroidPath()
+        if (outer >= 0) outline.set(if (outer == 0) first else second)
+        else if (!outline.op(first, second, android.graphics.Path.Op.UNION)) {
+            // Both contours wind the same way, so together they still fill the union.
+            failedUnions++; outline.set(first); outline.addPath(second)
+        }
+    }
+    val field by lazy { if (!flight && description.fieldWeight > 0f && description.splitInner == null) LensDistanceMap.create(path) else null }
 }
 
 @Composable internal fun rememberGlassSilhouette(bodies: (Size) -> List<RoundRect>): GlassSilhouette {

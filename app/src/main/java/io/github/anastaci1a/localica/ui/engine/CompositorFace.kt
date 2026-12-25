@@ -24,9 +24,9 @@ import androidx.compose.ui.unit.*
 internal class CompositorRecording(private val graphics: GraphicsContext) {
     private var layer: GraphicsLayer?=null
     var lastSize=IntSize.Zero
-    fun draw(scope: ContentDrawScope,visible: Boolean,opacity: Float,pad: Int,scale: Float) = with(scope) {
+    fun draw(scope: ContentDrawScope,visible: Boolean,opacity: Float,pad: Int,scale: Float,outline: GraphicsLayer.()->Unit={}) = with(scope) {
         val image=layer?:if(visible) graphics.createGraphicsLayer().also { layer=it } else return@with
-        if(visible) image.record(size=IntSize(size.width.toInt()+pad*2,size.height.toInt()+pad*2)) {
+        if(visible) image.apply(outline).record(size=IntSize(size.width.toInt()+pad*2,size.height.toInt()+pad*2)) {
             translate(pad.toFloat(),pad.toFloat()) { this@with.drawContent() }
         }
         if(opacity>0f && image.size.width>0) {
@@ -36,6 +36,11 @@ internal class CompositorRecording(private val graphics: GraphicsContext) {
         }
     }
     fun dispose() { layer?.let(graphics::releaseGraphicsLayer); layer=null }
+}
+
+@Composable internal fun rememberCompositorRecording(): CompositorRecording {
+    val graphics=LocalGraphicsContext.current
+    return remember(graphics) { CompositorRecording(graphics) }.also { DisposableEffect(it) { onDispose { it.dispose() } } }
 }
 
 /** A face has one node, one shape, and the expansion's existing bound rectangle.

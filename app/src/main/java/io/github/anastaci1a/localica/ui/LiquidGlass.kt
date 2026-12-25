@@ -2,6 +2,8 @@ package io.github.anastaci1a.localica.ui
 
 import io.github.anastaci1a.localica.navigation.GlassBlurDefault
 import android.os.Build
+import io.github.anastaci1a.localica.ui.engine.CompositorRecording
+import io.github.anastaci1a.localica.ui.engine.rememberCompositorRecording
 import io.github.anastaci1a.localica.ui.spec.FlexSpec
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.*
@@ -25,10 +27,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
@@ -284,7 +286,11 @@ internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
     }
     val lens = remember { lazy { if (Build.VERSION.SDK_INT >= 33) LensRenderer() else null } }
     val rim = remember { GlassRimCache() }
-    val popupRim = if ((panel > 0f || presentation != null) && silhouette == null) remember { PopupGlassRimCache() } else null
+    val flight = silhouette?.takeIf { it.flight }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val padding = with(density) { 32.dp.toPx() }
+    val recording = if (flight == null || Build.VERSION.SDK_INT >= 28) null else rememberCompositorRecording()
+    val popupRim = if ((panel > 0f || presentation != null) && (silhouette == null || flight != null)) remember { PopupGlassRimCache() } else null
     // Transform the surface and its shadow together in the draw pass; a legacy
     // ViewLayer would clip the shadow outside its bounds even with clipping disabled.
     Box(modifier.then(if (pressFeedback) Modifier.glassPress(contact, contactShape,
@@ -295,21 +301,26 @@ internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
         .then(if (!shadow) Modifier else if (silhouette != null) Modifier.silhouetteGlassShadow(silhouette)
             else Modifier.surfaceGlassShadow(cornerRadius, anchor))
         .then(if (presentation == null) Modifier.clip(surfaceClip) else Modifier.graphicsLayer {
-            shape = if (silhouette != null) surfaceClip else presentation().radius?.let { RoundedCornerShape(it) } ?: CircleShape
-            clip = true
+            if (flight == null) {
+                shape = if (silhouette != null) surfaceClip else presentation().radius?.let { RoundedCornerShape(it) } ?: CircleShape
+                clip = true
+            }
+        })
+        // A flight's outline leaves the surface and is rewritten in place, so it clips the canvas and never becomes a layer's shape.
+        .then(if (flight == null) Modifier else if (recording != null) Modifier.legacyFlightClip(flight, padding, recording) else Modifier.drawWithContent {
+            clipPath(flight.frame(size).path) { this@drawWithContent.drawContent() }
         })
         .backdropLocation(location).onGloballyPositioned { surfaceSize = it.size }, propagateMinConstraints = true) {
-        val density = androidx.compose.ui.platform.LocalDensity.current
         val blurRadius = glassBackdropBlurRadius(density.density)
         val blur = blurRadius * (appearance.blur + (1f - appearance.blur) * frost)
-        val padding = with(density) { 32.dp.toPx() }
+        val room = padding + (flight?.overhang ?: 0f)
         if (!flat && visible && source != null && Build.VERSION.SDK_INT >= 33) {
             // Crossing into panel scattering must not swap backing resolution in
             // one frame. Clear glass stays sharp; visible blur gradually permits
             // the cheaper half-resolution recording during the same morph.
             val scattering = ((blur - 1f) / 5f).coerceIn(0f, 1f)
             val resolution = 1f - .5f * scattering * scattering * (3f - 2f * scattering)
-            FilteredBackdrop(Modifier.matchParentSize(), source, location, resolution, padding,
+            FilteredBackdrop(Modifier.matchParentSize(), source, location, resolution, room,
                 homeSource, homeWeight, MaterialAverageStyle(appearance.whiteTint * (1f - panel), tone), homeBounds, homeFootprint,
                 resolutionReader = presentation?.let { read -> { val b = blurRadius * (appearance.blur + (1f - appearance.blur) * read().frost.coerceIn(0f, 1f))
                     val scatter = ((b - 1f) / 5f).coerceIn(0f, 1f); 1f - .5f * scatter * scatter * (3f - 2f * scatter) } },
@@ -319,11 +330,11 @@ internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
                 val panel = frame?.panel?.coerceIn(0f, 1f) ?: panel
                 val refraction = frame?.refraction ?: refraction
                 val blur = frame?.let { blurRadius * (appearance.blur + (1f - appearance.blur) * it.frost.coerceIn(0f, 1f)) } ?: blur
-                val pad = padding * resolution
+                val pad = room * resolution
                 val radius = (cornerRadius?.let { with(density) { it.toPx() } }?.times(resolution)
                     ?: ((extent.minDimension - 2 * pad) / 2)).coerceAtLeast(0f)
                 val thickness = body().thickness * (if (pressFeedback || anchor != null) contactShape().thickness else 1f)
-                val outline = silhouette?.frame(Size(extent.width - 2 * pad, extent.height - 2 * pad))
+                val outline = silhouette?.frame(Size(extent.width - 2 * pad, extent.height - 2 * pad), resolution, Size(surfaceSize.width.toFloat(), surfaceSize.height.toFloat()))
                 if (Build.VERSION.SDK_INT >= 33) lens.value?.effect(
                     outline?.geometry?.let { it.copy(bounds = it.bounds.translate(Offset(pad, pad))) }
                         ?: LensGeometry(androidx.compose.ui.geometry.Rect(pad, pad, extent.width - pad, extent.height - pad), radius),
@@ -339,7 +350,10 @@ internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
         }
 
         if (!flat && visible && source != null && Build.VERSION.SDK_INT < 33) {
-            AverageBackdrop(Modifier.matchParentSize(), source, location,
+            // One flat colour, still measured over the surface at rest, covers the outline wherever it flies.
+            AverageBackdrop(Modifier.matchParentSize().then(if (flight == null) Modifier else Modifier.drawWithContent {
+                scale(16f) { this@drawWithContent.drawContent() }
+            }), source, location,
                 MaterialAverageStyle(appearance.whiteTint * (1f - panel), tone), homeSource, homeWeight, homeBounds, homeFootprint,
                 styleReader = presentation?.let { read -> { MaterialAverageStyle(appearance.whiteTint * (1f - read().panel.coerceIn(0f, 1f)), tone) } })
         }
@@ -349,9 +363,17 @@ internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
             val panel = frame?.panel?.coerceIn(0f, 1f) ?: panel
             val frost = frame?.frost?.coerceIn(0f, 1f) ?: frost
             val refraction = frame?.refraction ?: refraction
-            drawRect(if (flat) flatColor else tone.color(tint))
-            if (panel > 0f && renderer.backend == GlassBackend.Normal) drawFrostCoating(coatingLightMix, Color.Transparent, panel)
             val outline = silhouette?.frame(size)
+            val fill = if (flat) flatColor else tone.color(tint)
+            if (flight == null) drawRect(fill)
+            else drawRect(fill, Offset(-room, -room), Size(size.width + 2 * room, size.height + 2 * room))
+            if (panel > 0f && renderer.backend == GlassBackend.Normal) {
+                val b = if (flight == null) null else outline?.bounds
+                if (b == null) drawFrostCoating(coatingLightMix, Color.Transparent, panel)
+                else inset(minOf(b.left, 0f), minOf(b.top, 0f), minOf(size.width - b.right, 0f), minOf(size.height - b.bottom, 0f)) {
+                    drawFrostCoating(coatingLightMix, Color.Transparent, panel)
+                }
+            }
             val splitRim = outline?.description?.rimSplit ?: 0f
             val bounds = androidx.compose.ui.geometry.Rect(Offset.Zero, size)
             val radius = cornerRadius?.toPx() ?: size.minDimension / 2f
@@ -359,9 +381,13 @@ internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
             // Blend the control finish into the shared panel finish during the morph.
             // Flat panel walls have constant normals; diagonal glints stay on corners.
             val panelRimWeight = if (popupRim == null) 0f else panel
-            if (panelRimWeight < 1f) drawGlassRim(bounds, radius,
-                path = outline?.path, tone = tone, opacity = (1f - splitRim) * (1f - panelRimWeight), cache = rim)
-            popupRim?.let { drawPopupGlassRim(bounds, radius, tone, panelRimWeight, it) }
+            if (flight != null && outline != null && popupRim != null)
+                drawPopupGlassRim(outline, tone, panelRimWeight, popupRim, rim.brushes(Offset.Zero, tone))
+            else {
+                if (panelRimWeight < 1f) drawGlassRim(bounds, radius,
+                    path = outline?.path, tone = tone, opacity = (1f - splitRim) * (1f - panelRimWeight), cache = rim)
+                popupRim?.let { drawPopupGlassRim(bounds, radius, tone, panelRimWeight, it) }
+            }
             if (outline != null && splitRim > 0f) outline.bodies.forEach { part ->
                 clipRect(part.left, part.top, part.right, part.bottom) {
                     drawGlassRim(androidx.compose.ui.geometry.Rect(part.left, part.top, part.right, part.bottom),
@@ -406,6 +432,25 @@ internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
         if (content != null) CompositionLocalProvider(LocalContentColor provides ink) {
             Box(content = content)
         }
+    }
+}
+
+/** Before API 28 a layer cuts whatever is clipped inside it to its own size, and a clipped path has hard edges. So a flight is recorded
+ * with room for its outline, and while one body is all of that outline the layer clips it, as the stock surface's layer does. */
+private fun Modifier.legacyFlightClip(flight: GlassSilhouette, padding: Float, recording: CompositorRecording): Modifier {
+    // Made once: inside the draw block it would be a new object in every frame.
+    val clipToBody: GraphicsLayer.() -> Unit = {
+        val outline = flight.frame(Size.Zero); val slots = outline.slots; val at = outline.outer * 6
+        val room = (flight.overhang + padding).toInt()
+        clip = at >= 0
+        if (at >= 0) setRoundRectOutline(Offset(slots[at] + room, slots[at + 1] + room),
+            Size(slots[at + 2] - slots[at], slots[at + 3] - slots[at + 1]), slots[at + 4])
+    }
+    return drawWithContent {
+        recording.draw(this, visible = true, opacity = 1f, pad = (flight.overhang + padding).toInt(), scale = 1f, outline = clipToBody)
+    }.drawWithContent {
+        val outline = flight.frame(size)
+        if (outline.outer >= 0) drawContent() else clipPath(outline.path) { this@drawWithContent.drawContent() }
     }
 }
 

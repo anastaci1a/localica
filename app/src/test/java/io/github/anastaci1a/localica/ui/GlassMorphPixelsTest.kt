@@ -1,7 +1,10 @@
 package io.github.anastaci1a.localica.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import io.github.anastaci1a.localica.navigation.InterfaceSettings
 import io.github.anastaci1a.localica.ui.engine.*
+import io.github.anastaci1a.localica.ui.spec.*
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -55,5 +58,27 @@ class GlassMorphPixelsTest {
         assertTrue(pixels.width > 720 && pixels.height > 1280)
         val minimum = glassMorphPixelBounds(Rect(12.5f, 24.5f, 12.6f, 24.6f))
         assertEquals(1, minimum.width); assertEquals(1, minimum.height)
+    }
+
+    /** #1083: the counter is the one SelectionOutlineAllocationTest reads. A device test covers the paths and the rim. */
+    @Test fun aFluidFramesTwoBodiesAllocateNothing() {
+        val bean = Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null)
+        val counter = Class.forName("com.sun.management.ThreadMXBean").getMethod("getThreadAllocatedBytes", Long::class.javaPrimitiveType)
+        val thread = Thread.currentThread().id
+        fun allocated() = counter.invoke(bean, thread) as Long
+        val spec = (uiSpec(InterfaceSettings(), UiSpecData(popupMotion = FluidPopupMotion), ExpansionGeometryDomain(1000f, 4000f, 1f / 30)) as SpecResult.Accepted).spec
+        EngineHarness(spec = spec).use { h ->
+            h.setContext(60); val home = Rect(984f, 174f, 1116f, 306f); val menu = Rect(390f, 330f, 1140f, 1230f); val pixels = motionPixelRect(menu); val out = FloatArray(12)
+            val motion = PopupWindowMotion(h.clock, spec.expansion, "fluid", false, quiet = false, kind = PopupKind.Menu)
+            motion.show(true); motion.place(home, menu, 3f, corner = 75f)
+            while (h.clock.activeCount > 0) h.advance(1.0 / 60)
+            assertTrue(motion.expansion.acknowledgeNativeGate(motion.expansion.nativeGeneration)); repeat(3) { h.advance(1.0 / 60) }
+            fun frames() { for (i in 0 until 10_000) motion.slots(home, 66f, pixels, Offset.Zero, 3f, out) }
+            frames(); allocated(); val before = allocated(); frames(); val bytes = allocated() - before
+            assertTrue("the flight never started", out[2] - out[0] > 0f && out[5] < 1f)
+            // The counter's own reflective calls are the only bytes allowed: an object a frame would be 160,000 or more.
+            assertTrue("10,000 frames allocated $bytes bytes", bytes < 4096)
+            motion.dispose()
+        }
     }
 }

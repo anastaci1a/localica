@@ -2,8 +2,10 @@ package io.github.anastaci1a.localica
 
 import io.github.anastaci1a.localica.ui.components.TriggerRole
 
+import io.github.anastaci1a.localica.navigation.GlassRendererMode
+import io.github.anastaci1a.localica.navigation.InterfaceSettings
 import io.github.anastaci1a.localica.ui.engine.*
-import io.github.anastaci1a.localica.ui.spec.MotionAccess
+import io.github.anastaci1a.localica.ui.spec.*
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -14,11 +16,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -26,11 +36,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.test.filters.SdkSuppress
 import io.github.anastaci1a.localica.ui.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 // Bulk clock advancement monopolizes the UI thread, delaying native Dialog attachment.
 // Yield Android idleness between opening frames without waiting for a desired morph
@@ -1004,5 +1021,260 @@ class GlassMorphTest {
                 color.green > maxOf(color.red, color.blue) + .1f
             } finally { shot.recycle() }
         }
+    }
+
+    /** The reference twin's two drawn bodies in dp, for a trigger of (328, 58, 44, 44) and a menu of (130, 110, 250, 300): centre with its kick, size, corner and scale. */
+    private val flightRows = listOf(
+        floatArrayOf(337.472f, 110.633f, 48.884f, 50.173f, 24.442f, .1955f, 346.835f, 85.934f, 39.648f, 39.648f, 19.824f, .9011f), // Open, frame 2
+        floatArrayOf(290.237f, 240.158f, 164.071f, 184.714f, 82.035f, .6563f, 334.902f, 108.309f, 23.240f, 23.240f, 11.620f, .5282f), // Open, frame 6
+        floatArrayOf(285.392f, 252.332f, 175.886f, 199.809f, 40.096f, .7035f, 333.678f, 104.334f, 21.557f, 21.557f, 10.779f, .4899f), // Close, frame 5
+        floatArrayOf(255f, 260f, 250f, 300f, 25f, 1f, 326f, 125f, 11f, 11f, 5.5f, .25f)) // Open, at rest
+
+    /** On whole pixels, as a menu at rest is placed. */
+    private fun writeFlight(row: FloatArray, density: Float, out: FloatArray) {
+        fun pixel(dp: Float) = (dp * density).roundToInt().toFloat()
+        for (at in 0..6 step 6) {
+            out[at] = pixel(row[at] - row[at + 2] / 2 - 130); out[at + 1] = pixel(row[at + 1] - row[at + 3] / 2 - 110)
+            out[at + 2] = pixel(row[at] + row[at + 2] / 2 - 130); out[at + 3] = pixel(row[at + 1] + row[at + 3] / 2 - 110)
+            out[at + 4] = row[at + 4] * density; out[at + 5] = row[at + 5]
+        }
+    }
+
+    /** How far two captures differ in premultiplied 8-bit levels, and in how many pixels by more than [allowed], but for those [excused] at x, y. */
+    private fun difference(a: PixelMap, b: PixelMap, allowed: Int, excused: (Int, Int) -> Boolean = { _, _ -> false }): Pair<Int, Int> {
+        assertEquals(a.width to a.height, b.width to b.height)
+        var largest = 0; var count = 0
+        for (i in a.buffer.indices) {
+            val p = a.buffer[i]; val q = b.buffer[i]
+            if (p == q) continue
+            var level = abs((p ushr 24) - (q ushr 24))
+            for (shift in 0..16 step 8) level = max(level, (abs((p ushr shift and 255) * (p ushr 24) - (q ushr shift and 255) * (q ushr 24)) + 127) / 255)
+            if (level > allowed && excused(i % a.width, i / a.width)) continue
+            largest = max(largest, level); if (level > allowed) count++
+        }
+        return largest to count
+    }
+
+    /** Before API 28 a path is drawn from a mask on whole pixels, and a flight moves its rim's arcs by a radius that is not whole. So in a corner of
+     * [body], and short of the outline's own edge, a pixel of [last] may be any mix of the 3×3 pixels about it in [stock]. */
+    private fun mixesNeighbours(last: PixelMap, stock: PixelMap, body: Rect, radius: Float, x: Int, y: Int): Boolean {
+        val px = x + .5f; val py = y + .5f
+        val dx = max(body.left - px, px - body.right) + radius; val dy = max(body.top - py, py - body.bottom) + radius
+        if (dx <= 0f || dy <= 0f || hypot(dx, dy) > radius - .5f) return false
+        return (0..24 step 8).all { shift ->
+            val near = (0..8).map { stock.buffer[(y + it / 3 - 1) * stock.width + x + it % 3 - 1] ushr shift and 255 }
+            (last.buffer[y * last.width + x] ushr shift and 255) in near.min() - 1..near.max() + 1
+        }
+    }
+
+    /** #1083. Normal is the average fallback below API 33. */
+    @Test fun aFlightsGlassStaysInsideItsOutlineAndRestsAsTheStockSurface() {
+        val runtime = GlassRendererRuntime(GlassRendererMode.Normal)
+        var row by mutableStateOf(flightRows[0]); var progress by mutableFloatStateOf(0f); var flying by mutableStateOf(true)
+        lateinit var backing: FrostedBackdrop
+        lateinit var flight: GlassSilhouette
+        val density = compose.density.density
+        compose.setContent { CompositionLocalProvider(LocalGlassRendererRuntime provides runtime) { EngineTheme {
+            backing = rememberFrostedBackdrop(Unit)
+            flight = remember { GlassSilhouette({ writeFlight(row, density, it) }) { GlassSilhouetteGeometry(emptyList()) }.apply { overhang = (42 * density).roundToInt() * 2f } }
+            Box(Modifier.size(270.dp, 370.dp).testTag("flight")) {
+                Canvas(Modifier.fillMaxSize().recordFrostedBackdrop(backing)) { drawRect(Brush.verticalGradient(listOf(Color.Green, Color.Blue))) }
+                Box(Modifier.fillMaxSize().background(Color.Magenta))
+                LiquidGlassSurface(Modifier.offset(10.dp, 60.dp).size(250.dp, 300.dp), backing, shadow = false, pressFeedback = false,
+                    silhouette = if (flying) flight else null, presentation = { GlassSurfacePresentation(25.dp, progress, progress, 1f) })
+            }
+        } } }
+        if (android.os.Build.VERSION.SDK_INT < 33) compose.waitUntil(10_000) { backing.snapshot != null }
+        fun capture() = compose.onNodeWithTag("flight").captureToImage()
+        val left = with(compose.density) { 10.dp.roundToPx() }; val top = with(compose.density) { 60.dp.roundToPx() }
+        for (mode in GlassRendererMode.entries) {
+            compose.runOnIdle { runtime.request(mode); flying = true }
+            compose.waitForIdle()
+            for ((index, phase) in listOf(.14f, .7f, .7f, 1f).withIndex()) {
+                compose.runOnIdle { row = flightRows[index]; progress = phase }
+                val image = capture().toPixelMap()
+                val body = FloatArray(12).also { writeFlight(flightRows[index], density, it) }
+                for (y in 0 until image.height) for (x in 0 until image.width) {
+                    var distance = Float.MAX_VALUE
+                    val px = x + .5f - left; val py = y + .5f - top
+                    for (at in 0..6 step 6) {
+                        val corner = body[at + 4]
+                        val dx = max(body[at] - px, px - body[at + 2]) + corner; val dy = max(body[at + 1] - py, py - body[at + 3]) + corner
+                        distance = min(distance, min(max(dx, dy), 0f) + hypot(max(dx, 0f), max(dy, 0f)) - corner)
+                    }
+                    if (abs(distance) <= 1f) continue
+                    val pixel = image[x, y]
+                    if (distance > 0f) assertEquals("$mode, row $index: glass at $x, $y, $distance px outside its outline", Color.Magenta.toArgb(), pixel.toArgb())
+                    else assertTrue("$mode, row $index: no glass at $x, $y, ${-distance} px inside its outline", pixel.red < .98f || pixel.blue < .98f || pixel.green > .02f)
+                }
+            }
+            assertEquals("$mode: a union failed", 0, compose.runOnIdle { flight.frame(Size.Zero).failedUnions })
+            val last = capture()
+            compose.runOnIdle { flying = false }
+            val stock = capture()
+            val rest = FloatArray(12).also { writeFlight(row, density, it) }
+            val body = Rect(left + rest[0], top + rest[1], left + rest[2], top + rest[3])
+            val a = last.toPixelMap(); val b = stock.toPixelMap()
+            val (largest, count) = difference(a, b, 1) { x, y -> android.os.Build.VERSION.SDK_INT < 28 && mixesNeighbours(a, b, body, rest[4], x, y) }
+            if (count > 0) HomeNativeEvidence { "flight-at-rest-$mode" }.run {
+                save(last.asAndroidBitmap(), org.json.JSONObject().put("frame", "flight")); save(stock.asAndroidBitmap(), org.json.JSONObject().put("frame", "stock"))
+            }
+            assertEquals("$mode: the flight's last frame differs from the stock surface by up to $largest levels", 0, count)
+        }
+    }
+
+    /** #1083: a Fluid menu over its trigger on a stepped clock, in its own window and in each renderer this device has. */
+    @SdkSuppress(minSdkVersion = 28)
+    @Test fun aFluidMenuLeavesItsTriggerInOneStepAndRestsAsStock() {
+        lateinit var harness: EngineHarness
+        lateinit var anchor: GlassAnchor
+        lateinit var page: FrostedBackdrop
+        lateinit var home: android.view.View
+        lateinit var popup: android.view.View
+        var open by mutableStateOf(false)
+        var case by mutableStateOf(GlassRendererMode.FlatNone to FluidPopupMotion)
+        var windows = 0; var geometry = 0; var composed = 0; var measured = 0
+        compose.setContent { EngineTheme { key(case) {
+            val (mode, motion) = case
+            val density = LocalDensity.current
+            val spec = remember { ResolvedUiSpec((uiSpec(InterfaceSettings(), UiSpecData(popupMotion = motion),
+                ExpansionGeometryDomain(1000f, 8000f, 1f / 30)) as SpecResult.Accepted).spec, density) }
+            val owned = remember { EngineHarness(spec = spec.spec) }
+            SideEffect { harness = owned }
+            DisposableEffect(owned) { onDispose { owned.close() } }
+            home = LocalView.current
+            CompositionLocalProvider(LocalClockOwner provides owned.clock, LocalUiClock provides owned.clock,
+                LocalEngineContext provides EngineContext(1f / 60, 1000f, MotionAccess.Standard), LocalUiSpec provides spec,
+                LocalGlassRendererRuntime provides remember { GlassRendererRuntime(mode) },
+                LocalGlassAppearance provides LocalGlassAppearance.current.copy(renderer = mode),
+                LocalGlassMorphWorkObserver provides { kind, _, _ -> if (kind == "dialog") windows++ else geometry++ }) {
+                anchor = rememberGlassAnchor()
+                page = rememberFrostedBackdrop(Unit)
+                Box(Modifier.fillMaxSize()) {
+                    Canvas(Modifier.fillMaxSize().recordFrostedBackdrop(page)) { drawRect(Brush.verticalGradient(listOf(Color.Green, Color.Blue))) }
+                    CompositionLocalProvider(LocalFrostedBackdrop provides page) {
+                        LiquidGlassSurface(Modifier.align(Alignment.CenterEnd).padding(24.dp).size(CompactControlSize).glassAnchor(anchor).testTag("flight-trigger")) { }
+                        GlassMenu(open, anchor, { open = false }) {
+                            popup = LocalView.current
+                            SideEffect { composed++ }
+                            Box(Modifier.layout { child, constraints -> measured++; val box = child.measure(constraints); layout(box.width, box.height) { box.place(0, 0) } }
+                                .size(200.dp, 240.dp).background(Color.Red))
+                        }
+                    }
+                }
+            }
+        } } }
+        fun step() { compose.runOnUiThread { harness.advance(1.0 / 60) }; compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
+        fun capture() = compose.onNode(isDialog()).captureToImage().toPixelMap()
+        fun channels() = compose.runOnUiThread { harness.clock.activeCount }
+        fun flights() = channels() > 0
+        fun admit() {
+            compose.mainClock.autoAdvance = false
+            compose.runOnUiThread { open = true }
+            var steps = 0
+            while (!compose.runOnUiThread { anchor.modalPresent }) {
+                if (case.second == FluidPopupMotion)
+                    assertFalse("The trigger is hidden before its menu's window has a body", compose.runOnUiThread { anchor.hidden })
+                step(); assertTrue("The menu is never admitted", steps++ < 300)
+            }
+            // The average fallback's colour arrives from a readback, which is no part of the flight.
+            if (case.first == GlassRendererMode.Normal && android.os.Build.VERSION.SDK_INT < 33) compose.waitUntil(10_000) { page.fallback != null }
+        }
+        try {
+            for (mode in GlassRendererMode.entries) {
+                compose.mainClock.autoAdvance = true
+                compose.runOnUiThread { open = false; case = mode to FluidPopupMotion }
+                compose.waitForIdle()
+                val trigger = compose.onNodeWithTag("flight-trigger").fetchSemanticsNode().boundsInRoot
+                admit()
+                assertTrue("The trigger hides in the step that gives its menu a body", compose.runOnUiThread { anchor.hidden })
+                var last = capture()
+                // The menu's material and shadow reach no further than the trigger's own on the first frame.
+                fun corner(view: android.view.View) = IntArray(2).let { at -> compose.runOnUiThread { view.getLocationOnScreen(at) }; Offset(at[0].toFloat(), at[1].toFloat()) }
+                val body = trigger.translate(corner(home) - corner(popup) - compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot.topLeft)
+                val reach = body.inflate(with(compose.density) { 24.dp.toPx() } + 2f)
+                assertTrue("$mode: the first frame shows no body", last[body.center.x.roundToInt(), body.center.y.roundToInt()].alpha > .9f)
+                for (y in 0 until last.height) for (x in 0 until last.width) if (!reach.contains(Offset(x + .5f, y + .5f)))
+                    assertTrue("$mode: the first frame draws at $x, $y, away from its trigger $body", last[x, y].alpha <= 1f / 255)
+                var frame = 0; var rests = 0; var work = emptyList<Int>()
+                while (flights()) {
+                    step(); frame++
+                    if (!flights()) break
+                    // Admission and the first moving frame may compose; no frame between them and the last one does. The popup itself does
+                    // so where its rows and its panel report ready (frames 9 and 10), with every motion model, and for the rows measures its menu again.
+                    val now = compose.runOnUiThread { listOf(windows, composed, measured, geometry) }
+                    val still = if (frame == 9) 2 else 3
+                    if (frame > 1) assertEquals("$mode, frame $frame: windows and contents composed, contents measured", work.take(still), now.take(still))
+                    if (frame in 2..7 || frame > 12) assertEquals("$mode, frame $frame: menus placed", work, now)
+                    work = now
+                    if (frame <= 8) capture().let { next ->
+                        assertTrue("$mode: frame $frame submits the one before it", difference(last, next, 0).second > 0); last = next
+                    }
+                    // The kick and the corner end last. Alone, they move the menu by less than a thousandth of a pixel a frame, so nothing
+                    // steps in a frame up to and over the hand-over.
+                    if (channels() <= 2) capture().let { next -> if (rests++ > 0) assertRests(mode, frame, last, next); last = next }
+                    assertTrue("$mode: the menu never rests", frame < 300)
+                }
+                assertTrue("$mode: the flight ended at frame $frame, after $rests frames at rest", rests > 1)
+                assertRests(mode, frame, last, capture())
+                repeat(40) { step() }
+                val fluid = capture()
+                compose.mainClock.autoAdvance = true
+                compose.runOnUiThread { open = false; case = mode to StockPopupMotion }
+                compose.waitForIdle(); admit()
+                var steps = 0
+                while (flights()) { step(); assertTrue(steps++ < 600) }
+                repeat(40) { step() }
+                // A shadow that has been at rest is a retained raster, which rounds up to two levels from its live rings.
+                val (largest, count) = difference(fluid, capture(), 2)
+                assertEquals("$mode: at rest a Fluid menu differs from the stock one by up to $largest levels", 0, count)
+            }
+        } finally { compose.mainClock.autoAdvance = true }
+    }
+
+    private fun assertRests(mode: GlassRendererMode, frame: Int, last: PixelMap, next: PixelMap) {
+        val window = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot.topLeft
+        val body = compose.onNodeWithTag("glass-morph-surface", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.translate(-window)
+        val (largest, count) = difference(last, next, 1) { x, y -> snapsOnCurve(last, next, body, x, y) }
+        if (count > 0) HomeNativeEvidence { "flight-rests-$mode" }.run {
+            for ((image, at) in listOf(last to frame - 1, next to frame)) save(android.graphics.Bitmap.createBitmap(image.buffer, image.width, image.height,
+                android.graphics.Bitmap.Config.ARGB_8888), org.json.JSONObject().put("frame", at))
+        }
+        assertEquals("$mode: frame $frame at rest differs from the frame before it by up to $largest levels", 0, count)
+    }
+
+    /** A path's mask puts the points of a curve on quarter pixels, so the least change of its radius can move its edge there by one. So along the rim
+     * in a corner of [body], a pixel of [next] may be off by a quarter of the contrast that [last] has about it. */
+    private fun snapsOnCurve(last: PixelMap, next: PixelMap, body: Rect, x: Int, y: Int): Boolean {
+        val radius = with(compose.density) { PopupCornerRadius.toPx() }; val rim = with(compose.density) { 1.3.dp.toPx() }
+        val px = x + .5f; val py = y + .5f
+        val dx = max(body.left - px, px - body.right) + radius; val dy = max(body.top - py, py - body.bottom) + radius
+        if (dx <= 0f || dy <= 0f || abs(hypot(dx, dy) - radius) > rim + 1f) return false
+        return (0..24 step 8).all { shift ->
+            fun level(map: PixelMap, at: Int) = map.buffer[at].let { (it ushr shift and 255) * if (shift == 24) 1f else (it ushr 24) / 255f }
+            val near = (0..8).map { level(last, (y + it / 3 - 1) * last.width + x + it % 3 - 1) }
+            abs(level(next, y * last.width + x) - near[4]) <= (near.max() - near.min()) / 4 + 1
+        }
+    }
+
+    /** #1083: what None draws of a flight itself. Its shadow is the shared renderer's, which takes new bodies. */
+    @Test fun aFlightsOutlineAndRimAllocateNothing() {
+        val density = compose.density
+        val image = ImageBitmap(8, 8)
+        val canvas = androidx.compose.ui.graphics.Canvas(image)
+        val scope = CanvasDrawScope(); val cache = PopupGlassRimCache(); val rim = GlassRimCache(); val tone = GlassTone()
+        val size = Size(250 * density.density, 300 * density.density)
+        var row = flightRows[0]
+        val flight = GlassSilhouette({ writeFlight(row, density.density, it) }) { GlassSilhouetteGeometry(emptyList()) }
+        fun frames() { for (i in 0 until 10_000) {
+            row = flightRows[i % 3]
+            scope.draw(density, LayoutDirection.Ltr, canvas, size) { drawPopupGlassRim(flight.frame(this.size), tone, .5f, cache, rim.brushes(Offset.Zero, tone)) }
+        } }
+        fun allocated() = android.os.Debug.getRuntimeStat("art.gc.bytes-allocated").toLong()
+        frames()
+        val bytes = (0..4).minOf { val before = allocated(); frames(); allocated() - before }
+        // The counter is the whole process's and moves by thread buffers. One object a frame is at least 160,000 bytes.
+        assertTrue("10,000 frames allocated $bytes bytes", bytes < 120_000)
+        assertEquals("a union failed", 0, flight.frame(size).failedUnions)
     }
 }
