@@ -12,7 +12,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.library.SongRow
 import io.github.anastaci1a.localica.library.Track
 import io.github.anastaci1a.localica.playlist.PlaylistState
@@ -44,9 +43,7 @@ class SelectionPanelRegressionTest {
         }
         compose.waitForIdle()
         val scene = compose.onNodeWithTag("selection-panel-scene").captureToImage()
-        val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.takeIf { it.isNotBlank() }?.let(::File)
-            ?: requireNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null))
-        File(root, "selection-pill").apply { mkdirs() }.let { directory ->
+        testOutputFolder("selection-pill").let { directory ->
             File(directory, "panel-regression-api${android.os.Build.VERSION.SDK_INT}.png").outputStream().use {
                 scene.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
             }

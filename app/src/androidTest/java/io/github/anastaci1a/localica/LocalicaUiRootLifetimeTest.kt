@@ -10,7 +10,6 @@ import io.github.anastaci1a.localica.applicationRootComposeRule as createCompose
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import io.github.anastaci1a.localica.navigation.InterfaceSettings
 import io.github.anastaci1a.localica.playback.PlaybackState
@@ -54,10 +53,7 @@ class LocalicaUiRootLifetimeTest {
                     text = { Observe { dialog = it }; Text("Live root") }, confirmButton = {})
             } }
         } }
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val output = File(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-            ?: checkNotNull(instrumentation.targetContext.getExternalFilesDir(null)).absolutePath, "root-context-lifetime")
-        output.mkdirs()
+        val output = testOutputFolder("root-context-lifetime")
         val witness = File(output, "records.tsv")
         witness.writeText("source\taccess\twidth\theight\tdensity\tnavigationInsetDp\tcontextTravel\texpectedTravel\tedgeIndex\tdiagonal\n")
         fun checkRecord(access: MotionAccess, speed: Float = 1f) {

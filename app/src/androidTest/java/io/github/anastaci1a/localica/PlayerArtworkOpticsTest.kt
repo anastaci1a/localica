@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.test.*
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.navigation.*
 import io.github.anastaci1a.localica.playback.PlaybackState
 import io.github.anastaci1a.localica.ui.*
@@ -34,12 +33,7 @@ class PlayerArtworkOpticsTest {
         Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.asImageBitmap(),
         PlayerPalette(Color(0xFF303040), Color(0xFF303040), Color(0xFF303040), aspect = width.toFloat() / height), contentKey = key)
 
-    private fun output(): File {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-            ?: requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
-        return File(root, "player-artwork-optics").also { check(it.isDirectory || it.mkdirs()) }
-    }
+    private fun output() = testOutputFolder("player-artwork-optics")
 
     @Test fun headerGlassKeepsTheCoverAcrossExpansionAndCollapse() {
         assumeTrue("SDK <33 has cached Legacy glass rather than live Modern sampling", Build.VERSION.SDK_INT >= 33)

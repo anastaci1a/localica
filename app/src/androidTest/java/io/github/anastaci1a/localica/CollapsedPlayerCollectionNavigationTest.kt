@@ -126,9 +126,7 @@ class CollapsedPlayerCollectionNavigationTest {
     private fun start(pace: Pace, loaded: Boolean, tab: MainTab = MainTab.Albums, input: String = "navigation") {
         this.access = pace.access
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val output = File(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-            ?: checkNotNull(context.getExternalFilesDir(null)).absolutePath, "collapsed-collection-navigation")
-        output.mkdirs()
+        val output = testOutputFolder("collapsed-collection-navigation")
         records = File(output, "$pace-$loaded-$tab-$input.tsv")
         records.writeText("source\tapi\tframeMs\taccess\treferenceTravel\tphase\tqueuePhase\tbasisJoins\tcontentEvents\n")
         InterfacePreferences(context).write(InterfaceSettings(tabs = listOf(tab),

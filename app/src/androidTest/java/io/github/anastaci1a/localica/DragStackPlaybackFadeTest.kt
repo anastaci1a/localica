@@ -14,7 +14,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.browse.BrowserItem
 import io.github.anastaci1a.localica.navigation.MediaKind
 import io.github.anastaci1a.localica.navigation.MediaRef
@@ -86,10 +85,7 @@ class DragStackPlaybackFadeTest {
                 if (lifted && samples.size == 1) assertTrue(
                     "Pickup retains the tinted lifted edge outside the rest outline: $markerPixel",
                     markerPixel.red - markerPixel.green > .07f)
-                val args = InstrumentationRegistry.getArguments()
-                val root = args.getString("additionalTestOutputDir")?.let(::File)
-                    ?: requireNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null))
-                val output = File(root, "drag-stack-557").apply { mkdirs() }
+                val output = testOutputFolder("drag-stack-557")
                 File(output, "marker-${if (lifted) "lifted-" else ""}${samples.size}-api${android.os.Build.VERSION.SDK_INT}.png").outputStream().use {
                     frame.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
                 }

@@ -1,16 +1,12 @@
 package io.github.anastaci1a.localica
 
-import android.os.SystemClock
 import android.util.Log
-import android.view.InputDevice
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewTreeObserver
 import androidx.compose.runtime.*
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.*
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.browse.BrowseStyle
 import io.github.anastaci1a.localica.library.OrderCheckpoint
 import io.github.anastaci1a.localica.library.SavedOrder
@@ -29,8 +25,6 @@ import io.github.anastaci1a.localica.ui.LocalReducedMotion
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 /** Native input admission only: controlled callbacks stand in for controller/storage latency.
@@ -95,7 +89,7 @@ class QueueOrderActionAdmissionTest {
                 compose.mainClock.advanceTimeByFrame()
                 // Recomposition/layout is synchronized without advancing a paused clock.
                 randomize.fetchSemanticsNode()
-                nextNativeDraw(view)
+                compose.awaitNativeDraw(view, "Next native draw with Compose motion paused")
             }
             fun assertQueue(ids: List<String>, order: SavedOrder) = compose.runOnUiThread {
                 assertEquals(ids, queue.entries.map { it.id })
@@ -181,38 +175,8 @@ class QueueOrderActionAdmissionTest {
             val y = location[1] + center.y
             assertTrue("Pointer center must be inside actual visible popup: $x,$y / $visible",
                 x >= visible.left && x < visible.right && y >= visible.top && y < visible.bottom)
-            x to y
+            Offset(x, y)
         }
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val downTime = SystemClock.uptimeMillis()
-        var held = false
-        fun send(action: Int) {
-            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, point.first, point.second, 0)
-            event.source = InputDevice.SOURCE_TOUCHSCREEN
-            try { assertTrue("Native pointer injection $action", automation.injectInputEvent(event, true)) }
-            finally { event.recycle() }
-        }
-        try {
-            send(MotionEvent.ACTION_DOWN)
-            held = true
-            send(MotionEvent.ACTION_UP)
-            held = false
-        } finally {
-            if (held) send(MotionEvent.ACTION_CANCEL)
-        }
-    }
-
-    private fun nextNativeDraw(view: View) {
-        val drawn = CountDownLatch(1)
-        val listener = ViewTreeObserver.OnDrawListener { drawn.countDown() }
-        val observer = compose.runOnUiThread {
-            assertTrue(view.isAttachedToWindow && view.hasWindowFocus())
-            view.viewTreeObserver.also { it.addOnDrawListener(listener); view.invalidate() }
-        }
-        try {
-            assertTrue("Next native draw with Compose motion paused", drawn.await(5, TimeUnit.SECONDS))
-        } finally {
-            compose.runOnUiThread { if (observer.isAlive) observer.removeOnDrawListener(listener) }
-        }
+        nativeTap(point, "Native pointer injection")
     }
 }

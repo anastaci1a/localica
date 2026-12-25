@@ -9,23 +9,18 @@ import io.github.anastaci1a.localica.library.*
 import io.github.anastaci1a.localica.navigation.*
 import io.github.anastaci1a.localica.playlist.PlaylistState
 import io.github.anastaci1a.localica.ui.*
-import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
-import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.CoroutineContext
 
 class LibraryFilterPresentationTest {
     @get:Rule val compose = createComposeRule()
     @Test fun filterReactsBeforeQueryAndSavedSortPublishesWithMatchingRows() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         context.getSharedPreferences("browse-style", 0).edit().clear().commit()
-        val tasks = LinkedBlockingQueue<Runnable>()
-        val dispatcher = object : CoroutineDispatcher() {
-            override fun dispatch(context: CoroutineContext, block: Runnable) { tasks.add(block) }
-        }
+        val dispatcher = HeldQueries()
+        val tasks = dispatcher.tasks
         var route by mutableStateOf(BrowseRoute(MainTab.Library))
         val preferences = BrowsePreferences(context)
         preferences.write(route.copy(filter = MediaKind.Album), BrowseStyle(ascending = false), false)

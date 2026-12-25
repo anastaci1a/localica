@@ -2,9 +2,6 @@ package io.github.anastaci1a.localica
 
 import io.github.anastaci1a.localica.ui.components.TriggerRole
 
-import android.os.SystemClock
-import android.view.InputDevice
-import android.view.MotionEvent
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.geometry.Offset
@@ -30,9 +27,7 @@ import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
-import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.coroutines.CoroutineContext
 import kotlin.math.roundToInt
 
 /** Exercises the actual browser controls, committed controller state and lazy-grid layout together. */
@@ -199,20 +194,7 @@ class BrowseOrderViewportTest {
     }
 
     private fun nativeQuadrantContact(node: SemanticsNodeInteraction, x: Float, y: Float) {
-        val point = quadrantPoint(node, x, y)
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val downTime = SystemClock.uptimeMillis()
-        var held = false
-        fun send(action: Int) {
-            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, point.x, point.y, 0)
-            event.source = InputDevice.SOURCE_TOUCHSCREEN
-            try { assertTrue("Native order contact action=$action", automation.injectInputEvent(event, true)) }
-            finally { event.recycle() }
-        }
-        try {
-            send(MotionEvent.ACTION_DOWN); held = true
-            send(MotionEvent.ACTION_UP); held = false
-        } finally { if (held) send(MotionEvent.ACTION_CANCEL) }
+        nativeTap(quadrantPoint(node, x, y), "Native order contact")
     }
     private val tracks = (0 until 100).map { index ->
         Track("missing:$index", "Song ${index.toString().padStart(3, '0')}",
@@ -226,19 +208,6 @@ class BrowseOrderViewportTest {
         fileName = "other.mp3", relativePath = "other.mp3")
     private val list get() = compose.onNodeWithTag("browser-list")
     private fun position() = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
-
-    private class QueryDispatcher : CoroutineDispatcher() {
-        @Volatile var held = false
-        private val tasks = LinkedBlockingQueue<Runnable>()
-        override fun dispatch(context: CoroutineContext, block: Runnable) {
-            if (held) tasks.add(block) else Dispatchers.Default.dispatch(context, block)
-        }
-        fun poll(): Runnable? = tasks.poll()
-        fun releaseRemaining() {
-            held = false
-            while (true) (tasks.poll() ?: break).run()
-        }
-    }
 
     private class SortGate {
         val entered = CompletableDeferred<Unit>()
@@ -263,7 +232,7 @@ class BrowseOrderViewportTest {
 
     private fun fixture(queue: Boolean = true, active: Boolean = true, reducedMotion: Boolean = true,
         initiallySorted: Boolean = false, staleUiSort: Boolean = false,
-        queries: QueryDispatcher = QueryDispatcher(), sortGate: SortGate? = null, test: (Fixture) -> Unit) {
+        queries: HeldQueries = HeldQueries(held = false), sortGate: SortGate? = null, test: (Fixture) -> Unit) {
         context.getSharedPreferences("browse-style", 0).edit().clear().commit()
         val queueDb = Room.inMemoryDatabaseBuilder(context, QueueDatabase::class.java).build()
         val playlistDb = Room.inMemoryDatabaseBuilder(context, PlaylistDatabase::class.java).build()
@@ -342,7 +311,7 @@ class BrowseOrderViewportTest {
         } finally {
             compose.mainClock.autoAdvance = true
             runBlocking { scope.coroutineContext[Job]!!.cancelAndJoin() }
-            queries.releaseRemaining()
+            queries.release()
             queuePreferences.write(previousQueueSettings)
             queueDb.close(); playlistDb.close()
             context.getSharedPreferences("browse-style", 0).edit().clear().commit()
@@ -375,14 +344,14 @@ class BrowseOrderViewportTest {
         compose.waitUntil(5000) { runCatching { compose.onNodeWithText(label).assertIsEnabled() }.isSuccess }
         compose.waitForIdle()
     }
-    private fun nextQuery(queries: QueryDispatcher): Runnable {
+    private fun nextQuery(queries: HeldQueries): Runnable {
         // Controller commit can precede collectAsState/produceState dispatch.
         // Yield through Compose readiness instead of blocking its test clock in
         // LinkedBlockingQueue.poll while waiting for that very dispatch.
         var pending: Runnable? = null
         try {
             compose.waitUntil(5000) {
-                pending = queries.poll()
+                pending = queries.tasks.poll()
                 pending != null
             }
         } catch (failure: ComposeTimeoutException) {
@@ -541,7 +510,7 @@ class BrowseOrderViewportTest {
     }
 
     @Test fun playlistReverseWaitsForItsCommittedPresentationThenReturnsToTop() {
-        val queries = QueryDispatcher()
+        val queries = HeldQueries(held = false)
         fixture(queue = false, queries = queries) { fixture ->
             val opening = fixture.playlist
             list.performScrollToIndex(80)
@@ -579,7 +548,7 @@ class BrowseOrderViewportTest {
     }
 
     @Test fun playlistRandomizeWaitsForItsPresentationAndSurvivesClosingThePopup() {
-        val queries = QueryDispatcher()
+        val queries = HeldQueries(held = false)
         fixture(queue = false, initiallySorted = true, queries = queries) { fixture ->
             list.performScrollToIndex(80)
             val before = position()
@@ -598,7 +567,7 @@ class BrowseOrderViewportTest {
     }
 
     @Test fun repeatedApplyDiscardsOldPresentationAndAnimatesOnlyTheLatestDestination() {
-        val queries = QueryDispatcher()
+        val queries = HeldQueries(held = false)
         fixture(reducedMotion = false, queries = queries) { fixture ->
             list.performScrollToIndex(85)
             val before = position()
@@ -636,7 +605,7 @@ class BrowseOrderViewportTest {
     }
 
     @Test fun aListTouchCancelsThePendingFollowBeforeTheDestinationPresentationExists() {
-        val queries = QueryDispatcher()
+        val queries = HeldQueries(held = false)
         fixture(queries = queries) { fixture ->
             list.performScrollToIndex(55)
             val anchor = compose.onNodeWithTag("media-occurrence-54")
@@ -661,7 +630,7 @@ class BrowseOrderViewportTest {
     @Test fun switchingPlaybackQueuesWhilePresentationWaitsFallsBackToTop() = cursorWhilePending(true)
 
     private fun cursorWhilePending(switchQueue: Boolean) {
-        val queries = QueryDispatcher()
+        val queries = HeldQueries(held = false)
         fixture(queries = queries) { fixture ->
             list.performScrollToIndex(85)
             queries.held = true
@@ -682,7 +651,7 @@ class BrowseOrderViewportTest {
     }
 
     @Test fun changingRoutesRejectsTheOldPresentationWithoutMovingTheNewRoute() {
-        val queries = QueryDispatcher()
+        val queries = HeldQueries(held = false)
         fixture(queries = queries) { fixture ->
             list.performScrollToIndex(80)
             queries.held = true
@@ -705,7 +674,7 @@ class BrowseOrderViewportTest {
     }
 
     @Test fun equalButReplacedEntriesRetireAWaitingFollowWhenAnotherCollectionPublishesAChange() {
-        val queries = QueryDispatcher()
+        val queries = HeldQueries(held = false)
         fixture(queries = queries) { fixture ->
             list.performScrollToIndex(85)
             val anchor = compose.onNodeWithTag("media-occurrence-84")

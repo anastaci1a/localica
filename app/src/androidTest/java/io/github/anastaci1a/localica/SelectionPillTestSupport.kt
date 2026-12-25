@@ -33,9 +33,7 @@ internal fun ComposeContentTestRule.assertSelectionMenuAction(label: String) {
 internal fun ComposeContentTestRule.saveSelectionPreview(name: String) {
     waitForIdle()
     val instrumentation = InstrumentationRegistry.getInstrumentation()
-    val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.takeIf { it.isNotBlank() }?.let(::File)
-        ?: requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
-    val directory = File(root, "selection-pill").apply { mkdirs() }
+    val directory = testOutputFolder("selection-pill")
     org.junit.Assert.assertTrue("Save native selection preview", UiDevice.getInstance(instrumentation)
         .takeScreenshot(File(directory, "app-$name-api${android.os.Build.VERSION.SDK_INT}.png")))
 }

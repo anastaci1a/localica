@@ -532,15 +532,7 @@ class PlayerExpansionMotionTest {
         assertTrue("Reversal restores the other side of mini height", requireNotNull(growth).fullHeight > 32f)
     }
 
-    private fun playerMotionOutputDirectory(): File {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-            ?.takeIf { it.isNotBlank() }?.let(::File)
-            ?: requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
-        val directory = File(root, "player-expansion-motion")
-        check(directory.isDirectory || directory.mkdirs())
-        return directory
-    }
+    private fun playerMotionOutputDirectory() = testOutputFolder("player-expansion-motion")
 
     private fun recordSemantics(layout: ArtworkLayout, stage: String) {
         trace("semantics-begin:$layout:$stage")

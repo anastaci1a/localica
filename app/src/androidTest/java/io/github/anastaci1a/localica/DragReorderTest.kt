@@ -31,10 +31,7 @@ import org.junit.Test
 class DragReorderTest {
     @get:Rule val compose = createComposeRule()
     private fun saveDragFrame(name: String) {
-        val args = InstrumentationRegistry.getArguments()
-        val root = args.getString("additionalTestOutputDir")?.let { java.io.File(it) }
-            ?: requireNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null))
-        val output = java.io.File(root, "drag-stack-557").apply { mkdirs() }
+        val output = testOutputFolder("drag-stack-557")
         java.io.File(output, "$name-api${android.os.Build.VERSION.SDK_INT}.png").outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }

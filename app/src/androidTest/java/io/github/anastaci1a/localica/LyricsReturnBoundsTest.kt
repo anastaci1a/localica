@@ -9,7 +9,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import io.github.anastaci1a.localica.lyrics.LrcParser
 import io.github.anastaci1a.localica.ui.*
@@ -91,9 +90,7 @@ class LyricsReturnBoundsTest {
 
     private fun export(case: String) {
         if (strip.isEmpty()) return
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-            ?: requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
+        val root = testOutputRoot()
         val cellWidth = strip.maxOf { it.second.width } + 4
         val cellHeight = strip.maxOf { it.second.height } + 28
         val sheet = Bitmap.createBitmap(cellWidth * strip.size, cellHeight, Bitmap.Config.ARGB_8888)

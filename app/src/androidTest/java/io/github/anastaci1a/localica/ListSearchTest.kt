@@ -327,10 +327,7 @@ class ListSearchTest {
             }
         } finally {
             val observed = compose.runOnUiThread { frames.toList() }
-            val additional = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-                ?.takeIf { it.isNotBlank() }?.let { java.io.File(it) }
-            val directory = java.io.File(additional ?: requireNotNull(context.getExternalFilesDir(null)), "search-slot-frames")
-            check(directory.isDirectory || directory.mkdirs())
+            val directory = testOutputFolder("search-slot-frames")
             val output = java.io.File(directory, "${if (reduced) "reduced" else "normal"}-${android.os.SystemClock.elapsedRealtimeNanos()}.txt")
             output.writeText("PLACED CALLBACKS\n" + compose.runOnUiThread { placedFrames.toList() }.joinToString("\n") +
                 "\nROOT LAYOUT OBSERVATIONS\n" + compose.runOnUiThread { rootFrames.toList() }.joinToString("\n") +

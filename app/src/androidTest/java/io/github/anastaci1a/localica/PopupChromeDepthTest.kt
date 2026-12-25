@@ -3,10 +3,7 @@ package io.github.anastaci1a.localica
 import android.app.Activity
 import android.content.ContextWrapper
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.drawable.Drawable
 import android.os.Build
 import android.view.View
 import android.view.ViewTreeObserver
@@ -28,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.asAndroidBitmap
 import kotlinx.coroutines.runBlocking
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
@@ -49,9 +45,6 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
-import java.util.IdentityHashMap
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -59,9 +52,20 @@ import kotlin.math.max
 class PopupChromeDepthTest {
     @get:Rule val compose = localicaComposeRule()
     private val frames by lazy { PopupWindowEvidence(compose) }
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val preferences by lazy { InterfacePreferences(context) }
     private val channels: List<(Int)->Int> = listOf({ Color.red(it) }, { Color.green(it) }, { Color.blue(it) })
 
     @org.junit.After fun removeMarkers() = frames.dispose()
+
+    private fun evidenceFolder(name: String) =
+        File(nativeEvidenceDirectory("popup-chrome-depth", context.getExternalFilesDir(null)), name).apply { mkdirs() }
+
+    private fun activityWindow(host: View): Window = compose.runOnUiThread {
+        var owner = host.context
+        while (owner is ContextWrapper && owner !is Activity) owner = owner.baseContext
+        (owner as Activity).window
+    }
 
     @Test fun overflowSettingsHandsOffUnderTheSettingsPage() { overflow("Settings") }
     @Test fun plainOverflowCloseStaysAboveMiniPlayerAndTabsScan() { overflow("Scan music") }
@@ -71,10 +75,8 @@ class PopupChromeDepthTest {
     @Test fun normalDepartingBrowseMenuStaysAboveTabs() { nonChromeMenu(GlassRendererMode.Normal) }
     @Test fun normalSelectionPillKeepsItsShellDepth() { selectionPill(GlassRendererMode.Normal) }
     @Test fun collapsedShellControlsRemainAccessible() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val preferences = InterfacePreferences(context)
         val previous = preferences.read()
-        val output = File(nativeEvidenceDirectory("popup-chrome-depth", context.getExternalFilesDir(null)), "shell-accessibility").apply { mkdirs() }
+        val output = evidenceFolder("shell-accessibility")
         lateinit var host: View
         try {
             preferences.write(InterfaceSettings(reducedMotion = true))
@@ -87,11 +89,7 @@ class PopupChromeDepthTest {
             } }
             compose.onNodeWithContentDescription("Play", useUnmergedTree = true).assertExists()
             compose.onNodeWithTag("player-title", useUnmergedTree = true).assertExists()
-            val activity = compose.runOnUiThread {
-                var owner = host.context
-                while (owner is ContextWrapper && owner !is Activity) owner = owner.baseContext
-                (owner as Activity).window
-            }
+            val activity = activityWindow(host)
             original(activity, output, "collapsed-mini-player").recycle()
             compose.onNodeWithTag("player-surface").performTouchInput { swipeUp() }
             compose.waitForIdle()
@@ -113,11 +111,8 @@ class PopupChromeDepthTest {
     @Test fun dialogFirstMoreReopenSamplesOutsideItsProjectingHome() = reopenMore(.45f, dialogFirst = true)
 
     private fun reopenMore(target: Float, dialogFirst: Boolean = false, takeover: Boolean = true) {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val preferences = InterfacePreferences(context)
         val previous = preferences.read()
-        val output = File(nativeEvidenceDirectory("popup-chrome-depth", context.getExternalFilesDir(null)),
-            "reopen-$target-${if (takeover) "takeover" else "plain"}").apply { mkdirs() }
+        val output = evidenceFolder("reopen-$target-${if (takeover) "takeover" else "plain"}")
         lateinit var host: View
         lateinit var home: GlassPopupHome
         lateinit var anchor: GlassAnchor
@@ -183,11 +178,7 @@ class PopupChromeDepthTest {
                 return
             }
             assertTrue("Reopen starts from an actual prepared home projection", flight.wasProjected)
-            val activity = compose.runOnUiThread {
-                var owner = host.context
-                while (owner is ContextWrapper && owner !is Activity) owner = owner.baseContext
-                (owner as Activity).window
-            }
+            val activity = activityWindow(host)
             compose.runOnUiThread {
                 blockedTree = (if (dialogFirst) activity else window).decorView.viewTreeObserver
                 blocker = ViewTreeObserver.OnPreDrawListener { blockedDraws++; false }
@@ -243,11 +234,8 @@ class PopupChromeDepthTest {
     @Test fun normalSelectionPillPixelsCoverOverlappingTabs() = selectionOverlap(GlassRendererMode.Normal)
 
     private fun selectionOverlap(mode: GlassRendererMode) {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val preferences = InterfacePreferences(context)
         val previous = preferences.read()
-        val output = File(nativeEvidenceDirectory("popup-chrome-depth", context.getExternalFilesDir(null)),
-            "${mode.name}/selection-stacking").apply { mkdirs() }
+        val output = evidenceFolder("${mode.name}/selection-stacking")
         lateinit var host: View
         var tabsVisible by mutableStateOf(false)
         var selectionVisible by mutableStateOf(true)
@@ -287,11 +275,7 @@ class PopupChromeDepthTest {
             } }
             compose.onNodeWithTag("selection-minimized").assertIsDisplayed()
             val pill = compose.onNodeWithTag("selection-minimized").fetchSemanticsNode().boundsInRoot
-            val activity = compose.runOnUiThread {
-                var owner = host.context
-                while (owner is ContextWrapper && owner !is Activity) owner = owner.baseContext
-                (owner as Activity).window
-            }
+            val activity = activityWindow(host)
             val alone = original(activity, output, "selection-only")
             try {
                 compose.runOnIdle { tabsVisible = true; selectionVisible = false }
@@ -328,11 +312,8 @@ class PopupChromeDepthTest {
     }
 
     private fun selectionPill(mode: GlassRendererMode) {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val preferences = InterfacePreferences(context)
         val previous = preferences.read()
-        val output = File(nativeEvidenceDirectory("popup-chrome-depth", context.getExternalFilesDir(null)),
-            "${mode.name}/selection-pill").apply { mkdirs() }
+        val output = evidenceFolder("${mode.name}/selection-pill")
         lateinit var host: View
         try {
             preferences.write(InterfaceSettings(tabs = listOf(MainTab.Albums, MainTab.Artists, MainTab.Songs, MainTab.Playlists),
@@ -352,11 +333,7 @@ class PopupChromeDepthTest {
             compose.onNodeWithContentDescription("Collapse selection").performClick()
             val pill = compose.onNodeWithTag("selection-minimized").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             val tabs = compose.onNodeWithTag("tab-pill", useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            val activity = compose.runOnUiThread {
-                var owner = host.context
-                while (owner is ContextWrapper && owner !is Activity) owner = owner.baseContext
-                (owner as Activity).window
-            }
+            val activity = activityWindow(host)
             original(activity, output, "selection-and-tabs").recycle()
             File(output, "scene.json").writeText(JSONObject().put("source", BuildConfig.SOURCE_SHA).put("renderer", mode.name)
                 .put("api", Build.VERSION.SDK_INT).put("reducedMotion", true).put("selection", pill.toString()).put("tabs", tabs.toString())
@@ -365,11 +342,8 @@ class PopupChromeDepthTest {
     }
 
     private fun nonChromeMenu(mode: GlassRendererMode) {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val preferences = InterfacePreferences(context)
         val previous = preferences.read()
-        val outputRoot = File(nativeEvidenceDirectory("popup-chrome-depth", context.getExternalFilesDir(null)),
-            "${mode.name}/non-chrome-menu").apply { mkdirs() }
+        val outputRoot = evidenceFolder("${mode.name}/non-chrome-menu")
         var output = File(outputRoot, "offset-0").apply { mkdirs() }
         var trial by mutableIntStateOf(0)
         lateinit var clock: io.github.anastaci1a.localica.ui.engine.UiClock
@@ -447,11 +421,7 @@ class PopupChromeDepthTest {
             } } }
             val offsetMs = 0L
             compose.waitForIdle()
-            val activity = compose.runOnUiThread {
-                var owner = host.context
-                while (owner is ContextWrapper && owner !is Activity) owner = owner.baseContext
-                (owner as Activity).window
-            }
+            val activity = activityWindow(host)
             if (Build.VERSION.SDK_INT >= 29) {
                 val tabsBefore = compose.onNodeWithTag("overlap-tabs").fetchSemanticsNode().boundsInRoot
                 val hostBefore = IntArray(2).also { compose.runOnUiThread { host.getLocationOnScreen(it) } }
@@ -679,11 +649,8 @@ class PopupChromeDepthTest {
     }
 
     private fun cleanBackdrop(mode: GlassRendererMode) {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val preferences = InterfacePreferences(context)
         val previous = preferences.read()
-        val output = File(nativeEvidenceDirectory("popup-chrome-depth", context.getExternalFilesDir(null)),
-            "${mode.name}/clean-backdrop").apply { mkdirs() }
+        val output = evidenceFolder("${mode.name}/clean-backdrop")
         lateinit var host: View
         lateinit var home: GlassPopupHome
         lateinit var flight: GlassPopupFlight
@@ -712,11 +679,7 @@ class PopupChromeDepthTest {
                 }
             } }
             compose.waitForIdle()
-            val activity = compose.runOnUiThread {
-                var owner = host.context
-                while (owner is ContextWrapper && owner !is Activity) owner = owner.baseContext
-                (owner as Activity).window
-            }
+            val activity = activityWindow(host)
             for (frame in 0..2) {
                 val root = original(activity, output, "clean-$frame-root")
                 val sampled = r1InspectionBitmap(runBlocking { page.layer.toImageBitmap() }.asAndroidBitmap(), output, "clean-$frame-sampled-backdrop")
@@ -739,11 +702,8 @@ class PopupChromeDepthTest {
     }
 
     private fun overflow(destination: String, mode: GlassRendererMode = GlassRendererMode.Normal) {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val preferences = InterfacePreferences(context)
         val previous = preferences.read()
-        val output = File(nativeEvidenceDirectory("popup-chrome-depth", context.getExternalFilesDir(null)),
-            "${mode.name}/" + destination.replace(' ', '-')).apply { mkdirs() }
+        val output = evidenceFolder("${mode.name}/" + destination.replace(' ', '-'))
         val samples = JSONArray()
         val report = JSONObject().put("source", BuildConfig.SOURCE_SHA).put("destination", destination).put("renderer", mode.name)
             .put("samples", samples).put("status", "preparing").put("captureOrder", "popup-before-activity")
@@ -775,11 +735,7 @@ class PopupChromeDepthTest {
             compose.waitForIdle()
             compose.mainClock.advanceTimeBy(2000)
             compose.waitForIdle()
-            val activity = compose.runOnUiThread {
-                var owner = host.context
-                while (owner is ContextWrapper && owner !is Activity) owner = owner.baseContext
-                (owner as Activity).window
-            }
+            val activity = activityWindow(host)
             val origin = IntArray(2).also { compose.runOnUiThread { host.getLocationInWindow(it) } }
             val regions = listOf("mini-player" to "player-surface", "tabs" to "tab-pill", "utility" to "utility-pill").map { (name, tag) ->
                 name to compose.onNodeWithTag(tag, useUnmergedTree = true).assertIsDisplayed()

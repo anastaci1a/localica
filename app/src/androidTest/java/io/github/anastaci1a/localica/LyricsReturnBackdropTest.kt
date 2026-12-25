@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.sp
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.library.Track
 import io.github.anastaci1a.localica.lyrics.LyricLine
 import io.github.anastaci1a.localica.lyrics.LyricSource
@@ -467,11 +466,7 @@ class LyricsReturnBackdropTest {
         try {
             bitmap.setPixels(IntArray(pixels.width * pixels.height) { i -> pixels[i % pixels.width, i / pixels.width].toArgb() },
                 0, pixels.width, 0, 0, pixels.width, pixels.height)
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
-            val output = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-                ?: requireNotNull(context.getExternalFilesDir(null))
-            val directory = File(output, "player-expansion-motion/lyrics-return-backdrop")
-            check(directory.isDirectory || directory.mkdirs())
+            val directory = testOutputFolder("player-expansion-motion/lyrics-return-backdrop")
             File(directory, "lyrics-return-${Build.VERSION.SDK_INT}-$label.png").outputStream().use {
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
             }

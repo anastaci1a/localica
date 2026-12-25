@@ -32,9 +32,7 @@ class SelectionPillTest {
     @get:Rule val compose = createComposeRule()
 
     private fun save(name: String) {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val root = (InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.takeIf { it.isNotBlank() }?.let(::File)
-            ?: requireNotNull(context.getExternalFilesDir(null))).let { File(it, "selection-pill") }.apply { mkdirs() }
+        val root = testOutputFolder("selection-pill")
         if (name == "more-menu") {
             assertTrue(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
                 .takeScreenshot(File(root, "$name-api${android.os.Build.VERSION.SDK_INT}.png")))

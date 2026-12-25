@@ -30,10 +30,7 @@ class SelectionInsetContextsTest {
         album = "Inset", artist = "Artist", fileName = "$it.mp3", relativePath = "$it.mp3") }
 
     private fun output(name: String): File {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-            ?: requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
-        return File(folder, "selection-inset-api${android.os.Build.VERSION.SDK_INT}/$name").apply { parentFile?.mkdirs() }
+        return File(testOutputRoot(), "selection-inset-api${android.os.Build.VERSION.SDK_INT}/$name").apply { parentFile?.mkdirs() }
     }
     private fun saveFrame(name: String) {
         val image = compose.onNodeWithTag("inset-context-scene").captureToImage()

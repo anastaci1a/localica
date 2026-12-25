@@ -54,8 +54,7 @@ class GalleryLiftFrameTest {
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
         val liftedShot = compose.onNodeWithTag("gallery-lift").captureNativeFrame()
-        val root = (InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.takeIf { it.isNotBlank() }?.let(::File)
-            ?: requireNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null))).let { File(it, "gallery-lift") }.apply { mkdirs() }
+        val root = testOutputFolder("gallery-lift")
         for ((name, image) in listOf("rest" to restShot, "lifted" to liftedShot))
             File(root, "$name-api${android.os.Build.VERSION.SDK_INT}.png").outputStream().use { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
         val lifted = scene.lastDrawnRegions.first().bounds

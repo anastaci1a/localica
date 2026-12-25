@@ -140,9 +140,7 @@ class PinchRecognitionContinuityTest {
         var stage by mutableIntStateOf(0)
         lateinit var view: View
         var held = false
-        val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-            ?: requireNotNull(context.getExternalFilesDir(null))
-        val output = File(root, "pinch-recognition/$gallery-$outward-$selected").also { it.mkdirs() }
+        val output = testOutputFolder("pinch-recognition/$gallery-$outward-$selected")
         prefs.write(route, initial, true)
         try {
             compose.setContent { LocalicaTheme {

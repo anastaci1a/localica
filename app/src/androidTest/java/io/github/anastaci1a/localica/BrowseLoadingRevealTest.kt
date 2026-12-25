@@ -26,16 +26,12 @@ import io.github.anastaci1a.localica.playlist.ManualPlaylist
 import io.github.anastaci1a.localica.playlist.PlaylistState
 import io.github.anastaci1a.localica.queue.*
 import io.github.anastaci1a.localica.ui.*
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.CoroutineContext
 
 /** #428: a loading viewport is one complete catalog, never the first available source. */
 class BrowseLoadingRevealTest {
@@ -57,14 +53,6 @@ class BrowseLoadingRevealTest {
     @After fun restoreClockAndPreferences() {
         compose.mainClock.autoAdvance = true
         clearPreferences()
-    }
-
-    private class HeldQueries : CoroutineDispatcher() {
-        val tasks = LinkedBlockingQueue<Runnable>()
-        override fun dispatch(context: CoroutineContext, block: Runnable) { tasks.add(block) }
-        fun next(): Runnable = requireNotNull(tasks.poll(5, TimeUnit.SECONDS)) {
-            "Expected a pending catalog query"
-        }
     }
 
     private fun finishQuery(queries: HeldQueries) {

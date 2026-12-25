@@ -323,9 +323,7 @@ class SearchImeMotionTest {
                 motionTimeline += "${SystemClock.uptimeMillis()} fixture-native-owner-retired"
             }
         } finally {
-            val additional = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.takeIf { it.isNotBlank() }
-            val root = additional?.let { java.io.File(it) } ?: requireNotNull(compose.activity.getExternalFilesDir(null))
-            val directory = java.io.File(root, "search-ime-motion").apply { mkdirs() }
+            val directory = testOutputFolder("search-ime-motion")
             java.io.File(directory, "${name.methodName}-native-return-window.txt")
                 .writeText(legacyNativeReturn?.toString() ?: "No API26 intermediate dismissal was requested")
             java.io.File(directory, "${name.methodName}.txt").writeText(compose.runOnUiThread { samples.toList() }.joinToString("\n"))
@@ -759,10 +757,7 @@ class SearchImeMotionTest {
             for (setting in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale"))
                 assertEquals("Keep native animation policy until the editing window retires", 1f,
                     shell("settings get global $setting").toFloat(), 0f)
-        } finally {
-            compose.runOnUiThread { visible = false }
-            compose.mainClock.autoAdvance = true
-        }
+        } finally { closeAndResumeClock() }
     }
 
     @Test fun independentOpeningAndEmptyNativeBackHaveOneDirectReturn() = exerciseDismissal(outside = false)
@@ -822,8 +817,7 @@ class SearchImeMotionTest {
         } finally {
             inputThread?.interrupt()
             inputThread?.join(5000)
-            compose.runOnUiThread { visible = false }
-            compose.mainClock.autoAdvance = true
+            closeAndResumeClock()
         }
     }
 
@@ -879,10 +873,7 @@ class SearchImeMotionTest {
                 .put("wrongOpeningFromShiftPixels", 8).put("wrongOpeningFromRejected", true)
                 .put("rejection", rejection.message).put("allOriginalSamplesRetained", placed.size).toString(2))
             assertRect("Reopen reaches the same absent-IME endpoint", raised, compose.runOnUiThread { samples.last().bounds })
-        } finally {
-            compose.runOnUiThread { visible = false }
-            compose.mainClock.autoAdvance = true
-        }
+        } finally { closeAndResumeClock() }
     }
 
     @Test fun disposingWhileKeyboardPreparationIsPendingRestoresThePill() {
@@ -912,10 +903,7 @@ class SearchImeMotionTest {
             assertTrue("Travel starts while shape is incomplete", placed.progress < 1f)
             opened()
             verifyOpening(home, false)
-        } finally {
-            compose.runOnUiThread { visible = false }
-            compose.mainClock.autoAdvance = true
-        }
+        } finally { closeAndResumeClock() }
     }
 
     @Test fun tallContentKeepsItsTargetBottomAboveTheArrivingNativeKeyboard() = withDockedKeyboard {
@@ -943,10 +931,7 @@ class SearchImeMotionTest {
                 assertEquals("Target bottom cannot inherit oversized intermediate foreground height: $it",
                     finalAnchor, it.destination.bottom + it.imeTarget, 2f)
             }
-        } finally {
-            compose.runOnUiThread { visible = false }
-            compose.mainClock.autoAdvance = true
-        }
+        } finally { closeAndResumeClock() }
     }
 
     @Test fun completedShapeCanResizeBeforeDelayedKeyboardPlacementWithoutAStaleEndpoint() = withDockedKeyboard {
@@ -967,10 +952,7 @@ class SearchImeMotionTest {
             }
             val placed = compose.runOnUiThread { samples.last() }
             assertRect("Late size and keyboard share the final owned endpoint", placed.destination, placed.bounds)
-        } finally {
-            compose.runOnUiThread { visible = false }
-            compose.mainClock.autoAdvance = true
-        }
+        } finally { closeAndResumeClock() }
     }
 
     @Test fun lateNativeImeCannotSnapAtTheOpeningToPlacementHandoff() = withDockedKeyboard {
@@ -999,10 +981,7 @@ class SearchImeMotionTest {
             assertRect("Endpoint ownership changes without a snap", all[lastFlight].destination, firstPlacement.bounds)
             assertTrue("Late keyboard changes placement through real intermediate frames",
                 all.drop(lastFlight + 1).map { it.bounds }.distinct().size > 2)
-        } finally {
-            compose.runOnUiThread { visible = false }
-            compose.mainClock.autoAdvance = true
-        }
+        } finally { closeAndResumeClock() }
     }
 
     @Test fun nonemptyNativeBackPreservesTheQueryAndEasesItsRetainedPanel() = withDockedKeyboard {
@@ -1024,13 +1003,15 @@ class SearchImeMotionTest {
             val positions = compose.runOnUiThread { samples.filter { it.opening }.map { it.bounds }.distinct() }
             assertTrue("Retained panel recenters through intermediate rectangles", positions.size > 2)
             nativeDismissal { pressSystemBack() }
-        } finally {
-            compose.runOnUiThread { visible = false }
-            compose.mainClock.autoAdvance = true
-        }
+        } finally { closeAndResumeClock() }
     }
 
     private fun shell(command: String): String = nativeShell(command)
+
+    private fun closeAndResumeClock() {
+        compose.runOnUiThread { visible = false }
+        compose.mainClock.autoAdvance = true
+    }
 
     private fun releaseDeferredKeyboard() {
         compose.runOnUiThread { keyboardAllowed = true }

@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.ui.*
 import io.github.anastaci1a.localica.ui.components.*
 import org.junit.Assert.*
@@ -105,12 +104,7 @@ class SettingsStockGeometryTest {
             node.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick), node.touchBoundsInRoot)
     }
 
-    private fun output(): File {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-            ?.takeIf { it.isNotBlank() }?.let(::File) ?: requireNotNull(context.getExternalFilesDir(null))
-        return File(root, "settings-stock-geometry").apply { mkdirs() }
-    }
+    private fun output() = testOutputFolder("settings-stock-geometry")
 
     private fun pixels(name: String): Bitmap {
         val bitmap = compose.onNodeWithTag("witness").captureToImage().asAndroidBitmap()

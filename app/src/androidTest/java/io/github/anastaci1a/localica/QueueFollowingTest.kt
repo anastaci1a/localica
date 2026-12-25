@@ -38,8 +38,6 @@ import io.github.anastaci1a.localica.playlist.PlaylistState
 import io.github.anastaci1a.localica.playlist.ManualPlaylist
 import io.github.anastaci1a.localica.queue.*
 import io.github.anastaci1a.localica.ui.*
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -47,9 +45,6 @@ import org.junit.ClassRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.CoroutineContext
 
 /** Real browser/queue composition: attachment is user intent, not current-row visibility. */
 class QueueFollowingTest {
@@ -94,19 +89,7 @@ class QueueFollowingTest {
         }
     }
 
-    private class QueryDispatcher : CoroutineDispatcher() {
-        @Volatile var held = false
-        private val tasks = LinkedBlockingQueue<Runnable>()
-        override fun dispatch(context: CoroutineContext, block: Runnable) {
-            if (held) tasks.add(block) else Dispatchers.Default.dispatch(context, block)
-        }
-        fun next() = requireNotNull(tasks.poll(5, TimeUnit.SECONDS)) { "Expected a held browse query" }
-        fun release() {
-            held = false
-            while (true) (tasks.poll() ?: break).run()
-        }
-    }
-    private val queries = QueryDispatcher()
+    private val queries = HeldQueries(held = false)
 
     private class Fixture(queue: ListeningQueue, route: BrowseRoute, active: Boolean, library: LibraryUiState) {
         var library by mutableStateOf(library)

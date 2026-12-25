@@ -16,7 +16,6 @@ import io.github.anastaci1a.localica.navigation.*
 import io.github.anastaci1a.localica.playlist.ManualPlaylist
 import io.github.anastaci1a.localica.playlist.PlaylistState
 import io.github.anastaci1a.localica.ui.*
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -25,8 +24,6 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 import java.io.FileDescriptor
-import java.util.concurrent.LinkedBlockingQueue
-import kotlin.coroutines.CoroutineContext
 import kotlin.math.roundToInt
 
 /**
@@ -49,11 +46,6 @@ class SublistLoadingPlaceholderCaptureTest {
     private val files = mutableListOf<File>()
     private val holds = mutableListOf<FileDescriptor>()
     private val output by lazy { nativeEvidenceDirectory("sublist-placeholder-705", context.getExternalFilesDir(null)) }
-
-    private class HeldQueries : CoroutineDispatcher() {
-        val tasks = LinkedBlockingQueue<Runnable>()
-        override fun dispatch(context: CoroutineContext, block: Runnable) { tasks.add(block) }
-    }
 
     @Before fun clean() {
         context.getSharedPreferences("browse-style", 0).edit().clear().commit()
@@ -161,7 +153,7 @@ class SublistLoadingPlaceholderCaptureTest {
         // Publish the catalog; rows enter while their artwork stays held.
         var guard = 0
         while (compose.onAllNodesWithTag("browse-text-${items[0].key}", true).fetchSemanticsNodes().isEmpty() && guard++ < 300) {
-            while (queries.tasks.isNotEmpty()) queries.tasks.poll()?.run()
+            queries.drain()
             compose.mainClock.advanceTimeByFrame()
         }
         val published = compose.mainClock.currentTime - start
@@ -172,7 +164,7 @@ class SublistLoadingPlaceholderCaptureTest {
                 log.append("scrollToKey failed: ${it.message}; using index 1\n")
                 runCatching { grid.performScrollToIndex(1) }
             }
-            repeat(3) { while (queries.tasks.isNotEmpty()) queries.tasks.poll()?.run(); compose.mainClock.advanceTimeByFrame() }
+            repeat(3) { queries.drain(); compose.mainClock.advanceTimeByFrame() }
         }
         log.append("catalog-published t=$published\n")
         for (offset in listOf(0L, 16L, 80L, 160L, 300L, 550L, 1100L)) {
@@ -183,7 +175,7 @@ class SublistLoadingPlaceholderCaptureTest {
         // Matched shimmer phases: the same absolute clock times in every variant (period 1100 ms).
         for (absolute in listOf(3300L, 3575L, 3850L, 4125L)) {
             while (compose.mainClock.currentTime < start + absolute) {
-                while (queries.tasks.isNotEmpty()) queries.tasks.poll()?.run()
+                queries.drain()
                 compose.mainClock.advanceTimeByFrame()
             }
             frame("rows-phase")

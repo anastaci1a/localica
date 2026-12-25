@@ -143,14 +143,7 @@ class PinchReleaseHandoffTest {
             val y = expectedFinalCenter - viewport.top
             val x = originalBounds.center.x - viewport.left
             val scene = compose.onNodeWithTag("release-scene")
-            val reviewDirectory by lazy {
-                val exported = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-                val root = exported?.let { java.io.File(it) } ?: requireNotNull(
-                    InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null))
-                java.io.File(root, "pinch-review").also {
-                    check(it.isDirectory || it.mkdirs()) { "Pinch review directory must be writable" }
-                }
-            }
+            val reviewDirectory by lazy { testOutputFolder("pinch-review") }
             fun presentedHighlightWidth(pixels: PixelMap): Float {
                 val columns = (0 until pixels.width).filter { px ->
                     (originalBounds.top.toInt().coerceAtLeast(0) until originalBounds.bottom.toInt().coerceAtMost(pixels.height)).count { py ->

@@ -153,10 +153,7 @@ class PinchRetainedHighlightTest {
             fun highlightPixels(label: String, anywhere: Boolean = false): Int {
                 compose.runOnIdle { stage++ }
                 val pixels = capturePresentedPopupPixels(compose, scene, stage) { view }
-                val exported = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-                val root = exported?.let { java.io.File(it) } ?: requireNotNull(
-                    InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null))
-                val directory = java.io.File(root, "pinch-retained-highlight").also { check(it.isDirectory || it.mkdirs()) }
+                val directory = testOutputFolder("pinch-retained-highlight")
                 val bitmap = android.graphics.Bitmap.createBitmap(pixels.width, pixels.height, android.graphics.Bitmap.Config.ARGB_8888)
                 try {
                     bitmap.setPixels(IntArray(pixels.width * pixels.height) { i -> pixels[i % pixels.width, i / pixels.width].toArgb() },

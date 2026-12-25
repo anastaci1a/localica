@@ -6,7 +6,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -15,8 +14,6 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.anastaci1a.localica.library.ArtworkCache
-import io.github.anastaci1a.localica.library.ContainerTags
 import io.github.anastaci1a.localica.library.Track
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import io.github.anastaci1a.localica.navigation.*
@@ -24,9 +21,6 @@ import io.github.anastaci1a.localica.playback.PlaybackState
 import io.github.anastaci1a.localica.ui.*
 import java.io.File
 import kotlin.math.abs
-import org.jaudiotagger.audio.AudioFileIO
-import org.jaudiotagger.tag.FieldKey
-import org.jaudiotagger.tag.id3.ID3v24Tag
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Rule
@@ -52,31 +46,11 @@ class LyricsLineInkEaseTest {
     private var file: File? = null
     @After fun cleanUp() { file?.delete() }
 
-    /** A readable MP3 whose embedded lyrics are an original synced 40-line document, two seconds per line. */
-    private fun fixture(): Track {
-        val target = File(instrumentation.targetContext.cacheDir, "line-ink-564.mp3").also { file = it }
-        copyTestAsset(instrumentation.context.assets, "tone.mp3", target)
-        ContainerTags.configure()
-        val document = (0 until 40).joinToString("\n") { index ->
-            val seconds = index * 2
-            "[%02d:%02d.00]Original line %d".format(seconds / 60, seconds % 60, index + 1)
-        }
-        AudioFileIO.read(target).apply { tag = ID3v24Tag().apply { setField(FieldKey.LYRICS, document) }; commit() }
-        val track = Track(android.net.Uri.fromFile(target).toString(), "Line ink", fileName = target.name, relativePath = target.name)
-        // Parse through the application's repository (the one rememberLyrics uses) so the opening composition's
-        // produceState is a cache hit and the lyric lines exist from the first frames of the ease.
-        val repository = (instrumentation.targetContext.applicationContext as LocalicaApplication).lyrics
-        val parsed = kotlinx.coroutines.runBlocking { repository.load(track, ArtworkCache.revision.value) }
-        val lines = parsed.sources.first().document
-        assertTrue("The fixture is synced: $parsed", lines.synced)
-        assertEquals(40, lines.lines.size)
-        return track
-    }
+    private fun fixture() = syncedLyricsTrack(
+        File(instrumentation.targetContext.cacheDir, "line-ink-564.mp3").also { file = it }, "Line ink") { index -> "Original line ${index + 1}" }
 
     private fun mount(track: Track) {
-        val bitmap = android.graphics.Bitmap.createBitmap(150, 300, android.graphics.Bitmap.Config.ARGB_8888)
-            .apply { eraseColor(android.graphics.Color.GRAY) }
-        val visual = PlayerVisual(bitmap.asImageBitmap(), kotlinx.coroutines.runBlocking { playerPalette(bitmap) }, contentKey = "gray")
+        val visual = grayPlayerVisual()
         compose.setContent { LocalicaTheme {
             val state = PlaybackState(connected = true, trackId = track.id, trackUri = track.uri, title = track.title,
                 positionMs = positionMs, durationMs = 125000)
@@ -97,21 +71,6 @@ class LyricsLineInkEaseTest {
     }
 
     private fun frame() { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
-    private fun viewportComposed() =
-        compose.onAllNodesWithTag("lyric-lines", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-
-    /** The lyrics document arrives through produceState on the IO dispatcher (a cache hit): advance frames until the
-     *  lyric-lines viewport is composed, polling real time between frames, and return the frames spent. */
-    private fun awaitViewport(): Int {
-        var frames = 0
-        while (!viewportComposed()) {
-            assertTrue("the lyric-lines viewport was not composed within $frames frames of opening", frames < 4)
-            frame(); frames++
-            val deadline = System.currentTimeMillis() + 1_000
-            while (!viewportComposed() && System.currentTimeMillis() < deadline) { Thread.sleep(10); compose.waitForIdle() }
-        }
-        return frames
-    }
     private fun lum(c: Color) = .3f * c.red + .59f * c.green + .11f * c.blue
 
     /** One visible line: its index, emphasis and glyph ink relative to the backdrop (positive = lighter). */
@@ -122,7 +81,7 @@ class LyricsLineInkEaseTest {
     /** Native crop of the lyric-lines viewport; each fully visible, unfaded line's extreme glyph luminance.
      *  Null once the viewport has left the composition (after a completed close). */
     private fun sample(leg: String, index: Int, strip: MutableList<android.graphics.Bitmap>): Sample? {
-        if (!viewportComposed()) return null
+        if (!compose.lyricLinesComposed()) return null
         val viewport = compose.onNodeWithTag("lyric-lines", useUnmergedTree = true)
         val image = viewport.captureNativeFrame()
         strip += image.asAndroidBitmap()
@@ -167,7 +126,7 @@ class LyricsLineInkEaseTest {
         owner.pin(true); mount(track)
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { lyrics = true }
-        val lead = awaitViewport()        // frames before the lines exist (expected 1-2); the flip lands after them
+        val lead = compose.awaitLyricLines()        // frames before the lines exist (expected 1-2); the flip lands after them
         capture("open-light", 6 - lead)
         owner.pin(false)      // the lyrics theme differs: it arrives part-way through the animation
         if (composeMidEase) {
@@ -235,17 +194,9 @@ class LyricsLineInkEaseTest {
 
     private fun export(case: String, rows: List<String> = samples.map { s -> listOf(case, s.leg, s.frame, s.foreground, s.progress, s.backdrop,
         s.lines.joinToString(" ") { "${it.index}${if (it.selected) "*" else ""}=${"%.3f".format(it.ink)}" }).joinToString(",") }) {
-        val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-            ?: requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
+        val root = testOutputRoot()
         File(root, "lyrics-line-ink-$case.csv").writeText(rows.joinToString("\n", postfix = "\n"))
-        // Each cell fits the largest frame (the panel grows while it opens) plus a 4 px gutter, so no frame covers another.
-        val cellWidth = strip.maxOf { it.width } + 4
-        val cellHeight = strip.maxOf { it.height } + 4
-        val sheet = android.graphics.Bitmap.createBitmap(cellWidth * 8, cellHeight * ((strip.size + 7) / 8),
-            android.graphics.Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(sheet)
-        strip.forEachIndexed { index, image -> canvas.drawBitmap(image, (index % 8 * cellWidth).toFloat(), (index / 8 * cellHeight).toFloat(), null) }
-        File(root, "lyrics-line-ink-$case-strip.png").outputStream().use { sheet.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        writeContactSheet(strip, File(root, "lyrics-line-ink-$case-strip.png"))
     }
 
     /** Lines composed while the theme eases (a scroll to a far region and back) are the colour of their neighbours. */
@@ -290,7 +241,7 @@ class LyricsLineInkEaseTest {
         owner.pin(true); mount(track)
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { lyrics = true }
-        val lead = awaitViewport()
+        val lead = compose.awaitLyricLines()
         capture("open-light", 6 - lead)
         owner.pin(false); capture("open-dark", 6)
         compose.runOnIdle { lyrics = false }     // reversed part-way through the ease; sampling stops when the viewport leaves
@@ -306,7 +257,7 @@ class LyricsLineInkEaseTest {
         owner.pin(true); mount(track)
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { lyrics = true }
-        val lead = awaitViewport()
+        val lead = compose.awaitLyricLines()
         capture("open-light", 3 - lead)
         owner.pin(false); capture("open-dark", 10)
         val failures = mutableListOf<String>()

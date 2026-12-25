@@ -30,10 +30,7 @@ class HeaderGlassFreshnessTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val args = InstrumentationRegistry.getArguments()
         val reduced = args.getString("glassReduced", "true").toBoolean()
-        val root = args.getString("additionalTestOutputDir")?.let(::File)
-            ?: requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
-        val output = File(root, "header-glass-680")
-        output.mkdirs()
+        val output = testOutputFolder("header-glass-680")
         val polarity = PlayerBackgroundPolarityState()
         val colors = listOf(0x3A0CA3, 0xFFE600, 0xF6F5F3, 0x0B0B0D)
         val visuals = colors.map { color ->

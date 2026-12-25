@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.*
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import io.github.anastaci1a.localica.navigation.InterfaceSettings
 import io.github.anastaci1a.localica.playback.PlaybackState
@@ -56,10 +55,7 @@ class PlayerBackdropGradingTest {
     }
 
     @Test fun backdropIsGradedMinimallyForTheChosenInkInEveryContext() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-            ?: requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
-        val output = File(root, "backdrop-grading"); assertTrue(output.isDirectory || output.mkdirs())
+        val output = File(testOutputRoot(), "backdrop-grading"); assertTrue(output.isDirectory || output.mkdirs())
         val failures = mutableListOf<String>()
         var cover by mutableStateOf(covers[0])
         var context by mutableStateOf("player")

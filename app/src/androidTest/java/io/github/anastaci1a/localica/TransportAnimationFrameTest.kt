@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.ui.*
 import java.io.File
 import org.junit.Assert.*
@@ -220,9 +219,7 @@ class TransportAnimationFrameTest {
             }
         }
         compose.mainClock.autoAdvance = false
-        val root = (InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.takeIf { it.isNotBlank() }?.let(::File)
-            ?: requireNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null)))
-            .let { File(it, "transport-571") }.apply { mkdirs() }
+        val root = testOutputFolder("transport-571")
         fun save(name: String) {
             val shot = compose.onNodeWithTag("strip").captureNativeFrame()
             File(root, "$name-api${android.os.Build.VERSION.SDK_INT}.png").outputStream().use {

@@ -6,16 +6,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.anastaci1a.localica.library.ArtworkCache
-import io.github.anastaci1a.localica.library.ContainerTags
 import io.github.anastaci1a.localica.library.Track
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import io.github.anastaci1a.localica.navigation.*
@@ -23,9 +19,6 @@ import io.github.anastaci1a.localica.playback.PlaybackState
 import io.github.anastaci1a.localica.ui.*
 import java.io.File
 import kotlin.math.abs
-import org.jaudiotagger.audio.AudioFileIO
-import org.jaudiotagger.tag.FieldKey
-import org.jaudiotagger.tag.id3.ID3v24Tag
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Rule
@@ -49,28 +42,14 @@ class LyricsLineAnchorTest {
     @After fun cleanUp() { file?.delete() }
 
     /** Lines sit two seconds apart; line 26 (index 25) is long enough to wrap at the phone width. */
-    private fun fixture(): Track {
-        val target = File(instrumentation.targetContext.cacheDir, "line-anchor-717.mp3").also { file = it }
-        copyTestAsset(instrumentation.context.assets, "tone.mp3", target)
-        ContainerTags.configure()
-        val document = (0 until 40).joinToString("\n") { index ->
-            val seconds = index * 2
-            val text = if (index == Wrapped) "Original line ${index + 1} carries many more words than its neighbours so that it wraps onto further rows"
-                else "Original line ${index + 1}"
-            "[%02d:%02d.00]%s".format(seconds / 60, seconds % 60, text)
-        }
-        AudioFileIO.read(target).apply { tag = ID3v24Tag().apply { setField(FieldKey.LYRICS, document) }; commit() }
-        val track = Track(android.net.Uri.fromFile(target).toString(), "Line anchor", fileName = target.name, relativePath = target.name)
-        val repository = (instrumentation.targetContext.applicationContext as LocalicaApplication).lyrics
-        val parsed = kotlinx.coroutines.runBlocking { repository.load(track, ArtworkCache.revision.value) }
-        assertTrue("The fixture is synced: $parsed", parsed.sources.first().document.synced)
-        return track
+    private fun fixture() = syncedLyricsTrack(
+        File(instrumentation.targetContext.cacheDir, "line-anchor-717.mp3").also { file = it }, "Line anchor") { index ->
+        if (index == Wrapped) "Original line ${index + 1} carries many more words than its neighbours so that it wraps onto further rows"
+        else "Original line ${index + 1}"
     }
 
     private fun mount(track: Track) {
-        val bitmap = android.graphics.Bitmap.createBitmap(150, 300, android.graphics.Bitmap.Config.ARGB_8888)
-            .apply { eraseColor(android.graphics.Color.GRAY) }
-        val visual = PlayerVisual(bitmap.asImageBitmap(), kotlinx.coroutines.runBlocking { playerPalette(bitmap) }, contentKey = "gray")
+        val visual = grayPlayerVisual()
         compose.setContent { LocalicaTheme {
             val state = PlaybackState(connected = true, trackId = track.id, trackUri = track.uri, title = track.title,
                 positionMs = positionMs, durationMs = 125000)
@@ -89,22 +68,8 @@ class LyricsLineAnchorTest {
 
     private fun frame() { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
     private fun linesNode() = compose.onNodeWithTag("lyric-lines", useUnmergedTree = true)
-    private fun viewportComposed() =
-        compose.onAllNodesWithTag("lyric-lines", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun selectedNodes() = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true) and
         hasAnyAncestor(hasTestTag("lyric-lines")), useUnmergedTree = true).fetchSemanticsNodes()
-
-    /** Advance frames (polling real time between them) until the lyric-lines container is composed. */
-    private fun awaitViewport(): Int {
-        var frames = 0
-        while (!viewportComposed()) {
-            assertTrue("the lyric-lines container was not composed within $frames frames of opening", frames < 4)
-            frame(); frames++
-            val deadline = System.currentTimeMillis() + 1_000
-            while (!viewportComposed() && System.currentTimeMillis() < deadline) { Thread.sleep(10); compose.waitForIdle() }
-        }
-        return frames
-    }
 
     /** The selected line's centre relative to the container's centre, in pixels (positive = below); NaN without a current line. */
     private class Sample(val leg: String, val frame: Int, val container: Rect, val line: Rect?) {
@@ -121,21 +86,13 @@ class LyricsLineAnchorTest {
     private fun capture(leg: String, count: Int, native: Int = 0) = repeat(count) { frame(); sample(leg, it, capture = it < native) }
 
     private fun export(case: String) {
-        val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-            ?: requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
+        val root = testOutputRoot()
         val rows = listOf("case,leg,frame,containerTop,containerBottom,lineTop,lineBottom,delta") + samples.map { s ->
             listOf(case, s.leg, s.frame, s.container.top, s.container.bottom, s.line?.top, s.line?.bottom, "%.2f".format(s.delta)).joinToString(",")
         }
         File(root, "lyrics-anchor-$case.csv").writeText(rows.joinToString("\n", postfix = "\n"))
         if (strip.isEmpty()) return
-        // Each cell fits the largest frame (the panel grows while it opens) plus a 4 px gutter, so no frame covers another.
-        val cellWidth = strip.maxOf { it.width } + 4
-        val cellHeight = strip.maxOf { it.height } + 4
-        val sheet = android.graphics.Bitmap.createBitmap(cellWidth * 8, cellHeight * ((strip.size + 7) / 8),
-            android.graphics.Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(sheet)
-        strip.forEachIndexed { index, image -> canvas.drawBitmap(image, (index % 8 * cellWidth).toFloat(), (index / 8 * cellHeight).toFloat(), null) }
-        File(root, "lyrics-anchor-$case-strip.png").outputStream().use { sheet.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        writeContactSheet(strip, File(root, "lyrics-anchor-$case-strip.png"))
     }
 
     private fun assertCentred(what: String, s: Sample) =
@@ -150,7 +107,7 @@ class LyricsLineAnchorTest {
         owner.pin(false); mount(track)
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { lyrics = true }
-        return awaitViewport()
+        return compose.awaitLyricLines()
     }
 
     private fun openCentred(case: String, position: Long, frames: Int = 45) {
@@ -225,7 +182,7 @@ class LyricsLineAnchorTest {
         positionMs = 40_000L
         val track = fixture()
         owner.pin(false); lyrics = true; mount(track)
-        compose.waitUntil(10_000) { viewportComposed() }
+        compose.waitUntil(10_000) { compose.lyricLinesComposed() }
         compose.waitForIdle()
         sample("rest", 0)
         assertCentred("at rest", samples.first())

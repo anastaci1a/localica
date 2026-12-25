@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import io.github.anastaci1a.localica.navigation.InterfaceSettings
 import kotlinx.coroutines.CoroutineScope
@@ -82,11 +81,7 @@ class SeekReleaseHandoffTest {
         val fill = track.filter { pixels[it, y].red > .5f }
         assertTrue("$label: rendered track exists", track.isNotEmpty() && fill.isNotEmpty())
         val fraction = (fill.last() - track.first()).toFloat() / (track.last() - track.first())
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-            ?: requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
-        val output = File(root, "seek-release-handoff/${testName.methodName}-api${Build.VERSION.SDK_INT}")
-        check(output.isDirectory || output.mkdirs())
+        val output = testOutputFolder("seek-release-handoff/${testName.methodName}-api${Build.VERSION.SDK_INT}")
         val number = ++capturedFrame
         File(output, "frames.txt").appendText("$number $label expected=$target semantic=${value()} paintedFraction=$fraction live=${playback.positionMs} receipt=${playback.seekAcknowledgement}\n")
         File(output, "frame-${number.toString().padStart(3, '0')}.png").outputStream().use {

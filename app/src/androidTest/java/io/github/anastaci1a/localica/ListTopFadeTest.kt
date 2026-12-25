@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import io.github.anastaci1a.localica.localicaAndroidComposeRule as createAndroidComposeRule
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.ui.LocalPopupScrollEdges
 import io.github.anastaci1a.localica.ui.listTopFade
 import org.junit.Assert.*
@@ -52,10 +51,7 @@ class ListTopFadeTest {
     private lateinit var view: View
 
     @Test fun drawTimeStrengthPreservesDefaultAndReversesWithFixedGeometryAndPopupBypass() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val base = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-            ?.takeIf { it.isNotBlank() }?.let(::File) ?: requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
-        val directory = File(base, "list-top-fade-${SystemClock.uptimeMillis()}")
+        val directory = File(testOutputRoot(), "list-top-fade-${SystemClock.uptimeMillis()}")
         check(directory.mkdirs())
         val evidence = File(directory, "observations.txt")
         evidence.writeText("Fixed window-buffer captures; API=${android.os.Build.VERSION.SDK_INT}\n" +

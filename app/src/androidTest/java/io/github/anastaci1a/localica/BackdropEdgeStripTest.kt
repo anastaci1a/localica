@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.ui.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -53,9 +52,7 @@ class BackdropEdgeStripTest {
         val canvas = android.graphics.Canvas(strip)
         var x = 0
         for (frame in frames) { canvas.drawBitmap(frame, x.toFloat(), 0f, null); x += frame.width + gutter }
-        val root = (InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.takeIf { it.isNotBlank() }?.let(::File)
-            ?: requireNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null))).let { File(it, "backdrop-edge-711") }
-        root.mkdirs()
+        val root = testOutputFolder("backdrop-edge-711")
         File(root, "strip-api${android.os.Build.VERSION.SDK_INT}.png").outputStream().use { strip.compress(Bitmap.CompressFormat.PNG, 100, it) }
         File(root, "strip-api${android.os.Build.VERSION.SDK_INT}.txt").writeText(covers.joinToString("\n") { it.name } + "\n")
         assertEquals(covers.size, frames.size)

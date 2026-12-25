@@ -114,9 +114,7 @@ class PinchArtworkContinuityTest {
                     c.green > .8f && c.red < .2f && c.blue < .3f
                 } }
                 if (green < 23) {
-                    val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-                        ?: requireNotNull(context.getExternalFilesDir(null))
-                    val output = File(root, "pinch-retained-highlight").also { it.mkdirs() }
+                    val output = testOutputFolder("pinch-retained-highlight")
                     val failure = Bitmap.createBitmap(pixels.width, pixels.height, Bitmap.Config.ARGB_8888)
                     try {
                         failure.setPixels(IntArray(pixels.width * pixels.height) { i -> pixels[i % pixels.width, i / pixels.width].toArgb() },

@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.graphics.asImageBitmap
@@ -201,9 +200,7 @@ class PlayerLyricsThemeEaseTest {
         openLyrics(false); capture("reverse", 40)
         if (inkComposition?.lyricsProgress != 0f) failures += "reversal did not return to the player endpoint"
         release(); capture("reverse-settled", 4)
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-            ?: requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
+        val root = testOutputRoot()
         File(root, "lyrics-ink-frames.csv").writeText(rows.joinToString("\n"))
         val first = presented.first()
         val strip = android.graphics.Bitmap.createBitmap(first.width * 12, first.height * ((presented.size + 11) / 12),

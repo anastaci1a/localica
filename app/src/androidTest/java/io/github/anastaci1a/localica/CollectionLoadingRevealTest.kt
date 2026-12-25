@@ -16,17 +16,14 @@ import io.github.anastaci1a.localica.navigation.*
 import io.github.anastaci1a.localica.playlist.ManualPlaylist
 import io.github.anastaci1a.localica.playlist.PlaylistState
 import io.github.anastaci1a.localica.ui.*
-import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.LinkedBlockingQueue
 import kotlin.math.roundToInt
 import kotlin.math.hypot
-import kotlin.coroutines.CoroutineContext
 
 /** Real BrowserScreen cold-load stages, including collection header distance. No loading substitute. */
 class CollectionLoadingRevealTest {
@@ -42,11 +39,6 @@ class CollectionLoadingRevealTest {
     private val playlists = listOf(ManualPlaylist(id = "playlist725", name = "Playlist",
         entries = tracks.mapIndexed { index, track -> SongRow("entry725-$index", track) }))
     private val output by lazy { nativeEvidenceDirectory("collection-loading-725", context.getExternalFilesDir(null)) }
-    private class HeldQueries : CoroutineDispatcher() {
-        val tasks = LinkedBlockingQueue<Runnable>()
-        override fun dispatch(context: CoroutineContext, block: Runnable) { tasks.add(block) }
-        fun drain() { while (tasks.isNotEmpty()) tasks.poll()?.run() }
-    }
     @Before fun clean() {
         context.getSharedPreferences("browse-style", 0).edit().clear().commit()
         context.getSharedPreferences("library-query", 0).edit().clear().commit()

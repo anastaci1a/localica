@@ -1,8 +1,5 @@
 package io.github.anastaci1a.localica
 
-import android.os.SystemClock
-import android.view.InputDevice
-import android.view.MotionEvent
 import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
@@ -78,7 +75,7 @@ class QueueSaveOriginTest {
                 assertFalse(first.anchor.contact.state.momentum.settled)
                 assertTrue(drawer.sourceView.hasWindowFocus())
             }
-            contact(first.bounds.center)
+            nativeTap(first.bounds.center, "Native contact")
             pump(drawer) { drawer.host.entries.singleOrNull()?.mounted == true }
             val next = compose.runOnUiThread { drawer.host.entries.single() }
             compose.runOnUiThread {
@@ -344,7 +341,7 @@ class QueueSaveOriginTest {
         compose.awaitExpectedWindowFocus(node)
         val point = screenBounds(node).center
         beforeContact?.invoke(point)
-        contact(point)
+        nativeTap(point, "Native contact")
     }
 
     private fun observeDestinationContact(drawer: Drawer, id: String, row: SemanticsNodeInteraction,
@@ -406,20 +403,6 @@ class QueueSaveOriginTest {
         val points = listOf(Offset.Zero, Offset(width, 0f), Offset(width, height), Offset(0f, height))
             .map { mappedPoint(coordinates, it, view) }
         return Rect(points.minOf { it.x }, points.minOf { it.y }, points.maxOf { it.x }, points.maxOf { it.y })
-    }
-
-    private fun contact(point: Offset) {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val downTime = SystemClock.uptimeMillis()
-        var held = false
-        fun send(action: Int) {
-            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, point.x, point.y, 0)
-            event.source = InputDevice.SOURCE_TOUCHSCREEN
-            try { assertTrue("Native contact action=$action", automation.injectInputEvent(event, true)) }
-            finally { event.recycle() }
-        }
-        try { send(MotionEvent.ACTION_DOWN); held = true; send(MotionEvent.ACTION_UP); held = false }
-        finally { if (held) send(MotionEvent.ACTION_CANCEL) }
     }
 
     private fun assertBounds(expected: Rect, actual: Rect) {

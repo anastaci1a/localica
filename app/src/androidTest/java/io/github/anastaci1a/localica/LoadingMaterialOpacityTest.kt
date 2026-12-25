@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.graphics.Rect
 import android.view.View
-import android.view.ViewTreeObserver
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -25,8 +24,6 @@ import io.github.anastaci1a.localica.ui.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -185,14 +182,7 @@ class LoadingMaterialOpacityTest {
 
     private fun screen(view: View, tags: List<String>, inspect: (Bitmap, Map<String, Rect>) -> Unit) {
         compose.waitForIdle()
-        val drawn = CountDownLatch(1)
-        val listener = ViewTreeObserver.OnDrawListener { drawn.countDown() }
-        val observer = compose.runOnUiThread {
-            assertTrue(view.isAttachedToWindow && view.hasWindowFocus())
-            view.viewTreeObserver.also { it.addOnDrawListener(listener); view.invalidate() }
-        }
-        try { assertTrue("Native draw before capture", drawn.await(5, TimeUnit.SECONDS)) }
-        finally { compose.runOnUiThread { if (observer.isAlive) observer.removeOnDrawListener(listener) } }
+        compose.awaitNativeDraw(view, "Native draw before capture")
         val coordinateEvidence = mutableListOf<String>()
         val bounds = tags.associateWith { tag ->
             val node = compose.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode()

@@ -9,24 +9,19 @@ import io.github.anastaci1a.localica.browse.*
 import io.github.anastaci1a.localica.navigation.*
 import io.github.anastaci1a.localica.playlist.PlaylistState
 import io.github.anastaci1a.localica.ui.*
-import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
-import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.CoroutineContext
 
 class BrowseRetentionTest {
     private val compose = createComposeRule()
     @get:Rule val rules: RuleChain = RuleChain.outerRule(BrowsePreferenceIsolation()).around(compose)
 
     @Test fun returningHomeKeepsPinnedResultsWithoutRepeatingTheQuery() {
-        val tasks = LinkedBlockingQueue<Runnable>()
-        val dispatcher = object : CoroutineDispatcher() {
-            override fun dispatch(context: CoroutineContext, block: Runnable) { tasks.add(block) }
-        }
+        val dispatcher = HeldQueries()
+        val tasks = dispatcher.tasks
         val track = Track("song:1", "Pinned song", fileName = "song.mp3", relativePath = "song.mp3")
         val library = LibraryUiState(LibrarySnapshot(tracks = listOf(track)), loading = false)
         val playlists = PlaylistState(loading = false)
@@ -60,10 +55,8 @@ class BrowseRetentionTest {
         val detail = BrowseRoute(MainTab.Albums, album.ref)
         val pins = listOf(album.ref)
         val cache = BrowsePresentationCache()
-        val tasks = LinkedBlockingQueue<Runnable>()
-        val dispatcher = object : CoroutineDispatcher() {
-            override fun dispatch(context: CoroutineContext, block: Runnable) { tasks.add(block) }
-        }
+        val dispatcher = HeldQueries()
+        val tasks = dispatcher.tasks
         compose.setContent { LocalicaTheme { CompositionLocalProvider(LocalBrowsePresentationCache provides cache) {
             PinnedHome(library, playlists, pins, {}, {}, { _, _ -> }, {}, { _, _ -> }, queryDispatcher = dispatcher)
         } } }
@@ -90,10 +83,8 @@ class BrowseRetentionTest {
 
     @Test fun returningPageHasResultsBeforeAnyNewQueryAndLibraryChangesInvalidateThem() {
         InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("browse-style", 0).edit().clear().commit()
-        val tasks = LinkedBlockingQueue<Runnable>()
-        val dispatcher = object : CoroutineDispatcher() {
-            override fun dispatch(context: CoroutineContext, block: Runnable) { tasks.add(block) }
-        }
+        val dispatcher = HeldQueries()
+        val tasks = dispatcher.tasks
         val track = Track("song:1", "Song", album = "First album", fileName = "song.mp3", relativePath = "song.mp3")
         var library by mutableStateOf(LibrarySnapshot(tracks = listOf(track)))
         var mounted by mutableStateOf(true)
