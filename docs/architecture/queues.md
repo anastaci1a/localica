@@ -51,7 +51,7 @@ Names are trimmed, case-insensitive and unique for create/rename/import without 
 
 ## Storage
 
-Traversal namespaces and real anchor tokens stabilize projected neighbours without inventing visits. Worker preparation derives one bounded window for Media3, transport and artwork from the physical order or retained shuffle permutations. Only actual and explicit visits belong to history.
+Traversal namespaces and real anchor tokens stabilize projected neighbours without inventing visits. Worker preparation derives one bounded window for Media3, transport and artwork from the physical order or retained shuffle permutations. An attached player's newly active queue is published prepared, so a blocked one is held in the same Main step. Only actual and explicit visits belong to history.
 
 Schema 8 removes legacy generated visits before loading journeys, preserving real history, explicit forward requests and visited membership. Ordered traversal stores sparse membership; shuffled traversal retains at most three cycle permutations.
 

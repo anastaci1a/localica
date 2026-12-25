@@ -1080,8 +1080,10 @@ class QueueController(private val dao: QueueDao, private val preferences: QueueP
     }
     private suspend fun reconcile(value: QueueLibrary, modes: JourneyModes = JourneyModes.from(state.value.settings)): QueueLibrary {
         val previous = state.value.library
+        val attached = player != null
         return withContext(Dispatchers.Default) { value.reuse(previous).let { shared -> shared.copy(queues = shared.queues.map { queue ->
-            if (queue.journey == null) queue else queue.copy(journey = queue.journey.reconcile(queue.ids, queue.currentEntryId, modes))
+            val path = queue.journey ?: QueueJourney(modes = modes).takeIf { attached && queue.id == shared.activeId && queue.entries.isNotEmpty() } ?: return@map queue
+            queue.copy(journey = path.reconcile(queue.ids, queue.currentEntryId, modes))
         }).reuse(previous) } }
     }
     private suspend fun capturedLibrary(source: Player?): QueueLibrary {
@@ -1278,8 +1280,9 @@ class QueueController(private val dao: QueueDao, private val preferences: QueueP
         val revision = commandRevision.takeIf { play != null && recordIntent }
         val prepared = preparation()
         val active = prepared.library.active
-        val queue = if (active != null && active.entries.isNotEmpty() && (active.journey != null || prepared.player != null)) journey(active).let {
-            if (it === active.journey) active else active.copy(journey = it) } else active
+        // A saved queue is published prepared; suspending for it again would free Main before a blocked source is held.
+        val queue = if (active != null && active.entries.isNotEmpty() && active.journey?.sourceOrdinal(active.ids, active.currentEntryId) == null &&
+            (active.journey != null || prepared.player != null)) active.copy(journey = journey(active)) else active
         val source = currentSource(queue) ?: withContext(Dispatchers.Default) {
             queue?.entries?.firstOrNull { it.id == queue.currentEntryId }?.track?.id?.let(::documentIdentity) }
         if (!prepared.isCurrent(source)) return

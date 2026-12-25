@@ -15,6 +15,7 @@ import io.github.anastaci1a.localica.library.Track
 import io.github.anastaci1a.localica.queue.*
 import io.github.anastaci1a.localica.playback.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -276,10 +277,11 @@ class QueueRecoveryTest {
         val finish = CompletableDeferred<Unit>()
         val request = launch { queues.withFileEdit(tracks[3].id) { acquired.complete(Unit); finish.await() } }
         try {
-            acquired.await()
-            queues.tap(listOf(tracks[3]), 0)
-            awaitMain { queues.state.value.library.active?.entries?.singleOrNull()?.track?.id == tracks[3].id }
-            withContext(Dispatchers.Main) { assertEquals(0, player.mediaItemCount) }
+            acquired.await(); awaitMain { player.mediaItemCount == original.entries.size }
+            // Resumes inside publication, so its read is the next Main work; a long queue makes any later worker step give up Main.
+            val loaded = async(Dispatchers.Unconfined) { queues.state.first { it.library.active?.entries?.size == 1000 }; withContext(Dispatchers.Main) { player.mediaItemCount } }
+            queues.tap(List(1000) { tracks[3] }, 0)
+            assertEquals(0, loaded.await())
             assertFalse(opened.contains(tracks[3].uri))
             queues.tap(listOf(tracks[1]), 0)
             awaitMain { player.isPlaying }
