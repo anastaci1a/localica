@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.R
 
 /** Same release-to-cancel affordance for reorder and playback preview. */
 @Composable

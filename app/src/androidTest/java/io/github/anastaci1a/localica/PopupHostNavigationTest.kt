@@ -28,14 +28,11 @@ class PopupHostNavigationTest {
     }
 
     @get:Rule val compose = localicaComposeRule()
-    private val markers = java.util.IdentityHashMap<View, FrameMarker>()
+    private val markers = WindowFrameMarkers()
     private var frameViews: () -> List<View> = { emptyList() }
     private var frameState: () -> String = { "" }
-    private var stage = 0
 
-    @org.junit.After fun removeMarkers() = compose.runOnUiThread {
-        markers.forEach { (view, marker) -> view.overlay.remove(marker) }
-    }
+    @org.junit.After fun removeMarkers() = compose.runOnUiThread { markers.remove() }
 
     @Test fun settingsBackDuringRetractLeavesWithSubmenu() = navigate(settings = true, expanding = false)
     @Test fun settingsBackDuringExpandThenBackLeavesWithSubmenu() = navigate(settings = true, expanding = true)
@@ -249,33 +246,14 @@ class PopupHostNavigationTest {
         "owner=${System.identityHashCode(owner)} held=$held"
     }.getOrElse { "owner=unreadable(${it.javaClass.simpleName})" }
 
-    private class FrameMarker(val x: Int) : android.graphics.drawable.Drawable() {
-        var stage = 0
-        private val paint = android.graphics.Paint()
-        init { setBounds(x, 100, x + 8, 108) }
-        override fun draw(canvas: android.graphics.Canvas) {
-            paint.color = android.graphics.Color.rgb(stage * 8, 255, 128)
-            canvas.drawRect(bounds, paint)
-        }
-        override fun setAlpha(alpha: Int) { }
-        override fun setColorFilter(filter: android.graphics.ColorFilter?) { }
-        @Suppress("DEPRECATION") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
-    }
-
     private fun redFrame(): RedFrame {
         compose.waitForIdle()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        stage = stage % 24 + 1
-        val requested = stage
+        val requested = markers.advance()
         lateinit var views: List<View>
         compose.runOnUiThread {
             views = frameViews().filter { it.isAttachedToWindow }
-            views.forEachIndexed { index, view ->
-                val marker = markers.getOrPut(view) { FrameMarker(4 + index * 16).also { view.overlay.add(it) } }
-                marker.stage = requested
-                marker.invalidateSelf()
-                view.invalidate()
-            }
+            markers.mark(views)
         }
         var presented: android.graphics.Bitmap? = null
         // Window overlays prove the current frame of both native windows, even
@@ -287,10 +265,8 @@ class PopupHostNavigationTest {
                 views.filter { it.isAttachedToWindow }.forEach { view ->
                     val origin = IntArray(2)
                     view.getLocationOnScreen(origin)
-                    val c = next.getPixel(origin[0] + requireNotNull(markers[view]).x + 4, origin[1] + 104)
-                    val green = android.graphics.Color.green(c)
-                    // A covering native scrim scales all channels equally.
-                    matches = matches && green > 80 && kotlin.math.abs(android.graphics.Color.red(c).toFloat() / green - requested * 8 / 255f) < .012f
+                    val c = next.getPixel(origin[0] + markers.sampleX(view), origin[1] + 104)
+                    matches = matches && markers.admits(c)
                 }
             }
             if (matches) presented = next else next.recycle()

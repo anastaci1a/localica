@@ -3,7 +3,7 @@ hull_files:
   - app/src/main/java/io/github/anastaci1a/localica/ui/GlassActionButton.kt
   - app/src/main/java/io/github/anastaci1a/localica/ui/layout/PopupViewportSlot.kt
   - lint/src/main/resources/popup-owners.txt
-hull_hash: c91d845afe2ce42d13d1684927f6bf81f8f436cb8288f8e48a008f421c800ea5
+hull_hash: 2c7e298ce8b4f6895f3457bec7025ede78580cb3e65fdd048545c15bb9bc7aba
 ---
 # UI system
 

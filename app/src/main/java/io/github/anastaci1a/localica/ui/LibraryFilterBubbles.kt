@@ -1,7 +1,5 @@
 package io.github.anastaci1a.localica.ui
 
-import io.github.anastaci1a.localica.R
-
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*

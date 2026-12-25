@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 
 /** Test observation only; an idle scene has no drag recording or sampling allocation. */
 internal val LocalSongDragSceneObserver = staticCompositionLocalOf<((FrostedBackdrop?) -> Unit)?> { null }

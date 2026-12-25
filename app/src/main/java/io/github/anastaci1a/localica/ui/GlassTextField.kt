@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.R
 
 /** All editors share clear/focus/keyboard behavior; the trailing action is never a bubble. */
 @Composable internal fun ClearableTextField(value: String, onValueChange: (String) -> Unit,

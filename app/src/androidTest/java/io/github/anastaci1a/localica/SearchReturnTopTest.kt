@@ -7,7 +7,6 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.localicaAndroidComposeRule as createAndroidComposeRule
 import io.github.anastaci1a.localica.browse.*

@@ -6,7 +6,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.R
 import io.github.anastaci1a.localica.playback.PlaybackProblem
 import io.github.anastaci1a.localica.playback.PlaybackState
 

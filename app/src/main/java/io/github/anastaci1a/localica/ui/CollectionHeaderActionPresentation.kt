@@ -16,7 +16,6 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.R
 import kotlin.math.roundToInt
 import kotlin.math.abs
 

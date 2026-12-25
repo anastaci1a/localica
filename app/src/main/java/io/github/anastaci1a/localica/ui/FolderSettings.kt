@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.first
 import io.github.anastaci1a.localica.navigation.GlassRendererMode
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.R
 import io.github.anastaci1a.localica.library.FolderSelection
 import io.github.anastaci1a.localica.library.scanFolderLabels
 import io.github.anastaci1a.localica.scanner.ScanPreferences

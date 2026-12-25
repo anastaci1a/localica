@@ -13,15 +13,48 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
 import org.junit.Assert.*
 import java.io.File
+import java.security.MessageDigest
 import java.util.IdentityHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
-/** Native frame identity and one original PixelCopy; shared by both popup pixel proofs. */
-internal class PopupWindowEvidence(private val compose: ComposeContentTestRule) {
+/** Overlay tokens that name the frame of each native window in a screenshot. */
+internal class WindowFrameMarkers {
     private val markers = IdentityHashMap<View, Marker>()
     private var stage = 0
+    fun advance(): Int {
+        stage = stage % 24 + 1
+        return stage
+    }
+    fun mark(views: List<View>) = views.forEachIndexed { index, view ->
+        val marker = markers.getOrPut(view) { Marker(4 + index * 16).also { view.overlay.add(it) } }
+        marker.stage = stage
+        marker.invalidateSelf()
+        view.invalidate()
+    }
+    fun sampleX(view: View) = requireNotNull(markers[view]).x + 4
+    /** A covering native scrim scales all channels equally. */
+    fun admits(color: Int): Boolean {
+        val green = Color.green(color)
+        return green > 80 && abs(Color.red(color).toFloat() / green - stage * 8 / 255f) < .012f
+    }
+    fun remove() = markers.forEach { (view, marker) -> view.overlay.remove(marker) }
+
+    private class Marker(val x: Int) : Drawable() {
+        var stage = 0
+        private val paint = Paint()
+        init { setBounds(x, 100, x + 8, 108) }
+        override fun draw(canvas: Canvas) { paint.color = Color.rgb(stage * 8, 255, 128); canvas.drawRect(bounds, paint) }
+        override fun setAlpha(alpha: Int) { }
+        override fun setColorFilter(filter: android.graphics.ColorFilter?) { }
+        @Suppress("DEPRECATION") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
+}
+
+/** Native frame identity and one original PixelCopy; shared by both popup pixel proofs. */
+internal class PopupWindowEvidence(private val compose: ComposeContentTestRule) {
+    private val markers = WindowFrameMarkers()
     /** Open the real control without moving an anchor deliberately overlapped by chrome. */
     fun openReferenceTrigger(description: String) {
         val node = compose.onNodeWithContentDescription(description)
@@ -30,11 +63,11 @@ internal class PopupWindowEvidence(private val compose: ComposeContentTestRule) 
             node.performClick()
         } else node.performSemanticsAction(SemanticsActions.OnClick) { it() }
     }
-    fun dispose() = compose.runOnUiThread { markers.forEach { (view, marker) -> view.overlay.remove(marker) } }
+    fun dispose() = compose.runOnUiThread { markers.remove() }
     fun capture(window: Window, output: File, name: String): Bitmap {
         val view = window.decorView
         val ready = CountDownLatch(1)
-        val token = stage % 24 + 1; stage = token
+        val token = markers.advance()
         lateinit var tree: ViewTreeObserver
         var draws = 0
         val committed = Build.VERSION.SDK_INT >= 29 && view.isHardwareAccelerated
@@ -49,9 +82,7 @@ internal class PopupWindowEvidence(private val compose: ComposeContentTestRule) 
             tree = view.viewTreeObserver
             tree.addOnDrawListener(watch)
             if (Build.VERSION.SDK_INT >= 29 && committed) tree.registerFrameCommitCallback { ready.countDown() }
-            val marker = markers.getOrPut(view) { Marker().also { view.overlay.add(it) } }
-            marker.stage = token; marker.invalidateSelf()
-            view.invalidate()
+            markers.mark(listOf(view))
         }
         try { assertTrue("Native draw receipt for $name", ready.await(2, TimeUnit.SECONDS)) }
         finally { compose.runOnUiThread { if (tree.isAlive) tree.removeOnDrawListener(watch) } }
@@ -79,14 +110,12 @@ internal class PopupWindowEvidence(private val compose: ComposeContentTestRule) 
             return result
         } catch (failure: Throwable) { result.recycle(); throw failure }
     }
+}
 
-    private class Marker : Drawable() {
-        var stage = 0
-        private val paint = Paint()
-        init { setBounds(4, 100, 12, 108) }
-        override fun draw(canvas: Canvas) { paint.color = Color.rgb(stage * 8, 255, 128); canvas.drawRect(bounds, paint) }
-        override fun setAlpha(alpha: Int) { }
-        override fun setColorFilter(filter: android.graphics.ColorFilter?) { }
-        @Suppress("DEPRECATION") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
-    }
+internal fun sha256(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input -> val buffer = ByteArray(8192); while (true) {
+        val count = input.read(buffer); if (count < 0) break; digest.update(buffer, 0, count)
+    } }
+    return digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
 }

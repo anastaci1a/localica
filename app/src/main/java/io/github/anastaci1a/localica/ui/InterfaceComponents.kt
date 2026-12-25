@@ -13,7 +13,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.R
 import io.github.anastaci1a.localica.navigation.MainTab
 
 @Composable

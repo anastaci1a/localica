@@ -34,7 +34,6 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -152,20 +151,7 @@ class QueueHeaderMaterialBoundaryTest {
                 else compose.activity.window.decorView.viewTreeObserver.takeIf { it.isAlive }?.removeOnDrawListener(listener)
             } }
             clean { first?.recycle() }; clean { second?.recycle() }
-            preferences.forEach { (store, values) -> clean {
-                val edit = store.edit().clear()
-                values.forEach { (key, value) -> when (value) {
-                    is String -> edit.putString(key, value)
-                    is Boolean -> edit.putBoolean(key, value)
-                    is Int -> edit.putInt(key, value)
-                    is Long -> edit.putLong(key, value)
-                    is Float -> edit.putFloat(key, value)
-                    is Set<*> -> edit.putStringSet(key, value.map { it as String }.toSet())
-                    null -> edit.remove(key)
-                    else -> error("Unsupported preference type: ${value.javaClass.name}")
-                } }
-                assertTrue(edit.commit())
-            } }
+            preferences.forEach { (store, values) -> clean { assertTrue(store.restore(values)) } }
             if (!bodyFailed && primary != null) {
                 runCatching { writeManifest("cleanup-failed", primary.toString()) }.onFailure(primary!!::addSuppressed)
                 throw primary!!
@@ -388,11 +374,4 @@ class QueueHeaderMaterialBoundaryTest {
     private fun id(value: Any?): Any = value?.let(System::identityHashCode) ?: "UNKNOWN"
     private fun rect(value: Rect) = JSONArray(listOf(value.left, value.top, value.right, value.bottom))
     private fun point(value: Offset) = JSONArray(listOf(value.x, value.y))
-    private fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input -> val buffer = ByteArray(8192); while (true) {
-            val count = input.read(buffer); if (count < 0) break; digest.update(buffer, 0, count)
-        } }
-        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-    }
 }

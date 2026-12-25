@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica
 
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -87,3 +88,18 @@ internal fun testOutputRoot(): File =
         ?: requireNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null))
 
 internal fun testOutputFolder(name: String) = File(testOutputRoot(), name).also { check(it.isDirectory || it.mkdirs()) }
+
+/** Puts a store back to exactly these saved values; true when the write is committed. */
+internal fun SharedPreferences.restore(values: Map<String, *>): Boolean {
+    val editor = edit().clear()
+    values.forEach { (key, value) -> when (value) {
+        is String -> editor.putString(key, value)
+        is Boolean -> editor.putBoolean(key, value)
+        is Int -> editor.putInt(key, value)
+        is Long -> editor.putLong(key, value)
+        is Float -> editor.putFloat(key, value)
+        is Set<*> -> editor.putStringSet(key, value.map { it as String }.toSet())
+        else -> error("Unsupported preference type for $key")
+    } }
+    return editor.commit()
+}

@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.R
 import io.github.anastaci1a.localica.ui.engine.*
 import io.github.anastaci1a.localica.ui.components.rememberLyricsHeaderSurface
 import io.github.anastaci1a.localica.ui.layout.LyricsHeaderLayout

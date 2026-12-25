@@ -234,16 +234,7 @@ class SettingsSearchTest {
             compose.waitForIdle()
             assertEquals(seeded, store.all)
         } finally {
-            val editor = store.edit().clear()
-            before.forEach { (key, value) -> when (value) {
-                is String -> editor.putString(key, value)
-                is Boolean -> editor.putBoolean(key, value)
-                is Float -> editor.putFloat(key, value)
-                is Int -> editor.putInt(key, value)
-                is Long -> editor.putLong(key, value)
-                is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
-            } }
-            assertTrue(editor.commit())
+            assertTrue(store.restore(before))
         }
     }
 
@@ -288,18 +279,7 @@ class SettingsSearchTest {
                 assertEquals(seededScan, scanStore.all)
             }
         } finally {
-            originals.forEach { (store, values) ->
-                val editor = store.edit().clear()
-                values.forEach { (key, value) -> when (value) {
-                    is String -> editor.putString(key, value)
-                    is Boolean -> editor.putBoolean(key, value)
-                    is Int -> editor.putInt(key, value)
-                    is Long -> editor.putLong(key, value)
-                    is Float -> editor.putFloat(key, value)
-                    is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
-                } }
-                assertTrue(editor.commit())
-            }
+            originals.forEach { (store, values) -> assertTrue(store.restore(values)) }
         }
     }
 

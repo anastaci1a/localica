@@ -53,19 +53,7 @@ class LibraryScrollResetTest {
     }
 
     @After fun restorePreferences() {
-        savedPreferences.forEach { (store, values) ->
-            val edit = store.edit().clear()
-            values.forEach { (key, value) -> when (value) {
-                is String -> edit.putString(key, value)
-                is Boolean -> edit.putBoolean(key, value)
-                is Int -> edit.putInt(key, value)
-                is Long -> edit.putLong(key, value)
-                is Float -> edit.putFloat(key, value)
-                is Set<*> -> edit.putStringSet(key, value.filterIsInstance<String>().toSet())
-                else -> Unit
-            } }
-            edit.commit()
-        }
+        savedPreferences.forEach { (store, values) -> store.restore(values) }
     }
 
     private fun fixture(root: BrowseRoute) {

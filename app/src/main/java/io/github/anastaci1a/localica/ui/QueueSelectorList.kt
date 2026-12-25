@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.onPlaced
-import io.github.anastaci1a.localica.R
 import io.github.anastaci1a.localica.queue.ListeningQueue
 import io.github.anastaci1a.localica.ui.components.PopupSharedContent
 

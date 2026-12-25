@@ -30,7 +30,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import io.github.anastaci1a.localica.R
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 

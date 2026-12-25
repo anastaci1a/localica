@@ -22,7 +22,6 @@ import io.github.anastaci1a.localica.ui.spec.ScrollbarSpec
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
-import kotlin.math.abs
 
 /** #704 under App Reduced Motion, through the production chain: the root's settings, then the effective
  * Reduced policy that it provides, then a real browse list's scrollbar and its motion owner. */

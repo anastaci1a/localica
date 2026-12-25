@@ -19,7 +19,6 @@ import io.github.anastaci1a.localica.library.Track
 import io.github.anastaci1a.localica.playlist.PlaylistState
 import io.github.anastaci1a.localica.queue.*
 import io.github.anastaci1a.localica.ui.LibraryUiState
-import io.github.anastaci1a.localica.ui.LocalicaTheme
 import io.github.anastaci1a.localica.ui.QueueScreen
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first

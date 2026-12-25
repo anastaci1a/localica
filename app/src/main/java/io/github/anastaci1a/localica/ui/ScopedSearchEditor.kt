@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.R
 
 /** Editor lifetime is independent of the route keys that save completed result positions. */
 internal class ScopedSearchEditorSession {

@@ -34,17 +34,7 @@ class PlaylistDetailPresentationTest {
     private var savedPreferences: Map<String, *> = emptyMap<String, Any>()
     @Before fun savePreferences() { savedPreferences = preferences.all.toMap() }
     @After fun restorePreferences() {
-        val edit = preferences.edit().clear()
-        savedPreferences.forEach { (key, value) -> when (value) {
-            is String -> edit.putString(key, value)
-            is Boolean -> edit.putBoolean(key, value)
-            is Int -> edit.putInt(key, value)
-            is Long -> edit.putLong(key, value)
-            is Float -> edit.putFloat(key, value)
-            is Set<*> -> edit.putStringSet(key, value.map { it as String }.toSet())
-            else -> error("Unsupported saved preference type")
-        } }
-        assertTrue(edit.commit())
+        assertTrue(preferences.restore(savedPreferences))
     }
     private val tracks = (0..49).map { Track("playlist:$it", "Song ${it.toString().padStart(3, '0')}",
         id = "track-$it", fileName = "$it.mp3", relativePath = "$it.mp3") }

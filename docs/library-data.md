@@ -2,7 +2,7 @@
 hull_files:
   - app/src/main/java/io/github/anastaci1a/localica/library/LibraryData.kt
   - app/src/main/java/io/github/anastaci1a/localica/ui/LibraryDataSettings.kt
-hull_hash: be4c567f58758018f6a7447ff71fb96c2de4ebe6fc1dc1f5e2f25f66449add3e
+hull_hash: a90cc8f7de06fd1aafe9f313c50636074746dc82a8f25f02c982fd68c4a5c9b3
 ---
 # Library data files
 

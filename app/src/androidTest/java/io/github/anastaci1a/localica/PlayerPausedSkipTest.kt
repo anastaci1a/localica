@@ -9,7 +9,6 @@ import androidx.compose.ui.test.*
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import io.github.anastaci1a.localica.navigation.InterfaceSettings
 import io.github.anastaci1a.localica.playback.PlaybackState
-import io.github.anastaci1a.localica.ui.LocalicaTheme
 import io.github.anastaci1a.localica.ui.PlayerSurface
 import org.junit.Assert.assertEquals
 import org.junit.Rule

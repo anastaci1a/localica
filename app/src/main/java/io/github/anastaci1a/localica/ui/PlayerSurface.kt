@@ -37,7 +37,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
-import io.github.anastaci1a.localica.R
 import io.github.anastaci1a.localica.ui.components.SheetState
 import io.github.anastaci1a.localica.ui.components.SheetDragTarget
 import io.github.anastaci1a.localica.ui.components.sheetDrag
@@ -49,7 +48,6 @@ import io.github.anastaci1a.localica.ui.components.rememberPresence
 import io.github.anastaci1a.localica.ui.components.rememberProfileValue
 import io.github.anastaci1a.localica.ui.engine.ExpansionBasis
 import io.github.anastaci1a.localica.ui.engine.boundedProgress
-import io.github.anastaci1a.localica.ui.engine.collapsedPhase
 import io.github.anastaci1a.localica.ui.layout.PlayerHandleBand
 import io.github.anastaci1a.localica.ui.spec.MotionProfile
 import io.github.anastaci1a.localica.navigation.*

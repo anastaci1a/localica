@@ -3,16 +3,13 @@ package io.github.anastaci1a.localica.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.R
 import io.github.anastaci1a.localica.ui.layout.popupSafeDrawingPadding
 import io.github.anastaci1a.localica.ui.layout.settingsLinkMarker
 import io.github.anastaci1a.localica.ui.layout.preferenceHeadingInset

@@ -23,7 +23,6 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import io.github.anastaci1a.localica.R
 import io.github.anastaci1a.localica.scanner.ScanState
 import kotlinx.coroutines.flow.StateFlow
 

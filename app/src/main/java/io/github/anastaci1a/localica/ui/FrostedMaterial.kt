@@ -1,6 +1,5 @@
 package io.github.anastaci1a.localica.ui
 
-import io.github.anastaci1a.localica.ui.components.MaterialAreaReduction
 import io.github.anastaci1a.localica.ui.components.rememberMaterialAreaReduction
 import io.github.anastaci1a.localica.ui.components.materialReductionExtent
 import android.os.Build
@@ -23,7 +22,6 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer

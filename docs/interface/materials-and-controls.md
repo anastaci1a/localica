@@ -2,7 +2,7 @@
 hull_files:
   - app/src/main/java/io/github/anastaci1a/localica/ui/GlassActionButton.kt
   - app/src/main/java/io/github/anastaci1a/localica/ui/GlassRendererRuntime.kt
-hull_hash: f01a76729010e0035cc9212e767e9fe79c5b12272d61b7f5c54c2800e0c9d366
+hull_hash: 3e961977e4b45e324f379b12ec0c4d8589568b87e6886b1907eabc2ba15e36ba
 ---
 # Materials and controls
 

@@ -3,7 +3,6 @@ package io.github.anastaci1a.localica.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
 import io.github.anastaci1a.localica.ui.components.SettingsActionLayout
 import io.github.anastaci1a.localica.ui.components.SettingsOrderCard
 import io.github.anastaci1a.localica.ui.layout.SettingsEntryList

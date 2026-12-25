@@ -6,9 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.R
 import io.github.anastaci1a.localica.browse.*
-import io.github.anastaci1a.localica.library.TrackSort
 import io.github.anastaci1a.localica.navigation.*
 
 /** No input, anchors, glass recordings or effects: only the live controls' shared layout faces. */

@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.R
 import android.Manifest
 import android.content.pm.PackageManager
 import android.widget.Toast

@@ -9,7 +9,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.R
 
 @Composable
 internal fun ReorderHandle(label: String, onMove: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {

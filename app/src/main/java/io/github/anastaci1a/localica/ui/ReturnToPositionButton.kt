@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
-import io.github.anastaci1a.localica.R
 import io.github.anastaci1a.localica.ui.layout.ReturnControlSlot
 
 @Composable

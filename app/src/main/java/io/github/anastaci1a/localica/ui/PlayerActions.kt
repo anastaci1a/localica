@@ -1,6 +1,5 @@
 package io.github.anastaci1a.localica.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -15,7 +14,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.anastaci1a.localica.R
 import io.github.anastaci1a.localica.queue.QueueRepeat
 import io.github.anastaci1a.localica.queue.AdvancedRepeat
 import io.github.anastaci1a.localica.queue.SongEnd

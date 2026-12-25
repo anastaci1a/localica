@@ -1,6 +1,5 @@
 package io.github.anastaci1a.localica
 
-import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.SystemClock
@@ -32,7 +31,6 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
 
@@ -169,7 +167,7 @@ class PopupFamilyPresentationTest {
             if (contentInstalled) clean { compose.runOnIdle { mounted = false }; compose.waitForIdle() }
             clean { runBlocking { job.cancelAndJoin() } }
             clean { queueDb.close() }; clean { playlistDb.close() }
-            preferences.forEach { (store, values) -> clean { restore(store, values) } }
+            preferences.forEach { (store, values) -> clean { assertTrue("Restore exact fixture preferences", store.restore(values)) } }
             if (!bodyFailed && primary != null) {
                 runCatching { writeManifest("cleanup-failed", primary.toString()) }.onFailure(primary!!::addSuppressed)
                 throw primary!!
@@ -449,26 +447,4 @@ class PopupFamilyPresentationTest {
 
     private fun rect(bounds: Rect) = JSONArray(listOf(bounds.left, bounds.top, bounds.right, bounds.bottom))
     private fun id(value: Any?): Any = value?.let(System::identityHashCode) ?: "UNKNOWN"
-    private fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input -> val buffer = ByteArray(8192); while (true) {
-            val count = input.read(buffer); if (count < 0) break; digest.update(buffer, 0, count)
-        } }
-        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-    }
-
-    private fun restore(store: SharedPreferences, values: Map<String, *>) {
-        val edit = store.edit().clear()
-        values.forEach { (key, value) -> when (value) {
-            is String -> edit.putString(key, value)
-            is Boolean -> edit.putBoolean(key, value)
-            is Int -> edit.putInt(key, value)
-            is Long -> edit.putLong(key, value)
-            is Float -> edit.putFloat(key, value)
-            is Set<*> -> edit.putStringSet(key, value.map { it as String }.toSet())
-            null -> edit.remove(key)
-            else -> error("Unsupported preference type: ${value.javaClass.name}")
-        } }
-        assertTrue("Restore exact fixture preferences", edit.commit())
-    }
 }

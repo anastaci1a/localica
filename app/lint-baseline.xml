@@ -404,7 +404,7 @@
         errorLine2="    ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/KeyedDragOverlay.kt"
-            line="64"
+            line="63"
             column="5"/>
     </issue>
 
@@ -437,7 +437,7 @@
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/KeyedDragOverlay.kt"
-            line="146"
+            line="145"
             column="9"/>
     </issue>
 
@@ -1053,7 +1053,7 @@
         errorLine2="                                                       ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowseOptionsMeasurement.kt"
-            line="60"
+            line="58"
             column="56"/>
     </issue>
 
@@ -1075,7 +1075,7 @@
         errorLine2="                                                       ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/BrowseOptionsMeasurement.kt"
-            line="78"
+            line="76"
             column="56"/>
     </issue>
 
@@ -1306,7 +1306,7 @@
         errorLine2="                                                        ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/CollectionActions.kt"
-            line="55"
+            line="51"
             column="57"/>
     </issue>
 
@@ -1317,7 +1317,7 @@
         errorLine2="                                                                          ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/CollectionActions.kt"
-            line="55"
+            line="51"
             column="75"/>
     </issue>
 
@@ -1328,6 +1328,28 @@
         errorLine2="                                                            ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/CollectionActions.kt"
+            line="61"
+            column="61"/>
+    </issue>
+
+    <issue
+        id="LiteralUiSpacing"
+        message="Use validated Spec tokens"
+        errorLine1="            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))"
+        errorLine2="                                                                              ~~~~">
+        <location
+            file="src/main/java/io/github/anastaci1a/localica/ui/CollectionActions.kt"
+            line="61"
+            column="79"/>
+    </issue>
+
+    <issue
+        id="LiteralUiSpacing"
+        message="Use validated Spec tokens"
+        errorLine1="            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))"
+        errorLine2="                                                            ~~~~~">
+        <location
+            file="src/main/java/io/github/anastaci1a/localica/ui/CollectionActions.kt"
             line="65"
             column="61"/>
     </issue>
@@ -1350,7 +1372,7 @@
         errorLine2="                                                            ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/CollectionActions.kt"
-            line="69"
+            line="85"
             column="61"/>
     </issue>
 
@@ -1361,29 +1383,7 @@
         errorLine2="                                                                              ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/CollectionActions.kt"
-            line="69"
-            column="79"/>
-    </issue>
-
-    <issue
-        id="LiteralUiSpacing"
-        message="Use validated Spec tokens"
-        errorLine1="            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))"
-        errorLine2="                                                            ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/CollectionActions.kt"
-            line="89"
-            column="61"/>
-    </issue>
-
-    <issue
-        id="LiteralUiSpacing"
-        message="Use validated Spec tokens"
-        errorLine1="            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))"
-        errorLine2="                                                                              ~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/CollectionActions.kt"
-            line="89"
+            line="85"
             column="79"/>
     </issue>
 
@@ -3199,7 +3199,7 @@
         errorLine2="                   ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/ListSearch.kt"
-            line="86"
+            line="85"
             column="20"/>
     </issue>
 
@@ -3210,7 +3210,7 @@
         errorLine2="                   ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/ListSearch.kt"
-            line="97"
+            line="96"
             column="20"/>
     </issue>
 
@@ -4706,7 +4706,7 @@
         errorLine2="                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="607"
+            line="605"
             column="35"/>
     </issue>
 
@@ -4717,7 +4717,7 @@
         errorLine2="                                          ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="607"
+            line="605"
             column="43"/>
     </issue>
 
@@ -4728,7 +4728,7 @@
         errorLine2="                                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="607"
+            line="605"
             column="51"/>
     </issue>
 
@@ -4783,7 +4783,7 @@
         errorLine2="                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="613"
+            line="611"
             column="35"/>
     </issue>
 
@@ -4794,7 +4794,7 @@
         errorLine2="                                          ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="613"
+            line="611"
             column="43"/>
     </issue>
 
@@ -4805,7 +4805,7 @@
         errorLine2="                                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="613"
+            line="611"
             column="51"/>
     </issue>
 
@@ -6939,7 +6939,7 @@
         errorLine2="                            ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/CollectionHeaderActionPresentation.kt"
-            line="102"
+            line="101"
             column="29"/>
     </issue>
 
@@ -6950,7 +6950,7 @@
         errorLine2="                                ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/CollectionHeaderActionPresentation.kt"
-            line="107"
+            line="106"
             column="33"/>
     </issue>
 
@@ -7786,7 +7786,7 @@
         errorLine2="                        ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LyricsPanel.kt"
-            line="147"
+            line="145"
             column="25"/>
     </issue>
 
@@ -7819,7 +7819,7 @@
         errorLine2="        ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/LyricsPanel.kt"
-            line="216"
+            line="214"
             column="9"/>
     </issue>
 
@@ -8325,7 +8325,7 @@
         errorLine2="        ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlaylistImportUi.kt"
-            line="99"
+            line="97"
             column="9"/>
     </issue>
 
@@ -8347,7 +8347,7 @@
         errorLine2="                    ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlaylistImportUi.kt"
-            line="127"
+            line="125"
             column="21"/>
     </issue>
 

@@ -255,40 +255,17 @@ class PopupHomeShapeTest {
         }
     }
 
-    private val markers = java.util.IdentityHashMap<android.view.View, FrameMarker>()
-    private var stage = 0
-    @org.junit.After fun removeMarkers() = compose.runOnUiThread {
-        markers.forEach { (view, marker) -> view.overlay.remove(marker) }
-    }
-
-    private class FrameMarker(val x: Int) : android.graphics.drawable.Drawable() {
-        var stage = 0
-        private val paint = android.graphics.Paint()
-        init { setBounds(x, 100, x + 8, 108) }
-        override fun draw(canvas: android.graphics.Canvas) {
-            paint.color = android.graphics.Color.rgb(stage * 8, 255, 128)
-            canvas.drawRect(bounds, paint)
-        }
-        override fun setAlpha(alpha: Int) { }
-        override fun setColorFilter(filter: android.graphics.ColorFilter?) { }
-        @Suppress("DEPRECATION") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
-    }
-
+    private val markers = WindowFrameMarkers()
+    @org.junit.After fun removeMarkers() = compose.runOnUiThread { markers.remove() }
 
     // Native window synchronization only. This does not identify a retained child recording.
     private fun synchronizedShot(automation: android.app.UiAutomation): android.graphics.Bitmap {
         compose.waitForIdle()
-        stage = stage % 24 + 1
-        val requested = stage
+        val requested = markers.advance()
         lateinit var views: List<android.view.View>
         compose.runOnUiThread {
             views = listOfNotNull(rootView, popupView).distinct().filter { it.isAttachedToWindow }
-            views.forEachIndexed { index, view ->
-                val marker = markers.getOrPut(view) { FrameMarker(4 + index * 16).also { view.overlay.add(it) } }
-                marker.stage = requested
-                marker.invalidateSelf()
-                view.invalidate()
-            }
+            markers.mark(views)
         }
         var presented: android.graphics.Bitmap? = null
         var matchedViews = org.json.JSONArray()
@@ -301,15 +278,14 @@ class PopupHomeShapeTest {
                 matchedBounds = anchor.presentedBounds
                 views.filter { it.isAttachedToWindow }.forEach { view ->
                     val origin = IntArray(2); view.getLocationOnScreen(origin)
-                    val c = next.getPixel(origin[0] + requireNotNull(markers[view]).x + 4, origin[1] + 104)
+                    val c = next.getPixel(origin[0] + markers.sampleX(view), origin[1] + 104)
                     matchedViews.put(org.json.JSONObject()
                         .put("identity", System.identityHashCode(view)).put("class", view.javaClass.name)
                         .put("attached", view.isAttachedToWindow).put("focused", view.hasWindowFocus())
                         .put("originX", origin[0]).put("originY", origin[1])
-                        .put("markerX", origin[0] + requireNotNull(markers[view]).x + 4)
+                        .put("markerX", origin[0] + markers.sampleX(view))
                         .put("markerY", origin[1] + 104).put("observedColor", c))
-                    val green = android.graphics.Color.green(c)
-                    matches = matches && green > 80 && kotlin.math.abs(android.graphics.Color.red(c).toFloat() / green - requested * 8 / 255f) < .012f
+                    matches = matches && markers.admits(c)
                 }
             }
             if (matches) presented = next else next.recycle()
