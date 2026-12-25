@@ -6,7 +6,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.anastaci1a.localica.lastfm.*
@@ -60,9 +62,13 @@ class LastFmGroupListTest {
             // Keep preparation pending across the old click to expose the worker/Main race deterministically.
             val pending = library.pauseNextSearch()
             try {
-                compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("lastfm-library-search")), useUnmergedTree = true).performTextReplacement("Outside")
+                // Set the text without focus: a keyboard that arrives between the scroll and the click hides the field,
+                // and a click on a hidden field lands on the scrim (#1140).
+                compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("lastfm-library-search")), useUnmergedTree = true)
+                    .performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Outside")) }
                 compose.waitUntil(5000) { pending.entered.count == 0L }
                 compose.onNodeWithTag("lastfm-match-field").assertIsNotEnabled().performScrollTo().performClick()
+                compose.onNodeWithTag("lastfm-match-field").assertIsNotEnabled()
                 compose.onNodeWithText("Select match").assertDoesNotExist()
                 compose.onNodeWithText("Outside · Artist · Other").assertDoesNotExist()
             } finally {
