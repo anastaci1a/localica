@@ -204,7 +204,7 @@ class GlassSilhouetteTest {
         // The melt leaves a straight edge where it is, and the depths behind it too.
         assertDepths(nested, 30f, Rect(-100f, 300f, 60f, 400f)) { .2f }
         frame.show(nested, 3.5f); assertTrue(frame.melted); assertNotNull(frame.field)
-        assertTrue("A melt that is almost gone gives the lens back: ${frame.description.fieldWeight}", frame.description.fieldWeight in .01f..(.5f))
+        assertTrue("A melt that is almost gone gives the lens back: ${frame.description.fieldWeight}", frame.description.fieldWeight in .2f..(.35f))
         val last = checkNotNull(frame.field).bitmap
         for (melt in listOf(3f, 0f)) { frame.show(nested, melt); assertNull(frame.field) }
         assertNotSame("Every build takes the other bitmap, and none was made in between", last, checkNotNull(frame.show(apart, 0f).field).bitmap)

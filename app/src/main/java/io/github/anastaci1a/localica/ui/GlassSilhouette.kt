@@ -104,9 +104,9 @@ internal class GlassSilhouetteFrame(val description: GlassSilhouetteGeometry, pr
     /** The first sample's x and y, the step, and the columns and rows; [lensGrid] is the same over the whole union. */
     val grid = FloatArray(if (flight) 5 else 0)
     val lensGrid = grid.copyOf()
-    /** At each sample the distance to the union and to the melt, both negative inside. */
+    /** At each sample the distance to the union and to the melt, both negative inside. [passed] is the blur's first pass, and holds column positions in [sample] and [chart]. */
     private val near = FloatArray(if (flight) 4096 else 0); private val melt = near.copyOf(); private val passed = near.copyOf()
-    private val seen = BooleanArray(near.size); private val weights = FloatArray(if (flight) 13 else 0)
+    private val seen = BooleanArray(near.size); private val weights = FloatArray(if (flight) 25 else 0)
     private fun layOut() {
         val sigma = slots[12]
         var margin = 3f * sigma
@@ -140,46 +140,47 @@ internal class GlassSilhouetteFrame(val description: GlassSilhouetteGeometry, pr
     }
     private fun squeeze(v: Float, axis: Int): Float { var out = v; for (i in axis * 6..axis * 6 + 4 step 2) out -= min(cuts[i + 1], max(0f, v - cuts[i])); return out }
     private fun stretch(v: Float, axis: Int): Float { var out = v; for (i in axis * 6..axis * 6 + 4 step 2) if (out > cuts[i]) out += cuts[i + 1]; return out }
-    private fun distance(body: Int, x: Float, y: Float): Float {
-        val s = squeezed; val r = s[body + 4]
-        val qx = abs(x - (s[body] + s[body + 2]) / 2f) - (s[body + 2] - s[body]) / 2f + r
-        val qy = abs(y - (s[body + 1] + s[body + 3]) / 2f) - (s[body + 3] - s[body + 1]) / 2f + r
-        val ox = max(qx, 0f); val oy = max(qy, 0f)
-        return sqrt(ox * ox + oy * oy) + min(max(qx, qy), 0f) - r
-    }
+    /** How far [v] is along an [axis] past the centres of a body's corners. */
+    private fun past(body: Int, axis: Int, v: Float) = max(squeezed[body + axis] - v, v - squeezed[body + axis + 2]) + squeezed[body + 4]
+    private fun distance(x: Float, y: Float, corner: Float) = (if (min(x, y) <= 0f) max(x, y) else sqrt(x * x + y * y)) - corner
     private fun sample() {
-        val sigma = slots[12]; val h = grid[2]; val nx = grid[3].toInt(); val ny = grid[4].toInt()
-        for (q in 0 until nx * ny) {
-            val x = grid[0] + q % nx * h; val y = grid[1] + q / nx * h
-            val a = distance(0, x, y); val b = distance(6, x, y)
-            var d = min(a, b); var cover = (.5f - d / h).coerceIn(0f, 1f)
+        val sigma = slots[12]; val h = grid[2]; val per = 1f / h; val nx = grid[3].toInt(); val ny = grid[4].toInt(); val ra = squeezed[4]; val rb = squeezed[10]
+        for (i in 0 until nx) for (body in 0..1) passed[body * nx + i] = past(body * 6, 0, grid[0] + i * h)
+        for (j in 0 until ny) { val y = grid[1] + j * h; val ay = past(0, 1, y); val by = past(6, 1, y); for (i in 0 until nx) {
+            val a = distance(passed[i], ay, ra); val b = distance(passed[nx + i], by, rb)
+            var d = min(a, b); var cover = min(max(.5f - d * per, 0f), 1f)
             // The distance to one edge cannot tell how much of the cell a seam between two leaves open.
             if (melted && abs(a) < h && abs(b) < h) {
                 cover = 0f
-                for (k in 0..3) { val u = x + (k % 2 - .5f) * h / 2f; val v = y + (k / 2 - .5f) * h / 2f
-                    cover += (.5f - 2f * min(distance(0, u, v), distance(6, u, v)) / h).coerceIn(0f, 1f) / 4f }
+                for (k in 0..3) { val u = grid[0] + i * h + (k % 2 - .5f) * h / 2f; val v = y + (k / 2 - .5f) * h / 2f
+                    cover += (.5f - 2f * min(distance(past(0, 0, u), past(0, 1, v), ra), distance(past(6, 0, u), past(6, 1, v), rb)) / h).coerceIn(0f, 1f) / 4f }
                 if (cover > .5f) d = min(d, h * (.5f - cover))
             }
-            near[q] = d; melt[q] = if (melted) cover else d
-        }
+            near[j * nx + i] = d; melt[j * nx + i] = if (melted) cover else d
+        } }
         if (!melted) return
         // The coverage of a cell is a box filter already, and the blur leaves its variance out.
         val variance = sigma * sigma - h * h / 12f; val reach = min(12, ceil(3f * sqrt(variance) / h).toInt()); var sum = 0f
-        for (k in 0..reach) { weights[k] = exp(-k * h * k * h / (2f * variance)); sum += if (k == 0) weights[k] else 2f * weights[k] }
-        for (k in 0..reach) weights[k] /= sum
+        for (k in -reach..reach) { sum += exp(-k * h * k * h / (2f * variance)); weights[k + reach] = sum }
+        for (k in 0..2 * reach) weights[k] /= sum
         blur(melt, passed, reach, nx, 1, ny, nx)
         blur(passed, melt, reach, ny, nx, nx, 1)
         for (q in 0 until nx * ny) {
-            val x = -sigma * probit(melt[q])
-            melt[q] = x + (near[q] - x) * ((abs(x) - 2f * sigma) / (.5f * sigma)).coerceIn(0f, 1f)
+            val z = probit(melt[q]); val x = -sigma * z
+            melt[q] = x + (near[q] - x) * min(max(2f * abs(z) - 4f, 0f), 1f)
         }
     }
+    /** Adds up the steps between neighbours, nearly all of them 0: [weights] is how much of one shows at each sample from [reach] before it
+     * to just short of [reach] after it. The last sample of a line must be 0. */
     private fun blur(from: FloatArray, to: FloatArray, reach: Int, count: Int, stride: Int, lines: Int, line: Int) {
-        for (j in 0 until lines) for (i in 0 until count) {
-            var sum = 0f
-            for (k in max(-reach, -i)..min(reach, count - 1 - i)) sum += weights[abs(k)] * from[j * line + (i + k) * stride]
-            to[j * line + i * stride] = sum
-        }
+        to.fill(0f)
+        for (j in 0 until lines) { var last = 0f; for (i in 0 until count) {
+            var at = j * line + i * stride; val step = from[at] - last; last = from[at]
+            if (i + reach < count) to[at + reach * stride] = last
+            if (step == 0f) continue
+            val first = max(0, reach - i); at += (first - reach) * stride
+            for (k in first until min(2 * reach, reach + count - i)) { to[at] += step * weights[k]; at += stride }
+        } }
     }
     /** Marching squares, followed along each contour with a sample outside the melt on its left and the one inside on its right, so every
      * contour closes. Each has such a pair side by side in a row somewhere, and starts there. */
@@ -187,7 +188,7 @@ internal class GlassSilhouetteFrame(val description: GlassSilhouetteGeometry, pr
         val h = grid[2]; val nx = grid[3].toInt(); val m = melt
         outline.rewind(); seen.fill(false)
         for (start in 0 until nx * grid[4].toInt() - 1) {
-            if (seen[start] || start % nx == nx - 1 || m[start] < 0f || m[start + 1] >= 0f) continue
+            if (m[start] < 0f || m[start + 1] >= 0f || seen[start] || start % nx == nx - 1) continue
             var l = start; var r = start + 1
             do {
                 val t = m[l] / (m[l] - m[r])
@@ -218,18 +219,18 @@ internal class GlassSilhouetteFrame(val description: GlassSilhouetteGeometry, pr
     private fun chart() {
         if (!melted) sample()
         charted = true; turn = 1 - turn; var weight = 0f
-        val h = grid[2]; val nx = grid[3].toInt(); val ny = grid[4].toInt(); val depth = span; val body = larger; val m = melt; val g = lensGrid
-        for (q in 0 until nx * ny) weight = min(1f, max(weight, abs(m[q].coerceIn(-depth, 0f) - distance(body, grid[0] + q % nx * h, grid[1] + q / nx * h).coerceIn(-depth, 0f))))
+        val h = grid[2]; val per = 1f / h; val nx = grid[3].toInt(); val ny = grid[4].toInt(); val depth = span; val body = larger; val m = melt; val g = lensGrid; val map = maps[turn]
+        for (q in 0 until nx * ny) { if (weight == 1f) break; weight = min(1f, max(weight, abs(m[q].coerceIn(-depth, 0f) - distance(past(body, 0, grid[0] + q % nx * h), past(body, 1, grid[1] + q / nx * h), squeezed[body + 4]).coerceIn(-depth, 0f)))) }
         description.fieldWeight = weight
         meltGrid(slots, slots[12], g)
-        for (row in 0 until g[4].toInt()) for (column in 0 until g[3].toInt()) {
-            val x = (squeeze(g[0] + column * g[2], 0) - grid[0]) / h; val y = (squeeze(g[1] + row * g[2], 1) - grid[1]) / h
-            val i = x.toInt().coerceIn(0, nx - 2); val j = y.toInt().coerceIn(0, ny - 2); val q = j * nx + i
+        for (column in 0 until g[3].toInt()) passed[column] = (squeeze(g[0] + column * g[2], 0) - grid[0]) / h
+        for (row in 0 until g[4].toInt()) { val y = (squeeze(g[1] + row * g[2], 1) - grid[1]) / h; val j = min(max(y.toInt(), 0), ny - 2); for (column in 0 until g[3].toInt()) {
+            val x = passed[column]; val i = min(max(x.toInt(), 0), nx - 2); val q = j * nx + i
             val top = m[q + 1] - m[q]; val slope = top + (m[q + nx + 1] - m[q + nx] - top) * (y - j)
             val left = m[q + nx] - m[q]; val fall = left + (m[q + nx + 1] - m[q + 1] - left) * (x - i)
-            maps[turn].put(column, row, -(m[q] + top * (x - i) + fall * (y - j)), -slope / h, -fall / h)
-        }
-        maps[turn].show(g[3].toInt(), g[4].toInt())
+            map.put(column, row, -(m[q] + top * (x - i) + fall * (y - j)), -slope * per, -fall * per)
+        } }
+        map.show(g[3].toInt(), g[4].toInt())
     }
 }
 
@@ -254,7 +255,7 @@ private val probits: FloatArray = FloatArray(256).also { table ->
 }
 private const val NormalSpan = .990677624
 private fun probit(p: Float): Float {
-    val at = ((p - .5f) / NormalSpan.toFloat() * 255f + 127.5f).coerceIn(0f, 255f); val i = min(at.toInt(), 254)
+    val at = min(max((p - .5f) * (255 / NormalSpan).toFloat() + 127.5f, 0f), 255f); val i = min(at.toInt(), 254)
     return probits[i] + (probits[i + 1] - probits[i]) * (at - i)
 }
 
