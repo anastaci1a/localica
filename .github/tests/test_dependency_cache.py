@@ -173,6 +173,13 @@ class SharedDependencyCacheContract(unittest.TestCase):
                     self.assertTrue(reader_tasks)
                     self.assertLessEqual(reader_tasks, writer_tasks)
 
+    def test_android_main_saves_the_shared_apk_entry_only_with_the_warm_writers_full_set(self):
+        # Readers take the newest entry, so a smaller one saved on main makes every device job download the rest again.
+        android = load('android.yml')['jobs']
+        self.assertLessEqual(compile_tasks(load('dependency-cache.yml')['jobs']['test-apks']), compile_tasks(android['test-apks']))
+        setup = [step for step in android['compatibility']['steps'] if uses(step) == SETUP_GRADLE]
+        self.assertIs(True, setup[0].get('with', {}).get('cache-read-only'))
+
     def test_performance_cache_is_isolated_and_all_declared_targets_are_accounted_for(self):
         # prototype.yml performance.env and Compile selected performance targets and check source.
         self.assertEqual([('prototype.yml', 'performance')],

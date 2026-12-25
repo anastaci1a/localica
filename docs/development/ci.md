@@ -3,7 +3,7 @@ hull_files:
   - .github/workflows/android.yml
   - .github/workflows/prototype.yml
   - .github/workflows/tooling-contracts.yml
-hull_hash: 5e8a66aca45a4bb084c6ddc6446455890374e6b2e3076384d1ead2a09742046b
+hull_hash: 72178706f2de662d86a0f32f58c3eea29b6334087ef925fe18f5382e7cc34d5c
 ---
 # Continuous integration
 

@@ -128,7 +128,7 @@ jobs:
         # Test APK producers only; unit tests and lint run in static-checks, the R8 APK in build.
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-        run: bash .github/gradle-transient-retry.sh ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon --max-workers=4 -Dorg.gradle.jvmargs='-Xmx6g -Dfile.encoding=UTF-8'
+        run: bash .github/gradle-transient-retry.sh ./gradlew assembleDebug assembleDebugAndroidTest :app:warmDeviceDependencies -I .github/warm-device-dependencies.gradle --no-daemon --max-workers=4 -Dorg.gradle.jvmargs='-Xmx6g -Dfile.encoding=UTF-8'
       - name: Freeze shared instrumentation APKs
         id: test-apks
         run: echo "sha256=$(python3 .github/shared-test-apks.py freeze --output native-test-apks)" >> "$GITHUB_OUTPUT"
@@ -461,7 +461,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      # Same task set as test-apks; both refresh the shared entry on main (#681).
       GRADLE_BUILD_ACTION_CACHE_KEY_JOB: localica-test-apks
       GRADLE_BUILD_ACTION_CACHE_KEY_JOB_INSTANCE: shared
     strategy:
@@ -477,6 +476,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with: {cache-read-only: true} # test-apks saves the full set (#681).
       - name: Restore existing development signing key
         env:
           DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}

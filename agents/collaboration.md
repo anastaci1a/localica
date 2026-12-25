@@ -3,7 +3,7 @@ hull_files:
   - .github/workflows/prototype.yml
   - .github/workflows/android.yml
   - DOCUMENTATION.md
-hull_hash: 33ca6f15961bc99b6a85d2f8127900840d235451efe19298bccffdccae20bdee
+hull_hash: 76c19a8766975adbfe34095424c89b26d8d6fd89dedb3538fca9ed0c5df14b3b
 ---
 # Collaboration and handoffs
 

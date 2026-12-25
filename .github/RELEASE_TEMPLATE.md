@@ -2,7 +2,7 @@
 hull_files:
   - .github/workflows/android.yml
   - app/build.gradle.kts
-hull_hash: 1fb027c52d8738e2ac5831130e9ec708222f50388c1a1bc7d03f461393611c90
+hull_hash: d50a9c752d7706d185e9d791f90ecde8fa6b9c099c80f2bb9435925541781960
 ---
 <!-- Release: v{{VERSION}} -->
 
