@@ -1344,7 +1344,7 @@ class PlaybackIntentTest {
     @Test fun shuffleIntentShowsBeforeCommitWithoutChangingNativeWindowOrFlags() {
         val reads = AtomicReference<Gate?>()
         fixture(rawPlayer = true, duplicateOccurrences = true, playbackStore = { heldReads(reads, it) }) {
-            awaitMain { player.engine.playbackState == Player.STATE_READY }
+            awaitMain { player.engine.playbackState == Player.STATE_READY && !queues.presentation.value.loading }
             barrier()
             val changes = AtomicInteger()
             val listener = object : Player.Listener {
@@ -1352,27 +1352,25 @@ class PlaybackIntentTest {
                     if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) changes.incrementAndGet()
                 }
             }
+            fun window() = Triple(changes.get(), (0 until player.mediaItemCount).map { player.getMediaItemAt(it).queueVisit }, player.currentMediaItemIndex)
             withContext(Dispatchers.Main) { player.engine.addListener(listener) }
             try {
                 for (shuffle in listOf(true, false)) {
                     val held = Gate()
-                    val before = withContext(Dispatchers.Main) {
-                        Triple(changes.get(), (0 until player.mediaItemCount).map { player.getMediaItemAt(it).queueVisit }, player.currentMediaItemIndex)
-                    }
+                    val before = withContext(Dispatchers.Main) { window() }
                     assertTrue(before.second.size > 1)
                     try {
                         withContext(Dispatchers.Main) {
                             reads.set(held)
                             queues.requestModes { it.copy(shuffle = shuffle) }
+                            assertEquals("Shown in the same Main turn as the press", shuffle, queues.presentation.value.settings.shuffle)
                         }
                         held.entered.await()
                         withContext(Dispatchers.Main) {
                             assertEquals(shuffle, queues.presentation.value.settings.shuffle)
                             assertEquals(!shuffle, queues.state.value.settings.shuffle)
                             assertEquals(!shuffle, player.engine.shuffleModeEnabled)
-                            assertEquals(before.first, changes.get())
-                            assertEquals(before.second, (0 until player.mediaItemCount).map { player.getMediaItemAt(it).queueVisit })
-                            assertEquals(before.third, player.currentMediaItemIndex)
+                            assertEquals(before, window())
                             val timeline = player.engine.currentTimeline
                             for (index in 0 until timeline.windowCount) {
                                 assertEquals(if (index == timeline.windowCount - 1) androidx.media3.common.C.INDEX_UNSET else index + 1,
