@@ -17,20 +17,20 @@ import java.security.MessageDigest
  * Review lists are not cached; they are rebuilt only when something displays them.
  */
 data class LastFmMatchCache(val libraryKey: String, val archiveKey: String, val mappingsKey: String,
-    val counts: Map<String, Long>, val recordingGroups: Map<String, String>, val matched: Int, val notInLibrary: Int,
+    val counts: Map<String, Long>, val matched: Int, val notInLibrary: Int,
     val dismissed: Int, val buckets: LastFmMatchBuckets) {
     fun matches(key: LastFmMatchKey) = libraryKey == key.library && archiveKey == key.archive && mappingsKey == key.mappings
     fun toMatches(snapshot: LastFmSnapshot) = LastFmMatches(counts, emptyList(), notInLibrary, matched = matched,
-        dismissed = dismissed, recordingGroups = recordingGroups, sourceSnapshot = snapshot, complete = false, buckets = buckets)
+        dismissed = dismissed, sourceSnapshot = snapshot, complete = false, buckets = buckets)
     companion object {
         fun of(key: LastFmMatchKey, result: LastFmMatches) = LastFmMatchCache(key.library, key.archive, key.mappings, result.counts,
-            result.recordingGroups, result.matched, result.notInLibrary, result.dismissed, result.buckets)
+            result.matched, result.notInLibrary, result.dismissed, result.buckets)
     }
 }
 
 data class LastFmMatchKey(val library: String, val archive: String, val mappings: String) {
     companion object {
-        /** Only fields the matcher reads; play counts, locations and dates never invalidate a match. */
+        /** Only fields the matcher reads; play counts and locations never invalidate a match. */
         fun of(catalog: LibrarySnapshot, snapshot: LastFmSnapshot, mappings: Map<String, String>): LastFmMatchKey =
             LastFmMatchKey(libraryKey(catalog.tracks), archiveKey(snapshot), mappingsKey(mappings))
         /** Unambiguous framing: a null marker or a 4-byte big-endian byte length before each field, never delimiters. */
@@ -46,10 +46,14 @@ data class LastFmMatchKey(val library: String, val archive: String, val mappings
             tracks.forEach { track ->
                 digest.frame(track.id); digest.frame(track.title); digest.frame(track.artist); digest.frame(track.albumArtist)
                 digest.frame(track.album); digest.frame(track.durationMs?.toString()); digest.frame(track.musicBrainzId)
+                digest.frame(track.releaseType); digest.frame(track.compilation?.toString()); digest.frame(track.addedAt?.toString())
             }
             return digest.digest().toHex()
         }
-        /** Every remote field the matcher reads plus each song's plays, length-delimited; a matcher change bumps the version. */
+        /**
+         * Every remote field the matcher reads plus each song's plays, length-delimited; a matcher change bumps the version.
+         * The local baseline changes only with syncedAt, so it needs no field of its own.
+         */
         fun archiveKey(snapshot: LastFmSnapshot): String {
             val digest = MessageDigest.getInstance("SHA-256")
             digest.frame(MATCHER_VERSION); digest.frame(snapshot.username.lowercase()); digest.frame(snapshot.syncedAt.toString())
@@ -61,7 +65,7 @@ data class LastFmMatchKey(val library: String, val archive: String, val mappings
             return digest.digest().toHex()
         }
         /** Bump when LastFmMatchingEngine's output for equal inputs changes. */
-        const val MATCHER_VERSION = "match-1"
+        const val MATCHER_VERSION = "match-2"
         fun mappingsKey(mappings: Map<String, String>): String {
             if (mappings.isEmpty()) return "-"
             val digest = MessageDigest.getInstance("SHA-256")
@@ -107,14 +111,13 @@ object LastFmMatchCacheCodec {
         put("matched", value.matched); put("notInLibrary", value.notInLibrary); put("dismissed", value.dismissed)
         put("buckets", JSONObject().put("matched", value.buckets.matched).put("clear", value.buckets.clear).put("judgments", value.buckets.judgments)
             .put("review", value.buckets.review).put("absent", value.buckets.absent).put("editions", value.buckets.editions))
-        put("counts", JSONObject(value.counts)); put("recordingGroups", JSONObject(value.recordingGroups))
+        put("counts", JSONObject(value.counts))
     }.toString()
     fun decode(text: String): LastFmMatchCache? = JSONObject(text).run {
         if (optInt("version") != VERSION) return null
-        val counts = getJSONObject("counts"); val groups = getJSONObject("recordingGroups"); val buckets = getJSONObject("buckets")
+        val counts = getJSONObject("counts"); val buckets = getJSONObject("buckets")
         LastFmMatchCache(getString("libraryKey"), getString("archiveKey"), getString("mappingsKey"),
             counts.keys().asSequence().associateWith { counts.getLong(it).also { count -> require(count >= 0) } },
-            groups.keys().asSequence().associateWith { groups.getString(it) },
             getInt("matched"), getInt("notInLibrary"), getInt("dismissed"),
             LastFmMatchBuckets(buckets.getInt("matched"), buckets.getInt("clear"), buckets.getInt("judgments"),
                 buckets.getInt("review"), buckets.getInt("absent"), buckets.getInt("editions")))

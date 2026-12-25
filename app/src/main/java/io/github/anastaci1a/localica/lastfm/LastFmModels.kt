@@ -23,7 +23,7 @@ data class LastFmResolution(val remote: LastFmTrack, val tracks: List<Track>, va
     val reason: String, val score: Int, val manual: Boolean = false)
 data class LastFmMatches(val counts: Map<String, Long>, val review: List<LastFmReview>,
     val notInLibrary: Int = 0, val editions: List<LastFmReview> = emptyList(), val matched: Int = 0, val dismissed: Int = 0,
-    val resolutions: List<LastFmResolution> = emptyList(), val unmatched: List<LastFmTrack> = emptyList(), val recordingGroups: Map<String, String> = emptyMap(), val sourceSnapshot: LastFmSnapshot? = null,
+    val resolutions: List<LastFmResolution> = emptyList(), val unmatched: List<LastFmTrack> = emptyList(), val sourceSnapshot: LastFmSnapshot? = null,
     /** False for counts-only results (streamed or restored, #779): review and resolution lists are absent, [buckets] are not. */
     val complete: Boolean = true,
     /** Bucket sizes as metadata, so a counts-only result still describes the archive without any list. */

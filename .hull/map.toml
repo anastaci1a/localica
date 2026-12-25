@@ -946,7 +946,7 @@ config = [
   "app/src/androidTest/java/io/github/anastaci1a/localica/LastFmWorkerTest.kt#instrumentation.lastfmDeathPhase"
 ]
 deps = [
-  "application", "browse", "diagnostics", "library", "navigation", "network", "statistics", "ui", "ui_components", "ui_engine", "ui_layout", "ui_spec", "build", "playback"
+  "application", "artist", "browse", "diagnostics", "library", "navigation", "network", "statistics", "ui", "ui_components", "ui_engine", "ui_layout", "ui_spec", "build", "playback"
 ]
 public = [
   "name:io.github.anastaci1a.localica.lastfm.FileLastFmMatchCacheStore", "name:io.github.anastaci1a.localica.lastfm.FileLastFmStore",
@@ -1025,7 +1025,7 @@ uses = [
   "name:io.github.anastaci1a.localica.statistics.ListeningStatistics.playlists", "name:io.github.anastaci1a.localica.statistics.ListeningStatistics.tracks",
   "name:io.github.anastaci1a.localica.statistics.ListeningWindow.from", "name:io.github.anastaci1a.localica.statistics.RankingCounts.plays", "name:io.github.anastaci1a.localica.statistics.RankingSettings.useExternalCounts",
   "name:io.github.anastaci1a.localica.ui.SettingsRowMetrics.textStart", "name:io.github.anastaci1a.localica.ui.SettingsRowPart.Heading", "name:io.github.anastaci1a.localica.ui.spec.Space.Comfortable", "name:io.github.anastaci1a.localica.ui.spec.UiSpec.space",
-  "config:app/src/main/java/io/github/anastaci1a/localica/MainActivity.kt#Intent.localica.openLastFmSettings"
+  "config:app/src/main/java/io/github/anastaci1a/localica/MainActivity.kt#Intent.localica.openLastFmSettings", "name:io.github.anastaci1a.localica.artist.ReleaseClassifier", "name:io.github.anastaci1a.localica.artist.ReleaseType", "name:io.github.anastaci1a.localica.library.LibraryGroup", "name:io.github.anastaci1a.localica.library.Track.addedAt", "name:io.github.anastaci1a.localica.library.Track.compilation", "name:io.github.anastaci1a.localica.library.Track.releaseType"
 ]
 
 [components.library]

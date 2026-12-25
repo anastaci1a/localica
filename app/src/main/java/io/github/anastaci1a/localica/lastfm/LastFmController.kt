@@ -54,7 +54,7 @@ class LastFmController(private val store: LastFmStore, private val syncer: LastF
      * [details] is the only thing that makes it complete. Observing this flow never starts matching.
      */
     val matches: StateFlow<LastFmMatches> = mutableMatches.asStateFlow()
-    /** Current per-song counts and recording groups: complete, or restored from the cache (`complete = false`). */
+    /** Current per-song counts: complete, or restored from the cache (`complete = false`). */
     val counts: StateFlow<LastFmMatches> = countSource.asStateFlow()
     /** Collecting this is the only demand for review and resolution lists; the full match runs while collected. */
     val details: Flow<LastFmMatches> = flow {

@@ -105,7 +105,7 @@ internal fun LastFmSettings(controller: LastFmController) {
                         summary = if (countsReady) context.resources.getQuantityString(R.plurals.lastfm_song_count, segment.count, segment.count) else "… songs", anchor = anchor,
                         modifier = Modifier.testTag("lastfm-legend-${segment.id}")) { group = LastFmGroup.valueOf(segment.id); tab = 1 }
                 } }
-                SettingsLink("Auto-matched editions (${if (countsReady) counts.editions else "…"})", "Same recording on several albums · count on every copy") { group = LastFmGroup.EDITIONS; tab = 1 }
+                SettingsLink("Auto-matched editions (${if (countsReady) counts.editions else "…"})", "Same recording in several copies · counted on one") { group = LastFmGroup.EDITIONS; tab = 1 }
             }
             SettingsLink("Review matches", "Needs review, judgment calls and matched recordings") { tab = 1 }
             LastFmConnection(controller, state, onlineAllowed, active, username, { username = it }, canSync)

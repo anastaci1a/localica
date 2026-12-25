@@ -10,6 +10,15 @@ class LastFmMatchingTest {
         Track(id, title, artist, album, 1000, "$id.m4a", "$id.m4a")
     private fun match(remote: List<LastFmTrack>, local: List<Track>) =
         LastFmMatcher.match(LastFmSnapshot("fixture", 1, remote), local)
+    private fun harbor(title: String = "Harbor") = local("harbor", title, "Faint Signal", "Tides")
+    private fun other(title: String, artist: String = "Faint Signal", album: String = "Tides") = local("other", title, artist, album)
+    /** The counts of a row with 100 plays whose recording ID is on both songs; the other song has more local plays. */
+    private fun sharedId(title: String, harbor: Track, other: Track, choice: String? = null): Map<String, Long> {
+        val row = LastFmTrack("Faint Signal", title, 100, mbid = "id")
+        val snapshot = LastFmSnapshot("u", 1, listOf(row), localBaseline = mapOf("harbor" to 1L, "other" to 50L))
+        return LastFmMatcher.match(snapshot, listOf(other, harbor).map { it.copy(musicBrainzId = "id") },
+            choice?.let { mapOf(row.key to it) }.orEmpty()).counts
+    }
 
     @Test fun absentSongsNeverBecomeReviewWork() {
         val result = match(listOf(LastFmTrack("Not owned", "Absent from this fixture", 117),
@@ -18,12 +27,97 @@ class LastFmMatchingTest {
         assertTrue(result.review.isEmpty()); assertTrue(result.counts.isEmpty())
     }
 
-    @Test fun editionCopiesEachReceiveTheSameSongPlaysWithoutAChoice() {
-        val result = match(listOf(LastFmTrack("Flying Lotus", "More (feat. Anderson .Paak)", 108)),
+    @Test fun oneEditionCopyReceivesThePlaysAndTheOtherShowsNone() {
+        val result = match(listOf(LastFmTrack("Flying Lotus", "More (feat. Anderson .Paak)", 108), LastFmTrack("Bill Evans", "Never Let Me Go", 40)),
             listOf(local("original", "More (feat. Anderson .Paak)", "Flying Lotus", "Flamagra"),
-                local("deluxe", "More (feat. Anderson .Paak)", "Flying Lotus", "Flamagra (Deluxe Edition)")))
-        assertEquals(mapOf("original" to 108L, "deluxe" to 108L), result.counts)
+                local("deluxe", "More (feat. Anderson .Paak)", "Flying Lotus", "Flamagra (Deluxe Edition)"),
+                local("reissue", "Never Let Me Go", "Bill Evans", "Alone (Remastered)"), local("alone", "Never Let Me Go", "Bill Evans", "Alone")))
+        assertEquals(mapOf("original" to 108L, "deluxe" to 0L, "alone" to 40L, "reissue" to 0L), result.counts)
         assertTrue(result.review.isEmpty())
+    }
+
+    @Test fun theFirstRuleThatTellsTwoCopiesApartPicksTheReceiver() {
+        val a = local("a", "Harbor", "Faint Signal", "Tides"); val b = a.copy(uri = "b", id = "b")
+        val deluxe = b.copy(album = "Tides (Deluxe Edition)"); val row = LastFmTrack("Faint Signal", "Harbor", 100)
+        fun receiver(remote: LastFmTrack, copies: List<Track>, plays: Map<String, Long> = emptyMap()) = listOf(copies, copies.reversed()).map { songs ->
+            LastFmMatcher.match(LastFmSnapshot("u", 1, listOf(remote), localBaseline = plays), songs).counts.also {
+                assertEquals(setOf("a", "b"), it.keys); assertEquals(100L, it.values.sum()) }.filterValues { it > 0 }.keys.single()
+        }.distinct().single()
+        assertEquals("Exact album", "b", receiver(row.copy(album = "Tides (Deluxe Edition)"), listOf(a, deluxe), mapOf("a" to 9L)))
+        assertEquals("Album without edition words", "b", receiver(row.copy(album = "Shore (Deluxe)", mbid = "id"),
+            listOf(a.copy(musicBrainzId = "id"), b.copy(album = "Shore", musicBrainzId = "id")), mapOf("a" to 9L)))
+        assertEquals("Recording ID", "b", receiver(row.copy(mbid = "id"), listOf(a, deluxe.copy(musicBrainzId = "id")), mapOf("a" to 9L)))
+        assertEquals("Most local plays", "b", receiver(row, listOf(a, deluxe), mapOf("a" to 1L, "b" to 7L)))
+        assertEquals("Edition words", "b", receiver(row, listOf(a.copy(album = "Tides (Deluxe Edition)"), b)))
+        assertEquals("Compilation", "b", receiver(row, listOf(a.copy(compilation = true, addedAt = 1), b.copy(addedAt = 9))))
+        assertEquals("Earliest added", "b", receiver(row, listOf(a.copy(addedAt = 9), b.copy(addedAt = 4))))
+        assertEquals("Track ID", "a", receiver(row, listOf(a, b)))
+    }
+
+    @Test fun aSharedRecordingIdCountsOnTheSongWithTheTitleOfTheRow() {
+        val harbor = local("harbor", "Harbor", "Faint Signal", "Tides").copy(musicBrainzId = "id")
+        val shore = harbor.copy(uri = "shore", id = "shore", title = "Shore"); val row = LastFmTrack("Faint Signal", "Harbor", 100, mbid = "id")
+        val snapshot = LastFmSnapshot("u", 1, listOf(row), localBaseline = mapOf("harbor" to 1L, "shore" to 50L))
+        assertEquals(mapOf("harbor" to 100L), LastFmMatcher.match(snapshot, listOf(shore, harbor)).counts)
+        assertEquals("The closest title is enough", mapOf("harbor" to 100L),
+            LastFmMatcher.match(snapshot, listOf(shore, harbor.copy(title = "Harbor (Album Version)"))).counts)
+        assertEquals("Without that title the ID still decides", mapOf("shore" to 100L), LastFmMatcher.match(snapshot, listOf(shore)).counts)
+        val undone = LastFmMatcher.match(snapshot, listOf(shore, harbor), mapOf(row.key to LastFmMatcher.REVIEW))
+        assertEquals(setOf("harbor", "shore"), undone.review.single().candidates.map { it.id }.toSet())
+    }
+
+    @Test fun aSharedRecordingIdCountsOnTheArtistOfTheRow() {
+        val cover = other("Harbor", "Ada"); val counted = mapOf("harbor" to 100L)
+        assertEquals(counted, sharedId("Harbor", harbor(), cover))
+        assertEquals("Before the closest title", counted, sharedId("Harbor", harbor("Harbor (Album Version)"), cover))
+        assertEquals("The album artist is enough", counted, sharedId("Harbor", harbor().copy(artist = "Bea", albumArtist = "Faint Signal"), cover))
+    }
+
+    @Test fun aLabelSharedWithTheRowNeverOutweighsAnotherTitle() {
+        val counted = mapOf("harbor" to 100L)
+        for (label in listOf("(Acoustic Version)", "(Ada Remix)", "- Live at Wembley", "(with Ada)")) for (own in listOf("Harbor", "Harbor (Album Version)"))
+            assertEquals("$own for $label", counted, sharedId("Harbor $label", harbor(own), other("Shore $label")))
+        assertEquals("A shared first word", counted,
+            sharedId("Blue Harbor (Acoustic Version)", harbor("Blue Harbor (Album Version)"), other("Blue Shore (Acoustic Version)")))
+    }
+
+    @Test fun aSharedRecordingIdCountsOnTheSongWithoutAnotherLabel() {
+        assertEquals(mapOf("harbor" to 100L), sharedId("Harbor (Album Version)", harbor(), other("Harbor (Acoustic Version)")))
+    }
+
+    @Test fun aSharedRecordingIdCountsOnTheGuestAndOnTheClosestTitleOfTheRow() {
+        assertEquals("Guest", mapOf("harbor" to 100L), sharedId("Harbor (feat. Ada)", harbor("Harbor (feat. Ada)"), other("Harbor (feat. Bea)")))
+        assertEquals("Closest title", mapOf("harbor" to 100L), sharedId("Harbor", harbor(), other("Harbor (Live)")))
+    }
+
+    @Test fun aChoiceBetweenDifferentSongsGivesTheOtherSongItsOwnPlaysBack() {
+        val counted = mapOf("harbor" to 100L)
+        assertEquals("Title", counted, sharedId("Harbour", harbor(), other("Shore"), "harbor"))
+        assertEquals("Guest", counted, sharedId("Harbor", harbor("Harbor (feat. Ada)"), other("Harbor (feat. Bea)"), "harbor"))
+        assertEquals("Version", counted, sharedId("Harbor", harbor("Harbor (Live)"), other("Harbor (Acoustic)"), "harbor"))
+        assertEquals("Artist", counted, sharedId("Harbor", harbor().copy(artist = "Ada Signal"), other("Harbor", "Bea Faint"), "harbor"))
+        assertEquals("An artist without a usable word keeps its copies", mapOf("harbor" to 100L, "other" to 0L),
+            sharedId("Harbor", harbor().copy(artist = "The The"), other("Harbor", "The The", "Collected"), "harbor"))
+    }
+
+    @Test fun choosingAnotherCopyOfTheRecordingOnlyMovesThePlays() {
+        val tides = local("tides", "Harbor", "Faint Signal", "Tides").copy(musicBrainzId = "id")
+        val collected = tides.copy(uri = "collected", id = "collected", album = "Collected")
+        val deluxe = local("deluxe", "Harbor", "Faint Signal", "Tides (Deluxe Edition)"); val row = LastFmTrack("Faint Signal", "Harbor", 100, mbid = "id")
+        fun counts(songs: List<Track>, choice: String) = LastFmMatcher.match(
+            LastFmSnapshot("u", 1, listOf(row), localBaseline = mapOf("tides" to 100L)), songs, mapOf(row.key to choice)).counts
+        assertEquals(mapOf("tides" to 0L, "collected" to 100L), counts(listOf(tides, collected), "collected"))
+        assertEquals("A copy without the ID", mapOf("tides" to 0L, "collected" to 0L, "deluxe" to 100L), counts(listOf(tides, collected, deluxe), "deluxe"))
+    }
+
+    @Test fun rowsOfOneRecordingAddUpAndEachAlbumOrChoiceReachesItsOwnCopy() {
+        val tides = local("tides", "Harbor", "Faint Signal", "Tides"); val deluxe = tides.copy(uri = "deluxe", id = "deluxe", album = "Tides (Deluxe Edition)")
+        val row = LastFmTrack("Faint Signal", "Harbor", 60); val songs = listOf(tides, deluxe)
+        assertEquals(mapOf("tides" to 100L, "deluxe" to 0L), match(listOf(row, row.copy(title = "Harbor (Official Audio)", plays = 40)), songs).counts)
+        assertEquals(mapOf("tides" to 60L, "deluxe" to 40L),
+            match(listOf(row.copy(album = "Tides"), row.copy(album = "Tides (Deluxe Edition)", plays = 40)), songs).counts)
+        val named = row.copy(album = "Tides"); val played = LastFmSnapshot("u", 1, listOf(named), localBaseline = mapOf("tides" to 50L))
+        assertEquals("A saved choice comes first", mapOf("tides" to 0L, "deluxe" to 60L), LastFmMatcher.match(played, songs, mapOf(named.key to "deluxe")).counts)
     }
 
     @Test fun realisticAccountHasSmallReviewResidueAndZeroFalseMatches() {
@@ -40,7 +134,7 @@ class LastFmMatchingTest {
                     songs += local("variant$n", "More $n (feat. Anderson .Paak)", "Flying Lotus", "Flamagra")
                     songs += local("edition$n", "More $n (feat. Anderson .Paak)", "Flying Lotus", "Flamagra [Deluxe Edition]")
                     remote += LastFmTrack("Flying Lotus featuring Anderson Paak", "More $n", plays)
-                    expected["edition$n"] = plays
+                    expected["edition$n"] = 0
                 }
                 1 -> {
                     songs += local("variant$n", "01. Déjà Vu $n - 2011 Remaster.m4a", "Jay-Z & Kanye West")
@@ -109,13 +203,13 @@ class LastFmMatchingTest {
         assertEquals(mapOf("song" to 10L), result.counts); assertTrue(result.review.isEmpty())
     }
 
-    @Test fun aSavedManualChoiceAppliesToItsEditionCopiesButNotOtherRecordings() {
+    @Test fun aSavedManualChoiceCountsOnItsCopyAndListsOnlyItsEditions() {
         val remote = LastFmTrack("Older credit", "Older title", 42)
         val original = local("original", "Song")
         val deluxe = local("deluxe", "Song", album = "Album (Deluxe)")
         val other = local("other", "Song", album = "A different recording")
         val result = LastFmMatcher.match(LastFmSnapshot("u", 1, listOf(remote)), listOf(original, deluxe, other), mapOf(remote.key to original.id))
-        assertEquals(mapOf("original" to 42L, "deluxe" to 42L), result.counts)
+        assertEquals(mapOf("original" to 42L, "deluxe" to 0L), result.counts)
     }
     @Test fun exactRecordingIdIncludesUntaggedEditionCopiesButNeverAConflictingKnownId() {
         val original = local("original", "Song").copy(musicBrainzId = "recording-a")
@@ -125,7 +219,7 @@ class LastFmMatchingTest {
         val different = local("different", "Song", album = "Another recording").copy(musicBrainzId = "recording-b")
         val result = match(listOf(LastFmTrack("Old credit", "Old title", 42, "Album", "RECORDING-A")),
             listOf(original, deluxe, compilation, compilationEdition, different))
-        assertEquals(mapOf("original" to 42L, "deluxe" to 42L, "compilation" to 42L, "compilation-edition" to 42L), result.counts)
+        assertEquals(mapOf("original" to 42L, "deluxe" to 0L, "compilation" to 0L, "compilation-edition" to 0L), result.counts)
         assertTrue(result.review.isEmpty())
         val uncertain = match(listOf(LastFmTrack("Artist", "Song", 9)), listOf(original, deluxe, different))
         assertTrue(uncertain.counts.isEmpty()); assertEquals(1, uncertain.review.size)

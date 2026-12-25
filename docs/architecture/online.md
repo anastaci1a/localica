@@ -39,7 +39,7 @@ External counts default off. When enabled, matched all-time songs use authoritat
 
 ### Matching
 
-Artist, album, ordered title tokens, duration and recording IDs determine matches. Conflicting IDs/versions/durations block automatic text matches. Clear matches resolve silently; probable matches expose reasons; uncertain candidates require decisions. No-candidate entries stay outside review until the library changes. Edition copies share recording counts; totals count each remote recording once. Manual choices survive refreshes.
+Artist, album, ordered title tokens, duration and recording IDs determine matches. Conflicting IDs/versions/durations block automatic text matches. Clear matches resolve silently; probable matches expose reasons; uncertain candidates require decisions. No-candidate entries stay outside review until the library changes. One copy of a recording receives its plays; totals count each remote recording once. Manual choices survive refreshes.
 
 ### Off, disconnect and delete
 

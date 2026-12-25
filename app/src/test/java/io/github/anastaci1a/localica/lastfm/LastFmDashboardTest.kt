@@ -18,7 +18,9 @@ class LastFmDashboardTest {
             assertTrue(matches.rows(group).single().contains("cherry juice"))
         }
         assertEquals("Artist parsed from title", matches.rows(LastFmGroup.JUDGMENTS).single().reason)
-        assertEquals(2, matches.rows(LastFmGroup.EDITIONS).single().candidates.size)
+        val edition = matches.rows(LastFmGroup.EDITIONS).single()
+        assertEquals(2, edition.candidates.size); assertEquals("local", edition.selectedId)
+        assertEquals("Edition reason · counted on Consummation", edition.reason)
         assertFalse(matches.rows(LastFmGroup.ABSENT).single().contains("not present"))
     }
     @Test fun librarySearchIncludesUnrelatedSongsAndSearchesFilenameArtistAlbumAndAccents() {

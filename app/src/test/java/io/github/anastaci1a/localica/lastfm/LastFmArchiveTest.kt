@@ -70,7 +70,7 @@ class LastFmArchiveTest {
         } finally { scope.cancel() }
     }
 
-    @Test fun playsAfterSyncAddOncePerVersionAndRefreshRebasesOnlyTheTemporaryOverlay() = runBlocking {
+    @Test fun playsAfterSyncAddOnceToTheirOwnCopyAndRefreshRebasesOnlyTheTemporaryOverlay() = runBlocking {
         val raw = local(); val store = Store(saved(raw.value)); var clock = 100_000L; var authoritative = 43L; var requests = 0
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val controller = controller(store, raw, scope, api = LastFmApi { _, _ -> requests++; LastFmPage(1, 1, listOf(remote.copy(plays = authoritative))) }, now = { clock })
@@ -78,12 +78,14 @@ class LastFmArchiveTest {
             controller.ready(); count(controller, raw, 42)
             raw.value = raw.value.copy(tracks = raw.value.tracks + ("song" to 8L))
             val plusOne = count(controller, raw, 43)
-            assertEquals(43L, plusOne.tracks["deluxe"]); assertEquals(2L, plusOne.tracks["local-only"])
+            assertEquals(0L, plusOne.tracks["deluxe"]); assertEquals(2L, plusOne.tracks["local-only"])
             withTimeout(3000) { controller.overlay.first { it.additions == 1L } }
             assertEquals(42L, controller.counts.value.counts["song"])
             raw.value = raw.value.copy(tracks = raw.value.tracks + ("local-only" to 3L))
             count(controller, raw, 43)
             withTimeout(3000) { controller.overlay.first { it.additions == 2L } }
+            raw.value = raw.value.copy(tracks = raw.value.tracks + ("deluxe" to 4L))
+            assertEquals(43L, withTimeout(3000) { controller.applyTo(raw).first { it.tracks["deluxe"] == 1L } }.tracks["song"])
             controller.sync("user", fullRescan = true)
             withTimeout(3000) { controller.state.first { it.saved.snapshot?.syncedAt == clock && !it.syncing } }
             count(controller, raw, 43)

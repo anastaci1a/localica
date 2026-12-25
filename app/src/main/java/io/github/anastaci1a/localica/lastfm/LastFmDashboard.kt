@@ -14,15 +14,19 @@ internal data class LastFmMatchRow(val remote: LastFmTrack, val candidates: List
     }
 }
 
+/** The first copy is the one that receives the plays. */
+private fun LastFmTrack.countedRow(copies: List<Track>, reason: String) =
+    LastFmMatchRow(this, copies, if (copies.size == 1) reason else "$reason · counted on ${copies[0].album ?: "Unknown album"}", copies[0].id)
+
 internal fun LastFmMatches.rows(group: LastFmGroup, mappings: Map<String, String> = emptyMap()): List<LastFmMatchRow> = when (group) {
-    LastFmGroup.MATCHED -> resolutions.filter { it.tier == LastFmMatchTier.CLEAR }.map { LastFmMatchRow(it.remote, it.tracks, it.reason) }
-    LastFmGroup.JUDGMENTS -> judgments.map { LastFmMatchRow(it.remote, it.tracks, it.reason) }
+    LastFmGroup.MATCHED -> resolutions.filter { it.tier == LastFmMatchTier.CLEAR }.map { it.remote.countedRow(it.tracks, it.reason) }
+    LastFmGroup.JUDGMENTS -> judgments.map { it.remote.countedRow(it.tracks, it.reason) }
     LastFmGroup.REVIEW -> review.map { LastFmMatchRow(it.remote, it.candidates, it.reason) }
-    LastFmGroup.EDITIONS -> editions.map { LastFmMatchRow(it.remote, it.candidates, it.reason) }
+    LastFmGroup.EDITIONS -> editions.map { it.remote.countedRow(it.candidates, it.reason) }
     LastFmGroup.ABSENT -> unmatched.map { LastFmMatchRow(it, emptyList(), "No local match. Choose any song in your library.") }
 }.map { row ->
     val chosen = mappings[row.remote.key]?.takeUnless { it == LastFmMatcher.REVIEW }
-    row.copy(selectedId = chosen, canUndo = group == LastFmGroup.JUDGMENTS || group == LastFmGroup.ABSENT && chosen == LastFmMatcher.NONE,
+    row.copy(selectedId = chosen ?: row.selectedId, canUndo = group == LastFmGroup.JUDGMENTS || group == LastFmGroup.ABSENT && chosen == LastFmMatcher.NONE,
         reason = if (group == LastFmGroup.ABSENT && chosen == LastFmMatcher.NONE) "Marked not in your library by you" else row.reason)
 }.sortedByDescending { it.remote.plays }
 

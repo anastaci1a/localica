@@ -1,5 +1,8 @@
 package io.github.anastaci1a.localica.lastfm
 
+import io.github.anastaci1a.localica.artist.ReleaseClassifier
+import io.github.anastaci1a.localica.artist.ReleaseType
+import io.github.anastaci1a.localica.library.LibraryGroup
 import io.github.anastaci1a.localica.library.Track
 import kotlin.math.abs
 import kotlin.math.max
@@ -59,32 +62,13 @@ internal class LastFmMatchingEngine(tracks: List<Track>) {
         fun dismissed(remote: LastFmTrack)
     }
 
-    /** Per-song totals and recording groups, folded as resolutions stream in (weighted union-find). */
+    /** Per-song totals: the first copy of a match receives the plays, the others are listed with none (#684). */
     private class CountFolder {
-        private val seen = LinkedHashSet<String>()
-        private val parent = HashMap<String, String>()
-        private val totals = HashMap<String, Long>()
-        private fun root(id: String): String {
-            var found = id
-            while (parent.getValue(found) != found) found = parent.getValue(found)
-            var current = id
-            while (parent.getValue(current) != found) { val next = parent.getValue(current); parent[current] = found; current = next }
-            return found
+        val totals = HashMap<String, Long>()
+        fun add(tracks: List<Track>, plays: Long) {
+            tracks.forEach { totals.putIfAbsent(it.id, 0) }
+            totals[tracks[0].id] = addPlays(totals.getValue(tracks[0].id), plays.coerceAtLeast(0))
         }
-        private fun union(a: String, b: String) {
-            val first = root(a); val other = root(b)
-            if (first == other) return
-            parent[other] = first
-            totals[first] = addPlays(totals[first] ?: 0, totals[other] ?: 0); totals.remove(other)
-        }
-        fun add(ids: List<String>, plays: Long) {
-            ids.forEach { id -> if (seen.add(id)) parent[id] = id }
-            for (index in 1 until ids.size) union(ids[0], ids[index])
-            val group = root(ids[0])
-            totals[group] = addPlays(totals[group] ?: 0, plays.coerceAtLeast(0))
-        }
-        fun groups(): Map<String, String> = seen.associateWith(::root)
-        fun versionCounts(groups: Map<String, String>): Map<String, Long> = groups.mapValues { (_, group) -> totals.getValue(group) }
     }
 
     fun match(snapshot: LastFmSnapshot, mappings: Map<String, String>, checkActive: () -> Unit = {}): LastFmMatches {
@@ -95,24 +79,23 @@ internal class LastFmMatchingEngine(tracks: List<Track>) {
             override fun resolved(remote: LastFmTrack, tracks: List<Track>, tier: LastFmMatchTier, reason: String, score: Int, manual: Boolean) {
                 resolved += LastFmResolution(remote, tracks, tier, reason, score, manual)
                 if (tracks.size > 1) editions += LastFmReview(remote, tracks, reason, tier)
-                folder.add(tracks.map { it.id }, remote.plays)
+                folder.add(tracks, remote.plays)
             }
             override fun review(remote: LastFmTrack, candidates: () -> List<Track>, reason: String) { review += LastFmReview(remote, candidates(), reason) }
             override fun absent(remote: LastFmTrack) { absent += remote }
             override fun dismissed(remote: LastFmTrack) { dismissed++; absent += remote }
         })
-        val groups = folder.groups()
-        return LastFmMatches(folder.versionCounts(groups), review.sortedByDescending { it.remote.plays }, absent.size,
-            editions.sortedByDescending { it.remote.plays }, resolved.size, dismissed, resolved, absent, groups, snapshot)
+        return LastFmMatches(folder.totals, review.sortedByDescending { it.remote.plays }, absent.size,
+            editions.sortedByDescending { it.remote.plays }, resolved.size, dismissed, resolved, absent, snapshot)
     }
 
-    /** Counts and groups only: identical to [match] for those fields, with no per-song result retained. */
+    /** Counts only: identical to [match] for them, with no per-song result retained. */
     fun matchCounts(snapshot: LastFmSnapshot, mappings: Map<String, String>, checkActive: () -> Unit = {}): LastFmMatches {
         val folder = CountFolder(); var matched = 0; var absent = 0; var dismissed = 0
         var clear = 0; var judgments = 0; var reviews = 0; var editions = 0
         resolve(snapshot, mappings, checkActive, object : Sink {
             override fun resolved(remote: LastFmTrack, tracks: List<Track>, tier: LastFmMatchTier, reason: String, score: Int, manual: Boolean) {
-                matched++; folder.add(tracks.map { it.id }, remote.plays)
+                matched++; folder.add(tracks, remote.plays)
                 if (tier == LastFmMatchTier.CLEAR) clear++ else if (tier == LastFmMatchTier.PROBABLE) judgments++
                 if (tracks.size > 1) editions++
             }
@@ -120,9 +103,8 @@ internal class LastFmMatchingEngine(tracks: List<Track>) {
             override fun absent(remote: LastFmTrack) { absent++ }
             override fun dismissed(remote: LastFmTrack) { dismissed++; absent++ }
         })
-        val groups = folder.groups()
-        return LastFmMatches(folder.versionCounts(groups), emptyList(), absent, matched = matched, dismissed = dismissed,
-            recordingGroups = groups, sourceSnapshot = snapshot, complete = false,
+        return LastFmMatches(folder.totals, emptyList(), absent, matched = matched, dismissed = dismissed,
+            sourceSnapshot = snapshot, complete = false,
             buckets = LastFmMatchBuckets(matched, clear, judgments, reviews, absent, editions))
     }
 
@@ -132,10 +114,23 @@ internal class LastFmMatchingEngine(tracks: List<Track>) {
             val mapping = mappings[remote.key]
             if (mapping == LastFmMatcher.NONE) { sink.dismissed(remote); continue }
             val manual = mapping?.let(byId::get)
-            val strong = remote.mbid?.takeIf(String::isNotBlank)?.let { byMbid[normalize(it)] }.orEmpty()
+            val holders = remote.mbid?.takeIf(String::isNotBlank)?.let { byMbid[normalize(it)] }.orEmpty()
+            // Different songs can carry one recording ID: artist, guest and title pick the one the row means (#684).
+            var strong = holders
+            if (holders.size > 1) {
+                val wanted = queries(remote); val row = wanted[0]
+                fun prefer(rule: (Local) -> Boolean) { strong = strong.filter(rule).ifEmpty { strong } }
+                prefer { song -> wanted.any { sameArtist(it.name, it.artist, song) || albumArtist(it.artist, song) > 0 } }
+                prefer { song -> wanted.any { sameGuest(it.name, song.name) } }
+                strong = strong.groupBy { song -> wanted.maxOf { row -> row.words.zip(song.words).takeWhile { (a, b) -> a == b }.size } }.maxBy { it.key }.value
+                prefer { orderedSimilarity(row.tokens, it.tokens) > 0 && !titleClash(row.words, it.words) }
+                strong = strong.groupBy { orderedSimilarity(row.tokens, it.tokens) }.maxBy { it.key }.value
+            }
             var chosen: List<Local>; var tier = LastFmMatchTier.CLEAR; var reason: String; var score: Int
             if (manual != null) {
-                chosen = expand(listOf(manual)); reason = "Chosen by you"; score = 100
+                // A choice inside the match only moves the plays; copies that can be the chosen song stay listed with none (#684).
+                chosen = expand(strong).filter { sameSong(manual, it) }.let { if (manual in it) it else expand(listOf(manual)) }
+                reason = "Chosen by you"; score = 100
             } else if (strong.isNotEmpty() && mapping != LastFmMatcher.REVIEW) {
                 chosen = expand(strong); reason = "Recording MusicBrainz ID agrees"; score = 100
             } else {
@@ -151,7 +146,7 @@ internal class LastFmMatchingEngine(tracks: List<Track>) {
                 evidence.addAll(bestByTrack.values); evidence.sortWith(evidenceOrder)
                 val top = evidence.firstOrNull()
                 if (mapping == LastFmMatcher.REVIEW) {
-                    sink.review(remote, { (strong + evidence.map { it.local }).distinctBy { it.track.id }.map { it.track } }, "Automatic match undone by you")
+                    sink.review(remote, { (holders + evidence.map { it.local }).distinctBy { it.track.id }.map { it.track } }, "Automatic match undone by you")
                     continue
                 }
                 if (top == null) { sink.absent(remote); continue }
@@ -164,10 +159,21 @@ internal class LastFmMatchingEngine(tracks: List<Track>) {
                 }
                 chosen = expand(family.map { it.local }); tier = top.tier; reason = top.reason; score = top.score
             }
-            val selected = chosen.map { it.track }.distinctBy { it.id }
-            sink.resolved(remote, selected, tier, reason, score, manual != null)
+            val copies = chosen.sortedWith(receiverFirst(remote, manual, snapshot.localBaseline.orEmpty())).map { it.track }
+            sink.resolved(remote, copies, tier, reason, score, manual != null)
         }
     }
+
+    /** The first rule that tells two copies of one recording apart decides which receives the plays. */
+    private fun receiverFirst(remote: LastFmTrack, manual: Local?, plays: Map<String, Long>): Comparator<Local> {
+        val exact = LastFmNames.text(remote.album); val album = LastFmNames.album(remote.album); val id = normalize(remote.mbid)
+        return compareBy({ it !== manual }, { exact.isEmpty() || LastFmNames.text(it.track.album) != exact },
+            { album.isEmpty() || it.album != album }, { id.isEmpty() || it.mbid != id }, { -(plays[it.track.id] ?: 0L) },
+            { !plainAlbum(it) }, { it.track.addedAt ?: Long.MAX_VALUE }, { it.track.id })
+    }
+    private fun plainAlbum(local: Local): Boolean = local.version.isEmpty() && LastFmNames.text(local.track.album) == local.album &&
+        ReleaseClassifier.classify(LibraryGroup("", local.track.album.orEmpty(), null, listOf(local.track))).type.let {
+            it != ReleaseType.Live && it != ReleaseType.Compilation }
 
     private fun queries(remote: LastFmTrack): List<Query> {
         fun query(artist: String, title: String, uploader: Boolean): Query {
@@ -205,15 +211,24 @@ internal class LastFmMatchingEngine(tracks: List<Track>) {
     private fun sameFamily(a: Local, b: Local): Boolean =
         a.name.artist == b.name.artist && a.name.title == b.name.title &&
             a.album == b.album && a.album.isNotBlank() &&
-            !(a.name.featured.isNotBlank() && b.name.featured.isNotBlank() && a.name.featured != b.name.featured) &&
+            sameGuest(a.name, b.name) &&
             !(a.mbid != null && b.mbid != null && a.mbid != b.mbid) &&
             duration(a.track.durationMs, b.track.durationMs) != -1
+
+    /** Whether artist, guest and title let two songs with one recording ID be the same song. */
+    private fun sameSong(a: Local, b: Local): Boolean =
+        sameArtist(a.name, a.artist, b) && sameGuest(a.name, b.name) && !titleClash(a.words, b.words)
+    /** One shared word is enough; equal credits cover names made only of articles or symbols. */
+    private fun sameArtist(name: LastFmNames.Name, artist: Set<String>, local: Local): Boolean =
+        name.artist == local.name.artist || setSimilarity(artist, local.artist) > 0
+    private fun albumArtist(artist: Set<String>, local: Local): Double =
+        if (local.variousOrUnknown) 0.0 else setSimilarity(artist, local.albumArtist)
 
     private fun score(remote: LastFmTrack, q: Query, local: Local): Evidence? {
         val exactTitle = q.name.title == local.name.title && q.name.title.isNotBlank()
         val similarity = if (exactTitle) 1.0 else orderedSimilarity(q.tokens, local.tokens)
         val mainArtist = setSimilarity(q.artist, local.artist)
-        val albumArtist = if (local.variousOrUnknown) 0.0 else setSimilarity(q.artist, local.albumArtist)
+        val albumArtist = albumArtist(q.artist, local)
         val artist = max(mainArtist, albumArtist)
         val exactArtist = q.name.artist.isNotBlank() && q.name.artist == local.name.artist
         val album = q.knownAlbum && q.album == local.album
@@ -223,16 +238,14 @@ internal class LastFmMatchingEngine(tracks: List<Track>) {
         if (q.numbers.isNotEmpty() && local.numbers.isNotEmpty() && q.numbers != local.numbers) return null
         if (q.partLabel != null && local.partLabel != null && q.partLabel != local.partLabel) return null
         if (q.version.isNotEmpty() && local.version.isNotEmpty() && q.version != local.version) return null
-        if (q.name.featured.isNotBlank() && local.name.featured.isNotBlank() && q.name.featured != local.name.featured) return null
+        if (!sameGuest(q.name, local.name)) return null
         val duration = duration(remote.durationMs, local.track.durationMs)
         val remoteId = remote.mbid?.takeIf(String::isNotBlank)
         val idConflict = remoteId != null && local.mbid != null && normalize(remoteId) != local.mbid
         val versionUnknown = q.version != local.version || q.protectedTokens != local.protectedTokens
         val guestUnknown = q.name.featured != local.name.featured
-        val remoteWords = q.words
-        val localWords = local.words
-        val sameContent = remoteWords.isNotEmpty() && remoteWords == localWords
-        val titleClash = remoteWords.any { it !in localWords } && localWords.any { it !in remoteWords }
+        val sameContent = q.words.isNotEmpty() && q.words == local.words
+        val titleClash = titleClash(q.words, local.words)
         val titleScore = (45 * similarity).roundToInt().coerceAtLeast(if (sameContent && similarity >= .8) 40 else 0)
         val value = titleScore + (30 * mainArtist).roundToInt().coerceAtLeast((25 * albumArtist).roundToInt()) +
             (if (album) 15 else 0) + (if (duration == 2) 10 else if (duration == 1) 5 else 0)
@@ -263,7 +276,7 @@ internal class LastFmMatchingEngine(tracks: List<Track>) {
     private fun expand(anchors: List<Local>): List<Local> = anchors.flatMap { anchor ->
         val family = byTitle[anchor.name.title].orEmpty().filter {
             it.name.artist == anchor.name.artist && anchor.album.isNotBlank() && it.album == anchor.album &&
-                (it.name.featured.isBlank() || anchor.name.featured.isBlank() || it.name.featured == anchor.name.featured)
+                sameGuest(it.name, anchor.name)
         }
         val known = family.mapNotNull { it.mbid }.distinct()
         val anchorId = anchor.mbid
@@ -298,6 +311,8 @@ internal class LastFmMatchingEngine(tracks: List<Track>) {
         fun knownAlbum(value: String) = value.isNotBlank() && value !in setOf("unknown", "unknown album", "none", "compilation")
         fun setSimilarity(a: Set<String>, b: Set<String>) = if (a.isEmpty() || b.isEmpty()) 0.0 else
             2.0 * a.count { it in b } / (a.size + b.size)
+        fun sameGuest(a: LastFmNames.Name, b: LastFmNames.Name) = a.featured.isBlank() || b.featured.isBlank() || a.featured == b.featured
+        fun titleClash(a: Set<String>, b: Set<String>) = a.any { it !in b } && b.any { it !in a }
         fun orderedSimilarity(a: List<String>, b: List<String>): Double {
             if (a.isEmpty() || b.isEmpty() || a.size > 64 || b.size > 64) return 0.0
             val previous = IntArray(b.size + 1)
