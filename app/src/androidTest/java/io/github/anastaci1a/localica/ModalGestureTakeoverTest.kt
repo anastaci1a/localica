@@ -62,6 +62,8 @@ class ModalGestureTakeoverTest {
     private var moves = 0
     private var openOnCommit = false
     private var popupActivations = 0
+    private var dark by mutableStateOf<Boolean?>(null)
+    private var rowClicks = 0
     private var retiredCommittedHandoff = false
 
     @After fun releaseInput() {
@@ -107,7 +109,7 @@ class ModalGestureTakeoverTest {
                     }
                 }
             }
-            GlassMorphPopup(popup, rememberGlassAnchor(), { popup = false }, GlassPlacement.Center) {
+            GlassMorphPopup(popup, rememberGlassAnchor(), { popup = false }, GlassPlacement.Center, darkOverride = dark) {
                 popupView = LocalView.current
                 popupWindow = checkNotNull((popupView.parent as? DialogWindowProvider)?.window)
                 popupOwner = checkNotNull(LocalModalGestures.current)
@@ -119,6 +121,7 @@ class ModalGestureTakeoverTest {
                         items(40) { Text("Option $it", Modifier.height(48.dp)) }
                     }
                     ActionTextButton({ popup = false }, Modifier.testTag("dismiss-modal")) { Text("Done") }
+                    ActionTextButton({ rowClicks++ }, Modifier.testTag("popup-row")) { Text("Dark $dark") }
                 }
             }
             // Deliberately a sibling declaration: Queue rename/delete dialogs use this pattern.
@@ -266,6 +269,24 @@ class ModalGestureTakeoverTest {
         compose.runOnIdle { assertNotEquals(stopped, popupGrid.firstVisibleItemIndex to popupGrid.firstVisibleItemScrollOffset) }
         compose.onNodeWithTag("dismiss-modal").performClick()
         compose.runOnIdle { assertFalse(rootOwner.blocked) }
+    }
+
+    @Test fun pressOnAnAdmittedRowOutlivesRecompositionAndTheFlight() {
+        fixture(pinch = false)
+        compose.runOnUiThread { popup = true }
+        awaitNode("popup-row")
+        val pressed = bounds("popup-row", popupOrigin)
+        val touch = WindowTouch(popupWindow)
+        touch.down(0, pressed.center)
+        val (owner, generation) = compose.runOnUiThread { popupOwner to popupOwner.generation }
+        compose.mainClock.advanceTimeByFrame()
+        assertNotEquals("The press must begin before the flight rests", pressed, bounds("popup-row", popupOrigin))
+        compose.runOnUiThread { dark = true }
+        pump(1000)
+        assertTrue("The press point must stay on the row", bounds("popup-row", popupOrigin).contains(pressed.center))
+        compose.runOnUiThread { assertSame(owner, popupOwner); assertEquals(generation, owner.generation) }
+        touch.up(0); pump(100)
+        compose.runOnUiThread { assertEquals(1, rowClicks) }
     }
 
     @Test fun popupCancelsLiftedKeyedDragWithoutSendingAReorderCommit() {

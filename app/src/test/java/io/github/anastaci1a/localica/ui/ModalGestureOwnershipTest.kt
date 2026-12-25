@@ -149,6 +149,22 @@ class ModalGestureOwnershipTest {
         assertTrue(second.blocked)
     }
 
+    @Test fun generationHoldsWhileTheTopOfTheStackHolds() = runTest {
+        val windows = Windows(backgroundScope)
+        val first = windows.modal()
+        val second = windows.modal()
+        first.activate()
+        val held = listOf(windows.root, first).map { it.generation }
+        first.activate()
+        windows.coordinator.run { detach(second); attach(second) }
+        assertEquals(held, listOf(windows.root, first).map { it.generation })
+
+        val unblocking = second.generation
+        second.activate()
+        assertEquals("One change of the top cancels only the scope it covers",
+            listOf(held[0], held[1] + 1, unblocking), listOf(windows.root, first, second).map { it.generation })
+    }
+
     @Test fun replacingANativeWindowPreservesItsStillVisibleModalLease() = runTest {
         val windows = Windows(backgroundScope)
         val lower = windows.modal()
