@@ -163,6 +163,10 @@ def expected_for(root, api):
         'GlassBodyOpticsTest': [
             ('normalAndSingleToneKernelPixelsMatchIndependentFrozenRendererAtMatchedInputs', 33),
         ],
+        # Before API28 a path is drawn from a whole-pixel mask, so a flight's rim cannot settle onto the stock menu's.
+        'GlassMorphTest': [
+            ('aFluidMenuLeavesItsTriggerInOneStepAndRestsAsStock', 28),
+        ],
         'GlassOpticsTest': [
             ('changingDepthBendsARecordedGridAndKeepsTheOutsideUntouched', 33),
         ],

@@ -38,7 +38,6 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.test.filters.SdkSuppress
 import io.github.anastaci1a.localica.ui.*
 import org.junit.Assert.*
 import org.junit.Rule
@@ -1124,7 +1123,7 @@ class GlassMorphTest {
     }
 
     /** #1083: a Fluid menu over its trigger on a stepped clock, in its own window and in each renderer this device has. */
-    @SdkSuppress(minSdkVersion = 28)
+    @androidx.test.filters.SdkSuppress(minSdkVersion = 28)
     @Test fun aFluidMenuLeavesItsTriggerInOneStepAndRestsAsStock() {
         lateinit var harness: EngineHarness
         lateinit var anchor: GlassAnchor

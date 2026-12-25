@@ -550,7 +550,8 @@ class SharedTestInventoryTest(unittest.TestCase):
     def test_real_repository_shared_tests_are_inventoried(self):
         if not (ROOT/'app/src/sharedTest/java').is_dir():
             self.skipTest('no sharedTest tree')
-        inv = partition.discover(ROOT)
+        # This also holds every SDK filter in the real tree to the reviewed list.
+        inv = partition.expected_for(ROOT, '26')[0]
         self.assertIn(self.SHARED, inv['selectors'])
         self.assertTrue(any(m.startswith(self.SHARED + '#') for m in inv['runtime_methods']))
 
