@@ -125,6 +125,7 @@ fun QueueScreen(state: QueueUiState, controller: QueueController?, library: Libr
         AddToPlaylistDialog(active.entries.map { it.track }, playlists, playlistController, { saving = false }, { saving = false })
     }
     GlassMorphPopup(selector, selectorAnchor, { selector = false }, GlassPlacement.Center, sharedContent = nameMorph) {
+        removeOthersAnchor.captureInk()
         CompositionLocalProvider(LocalQueueSelectorSharedName provides nameMorph) {
         BoxWithConstraints(Modifier.fillMaxWidth().heightIn(max = 560.dp)) {
             val showHeading = maxHeight >= 240.dp

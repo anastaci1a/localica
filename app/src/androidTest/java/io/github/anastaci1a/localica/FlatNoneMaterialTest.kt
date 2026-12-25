@@ -193,4 +193,77 @@ class FlatNoneMaterialTest {
         } finally { compose.runOnUiThread { GlassWork.observer = null } }
     }
 
+    @Test fun searchWindowOutsideADarkCoversThemeHasADarkFill() {
+        val runtime = GlassRendererRuntime(GlassRendererMode.FlatNone)
+        var open by mutableStateOf(false)
+        lateinit var view: android.view.View
+        compose.setContent { CompositionLocalProvider(LocalGlassRendererRuntime provides runtime) { LocalicaTheme {
+            val anchor = rememberGlassAnchor()
+            GlassPanelTheme(true) {
+                anchor.captureInk()
+                GlassActionButton(AppIcon.ActionSearch, "Open search", Modifier.padding(32.dp).glassAnchor(anchor)) { open = true }
+            }
+            ListSearchWindow(open, anchor, hasQuery = true, onDismiss = { open = false }) {
+                view = androidx.compose.ui.platform.LocalView.current
+                Spacer(Modifier.size(120.dp).testTag("search-fill"))
+            }
+        } } }
+        compose.onNodeWithText("Open search").performClick()
+        compose.waitUntil(5000) {
+            val pixels = capturePopupPixels(compose, compose.onNodeWithTag("search-fill")) { view }
+            pixels[pixels.width / 2, pixels.height / 2] == Color(0xFF242528)
+        }
+    }
+
+    /** The images are compared between two builds, so this test uses only what both have. */
+    @Test fun settledPopupKeepsItsInkItsGrayAndItsPixels() {
+        val runtime = GlassRendererRuntime(GlassRendererMode.Normal)
+        var lightInk by mutableStateOf(false)
+        var open by mutableStateOf(false)
+        var gray = Color.Unspecified
+        var shown = Color.Unspecified to Color.Unspecified
+        lateinit var view: android.view.View
+        compose.setContent { CompositionLocalProvider(LocalGlassRendererRuntime provides runtime) { LocalicaTheme(grayTone = 0f) {
+            gray = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+            GlassPanelTheme(lightInk) {
+                val source = rememberFrostedBackdrop(Unit, dark = lightInk)
+                Canvas(Modifier.fillMaxSize().recordFrostedBackdrop(source)) { drawRect(if (lightInk) Color(0xFF305070) else Color(0xFFD0B090)) }
+                CompositionLocalProvider(LocalFrostedBackdrop provides source, LocalModalBackdrop provides source) {
+                    val anchor = rememberGlassAnchor()
+                    anchor.captureInk()
+                    GlassActionButton(AppIcon.ActionInfo, "Open menu", Modifier.padding(32.dp).glassAnchor(anchor)) { open = true }
+                    GlassMenu(open, anchor, { open = false }) {
+                        view = androidx.compose.ui.platform.LocalView.current
+                        val colors = androidx.compose.material3.MaterialTheme.colorScheme
+                        shown = androidx.compose.material3.LocalContentColor.current to colors.onSurfaceVariant
+                        androidx.compose.material3.Text("Settled ink")
+                        androidx.compose.material3.Text("Settled gray", color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+        } } }
+        val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
+            ?: InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null)!!
+        for (mode in GlassRendererMode.entries) for (light in listOf(false, true)) {
+            compose.runOnIdle { runtime.request(mode); lightInk = light }
+            compose.onNodeWithText("Open menu").performClick()
+            compose.onNodeWithText("Settled ink").assertIsDisplayed()
+            compose.runOnIdle { assertEquals("Settled colors, mode=$mode light=$light",
+                if (light) Color.White to Color(0xFFE4E4E8) else Color(0xFF202124) to gray, shown) }
+            var last = IntArray(0)
+            compose.waitUntil(15_000) {
+                val pixels = capturePopupPixels(compose, compose.onNodeWithTag("glass-morph-surface")) { view }
+                val stable = pixels.buffer.contentEquals(last)
+                last = pixels.buffer
+                if (stable) File(root, "popup-rest-$mode-${if (light) "light" else "dark"}.png").outputStream().use {
+                    Bitmap.createBitmap(last, pixels.bufferOffset, pixels.stride, pixels.width, pixels.height, Bitmap.Config.ARGB_8888)
+                        .compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+                stable
+            }
+            compose.runOnIdle { open = false }
+            compose.waitForIdle()
+            compose.awaitPopupGone(hasText("Settled ink"))
+        }
+    }
 }

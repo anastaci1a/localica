@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -76,6 +77,23 @@ class QueueBrowsingTest {
         assertTrue(layouts.isNotEmpty())
         assertEquals(1, layouts.single().lineCount)
         assertTrue("Long queue names end in ellipses", layouts.single().isLineEllipsized(0))
+    }
+    @Test fun deletionMatchesItsSelectorAfterThePlayerChangesPolarity() {
+        val queues = List(2) { ListeningQueue(name = "Queue $it", entries = emptyList()) }
+        val state = QueueUiState(QueueLibrary(queues, queues[0].id), loading = false)
+        var lightInk by mutableStateOf(false)
+        compose.setContent { LocalicaTheme { CompositionLocalProvider(LocalFrostedBackdrop provides rememberFrostedBackdrop(Unit, dark = lightInk)) {
+            GlassPanelTheme(lightInk) { QueueScreen(state, null) } } } }
+        fun ink(text: String): Float {
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            return layouts.single().layoutInput.style.color.inkLightMix()
+        }
+        compose.runOnIdle { lightInk = true }
+        compose.onNodeWithContentDescription("Select queue").performClick()
+        assertEquals("The selector follows the player", 1f, ink("Remove all other queues"), 0f)
+        compose.onNodeWithText("Remove all other queues").performClick()
+        assertEquals("The deletion matches its selector", 1f, ink("Delete queues?"), 0f)
     }
     @Test fun currentRowHiddenBySearchPillHasAnUpwardReturnButton() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

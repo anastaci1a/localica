@@ -6,6 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -79,12 +80,19 @@ private fun lerpScheme(a: androidx.compose.material3.ColorScheme, b: androidx.co
 @Composable
 internal fun GlassPanelTheme(dark: Boolean, content: @Composable () -> Unit) = GlassPanelTheme(if (dark) 1f else 0f, content)
 
+/** The light-ink fraction this ink shows, the inverse of the glass's own ease between dark ink and white. */
+internal fun Color.inkLightMix(): Float {
+    fun l(color: Color) = color.convert(ColorSpaces.Oklab).red
+    val dark = l(Color(0xFF202124))
+    return ((l(this) - dark) / (l(Color.White) - dark)).coerceIn(0f, 1f)
+}
+
 /** [lightMix] is the light-ink fraction (0 dark ink, 1 light ink); a fraction between them is the same scheme
  * interpolated, so a polarity change can ease with an animation instead of switching in one frame. */
 @Composable
 internal fun GlassPanelTheme(lightMix: Float, content: @Composable () -> Unit) {
     val ambient = MaterialTheme.colorScheme
-    val light = ambient.takeIf { it.onSurface.red < .5f } ?: LightColors
+    val light = ambient.takeIf { it.onSurface.inkLightMix() == 0f } ?: LightColors
     val colors = when {
         lightMix >= 1f -> GlassDarkColors
         lightMix <= 0f -> light

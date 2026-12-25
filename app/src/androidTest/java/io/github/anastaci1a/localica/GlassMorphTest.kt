@@ -956,11 +956,11 @@ class GlassMorphTest {
                 val list = rememberFrostedBackdrop(Unit, dark = true)
                 Canvas(Modifier.padding(top = 320.dp).fillMaxWidth().height(100.dp).recordFrostedBackdrop(list)) { drawRect(Color.Green) }
                 CompositionLocalProvider(LocalFrostedBackdrop provides list, LocalModalBackdrop provides source) {
-                    SideEffect { anchor.source = list }
+                    SideEffect { anchor.source = list; anchor.ink = Color.White }
                     Box(Modifier.align(Alignment.BottomEnd).size(CompactControlSize).glassAnchor(anchor))
                     // This fixture verifies dark-material coordinates/scatter,
-                    // independently of the trigger's ambient foreground policy.
-                    GlassMorphPopup(open, anchor, { open = false }, GlassPlacement.Search, darkOverride = true) {
+                    // which the trigger's white ink selects.
+                    GlassMorphPopup(open, anchor, { open = false }, GlassPlacement.Search) {
                         material = LocalFrostedBackdrop.current!!
                         Box(Modifier.fillMaxWidth().height(200.dp)) {
                             LiquidGlassSurface(Modifier.align(Alignment.Center).size(CompactControlSize).testTag("nested-lens")) { }

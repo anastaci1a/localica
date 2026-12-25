@@ -224,7 +224,7 @@ internal data class GlassSurfacePresentation(val radius: Dp?, val frost: Float, 
 internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
     source: FrostedBackdrop? = LocalFrostedBackdrop.current, tint: Color = Color.Transparent,
     cornerRadius: Dp? = null, frostProgress: Float = 0f, pressFeedback: Boolean = true, refraction: Float = 1f, inkOverride: Color? = null, shadow: Boolean = true,
-    body: () -> GlassShape = { GlassShape() }, panelProgress: Float = 0f, panelDark: Boolean? = null, depthScale: Float = modifier.glassDepthScale(),
+    body: () -> GlassShape = { GlassShape() }, panelProgress: Float = 0f, panelMix: Float? = null, depthScale: Float = modifier.glassDepthScale(),
     homeSource: FrostedBackdrop? = null, homeWeight: () -> Float = { 0f },
     homeBounds: (() -> androidx.compose.ui.geometry.Rect)? = null,
     homeFootprint: (() -> HomeBackdropFootprint?)? = null,
@@ -252,13 +252,11 @@ internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
     val appearance = LocalGlassAppearance.current.normalized()
     // The page owns ink polarity. A control never flips independently as content
     // scrolls beneath it, and no GPU readback is needed to choose its foreground.
-    val lightMix = inkOverride?.let { if (it.luminance() > .5f) 1f else 0f } ?: (source?.lightMix ?: 0f)
+    val lightMix = panelMix ?: inkOverride?.let { if (it.luminance() > .5f) 1f else 0f } ?: (source?.lightMix ?: 0f)
     val dark = lightMix >= .5f
     val frost = frostProgress.coerceIn(0f, 1f)
     val panel = panelProgress.coerceIn(0f, 1f)
     val tone = GlassTone.mixed(appearance.contrast, appearance.contrastWeight, lightMix)
-    val coatingLightMix = panelDark?.let { if (it) 1f else 0f } ?: lightMix
-    val coatingDark = coatingLightMix >= .5f
     val ink = if (flat) MaterialTheme.colorScheme.onSurface else inkOverride ?: lerp(Color(0xFF202124), Color.White, lightMix)
     val anchor = modifier.glassSurfaceAnchor(source, cornerRadius)
     val contact = rememberGlassContact(anchor?.contact ?: sharedContact, bodyOverride)
@@ -369,9 +367,9 @@ internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
             else drawRect(fill, Offset(-room, -room), Size(size.width + 2 * room, size.height + 2 * room))
             if (panel > 0f && renderer.backend == GlassBackend.Normal) {
                 val b = if (flight == null) null else outline?.bounds
-                if (b == null) drawFrostCoating(coatingLightMix, Color.Transparent, panel)
+                if (b == null) drawFrostCoating(lightMix, Color.Transparent, panel)
                 else inset(minOf(b.left, 0f), minOf(b.top, 0f), minOf(size.width - b.right, 0f), minOf(size.height - b.bottom, 0f)) {
-                    drawFrostCoating(coatingLightMix, Color.Transparent, panel)
+                    drawFrostCoating(lightMix, Color.Transparent, panel)
                 }
             }
             val splitRim = outline?.description?.rimSplit ?: 0f
@@ -416,12 +414,12 @@ internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
                         outline?.geometry?.bounds?.surfaceDrawScalars(),
                         source.surfaceDrawSource(location, size), homeSource.surfaceDrawSource(location, size),
                         ink.toArgb(), inkOverride != null,
-                        dark, coatingDark, tone.trim, tone.weight, tint.toArgb(), panel, frost,
+                        dark, dark, tone.trim, tone.weight, tint.toArgb(), panel, frost,
                         // Supplied reader sampled here, NOT the private filter's admitted/clamped blend.
                         homeWeight(), appearance.blur, appearance.whiteTint, appearance.depth, depthScale, refraction,
                         shadow, shadows.shadowStrength, shadows.shadowSpread,
                         surfaceDrawIdentity(observedShadowGroup),
-                        anchor?.modalPresent, silhouette != null, lightMix, coatingLightMix, homeBounds?.invoke()?.surfaceDrawScalars(),
+                        anchor?.modalPresent, silhouette != null, lightMix, lightMix, homeBounds?.invoke()?.surfaceDrawScalars(),
                         homeFootprint?.invoke()?.let { f -> listOf(f.size.width, f.size.height) + f.localToScreen.let { listOf(it.xx, it.xy, it.yx, it.yy, it.tx, it.ty) } },
                         presentation?.invoke()?.let { listOf(it.radius?.value ?: -1f, it.frost, it.panel, it.refraction) }))
                 }

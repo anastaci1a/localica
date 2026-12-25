@@ -9,8 +9,6 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.dp
 
 /** Appearance captured at an action whose dialog is declared in another composition scope.
@@ -38,14 +36,13 @@ internal class GlassDialogs {
 }
 
 internal class GlassDialogEntry(val anchor: GlassAnchor, locals: CompositionLocalContext,
-    dismiss: () -> Unit, dark: Boolean, val placement: GlassPlacement,
+    dismiss: () -> Unit, val placement: GlassPlacement,
     val heightSizing: GlassDialogHeight, content: @Composable () -> Unit) {
     // Counted (#1051): a swap goes 1→0→1 in one apply (forgets before remembers); overlap across compositions stays declared, last writer wins.
     var declarations by mutableIntStateOf(0)
     val mounted get() = declarations > 0
     var locals by mutableStateOf(locals)
     var dismiss by mutableStateOf(dismiss)
-    var dark by mutableStateOf(dark)
     var content by mutableStateOf(content)
     var fitContent by mutableStateOf(false)
     var appearance by mutableStateOf<GlassDialogAppearance?>(null)
@@ -69,9 +66,10 @@ internal fun GlassDialogHost(content: @Composable () -> Unit) {
             CompositionLocalProvider(entry.locals) {
                 CompositionLocalProvider(LocalModalBackdrop provides
                     (entry.appearance?.backdrop ?: LocalModalBackdrop.current),
+                    LocalContentColor provides (entry.appearance?.ink ?: LocalContentColor.current),
                     LocalGlassPopupHome provides entry.popupHome) {
                     GlassMorphPopup(entry.mounted, entry.anchor, { if (entry.mounted) entry.dismiss() },
-                        entry.placement, darkOverride = entry.dark, fitContent = entry.fitContent,
+                        entry.placement, fitContent = entry.fitContent,
                         heightSizing = entry.heightSizing, content = entry.content)
                 }
             }
@@ -98,11 +96,6 @@ internal fun GlassDialog(onDismiss: () -> Unit, placement: GlassPlacement = Glas
     val popupHome = trigger?.popupHome ?: appearance?.popupHome ?: LocalGlassPopupHome.current
     val source = appearance?.backdrop ?: LocalModalBackdrop.current ?: LocalFrostedBackdrop.current ?: host.backdrop
     val locals = currentCompositionLocalContext
-    // Dialog declarations may live outside the artwork theme containing their trigger.
-    // Detached callbacks carry their launching scope; ordinary unanchored windows
-    // follow current ambient ink, not a remembered anchor seed.
-    val ink = trigger?.ink?.takeIf { it.isSpecified } ?: appearance?.ink ?: LocalContentColor.current
-    val dark = ink.luminance() > .5f
     val resolvedContent: @Composable () -> Unit = {
         CompositionLocalProvider(LocalGlassDialogAppearance provides null, content = content)
     }
@@ -112,13 +105,12 @@ internal fun GlassDialog(onDismiss: () -> Unit, placement: GlassPlacement = Glas
         require(returning == null || returning.heightSizing == heightSizing) {
             "Height sizing is fixed while a dialog presentation returns"
         }
-        returning ?: GlassDialogEntry(origin, locals, onDismiss, dark, placement, heightSizing, resolvedContent)
+        returning ?: GlassDialogEntry(origin, locals, onDismiss, placement, heightSizing, resolvedContent)
     }
     require(entry.heightSizing == heightSizing) { "Height sizing is fixed for a dialog presentation" }
     SideEffect {
-        if (trigger == null) origin.ink = ink
         if (origin.source == null) origin.source = source
-        entry.locals = locals; entry.dismiss = onDismiss; entry.dark = dark
+        entry.locals = locals; entry.dismiss = onDismiss
         entry.content = resolvedContent
         entry.appearance = appearance
         entry.popupHome = popupHome

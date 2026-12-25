@@ -23,7 +23,7 @@ fun rememberGlassPopupHome(visible: Boolean = false) = GlassPopupHome()
 class PopupSharedContent
 class GlassOriginPreparation
 fun GlassMenu(visible: Boolean, anchor: GlassAnchor, onDismiss: () -> Unit, content: () -> Unit) {}
-fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: () -> Unit, placement: Int = 0, darkOverride: Boolean? = null, fitContent: Boolean = false, originPreparation: GlassOriginPreparation? = null, searchDismissOnImeBack: Boolean = false, sharedContent: PopupSharedContent? = null, content: () -> Unit) { content() }
+fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: () -> Unit, placement: Int = 0, fitContent: Boolean = false, originPreparation: GlassOriginPreparation? = null, searchDismissOnImeBack: Boolean = false, sharedContent: PopupSharedContent? = null, content: () -> Unit) { content() }
 """
  private val stubs = listOf(
   kotlin("src/main/java/io/github/anastaci1a/localica/ui/GlassMorph.kt", glassMorphStub).indented(),
@@ -156,7 +156,7 @@ val LocalPopupKind = androidx.compose.runtime.ProvidableCompositionLocal<Int>()"
  fun testG2_androidx_subclass() = check("class Mine : androidx.fragment.app.DialogFragment()")
  fun testG2_fragment_reference() = check("val make=::Fragment", "import android.app.DialogFragment as Fragment")
  fun testG2_component_subclass() = check("class Mine : androidx.activity.ComponentDialog()")
- fun testG3_positional_origin() = check("fun f(anchor: GlassAnchor, preparation: GlassOriginPreparation) { GlassMorphPopup(true, anchor, {}, 0, null, false, preparation) {} }")
+ fun testG3_positional_origin() = check("fun f(anchor: GlassAnchor, preparation: GlassOriginPreparation) { GlassMorphPopup(true, anchor, {}, 0, false, preparation) {} }")
  fun testG3_alias_shared() = check("fun f(anchor: GlassAnchor, shared: PopupSharedContent) { Morph(true, anchor, {}, sharedContent=shared) {} }", "import io.github.anastaci1a.localica.ui.GlassMorphPopup as Morph")
  fun testG4_modifier_slot() = check("fun f(home: GlassPopupHome) { GlassPopupHome(home, modifier=Any()) {} }", name="LocalicaScreen")
  fun testG4_container_slot() = check("fun f(home: GlassPopupHome) { GlassPopupHome(home, container={}) {} }", name="LocalicaScreen")
@@ -489,8 +489,8 @@ fun rememberPopupSharedContent(key: Any, shared: () -> Unit): PopupSharedContent
  private val timedGlass = glassMorphStub.replace("sharedContent: PopupSharedContent? = null, content: () -> Unit", "sharedContent: PopupSharedContent? = null, animationSpeed: Float? = null, content: () -> Unit")
  fun testF4_timing_stub_is_extended() = assertTrue(timedGlass != glassMorphStub)
  fun testF4_named_timing_argument() { surface(subject("fun f(anchor: GlassAnchor) { GlassMorphPopup(true, anchor, {}, animationSpeed = .5f) {} }"), timedGlass).expectMatches(unpinned("animationSpeed", "GlassMorphPopup")) }
- fun testF4_positional_timing_argument() { surface(subject("fun f(anchor: GlassAnchor) { GlassMorphPopup(true, anchor, {}, 0, null, false, null, false, null, .5f) {} }"), timedGlass).expectMatches(unpinned("animationSpeed", "GlassMorphPopup")) }
- fun testF4_honest_caller_of_the_extended_declaration() { surface(subject("fun f(anchor: GlassAnchor, open: Int?, filter: Int) { GlassMorphPopup(true, anchor, {}, placement = 1, darkOverride = false) {}; GlassMenu(open == filter, anchor, {}) {} }"), timedGlass).expectClean() }
+ fun testF4_positional_timing_argument() { surface(subject("fun f(anchor: GlassAnchor) { GlassMorphPopup(true, anchor, {}, 0, false, null, false, null, .5f) {} }"), timedGlass).expectMatches(unpinned("animationSpeed", "GlassMorphPopup")) }
+ fun testF4_honest_caller_of_the_extended_declaration() { surface(subject("fun f(anchor: GlassAnchor, open: Int?, filter: Int) { GlassMorphPopup(true, anchor, {}, placement = 1) {}; GlassMenu(open == filter, anchor, {}) {} }"), timedGlass).expectClean() }
  fun testF3_readded_respect_slot_named() { surface(subject("fun f(r: Boolean) = rememberEffectiveReducedMotion(r, respectSystemScale = false)"), reduced = ", respectSystemScale: Boolean = true").expectMatches(unpinned("respectSystemScale", "rememberEffectiveReducedMotion")) }
  fun testF3_readded_respect_slot_positional() { surface(subject("fun f(r: Boolean) = rememberEffectiveReducedMotion(r, false)"), reduced = ", respectSystemScale: Boolean = true").expectMatches(unpinned("respectSystemScale", "rememberEffectiveReducedMotion")) }
  fun testF3_honest_reduced_motion_caller() { surface(subject("fun f(r: Boolean) = rememberEffectiveReducedMotion(r || LocalReducedMotion.current)"), reduced = ", respectSystemScale: Boolean = true").expectClean() }

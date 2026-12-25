@@ -40,7 +40,7 @@ class PopupRimTest {
                     drawRect(Color(0xFF24262A))
                 }
                 LiquidGlassSurface(Modifier.fillMaxSize(), source = null, cornerRadius = 28.dp,
-                    panelProgress = 1f, panelDark = true, inkOverride = Color.White,
+                    panelProgress = 1f, panelMix = 1f, inkOverride = Color.White,
                     refraction = 0f, shadow = false, pressFeedback = false)
                 PresentationMarker { 1 }
             } }

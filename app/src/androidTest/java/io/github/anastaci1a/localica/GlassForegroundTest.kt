@@ -31,9 +31,7 @@ class GlassForegroundTest {
     @Test fun unanchoredDialogFollowsCurrentAmbientInkInsteadOfRememberedOrigin() {
         var lightInk by mutableStateOf(false)
         var observed: Triple<Color, Color, Boolean>? = null
-        lateinit var host: GlassDialogs
         compose.setContent { LocalicaTheme {
-            host = checkNotNull(LocalGlassDialogs.current)
             val source = rememberFrostedBackdrop(lightInk, dark = lightInk)
             Box(Modifier.fillMaxSize()) {
                 Canvas(Modifier.fillMaxSize().recordFrostedBackdrop(source)) {
@@ -59,9 +57,13 @@ class GlassForegroundTest {
                 assertEquals("Unanchored foreground follows current ambient ink", target, current.first.luminance() > .5f)
                 assertEquals("Theme agrees with ambient ink", target, current.second.luminance() > .5f)
                 assertEquals("Material agrees with ambient ink", target, current.third)
-                assertEquals("Synthetic origin's optical tone follows ambient ink", target,
-                    host.entries.single().anchor.ink.luminance() > .5f)
             }
+        }
+    }
+
+    @Test fun dialogMatchesItsTriggersInkAfterItsCallerHasLeft() = verifyInkEase(compose) { open, anchor, content ->
+        if (open) CompositionLocalProvider(LocalGlassOrigin provides anchor) {
+            GlassAlertDialog(onDismissRequest = {}, confirmButton = {}, text = content)
         }
     }
 

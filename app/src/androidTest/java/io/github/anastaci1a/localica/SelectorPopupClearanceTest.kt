@@ -71,7 +71,7 @@ class SelectorPopupClearanceTest {
             // source *inside* GlassMorphPopup's own backdrop provider, without
             // adding hooks or reproducing ChoiceDialog's content in the test.
             GlassMorphPopup(true, rememberGlassAnchor(), {}, GlassPlacement.Center,
-                darkOverride = false, fitContent = false) {
+                fitContent = false) {
                 // Dialog installs its window density. Override font scale after
                 // that boundary so the real viewport, chrome and choices all
                 // measure large text within the unchanged physical window cap.

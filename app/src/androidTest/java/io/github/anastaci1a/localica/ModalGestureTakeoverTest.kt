@@ -62,7 +62,7 @@ class ModalGestureTakeoverTest {
     private var moves = 0
     private var openOnCommit = false
     private var popupActivations = 0
-    private var dark by mutableStateOf<Boolean?>(null)
+    private var dark by mutableStateOf(false)
     private var rowClicks = 0
     private var retiredCommittedHandoff = false
 
@@ -109,7 +109,7 @@ class ModalGestureTakeoverTest {
                     }
                 }
             }
-            GlassMorphPopup(popup, rememberGlassAnchor(), { popup = false }, GlassPlacement.Center, darkOverride = dark) {
+            GlassPanelTheme(dark) { GlassMorphPopup(popup, rememberGlassAnchor(), { popup = false }, GlassPlacement.Center) {
                 popupView = LocalView.current
                 popupWindow = checkNotNull((popupView.parent as? DialogWindowProvider)?.window)
                 popupOwner = checkNotNull(LocalModalGestures.current)
@@ -123,7 +123,7 @@ class ModalGestureTakeoverTest {
                     ActionTextButton({ popup = false }, Modifier.testTag("dismiss-modal")) { Text("Done") }
                     ActionTextButton({ rowClicks++ }, Modifier.testTag("popup-row")) { Text("Dark $dark") }
                 }
-            }
+            } }
             // Deliberately a sibling declaration: Queue rename/delete dialogs use this pattern.
             GlassMorphPopup(child, rememberGlassAnchor(), { child = false }, GlassPlacement.Center) {
                 val childView = LocalView.current

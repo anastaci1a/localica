@@ -356,6 +356,25 @@ class TagEditorThemeInheritanceTest {
         }
     }
 
+    @Test fun copyOfAnEasingInkSettlesInTextAndGlass() {
+        var tone: Float? = null
+        compose.setContent { EngineTheme(reduced = true) { Scene(false) {
+            CompositionLocalProvider(LocalGlassSurfaceDrawObserver provides { glassDrawProbe?.invoke(it)
+                (it as? GlassSurfaceDrawObservation)?.takeIf { o -> o.presented != null }?.let { o -> tone = o.toneLightMix } }) {
+                TagEditorHost(controller) { GlassPanelTheme(.3f) {
+                    val edit = presentedTagEdit()
+                    ActionTextButton(onClick = { edit?.invoke(listOf(track)) {} }) { Text("Launch during an ease") }
+                } }
+            }
+        } } }
+        compose.onNodeWithText("Launch during an ease").performClick()
+        val title = compose.onNodeWithText("Edit 1 song").assertIsDisplayed()
+        assertEquals("Text settles at the dark end", Color(0xFF202124), textColor(title, "Edit 1 song"))
+        compose.waitUntil(5000) { tone != null }
+        compose.runOnIdle { assertEquals("Glass settles at the same end", 0f, tone) }
+        compose.onNodeWithText("Close editor").performClick()
+    }
+
     @Test fun acceptedBackgroundSessionKeepsItsPresentationWhenTheJobsWindowReopens() {
         var lightInk by mutableStateOf(true)
         compose.setContent { EngineTheme(reduced = true) { GlassPanelTheme(!lightInk) { Scene(lightInk) {

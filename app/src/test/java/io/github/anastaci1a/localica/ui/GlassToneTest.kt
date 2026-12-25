@@ -1,5 +1,7 @@
 package io.github.anastaci1a.localica.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -63,5 +65,12 @@ class GlassToneMixTest {
         val halfway = GlassTone.mixed(.3f, 2f, .35f)
         assertEquals(0f, halfway.endpoint(false).lightMix, 0f); assertEquals(1f, halfway.endpoint(true).lightMix, 0f)
         assertEquals(GlassTone(.3f, 2f, true), halfway.endpoint(true))
+    }
+
+    @Test fun inkLightMixInvertsTheGlassInkEase() {
+        val dark = Color(0xFF202124)
+        assertEquals(0f, Color.Black.inkLightMix(), 0f); assertEquals(0f, dark.inkLightMix(), 0f)
+        assertEquals(0f, lerp(dark, Color.White, 0f).inkLightMix(), 0f); assertEquals(1f, Color.White.inkLightMix(), 0f)
+        for (step in 1 until 255) assertEquals(step / 255f, lerp(dark, Color.White, step / 255f).inkLightMix(), 1f / 255f)
     }
 }

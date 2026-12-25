@@ -442,14 +442,14 @@ test('#854/#862: the popup kind and respected-scale locals have one provider eac
 test('#854 review F4: an argument outside a pinned shared API surface is red, with the extended declaration in the tree',()=>{
  const glass=screen.replace('Screen.kt','GlassMorph.kt'),head='package io.github.anastaci1a.localica.ui\n';
  // Astra's witness: a scalar timing input added to the real shared declaration and used instead of LocalMotionSpeed.
- const shared=head+'internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: () -> Unit, placement: GlassPlacement = GlassPlacement.Menu, darkOverride: Boolean? = null, fitContent: Boolean = true, originPreparation: GlassOriginPreparation? = null, searchDismissOnImeBack: Boolean = false, sharedContent: PopupSharedContent? = null, heightSizing: GlassDialogHeight = GlassDialogHeight.Content, animationSpeed: Float? = null, content: @Composable () -> Unit) { val speed = animationSpeed ?: LocalMotionSpeed.current; motion.updateSpeed(speed) }';
- for(const call of ['GlassMorphPopup(true, anchor, {}, animationSpeed = 0.5f) { }','GlassMorphPopup(true, anchor, {}, GlassPlacement.Menu, null, true, null, false, null, GlassDialogHeight.Content, 0.5f) { }',
+ const shared=head+'internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: () -> Unit, placement: GlassPlacement = GlassPlacement.Menu, fitContent: Boolean = true, originPreparation: GlassOriginPreparation? = null, searchDismissOnImeBack: Boolean = false, sharedContent: PopupSharedContent? = null, heightSizing: GlassDialogHeight = GlassDialogHeight.Content, animationSpeed: Float? = null, content: @Composable () -> Unit) { val speed = animationSpeed ?: LocalMotionSpeed.current; motion.updateSpeed(speed) }';
+ for(const call of ['GlassMorphPopup(true, anchor, {}, animationSpeed = 0.5f) { }','GlassMorphPopup(true, anchor, {}, GlassPlacement.Menu, true, null, false, null, GlassDialogHeight.Content, 0.5f) { }',
   'GlassMenu(true, anchor, {}, speed = 0.5f) { }','PopupActionPill(anchor, duration = 120) { }','GlassPopupHome(home, timeScale = 2f) { }']) {
   const incidents=auditPopupTree([{path:glass,source:shared},{path:screen,source:head+'fun f(anchor: GlassAnchor, home: Any) { '+call+' }'}]).incidents;
   assert.ok(incidents.some(i=>i.rule==='ScreenPopupMotion' && i.path===screen && /pinned surface/.test(i.note)),call+': '+JSON.stringify(incidents));
  }
  // Honest callers stay green against the extended and the real declaration, including a positional comparison (a == b).
- const honest=head+'fun f(anchor: GlassAnchor, open: Int?, filter: Int) { GlassMorphPopup(true, anchor, {}, placement = GlassPlacement.Center, darkOverride = false) { }; GlassMenu(open == filter, anchor, { }) { } }';
+ const honest=head+'fun f(anchor: GlassAnchor, open: Int?, filter: Int) { GlassMorphPopup(true, anchor, {}, placement = GlassPlacement.Center) { }; GlassMenu(open == filter, anchor, { }) { } }';
  assert.deepEqual(auditPopupTree([{path:glass,source:shared},{path:screen,source:honest}]).incidents,[]);
  assert.deepEqual(checkPopupSource(screen,honest),[]);
 });

@@ -29,8 +29,8 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -491,7 +491,7 @@ internal fun GlassMenuContent(modifier: Modifier = Modifier, content: @Composabl
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: () -> Unit,
-    placement: GlassPlacement = GlassPlacement.Menu, darkOverride: Boolean? = null,
+    placement: GlassPlacement = GlassPlacement.Menu,
     fitContent: Boolean = placement == GlassPlacement.Menu,
     originPreparation: GlassOriginPreparation? = null, searchDismissOnImeBack: Boolean = false,
     sharedContent: PopupSharedContent? = null,
@@ -748,7 +748,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
     val anchored by remember(anchor) { derivedStateOf { anchor.bounds != Rect.Zero } } // Whether it was measured, never where it is (#1097).
     val panelInk = anchor.ink.takeIf { anchored && it != Color.Unspecified }
         ?: LocalContentColor.current
-    val panelDark = darkOverride ?: if (panelInk != Color.Unspecified) panelInk.luminance() > .5f else currentSource?.dark == true
+    val panelMix = panelInk.inkLightMix()
     val parentPanels = LocalChildPanels.current
     val childPanels = remember { mutableIntStateOf(0) }
     val countsAsPanel = continuousOrigin == null || popupFlight.modalPresent
@@ -800,7 +800,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
             onDispose { }
         }
         @Suppress("DEPRECATION")
-        val windowDark = panelDark
+        val windowDark = panelMix >= .5f
         LaunchedEffect(window, windowDark) {
             window?.let {
                 // A dismissed panel may finish drawing, but no longer owns input.
@@ -916,15 +916,14 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                 fun radius() = if (page) PageCornerRadius else if (detached) PopupCornerRadius else popupCornerRadius(homeRadius(), PopupCornerRadius, geometry())
                 val foregroundTargetHeight = if (viewportSized) viewportTargetHeight else targetHeight
                 SideEffect { if (hasViewport) anchor.contact.vertical = kotlin.math.abs(foregroundTargetHeight - startHeight()) > kotlin.math.abs(targetWidth - startWidth()) }
-                val dark = panelDark
                 // Parent pixels invalidate the recording; they must not cancel its in-flight
                 // thumbnail readback. Restart only when the sampling owner changes.
-                val material = rememberFrostedBackdrop(listOf(samplingSource, visible, LocalGlassAppearance.current), dark = dark)
+                val material = rememberFrostedBackdrop(listOf(samplingSource, visible, LocalGlassAppearance.current), dark = windowDark, lightMix = panelMix)
                 SideEffect { material.parent = samplingSource; material.materialOnly = true }
                 // This recording is sampled only by a later nested modal. Its
                 // material already has a shared raster; don't allocate and redraw
                 // another full-panel texture throughout every opening/closing.
-                val completePanel = rememberFrostedBackdrop(window, dark = dark, retainRaster = false)
+                val completePanel = rememberFrostedBackdrop(window, dark = windowDark, lightMix = panelMix, retainRaster = false)
                 SideEffect { completePanel.parent = samplingSource }
                 // An empty search owns the keyboard: its target keeps the keyboard's reported
                 // destination until the keyboard actually descends. A query rests on the final viewport.
@@ -1048,7 +1047,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                             if (anchor.quiet) motion.quietContent.at(phase()) else 1f
                         }.recordFrostedBackdrop(material, displayBacking = !flying)) {
                             if (page) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
-                            else {
+                            else GlassPanelTheme(panelMix) {
                                 LiquidGlassSurface(Modifier.fillMaxSize(), source = samplingSource,
                                     // Both optical inputs must exclude the inline modal; an ancestor
                                     // trigger source can now contain this very recording.
@@ -1060,11 +1059,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                                         else if (anchor.samplingLocation.coordinates?.isAttached == true) anchor.samplingFootprint()
                                         else anchor.lastSamplingFootprint
                                     }),
-                                    panelDark = dark,
-                                    // Material and popup foreground share the resolved page polarity,
-                                    // including explicit overrides and detached dialogs. The trigger's
-                                    // original foreground is rendered separately during its return.
-                                    inkOverride = if (dark) Color.White else Color(0xFF202124),
+                                    panelMix = panelMix,
                                     pressFeedback = false, shadow = false,
                                     body = {
                                         if (continuousOrigin != null && !motion.fluid) anchor.originPresentation?.invoke(startHeight())?.shape ?: body.value
@@ -1083,7 +1078,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                             .then(if (!motion.shown || !foregroundReady) Modifier.clearAndSetSemantics { }.pointerInput(Unit) {
                                 awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
                             } else Modifier)) {
-                            CompositionLocalProvider(LocalFrostedBackdrop provides material, LocalContentColor provides if (dark) Color.White else Color(0xFF202124),
+                            CompositionLocalProvider(LocalFrostedBackdrop provides material,
                                 LocalModalBackdrop provides completePanel,
                                 LocalChildPanels provides childPanels,
                                 LocalPopupScrollEdges provides !page,
@@ -1093,13 +1088,13 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                                 LocalGlassPopupHome provides childHome,
                                 LocalPopupDismiss provides dismissNow,
                                 LocalGlassPanelReady provides (visible && admittedDraw && (placement == GlassPlacement.Search || panelReady))) {
-                                GlassPanelTheme(dark, content)
+                                GlassPanelTheme(panelMix, content)
                             }
                         }
                         SurfaceLayer(Modifier.flightSlot(flight, 1, panelBounds) { flying }.presentedAlpha { motion.face.at(phase()) }
                             .clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
                             CompositionLocalProvider(LocalContentColor provides (anchor.ink.takeIf { it != Color.Unspecified }
-                                ?: if (dark) Color.White else Color(0xFF202124))) { anchor.face?.invoke() }
+                                ?: lerp(Color(0xFF202124), Color.White, panelMix))) { anchor.face?.invoke() }
                         }
                     }) { children, panelConstraints ->
                         val measuredViewport = measure(panelConstraints, this, margin, maxHeight)

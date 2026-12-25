@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.*
@@ -107,6 +108,9 @@ class GlassMenuForegroundTest {
         compose.onNodeWithTag("menu-trigger").assertIsDisplayed()
         if (anchored) compose.runOnIdle { assertEquals("Returned trigger keeps its ink", ink, anchor.ink) }
     }
+    @Test fun menuMatchesItsTriggersInkInEveryFrameOfAnEase() =
+        verifyInkEase(compose) { open, anchor, content -> GlassMenu(open, anchor, {}) { content() } }
+
     @Test fun lightParentInkSurvivesDetachedChildDeclaration() = verifyDetached(true)
     @Test fun darkParentInkSurvivesDetachedChildDeclaration() = verifyDetached(false)
 
@@ -176,4 +180,68 @@ class GlassMenuForegroundTest {
             compose.onNodeWithText("Parent settings").assertIsDisplayed()
         }
     }
+}
+
+/** Moves the page's ink by more than the tolerance in every frame while [popup] opens and closes, and holds it in between. */
+internal fun verifyInkEase(compose: ComposeContentTestRule,
+    popup: @Composable (Boolean, GlassAnchor, @Composable () -> Unit) -> Unit) {
+    var mix by mutableFloatStateOf(.3f)
+    var open by mutableStateOf(false)
+    lateinit var anchor: GlassAnchor
+    var seen: Triple<Color, Color, FrostedBackdrop>? = null
+    var drawn: GlassSurfaceDrawObservation? = null
+    compose.setContent { LocalicaTheme {
+        CompositionLocalProvider(LocalGlassSurfaceDrawObserver provides { glassDrawProbe?.invoke(it)
+            (it as? GlassSurfaceDrawObservation)?.takeIf { o -> o.presented != null }?.let { o -> drawn = o } }) {
+            // The scene keeps dark ink, which a popup that reads its sample would show.
+            val source = rememberFrostedBackdrop(Unit, dark = false)
+            Box(Modifier.fillMaxSize()) {
+                Canvas(Modifier.fillMaxSize().recordFrostedBackdrop(source)) { drawRect(Color.Gray) }
+                CompositionLocalProvider(LocalModalBackdrop provides source, LocalFrostedBackdrop provides source) {
+                    GlassPanelTheme(mix) {
+                        anchor = rememberGlassAnchor()
+                        anchor.captureInk()
+                        GlassActionButton(AppIcon.ActionInfo, "Open popup", Modifier.padding(32.dp).glassAnchor(anchor)) {}
+                        popup(open, anchor) {
+                            val text = LocalContentColor.current
+                            val theme = MaterialTheme.colorScheme.onSurface
+                            val panel = checkNotNull(LocalFrostedBackdrop.current)
+                            SideEffect { seen = Triple(text, theme, panel) }
+                            DisposableEffect(Unit) { onDispose { seen = null } }
+                            Text("Eased foreground")
+                        }
+                    }
+                }
+            }
+        }
+    } }
+    fun frames(phase: String, count: Int, ink: (Int) -> Float): Int {
+        var checked = 0
+        repeat(count) { frame ->
+            val before = compose.runOnIdle { anchor.ink.inkLightMix().also { mix = ink(frame) } }
+            compose.mainClock.advanceTimeByFrame()
+            compose.runOnIdle { seen?.let { (text, theme, panel) ->
+                val now = anchor.ink.inkLightMix()
+                for ((name, shown) in listOf("panel" to panel.lightMix, "text" to text.inkLightMix(), "theme" to theme.inkLightMix()))
+                    assertTrue("$phase frame $frame: $name $shown matches the trigger's $before or $now",
+                        minOf(kotlin.math.abs(shown - before), kotlin.math.abs(shown - now)) <= 1f / 255f)
+                checked++
+            } }
+        }
+        return checked
+    }
+    fun wave(frame: Int) = kotlin.math.abs(frame % 48 - 24) / 24f
+    compose.waitForIdle()
+    compose.mainClock.autoAdvance = false
+    try {
+        compose.runOnIdle { open = true }
+        compose.waitUntil(15_000) { frames("Opening", 24, ::wave) > 12 }
+        assertEquals(4, frames("At rest", 4) { .3f })
+        compose.waitUntil(5000) { drawn?.let { kotlin.math.abs(it.toneLightMix - anchor.ink.inkLightMix()) <= 1f / 255f } == true }
+        compose.runOnIdle { open = false }
+        // The caller leaves in the first frame and its dialog starts closing in the second, so the ease starts after both.
+        assertEquals(2, frames("Leaving", 2) { .3f })
+        assertTrue("The closing showed its content", frames("Closing", 60, ::wave) > 8)
+    } finally { compose.mainClock.autoAdvance = true }
+    awaitGlassReturn(compose, anchor) { "mix=$mix" }
 }
