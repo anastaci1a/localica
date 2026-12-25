@@ -440,7 +440,7 @@ internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
 private fun Modifier.legacyFlightClip(flight: GlassSilhouette, padding: Float, recording: CompositorRecording): Modifier {
     // Made once: inside the draw block it would be a new object in every frame.
     val clipToBody: GraphicsLayer.() -> Unit = {
-        val outline = flight.frame(Size.Zero); val slots = outline.slots; val at = outline.outer * 6
+        val outline = flight.frame(Size.Zero); val slots = outline.slots; val at = outline.sole * 6
         val room = (flight.overhang + padding).toInt()
         clip = at >= 0
         if (at >= 0) setRoundRectOutline(Offset(slots[at] + room, slots[at + 1] + room),
@@ -450,7 +450,7 @@ private fun Modifier.legacyFlightClip(flight: GlassSilhouette, padding: Float, r
         recording.draw(this, visible = true, opacity = 1f, pad = (flight.overhang + padding).toInt(), scale = 1f, outline = clipToBody)
     }.drawWithContent {
         val outline = flight.frame(size)
-        if (outline.outer >= 0) drawContent() else clipPath(outline.path) { this@drawWithContent.drawContent() }
+        if (outline.sole >= 0) drawContent() else clipPath(outline.path) { this@drawWithContent.drawContent() }
     }
 }
 

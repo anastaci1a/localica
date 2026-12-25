@@ -48,11 +48,12 @@ internal val LocalPopupKind = staticCompositionLocalOf { PopupKind.Legacy }
     private var rectangle by mutableStateOf<MotionRect?>(null)
     /** The surface's layout rectangle. Under Fluid it is the menu's envelope from placement to disposal: [slots] fly in and around it. */
     val bounds: MotionRectView? get() = rectangle
-    /** Writes the flight's two bodies at this frame, in pixels from the corner of the placed [menu]; [home] and [origin] share one space. */
+    /** Writes the flight's two bodies and their melt at this frame, in pixels from the corner of the placed [menu]; [home] and [origin] share one space. */
     fun slots(home: Rect, corner: Float, menu: MotionPixelRect, origin: Offset, density: Float, out: FloatArray) {
         val fly = expansion.companions
         requireNotNull(model.fluid).slots(home, corner, menu, origin, density, geometryCurve.at(expansion.phase.value()),
             fly[0].value(), fly[1].value(), fly[4].value(), out)
+        out[12] = fly[2].value() * density
     }
     /** The intent: what [show] last asked for. Foreground semantics follow it, so Hide releases them at its event. */
     var shown by mutableStateOf(false); private set

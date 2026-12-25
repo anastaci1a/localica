@@ -68,7 +68,7 @@ class GlassMorphPixelsTest {
         fun allocated() = counter.invoke(bean, thread) as Long
         val spec = (uiSpec(InterfaceSettings(), UiSpecData(popupMotion = FluidPopupMotion), ExpansionGeometryDomain(1000f, 4000f, 1f / 30)) as SpecResult.Accepted).spec
         EngineHarness(spec = spec).use { h ->
-            h.setContext(60); val home = Rect(984f, 174f, 1116f, 306f); val menu = Rect(390f, 330f, 1140f, 1230f); val pixels = motionPixelRect(menu); val out = FloatArray(12)
+            h.setContext(60); val home = Rect(984f, 174f, 1116f, 306f); val menu = Rect(390f, 330f, 1140f, 1230f); val pixels = motionPixelRect(menu); val out = FloatArray(13)
             val motion = PopupWindowMotion(h.clock, spec.expansion, "fluid", false, quiet = false, kind = PopupKind.Menu)
             motion.show(true); motion.place(home, menu, 3f, corner = 75f)
             while (h.clock.activeCount > 0) h.advance(1.0 / 60)

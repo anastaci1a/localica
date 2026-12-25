@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
@@ -1275,5 +1276,43 @@ class GlassMorphTest {
         // The counter is the whole process's and moves by thread buffers. One object a frame is at least 160,000 bytes.
         assertTrue("10,000 frames allocated $bytes bytes", bytes < 120_000)
         assertEquals("a union failed", 0, flight.frame(size).failedUnions)
+    }
+
+    /** What the lens relies on: a coarse field is read between its samples, and another bitmap is seen in the frame that binds it. */
+    @Test fun aLensReadsBetweenTheSamplesOfTheBitmapItBoundLast() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return
+        val maps = List(2) { turn -> LensDistanceMap.retained().apply {
+            for (row in 0..1) for (column in 0..8) put(column, row, (if (turn == 0) column else 8 - column) / 8f, 0f, 0f)
+            show(9, 2)
+        } }
+        val lens = LensRenderer(); val body = LensGeometry(Rect(0f, 0f, 600f, 700f), 66f)
+        val shader = android.graphics.RuntimeShader("uniform shader field; half4 main(float2 p) { return half4(half3(field.eval(p / 16.0).r), 1.0); }")
+        var turn by mutableIntStateOf(0)
+        compose.setContent { Canvas(Modifier.size(with(compose.density) { 128.toDp() }).testTag("field")) {
+            shader.setInputBuffer("field", android.graphics.BitmapShader(maps[turn].bitmap, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP)
+                .apply { setFilterMode(android.graphics.BitmapShader.FILTER_MODE_LINEAR) })
+            drawRect(ShaderBrush(shader))
+        } }
+        val effects = (0..3).map { n ->
+            compose.runOnIdle { turn = n % 2 }
+            val image = compose.onNodeWithTag("field").captureToImage().toPixelMap()
+            for (x in 8 until 120) { val value = ((x + .5f) / 16 - .5f) / 8; assertEquals("frame $n, $x", if (n % 2 == 0) value else 1 - value, image[x, 16].red, .012f) }
+            lens.effect(body, 0f, 1.3f, map = maps[n % 2])
+        }
+        for (n in 1..3) assertNotSame("The lens kept the bitmap of frame ${n - 1}", effects[n - 1], effects[n])
+    }
+
+    /** The field is built on the main thread in every frame of a flight. The log is for the phone, which has half a millisecond for it. */
+    @Test fun aFlightsMeltAndItsFieldAllocateNothing() {
+        val frame = GlassSilhouetteFrame(GlassSilhouetteGeometry(emptyList()), true); val nanos = LongArray(2200); var n = 0
+        val bodies = floatArrayOf(0f, 0f, 600f, 700f, 66f, 1f, 560f, -60f, 680f, 60f, 60f, 1f)
+        val write: (FloatArray) -> Unit = { bodies.copyInto(it); it[12] = 40f + n % 3 }
+        fun frames() { while (n < nanos.size) { val start = System.nanoTime(); frame.fly(write); checkNotNull(frame.field); nanos[n++] = System.nanoTime() - start }; n = 0 }
+        fun allocated() = android.os.Debug.getRuntimeStat("art.gc.bytes-allocated").toLong()
+        frames()
+        val bytes = (0..2).minOf { val before = allocated(); frames(); allocated() - before }
+        nanos.sort(); android.util.Log.i("FluidMeltField", "samples=${(frame.grid[3] * frame.grid[4]).toInt()} medianUs=${nanos[1100] / 1000} p99Us=${nanos[2178] / 1000} bytes=$bytes")
+        // The counter moves by thread buffers of 32 KiB, and one object a frame fills at least one.
+        assertTrue("${nanos.size} frames allocated $bytes bytes", bytes < 32_000); assertTrue(frame.melted)
     }
 }

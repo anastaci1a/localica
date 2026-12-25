@@ -129,7 +129,7 @@ class PopupEdgesTest {
         val motion = PopupWindowMotion(h.clock, spec.expansion, "fluid", prepared, quiet = false, kind = PopupKind.Menu)
         val panel = motionPixelRect(px(menu).translate(-window))
         val trigger = px(home).translate(-window - Offset(panel.left.toFloat(), panel.top.toFloat()))
-        private val silhouette = GlassSilhouette({ motion.slots(px(home), homeCorner * density, panel, window, density, it) }) { GlassSilhouetteGeometry(emptyList()) }
+        private val silhouette = GlassSilhouette({ motion.slots(px(home), homeCorner * density, panel, window, density, it); it[12] = 0f }) { GlassSilhouetteGeometry(emptyList()) }
         val outline get() = silhouette.frame(Size(panel.width.toFloat(), panel.height.toFloat()))
         init { motion.show(true); motion.place(px(home), px(menu), density, corner = corner * density) }
         fun step() = h.advance(1.0 / 60)

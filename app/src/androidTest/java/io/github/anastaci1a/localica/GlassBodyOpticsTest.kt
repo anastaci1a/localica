@@ -43,7 +43,7 @@ class GlassBodyOpticsTest {
                 val bounds = Rect(.25f, .5f, 111f, 95f)
                 val path = Path().apply { addRoundRect(RoundRect(bounds, CornerRadius(19.5f))) }
                 clipPath(path) {
-                    if (frozen) drawFrozenS1Glow(glow, { original }, true, tone, FrozenS1RimCache())
+                    if (frozen) drawFrozenS1Glow(glow, { original }, true, tone)
                     else drawContactGlow(glow, { shape }, true, tone, GlassRimCache())
                     if (frozen) drawOriginalGlassRim(bounds, 19.5f, path, tone)
                     else drawGlassRim(bounds, 19.5f, path, tone, cache = GlassRimCache())

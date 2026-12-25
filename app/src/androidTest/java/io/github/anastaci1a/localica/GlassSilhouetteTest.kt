@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -21,6 +22,9 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
 
 class GlassSilhouetteTest {
     private fun splitOptics(size: Size, p: Float) = splitPillOptics(splitPillBodies(size, p).filter { it.width > 0f }, size, p)
@@ -176,5 +180,33 @@ class GlassSilhouetteTest {
             android.util.Log.i("GlassSplitParity", "p=$p meanChannelDifference=$mean worstPixel=$worst")
             assertTrue("Split pill p=$p differs from the legacy frame (mean=$mean)", mean < .002)
         }
+    }
+
+    /** A flight's two bodies as it writes them, in pixels: a menu with its trigger over a corner, and one that holds it. */
+    private val apart = floatArrayOf(0f, 0f, 1000f, 240f, 66f, 1f, 940f, -40f, 1040f, 60f, 50f, 1f)
+    private val nested = floatArrayOf(0f, 0f, 600f, 700f, 66f, 1f, 500f, 30f, 540f, 70f, 20f, 1f)
+    private fun GlassSilhouetteFrame.show(bodies: FloatArray, melt: Float) = apply { fly { bodies.copyInto(it); it[12] = melt } }
+
+    @Test fun aFlightsLensReadsTheUnionUntilOneBodyHoldsTheOther() {
+        val frame = GlassSilhouetteFrame(GlassSilhouetteGeometry(emptyList()), true)
+        fun assertDepths(bodies: FloatArray, melt: Float, within: Rect, limit: () -> Float) {
+            val map = checkNotNull(frame.show(bodies, melt).field); val grid = frame.lensGrid; assertEquals(1f, frame.description.fieldWeight)
+            val texels = java.nio.ShortBuffer.allocate(128 * 128 * 4).also { map.bitmap.copyPixelsToBuffer(it) }
+            for (row in 0 until grid[4].toInt()) for (column in 0 until grid[3].toInt()) {
+                val at = map.origin + Offset(column + .5f, row + .5f) / map.scale; if (!within.contains(at)) continue
+                val union = (0..6 step 6).minOf { val r = bodies[it + 4]; val dx = max(bodies[it] - at.x, at.x - bodies[it + 2]) + r; val dy = max(bodies[it + 1] - at.y, at.y - bodies[it + 3]) + r
+                    min(max(dx, dy), 0f) + hypot(max(dx, 0f), max(dy, 0f)) - r }
+                assertEquals("Melt $melt: the depth at $at", max(-union, 0f), android.util.Half.toFloat(texels[(row * 128 + column) * 4]) * map.range, limit())
+            }
+        }
+        // A fold of the distance halfway between two samples is read up to half a step off.
+        assertDepths(apart, 0f, Rect(-100f, -100f, 1200f, 400f)) { frame.grid[2] / 2 }
+        // The melt leaves a straight edge where it is, and the depths behind it too.
+        assertDepths(nested, 30f, Rect(-100f, 300f, 60f, 400f)) { .2f }
+        frame.show(nested, 3.5f); assertTrue(frame.melted); assertNotNull(frame.field)
+        assertTrue("A melt that is almost gone gives the lens back: ${frame.description.fieldWeight}", frame.description.fieldWeight in .01f..(.5f))
+        val last = checkNotNull(frame.field).bitmap
+        for (melt in listOf(3f, 0f)) { frame.show(nested, melt); assertNull(frame.field) }
+        assertNotSame("Every build takes the other bitmap, and none was made in between", last, checkNotNull(frame.show(apart, 0f).field).bitmap)
     }
 }

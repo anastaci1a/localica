@@ -1,19 +1,49 @@
 package io.github.anastaci1a.localica
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.currentComposer
-import androidx.compose.runtime.remember
+import android.content.Context
+import android.content.ContextWrapper
+import android.graphics.Bitmap
+import android.os.Build
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.tooling.CompositionData
 import androidx.compose.runtime.tooling.LocalInspectionTables
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
+import io.github.anastaci1a.localica.navigation.*
+import io.github.anastaci1a.localica.ui.*
 import io.github.anastaci1a.localica.ui.engine.RetainedGlassShadow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.Assert.*
+import java.io.File
+
+/** Every production shadow cache in the composition: its [root] table and those that lazy children add to [tables]. */
+private fun visitShadows(root: CompositionData, tables: Set<CompositionData>?, visit: (RetainedGlassShadow) -> Unit) {
+    fun inspect(table: CompositionData) {
+        for (group in table.compositionGroups) {
+            for (value in group.data) if (value is RetainedGlassShadow) visit(value)
+            inspect(group)
+        }
+    }
+    inspect(root)
+    tables?.toList()?.filter { it !== root }?.forEach(::inspect)
+}
 
 /** Test-only owner. Every cache keeps its production geometry, raster and native drawing code.
  * Only its dedicated preparation scope is cancelled, with strict before/after guards. */
@@ -29,17 +59,10 @@ internal class LiveShadowBranchPin {
     /** Main-thread only, after composition AND lazy layout apply. Unlike an outer draw callback,
      * this visits new independently retained/lazy children even when their parent did not redraw. */
     fun pinApplied() {
-        fun inspect(table: CompositionData) {
-            for (group in table.compositionGroups) {
-                for (value in group.data) if (value is RetainedGlassShadow) {
-                    check(value.rasterizations == 0) { "Shadow prepared before live-branch pin" }
-                    if (seen.add(value)) (scopeField.get(value) as CoroutineScope).cancel()
-                }
-                inspect(group)
-            }
+        visitShadows(root, tables) {
+            check(it.rasterizations == 0) { "Shadow prepared before live-branch pin" }
+            if (seen.add(it)) (scopeField.get(it) as CoroutineScope).cancel()
         }
-        inspect(root)
-        tables?.toList()?.filter { it !== root }?.forEach(::inspect)
         assertLive()
     }
 
@@ -47,13 +70,6 @@ internal class LiveShadowBranchPin {
         check(seen.all { it.rasterizations == 0 }) { "Live-branch pin admitted a prepared shadow" }
         android.util.Log.i("PERF2_SHADOW_PIN", "branch=live caches=${seen.size} rasterizations=0")
     }
-}
-
-@Composable
-internal fun Modifier.pinLiveShadowBranch(pin: LiveShadowBranchPin? = null): Modifier {
-    val owner = pin ?: remember { LiveShadowBranchPin() }
-    owner.bind(currentComposer.compositionData, LocalInspectionTables.current)
-    return drawWithContent { owner.pinApplied(); drawContent(); owner.assertLive() }
 }
 
 /** TestComposeRules uses StandardTestDispatcher for effects, including rememberCoroutineScope.
@@ -77,16 +93,7 @@ internal class ShadowStates {
     private val raster = RetainedGlassShadow::class.java.getDeclaredField("raster\$delegate").apply { isAccessible = true }
     val count get() = seen.size
     fun bind(root: CompositionData, tables: Set<CompositionData>?) { this.root = root; this.tables = tables }
-    fun collect() {
-        fun visit(table: CompositionData) {
-            for (group in table.compositionGroups) {
-                for (value in group.data) if (value is RetainedGlassShadow && seen.none { it === value }) seen += value
-                visit(group)
-            }
-        }
-        visit(root)
-        tables?.toList()?.filter { it !== root }?.forEach(::visit)
-    }
+    fun collect() = visitShadows(root, tables) { value -> if (seen.none { it === value }) seen += value }
     private fun current(owner: RetainedGlassShadow): Any? = (raster.get(owner) as State<*>).value
     private fun matches(owner: RetainedGlassShadow): Boolean {
         val prepared = current(owner) ?: return false
@@ -102,5 +109,102 @@ internal class ShadowStates {
                 .put("rasterizations", owner.rasterizations).put("requestedKey", requested.get(owner).toString())
                 .put("retainedKeyMatches", matches(owner)))
         }
+    }
+}
+
+/** Glass and [content] over one backdrop, captured in both themes at each of [opacities] with the shadows held in their live branch or prepared.
+ * Identical test-only scheduling on independently frozen production arms.
+ * These are declared live/retained settled fixtures, never a first-presented-frame claim. Without a [mode] the glass is the one stored. */
+internal fun captureControlledReference(compose: ComposeContentTestRule, live: Boolean, mode: GlassRendererMode? = null, opacities: List<Float> = listOf(1f),
+    retheme: () -> Unit = {}, name: (branch: String, isDark: Boolean) -> String, content: @Composable (dark: () -> Boolean, opacity: () -> Float) -> Unit) {
+    val base = InstrumentationRegistry.getInstrumentation().targetContext
+    val context = object : ContextWrapper(base) {
+        override fun getSharedPreferences(ignored: String, mode: Int) =
+            base.getSharedPreferences("legacy-controlled-740", mode)
+    }
+    val raw = context.getSharedPreferences("interface", Context.MODE_PRIVATE)
+    raw.edit().clear().putString("glass-renderer", "None").commit()
+    val appearance = InterfacePreferences(context).read().glass.let { if (mode == null) it else it.copy(renderer = mode) }
+    val pin = LiveShadowBranchPin()
+    val shadows = ShadowStates()
+    var dark by mutableStateOf(false)
+    var opacity by mutableFloatStateOf(1f)
+    lateinit var source: FrostedBackdrop
+    val branch = if (live) "live" else "retained"
+    val root = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
+        ?: base.getExternalFilesDir(null)!!
+    compose.mainClock.autoAdvance = false
+    try {
+        compose.setContent {
+            val tables = remember { mutableSetOf<CompositionData>() }
+            shadows.bind(currentComposer.compositionData, tables)
+            pin.bind(currentComposer.compositionData, tables)
+            CompositionLocalProvider(LocalInspectionTables provides tables, LocalDensity provides Density(1f),
+                LocalGlassRendererRuntime provides remember { GlassRendererRuntime(appearance.renderer) },
+                LocalGlassAppearance provides appearance) {
+                LocalicaTheme { GlassPanelTheme(dark) {
+                    source = rememberFrostedBackdrop(Unit, dark = dark)
+                    val observe = Modifier.drawWithContent {
+                        if (live) pin.pinApplied()
+                        shadows.collect()
+                        drawContent()
+                        if (live) pin.assertLive()
+                    }
+                    Box(Modifier.size(320.dp, 400.dp).testTag("controlled-reference").then(observe)) {
+                        Canvas(Modifier.fillMaxSize().recordFrostedBackdrop(source)) {
+                            drawRect(Color(0xFFF4A020))
+                            for (x in 0 until 32) drawRect(if (x % 2 == 0) Color(0xFF1030E0) else Color(0xFFD02050),
+                                Offset(x * 10f, 120f), Size(10f, 200f))
+                        }
+                        CompositionLocalProvider(LocalFrostedBackdrop provides source) {
+                            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                                LiquidGlassSurface(Modifier.size(200.dp, 56.dp), cornerRadius = 28.dp, pressFeedback = false) {}
+                                content({ dark }, { opacity })
+                            }
+                        }
+                    }
+                } }
+            }
+        }
+        fun frame() {
+            if (live) advanceLiveShadowFrame(compose, pin)
+            else { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
+            compose.runOnIdle { shadows.collect() }
+        }
+        // Identical bounded warm-up, independent of observed pixel values.
+        repeat(64) { frame() }
+        for (isDark in listOf(false, true)) {
+            compose.runOnIdle(retheme)
+            for (alpha in opacities) {
+                compose.runOnIdle { dark = isDark; opacity = alpha }
+                repeat(8) { frame() }
+                if (!live) compose.waitUntil(10_000) { compose.runOnIdle { shadows.prepared() } }
+                compose.runOnIdle {
+                    if (mode != GlassRendererMode.FlatNone) {
+                        assertTrue(source.recorded)
+                        assertEquals(source.rendererGeneration, source.recordedGeneration)
+                        if (Build.VERSION.SDK_INT < 33) assertNotNull(source.snapshot)
+                    }
+                    assertTrue("The fixture must contain actual production shadows", shadows.count >= 1)
+                    if (live) pin.assertLive() else assertTrue(shadows.prepared())
+                }
+                val before = compose.runOnIdle { shadows.receipt(live) }
+                val image = compose.onNodeWithTag("controlled-reference").captureToImage()
+                val after = compose.runOnIdle { shadows.receipt(live) }
+                assertEquals("Native copy cannot cross a shadow branch or key", before.toString(), after.toString())
+                val prefix = name(branch, isDark)
+                File(root, "$prefix.png").outputStream().use { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+                File(root, "$prefix.json").writeText(JSONObject().put("api", Build.VERSION.SDK_INT)
+                    .put("branch", branch).put("dark", isDark).put("alpha", alpha).put("mode", appearance.renderer.name).put("clockMs", compose.mainClock.currentTime)
+                    .put("rendererGeneration", source.rendererGeneration.toString())
+                    .put("recordedGeneration", source.recordedGeneration.toString())
+                    .put("sourceReady", source.recorded && (Build.VERSION.SDK_INT >= 33 || source.snapshot != null))
+                    .put("shadowsBefore", before).put("shadowsAfter", after).toString(2))
+            }
+        }
+    } finally {
+        compose.mainClock.autoAdvance = true
+        raw.edit().clear().commit()
+        base.deleteSharedPreferences("legacy-controlled-740")
     }
 }
