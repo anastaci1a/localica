@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package io.github.anastaci1a.localica.ui.layout
 
 import androidx.compose.foundation.layout.*
@@ -11,17 +12,25 @@ import io.github.anastaci1a.localica.ui.spec.PopupViewportInsets
 import io.github.anastaci1a.localica.ui.spec.fixedViewportHeight
 import kotlin.math.roundToInt
 
+/** The keyboard inset, never above the travel it belongs to: before API 30 a longer inset animation can report
+ * the old height again after the hide has ended (#1139). */
+internal val WindowInsets.Companion.travellingIme: WindowInsets
+    @Composable get() = ime.exclude(ime.exclude(imeAnimationSource.union(imeAnimationTarget)))
+
+@Composable internal fun Modifier.popupSafeDrawingPadding(): Modifier =
+    windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).union(WindowInsets.travellingIme))
+
 /** Actual layout-owned viewport; an IME extent is measured rather than animated here. */
 @Composable
 internal fun PopupViewportSlot(heightSizing: GlassDialogHeight, insets: PopupViewportInsets,
     modifier: Modifier = Modifier, content: @Composable PopupViewportScope.() -> Unit) {
     val fixed = heightSizing is GlassDialogHeight.ViewportFraction
     require(fixed == (insets == PopupViewportInsets.SystemBarsAndCutout))
-    val ime = WindowInsets.ime
+    val ime = WindowInsets.travellingIme
     val consumed = remember { arrayOf(WindowInsets(0, 0, 0, 0)) }
     val padding = when (insets) {
         PopupViewportInsets.None -> Modifier
-        PopupViewportInsets.SafeDrawingAndIme -> Modifier.safeDrawingPadding().imePadding()
+        PopupViewportInsets.SafeDrawingAndIme -> Modifier.popupSafeDrawingPadding()
         PopupViewportInsets.SystemBarsAndCutout -> Modifier.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
     }
     BoxWithConstraints(Modifier.fillMaxSize().then(padding).then(modifier)) {
@@ -49,7 +58,7 @@ internal data class PopupViewportMeasurement(val viewportHeight: Int, val conten
 
 /** The presenter attaches both modifiers to the same measured foreground chain. */
 internal class PopupViewportScope internal constructor(val constraints: Constraints,
-    private val heightSizing: GlassDialogHeight, private val ime: WindowInsets,
+    private val heightSizing: GlassDialogHeight, val ime: WindowInsets,
     private val consumed: Array<WindowInsets>) {
     private val fixed = heightSizing is GlassDialogHeight.ViewportFraction
     val measureModifier: Modifier = if (fixed)

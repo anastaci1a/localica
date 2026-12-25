@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica
 
+import android.view.View
 import android.view.WindowManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -8,7 +9,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -17,6 +20,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -40,6 +44,14 @@ class TagEditorChromeLayoutTest {
     private val controller get() = (instrumentation.targetContext.applicationContext as LocalicaApplication).tagEditing
     private val track = Track("chrome-layout:missing", "Chrome layout song", fileName = "chrome.mp3", relativePath = "chrome.mp3")
     private var titleStyle: TextStyle? = null
+    private var popup by mutableStateOf<View?>(null)
+    private lateinit var popupIme: WindowInsets
+
+    /** Also reads the raw keyboard inset of the [popup] window, whose own content need not show it. */
+    private fun setContent(content: @Composable () -> Unit) = compose.setContent {
+        content()
+        popup?.let { CompositionLocalProvider(LocalView provides it) { popupIme = WindowInsets.ime } }
+    }
 
     @Before fun idleController() {
         compose.runOnIdle {
@@ -54,7 +66,7 @@ class TagEditorChromeLayoutTest {
     }
 
     private fun openEditor() {
-        compose.setContent { EngineTheme(reduced = true) {
+        setContent { EngineTheme(reduced = true) {
             titleStyle = MaterialTheme.typography.titleLarge
             val source = rememberFrostedBackdrop(Unit, dark = false)
             Box(Modifier.fillMaxSize()) {
@@ -227,5 +239,36 @@ class TagEditorChromeLayoutTest {
             assertTrue("The requested native viewport is on screen", origin[0] >= 0 && origin[1] >= 0 &&
                 origin[0] + widthPx <= display.widthPixels && origin[1] + heightPx <= display.heightPixels)
         }
+    }
+
+    @Test fun aLeftoverKeyboardHeightDoesNotShortenTheEditor() {
+        openEditor()
+        assertLeftoverKeyboardHeightMovesNothing(node("frame"))
+    }
+
+    @Test fun aLeftoverKeyboardHeightDoesNotMoveADialog() {
+        setContent { EngineTheme { GlassDialog({}) { Box(Modifier.fillMaxWidth().height(200.dp).testTag("popup-body")) } } }
+        assertLeftoverKeyboardHeightMovesNothing(compose.onNodeWithTag("popup-body"))
+    }
+
+    @Test fun aLeftoverKeyboardHeightDoesNotShortenASettingsPage() {
+        setContent { EngineTheme { SettingsPage("Settings", {}) { Box(Modifier.fillMaxSize().testTag("popup-body")) } } }
+        assertLeftoverKeyboardHeightMovesNothing(compose.onNodeWithTag("popup-body"))
+    }
+
+    @Test fun aLeftoverKeyboardHeightDoesNotMoveTheArtworkButtons() {
+        setContent { EngineTheme { GlassDialog({}, GlassPlacement.Page) { ArtworkViewerContent(null, false, {}) } } }
+        assertLeftoverKeyboardHeightMovesNothing(compose.onNodeWithContentDescription("Save artwork"))
+    }
+
+    /** Before API 30 another inset animation can report the old height after the keyboard's hide has ended (#1139). */
+    private fun assertLeftoverKeyboardHeightMovesNothing(node: SemanticsNodeInteraction) {
+        compose.awaitExpectedWindowFocus(node)
+        val view = (node.fetchSemanticsNode().root as ViewRootForTest).view
+        compose.runOnIdle { popup = view }
+        val settled = node.getUnclippedBoundsInRoot()
+        compose.runOnIdle { view.deliverImeFrame(400) }
+        assertEquals(settled, node.getUnclippedBoundsInRoot())
+        compose.runOnIdle { assertEquals("The raw height arrived", 400, popupIme.getBottom(Density(1f))) }
     }
 }

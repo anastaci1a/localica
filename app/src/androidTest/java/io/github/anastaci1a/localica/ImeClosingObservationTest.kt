@@ -8,12 +8,25 @@ import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import io.github.anastaci1a.localica.ui.rememberImeClosing
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+
+/** One animation frame through Compose's own listener, as the platform or the pre-API 30 animator delivers it. */
+internal fun View.deliverImeFrame(bottom: Int) {
+    val insets = WindowInsetsCompat.Builder(ViewCompat.getRootWindowInsets(this)!!).setInsets(WindowInsetsCompat.Type.ime(),
+        androidx.core.graphics.Insets.of(0, 0, 0, bottom)).build()
+    if (Build.VERSION.SDK_INT >= 30) dispatchWindowInsetsAnimationProgress(insets.toWindowInsets()!!, emptyList())
+    else {
+        val listener = getTag(androidx.core.R.id.tag_window_insets_animation_callback)
+        val callback = listener.javaClass.getDeclaredField("mCallback").apply { isAccessible = true }.get(listener)
+        (callback as WindowInsetsAnimationCompat.Callback).onProgress(insets, mutableListOf())
+    }
+}
 
 class ImeClosingObservationTest {
     @get:Rule val compose = createComposeRule()
@@ -24,18 +37,6 @@ class ImeClosingObservationTest {
         override fun getRight(density: Density, layoutDirection: LayoutDirection) = 0
         override fun getTop(density: Density) = 0
         override fun getBottom(density: Density) = bottom
-    }
-
-    /** One animation frame through Compose's own listener, as the platform or the pre-API 30 animator delivers it. */
-    private fun View.deliverImeFrame(bottom: Int) {
-        val insets = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.ime(),
-            androidx.core.graphics.Insets.of(0, 0, 0, bottom)).build()
-        if (Build.VERSION.SDK_INT >= 30) dispatchWindowInsetsAnimationProgress(insets.toWindowInsets()!!, emptyList())
-        else {
-            val listener = getTag(androidx.core.R.id.tag_window_insets_animation_callback)
-            val callback = listener.javaClass.getDeclaredField("mCallback").apply { isAccessible = true }.get(listener)
-            (callback as WindowInsetsAnimationCompat.Callback).onProgress(insets, mutableListOf())
-        }
     }
 
     @OptIn(ExperimentalLayoutApi::class)

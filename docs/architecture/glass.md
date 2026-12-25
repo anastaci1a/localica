@@ -2,7 +2,7 @@
 hull_files:
   - app/src/main/java/io/github/anastaci1a/localica/ui/GlassMorph.kt
   - app/src/main/java/io/github/anastaci1a/localica/ui/GlassRendererRuntime.kt
-hull_hash: 6eb7e2f2bf8330bb44881677161bcbed01b5e56f4115f8e7c5151d1abb5db5fd
+hull_hash: 159d76c73f8a69513431c63ee644d6a9d0e59523e8e4274f09e1508e22393e7b
 ---
 # Glass
 

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.editing.CoverImages
+import io.github.anastaci1a.localica.ui.layout.popupSafeDrawingPadding
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -47,7 +48,7 @@ internal fun ArtworkCrop(uri: String, onDismiss: () -> Unit, onCropped: (String)
         centerY = centerY.coerceIn(half / image.height, 1f - half / image.height)
     }
     GlassDialog({ if (!saving) onDismiss() }, GlassPlacement.Page) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize().popupSafeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Crop artwork", style = MaterialTheme.typography.titleLarge)
             Text("Move and pinch the image to fill the square.", style = MaterialTheme.typography.bodyMedium)
             Box(Modifier.weight(1f), contentAlignment = androidx.compose.ui.Alignment.Center) {

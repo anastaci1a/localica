@@ -126,7 +126,7 @@ internal fun TagEditorDialog(state: TagEditorState, controller: TagEditingContro
         val nativeFocus = rememberPopupEditorFocus(nativeBodyScroll) { nativeModal?.blocked != true }
         OnModalGestureCancellation { nativeFocus.modalCancellation() }
         Surface(Modifier.fillMaxWidth().fillMaxHeight().testTag("tag-editor-sheet"), color = androidx.compose.ui.graphics.Color.Transparent) {
-            Column(Modifier.fillMaxSize().imePadding().testTag("tag-editor-frame").padding(chrome.perimeterDp.dp),
+            Column(Modifier.fillMaxSize().testTag("tag-editor-frame").padding(chrome.perimeterDp.dp),
                 verticalArrangement = Arrangement.spacedBy(chrome.gapDp.dp)) {
                 Row(Modifier.fillMaxWidth().testTag("tag-editor-header"), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (state.artworkOnly) "Change artwork" else "Edit ${state.tracks.size} ${if (state.tracks.size == 1) "song" else "songs"}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)

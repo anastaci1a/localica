@@ -32,6 +32,7 @@ import androidx.core.content.ContextCompat
 import io.github.anastaci1a.localica.library.ArtworkReader
 import io.github.anastaci1a.localica.library.ArtworkSaveResult
 import io.github.anastaci1a.localica.library.ArtworkSaver
+import io.github.anastaci1a.localica.ui.layout.popupSafeDrawingPadding
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -112,7 +113,7 @@ internal fun ArtworkViewerContent(artwork: ImageBitmap?, loading: Boolean, onDis
                 translationY = if (artwork == null) 0f else state.transform.offset.y
             }, shape = RectangleShape, contentScale = ContentScale.Fit, emptyText = "No embedded artwork available", tintUris = tintUris)
         }
-        Box(Modifier.matchParentSize().safeDrawingPadding().padding(16.dp)) {
+        Box(Modifier.matchParentSize().popupSafeDrawingPadding().padding(16.dp)) {
             Box(Modifier.align(Alignment.TopStart)) {
                 ActionIcon(AppIcon.ActionClose, "Close artwork", onClick = onDismiss)
             }

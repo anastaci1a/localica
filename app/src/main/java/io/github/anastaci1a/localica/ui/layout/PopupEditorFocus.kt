@@ -30,7 +30,7 @@ internal fun rememberPopupEditorFocus(state: ScrollState, admission: () -> Boole
     val handle = rememberNativeViewportRelocation(state, view) {
         view.isAttachedToWindow && view.hasWindowFocus() && latestAdmission()
     }
-    val ime = WindowInsets.ime
+    val ime = WindowInsets.travellingIme
     val source = WindowInsets.imeAnimationSource
     val target = WindowInsets.imeAnimationTarget
     val layout = remember(view, state, handle) { PopupEditorFocus(state, ime, source, target, handle) }

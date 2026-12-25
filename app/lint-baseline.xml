@@ -939,23 +939,23 @@
     <issue
         id="LiteralUiSpacing"
         message="Use validated Spec tokens"
-        errorLine1="        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {"
-        errorLine2="                                                                   ~~~~~">
+        errorLine1="        Column(Modifier.fillMaxSize().popupSafeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {"
+        errorLine2="                                                                        ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/ArtworkCrop.kt"
-            line="50"
-            column="68"/>
+            line="51"
+            column="73"/>
     </issue>
 
     <issue
         id="LiteralUiSpacing"
         message="Use validated Spec tokens"
-        errorLine1="        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {"
-        errorLine2="                                                                                                                      ~~~~~">
+        errorLine1="        Column(Modifier.fillMaxSize().popupSafeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {"
+        errorLine2="                                                                                                                           ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/ArtworkCrop.kt"
-            line="50"
-            column="119"/>
+            line="51"
+            column="124"/>
     </issue>
 
     <issue
@@ -1016,12 +1016,12 @@
     <issue
         id="LiteralUiSpacing"
         message="Use validated Spec tokens"
-        errorLine1="        Box(Modifier.matchParentSize().safeDrawingPadding().padding(16.dp)) {"
-        errorLine2="                                                                    ~~~~~">
+        errorLine1="        Box(Modifier.matchParentSize().popupSafeDrawingPadding().padding(16.dp)) {"
+        errorLine2="                                                                         ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/ArtworkViewer.kt"
-            line="115"
-            column="69"/>
+            line="116"
+            column="74"/>
     </issue>
 
     <issue
@@ -6308,11 +6308,11 @@
     <issue
         id="NonPresetScreenLayout"
         message="Use stock screen layout slots"
-        errorLine1="        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {"
+        errorLine1="        Column(Modifier.fillMaxSize().popupSafeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {"
         errorLine2="        ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/ArtworkCrop.kt"
-            line="50"
+            line="51"
             column="9"/>
     </issue>
 
@@ -6418,11 +6418,11 @@
     <issue
         id="NonPresetScreenLayout"
         message="Use stock screen layout slots"
-        errorLine1="        Box(Modifier.matchParentSize().safeDrawingPadding().padding(16.dp)) {"
+        errorLine1="        Box(Modifier.matchParentSize().popupSafeDrawingPadding().padding(16.dp)) {"
         errorLine2="        ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/ArtworkViewer.kt"
-            line="115"
+            line="116"
             column="9"/>
     </issue>
 
@@ -8816,11 +8816,11 @@
     <issue
         id="NonPresetScreenLayout"
         message="Use stock screen layout slots"
-        errorLine1="            Column(Modifier.fillMaxSize().safeDrawingPadding()) {"
+        errorLine1="            Column(Modifier.fillMaxSize().popupSafeDrawingPadding()) {"
         errorLine2="            ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/SettingsComponents.kt"
-            line="39"
+            line="40"
             column="13"/>
     </issue>
 
@@ -9223,7 +9223,7 @@
     <issue
         id="NonPresetScreenLayout"
         message="Use stock screen layout slots"
-        errorLine1="            Column(Modifier.fillMaxSize().imePadding().testTag(&quot;tag-editor-frame&quot;).padding(chrome.perimeterDp.dp),"
+        errorLine1="            Column(Modifier.fillMaxSize().testTag(&quot;tag-editor-frame&quot;).padding(chrome.perimeterDp.dp),"
         errorLine2="            ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/TagEditor.kt"

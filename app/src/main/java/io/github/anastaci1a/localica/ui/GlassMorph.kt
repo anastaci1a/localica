@@ -880,7 +880,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                 var previousViewport by remember { mutableStateOf(viewportIdentity) }
                 // Keep the keyboard-open viewport after IME dismissal. A nested
                 // action menu freezes its parent's position until it has returned.
-                val imeHeight = if (viewportSized) 0 else WindowInsets.ime.getBottom(density)
+                val imeHeight = if (viewportSized) 0 else ime.getBottom(density)
                 val imeSource = if (viewportSized) 0 else WindowInsets.imeAnimationSource.getBottom(density)
                 val imeTarget = if (viewportSized) 0 else WindowInsets.imeAnimationTarget.getBottom(density)
                 val safeBottom = WindowInsets.systemBars.union(WindowInsets.displayCutout).getBottom(density)

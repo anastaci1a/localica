@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.R
+import io.github.anastaci1a.localica.ui.layout.popupSafeDrawingPadding
 import io.github.anastaci1a.localica.ui.layout.settingsLinkMarker
 import io.github.anastaci1a.localica.ui.layout.preferenceHeadingInset
 import androidx.compose.ui.graphics.Color
@@ -36,7 +37,7 @@ internal fun <T : Any> SettingsNavigationPage(target: T, title: (T) -> String, o
     GlassDialog(onSystemBack, GlassPlacement.Page) {
         GlassPopupNavigation(target, Modifier.fillMaxSize(), direction) { shown ->
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Column(Modifier.fillMaxSize().popupSafeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(min = 64.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     ActionIcon(AppIcon.ActionChevronLeft, backLabel, onClick = onBack)
