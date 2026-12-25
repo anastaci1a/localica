@@ -112,22 +112,12 @@ internal val LocalSurfaceShadows = staticCompositionLocalOf<ShadowPlane?> { null
     }
 }
 
-@Composable internal fun Modifier.clearGlassShadow(strength: Float, spread: Float, radius: Dp?, visible: () -> Boolean = { true }): Modifier =
-    clearGlassShadowImpl(strength,spread,radius,null,null,visible)
-
-/** Receiver-aware adapter; original positional/trailing-lambda API stays unchanged. */
-@Composable internal fun Modifier.clearGlassReceiverShadow(strength: Float, spread: Float, radius: Dp?,
-    exclusion: () -> GlassShadowExclusion? = { null },
-    receiver: () -> GlassShadowReceiver?): Modifier = clearGlassShadowImpl(strength,spread,radius,receiver,exclusion) { true }
-
-@Composable private fun Modifier.clearGlassShadowImpl(strength: Float, spread: Float, radius: Dp?,
-    receiver: (() -> GlassShadowReceiver?)?, exclusion: (() -> GlassShadowExclusion?)?, visible: () -> Boolean): Modifier {
+@Composable internal fun Modifier.clearGlassShadow(strength: Float, spread: Float, radius: Dp?, visible: () -> Boolean = { true }): Modifier {
     val cache = rememberGlassShadow()
     return drawBehind {
     if (!visible()) return@drawBehind
     val corner = (radius?.toPx() ?: size.minDimension / 2).coerceIn(0f, size.minDimension / 2)
-    with(cache) { draw(listOf(RoundRect(0f, 0f, size.width, size.height, CornerRadius(corner)) to 1f), strength, spread,
-        receiver?.invoke(), exclusion?.invoke()) }
+    with(cache) { draw(listOf(RoundRect(0f, 0f, size.width, size.height, CornerRadius(corner)) to 1f), strength, spread) }
     }
 }
 

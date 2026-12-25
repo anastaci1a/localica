@@ -420,10 +420,6 @@ internal fun hoverComponents(rest: List<Rect>, gap: Float): List<List<Int>> {
     return result
 }
 
-/** Optical depth belongs to each connected body, never the hull of separated selections. */
-internal fun selectionComponents(regions: List<SelectionRegion>, gap: Float): List<List<SelectionRegion>> =
-    hoverComponents(regions.map { it.bounds }, gap).map { group -> group.map { regions[it] } }
-
 /** One analytic outline, driven by presented geometry and the existing motion progress.
  * [rest] remains an adapter parameter; it never authorizes a tether across a displayed gap. */
 internal fun connectedSelectionPath(regions: List<SelectionRegion>, gap: Float,
