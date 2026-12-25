@@ -2,7 +2,7 @@ package io.github.anastaci1a.localica.lastfm
 
 /** Progress is ephemeral. Only completed, validated pages contribute; it is never a saved snapshot. */
 data class LastFmProgress(val page: Int = 0, val totalPages: Int = 0, val songs: Int = 0, val artists: Int = 0, val albums: Int = 0,
-    val reportedPercent: Int? = null) {
+    val reportedPercent: Int? = null, val kind: String = "Syncing…") {
     val percent: Int get() = reportedPercent?.coerceIn(0, 100) ?: if (totalPages == 0) 0 else (100L * page / totalPages).toInt().coerceIn(0, 100)
     val label: String get() = "$percent% · $songs songs · $artists artists · $albums known albums"
 }

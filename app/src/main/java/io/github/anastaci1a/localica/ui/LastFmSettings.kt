@@ -130,6 +130,7 @@ internal fun LastFmSettings(controller: LastFmController) {
             }
             Text("Local plays add temporarily to the archived counts. A refresh replaces that base and clears the additions. Local listening history is kept. Recent ranges use local history.", style = MaterialTheme.typography.bodyMedium)
             SettingsEntry("Full rescan") { GlassActionButton(AppIcon.ActionRescan, "Full rescan", enabled = canSync) { controller.sync(username, fullRescan = true) } }
+            Text("Reads the whole account and replaces the archive. Match choices and local history are kept.", style = MaterialTheme.typography.bodySmall)
             SettingsEntry("Disconnect Last.fm") { GlassActionButton(AppIcon.ActionClose, "Disconnect Last.fm", enabled = saved.username.isNotBlank(),
                 modifier = Modifier.testTag("lastfm-disconnect"), onClick = controller::disconnect) }
             Text("Turning Last.fm off or disconnecting keeps the archive and match choices on this device.", style = MaterialTheme.typography.bodySmall)
@@ -148,14 +149,17 @@ internal fun LastFmSettings(controller: LastFmController) {
 private fun LastFmConnection(controller: LastFmController, state: LastFmState, onlineAllowed: Boolean, active: Boolean,
     username: String, onUsername: (String) -> Unit, canSync: Boolean) {
     val context = LocalContext.current
+    val archived = state.saved.snapshot?.username; val first = !archived.equals(username.trim(), true)
     CompositionLocalProvider(LocalSettingsEnabled provides !state.unread) { BooleanPreference("Last.fm", active, controller::setActive) }
     Text("Read-only sync sends your username to Last.fm to fetch play counts. It never uploads listening history or audio.", style = MaterialTheme.typography.bodyMedium)
     SettingsEntry("Last.fm username") { GlassTextField(username, onUsername, label = { Text("Last.fm username") }, singleLine = true,
         enabled = controller.enabled && onlineAllowed && active && !state.loading && !state.syncing,
         modifier = Modifier.fillMaxWidth().testTag("lastfm-username")) }
-    SettingsEntry("Sync now") { GlassActionButton(AppIcon.ActionRefresh, if (state.syncing) "Syncing…" else if (state.saved.snapshot == null) "Sync now" else "Quick refresh",
+    SettingsEntry("Sync now") { GlassActionButton(AppIcon.ActionRefresh, if (state.syncing) "Syncing…" else if (first) "Sync now" else "Quick refresh",
         enabled = canSync, modifier = Modifier.testTag("lastfm-sync")) { controller.sync(username) } }
-    Text("Wait a minute between syncs. Quick refresh fetches recent changes; Full rescan fetches the complete account.", style = MaterialTheme.typography.bodySmall)
+    if (first && !state.loading && (archived == null || username.isNotBlank())) Text(if (archived == null) "The first sync reads the whole account."
+        else "First sync of ${username.trim()}. It replaces the archive of $archived.", Modifier.testTag("lastfm-first-sync"), style = MaterialTheme.typography.bodySmall)
+    Text("Wait a minute between syncs. Quick refresh fetches recent changes; Full rescan fetches the complete account. After a long break, Full rescan can be faster.", style = MaterialTheme.typography.bodySmall)
     SettingsEntry("Last sync") { Text(state.saved.snapshot?.let { "Last sync: ${lastFmSyncTime(context, it.syncedAt)} · ${it.username}" }
         ?: if (state.unread) "Last sync: unknown" else "Last sync: never", Modifier.testTag("lastfm-last-sync")) }
 }

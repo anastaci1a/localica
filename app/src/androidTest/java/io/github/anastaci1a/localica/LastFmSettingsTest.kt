@@ -99,11 +99,17 @@ class LastFmSettingsTest {
         try {
             compose.showLastFmSettings(controller, snapshot)
             compose.waitUntil(5000) { !controller.state.value.loading }
-            compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("lastfm-username")), useUnmergedTree = true).performTextInput("fixture-user")
+            val username = compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("lastfm-username")), useUnmergedTree = true)
+            username.performTextInput("fixture-user")
+            compose.onNodeWithTag("lastfm-first-sync").assertTextEquals("The first sync reads the whole account.")
             compose.onNodeWithTag("lastfm-sync").performScrollTo().performClick()
-            compose.waitUntil(5000) { controller.matches.value.counts["song"] == 42L }
+            compose.waitUntil(5000) { !controller.state.value.syncing && controller.matches.value.counts["song"] == 42L }
             compose.onNodeWithTag("lastfm-review-summary").performScrollTo().assertTextEquals("1 matched · 1 to review")
             compose.onNodeWithText("Data", useUnmergedTree = true).performScrollTo().performClick()
+            username.performTextReplacement("other")
+            compose.onNodeWithTag("lastfm-first-sync").assertTextEquals("First sync of other. It replaces the archive of fixture-user.")
+            username.performTextReplacement("fixture-user")
+            compose.onNodeWithTag("lastfm-first-sync").assertDoesNotExist()
             compose.onNode(isToggleable() and hasText("Use Last.fm counts")).performScrollTo().performClick()
             compose.waitUntil(5000) { controller.state.value.saved.useCounts }
             assertEquals(42L, runBlocking { controller.applyTo(flowOf(local)).first().tracks["song"] })

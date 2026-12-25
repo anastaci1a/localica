@@ -26,9 +26,9 @@ import io.github.anastaci1a.localica.ui.spec.StockUiSpec
 
 /** Last.fm dashboard geometry; drawing has no input or animation ownership. */
 @Composable
-internal fun LastFmDashboardHeader(progress: LastFmProgress?, syncing: Boolean, content: @Composable () -> Unit) {
+internal fun LastFmDashboardHeader(progress: LastFmProgress, syncing: Boolean, content: @Composable () -> Unit) {
     val spaces = StockUiSpec.space
-    val percent = progress?.percent ?: 0
+    val percent = progress.percent
     val accent = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f)
     Row(Modifier.fillMaxWidth().padding(spaces.getValue(Space.Comfortable)),
@@ -43,7 +43,7 @@ internal fun LastFmDashboardHeader(progress: LastFmProgress?, syncing: Boolean, 
             Text("$percent%", Modifier.testTag("lastfm-sync-percent"), style = MaterialTheme.typography.bodyMedium)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spaces.getValue(Space.Tight))) {
-            Text(if (syncing) "Syncing…" else "Last.fm archive", style = MaterialTheme.typography.titleMedium)
+            Text(if (syncing) progress.kind else "Last.fm archive", style = MaterialTheme.typography.titleMedium)
             content()
         }
     }

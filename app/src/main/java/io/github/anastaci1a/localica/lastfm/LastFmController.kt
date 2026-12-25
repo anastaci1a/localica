@@ -307,12 +307,15 @@ class LastFmController(private val store: LastFmStore, private val syncer: LastF
         if (syncJob?.isActive == true || workerJob?.isActive == true) return
         syncJob = scope.launch {
             ready.await(); settingsSettled()
+            val user = username.trim(); val full = fullRescan || archive(user) == null
             if (state.value.saved.keepSyncingInBackground && background != null && enabled && networkConsent.allowed.value && featureActive()) {
-                try { if (fullRescan) background.enqueueFullRescan(username.trim()) else background.enqueue(username.trim()) }
+                try { background.enqueue(user, full, kind(user, full)) }
                 catch (_: Exception) { mutable.value = state.value.copy(problem = "Could not start background sync. Try again.") }
-            } else performSync(username, fullRescan = fullRescan)
+            } else performSync(user, fullRescan = full)
         }
     }
+    private fun archive(user: String) = state.value.saved.snapshot?.takeIf { it.username.equals(user, true) }
+    private fun kind(user: String, fullRescan: Boolean) = if (!fullRescan) "Refreshing" else if (archive(user) == null) "First sync" else "Full rescan"
     suspend fun syncInBackground(username: String, attempt: String, fullRescan: Boolean = false,
         progress: suspend (LastFmProgress) -> Unit = {}): Boolean {
         require(attempt.isNotBlank()); ready.await(); settingsSettled(); workerJob = currentCoroutineContext()[Job]
@@ -342,21 +345,28 @@ class LastFmController(private val store: LastFmStore, private val syncer: LastF
             if (!networkConsent.allowed.value) throw LastFmFailure("Online features are off. Enable them before syncing.")
             if (!featureActive()) throw LastFmFailure("Last.fm is off. Your saved archive is kept.")
             if (user.isBlank() || user.length > 128 || user.any { it.isWhitespace() || it.isISOControl() }) throw LastFmFailure("Enter a valid Last.fm username.")
-            writes.withLock {
+            val started = LastFmProgress(kind = kind(user, fullRescan))
+            val base: LastFmSnapshot? = writes.withLock {
+                if (state.value.loading) throw LastFmFailure(UNREAD)
                 val saved = state.value.saved; val time = now(); val previous = saved.attemptedAt
                 val resuming = attempt != null && attempt == saved.activeAttempt && user.equals(saved.username, true)
                 if (!resuming && previous != null && time >= previous && time - previous < 60_000) throw LastFmFailure("Wait a minute between Last.fm syncs.")
+                val old: LastFmSnapshot? = if (fullRescan) null else archive(user) ?: throw LastFmFailure("There is no archive of this account to refresh. Sync again to read the whole account.")
+                if (old != null && time / 1000 < old.positionSeconds) throw LastFmFailure("This device's clock is earlier than the last sync. If the clock is correct, use Full rescan.")
                 generation++; token = generation; startedAt = time
                 save(saved.copy(username = user, attemptedAt = time, activeAttempt = attempt))
-                mutable.value = state.value.copy(syncing = true, progress = LastFmProgress())
+                mutable.value = state.value.copy(syncing = true, progress = started)
+                old
             }
-            progress(LastFmProgress())
-            val previous = state.value.saved.snapshot?.takeIf { it.username.equals(user, true) }
-            val tracks = syncer.refresh(user, previous, fullRescan, startedAt / 1000, onProgress = { update ->
+            progress(started)
+            val report: suspend (LastFmProgress) -> Unit = {
+                val update = it.copy(kind = started.kind)
                 currentCoroutineContext().ensureActive()
                 writes.withLock { if (generation == token) mutable.value = state.value.copy(progress = update) }
                 progress(update)
-            }) { networkConsent.allowed.value && state.value.saved.active && generation == token }
+            }
+            val mayRequest = { networkConsent.allowed.value && state.value.saved.active && generation == token }
+            val tracks = if (base == null) syncer.fetch(user, report, mayRequest) else syncer.refresh(user, base, startedAt / 1000, report, mayRequest)
             val baseline = localStatistics.first().tracks.toMap()
             writes.withLock {
                 currentCoroutineContext().ensureActive()
@@ -381,8 +391,7 @@ class LastFmController(private val store: LastFmStore, private val syncer: LastF
 data class LastFmBackgroundState(val active: Boolean, val progress: LastFmProgress? = null, val problem: String? = null)
 interface LastFmBackground {
     val updates: Flow<LastFmBackgroundState> get() = emptyFlow()
-    suspend fun enqueue(username: String)
-    suspend fun enqueueFullRescan(username: String) = enqueue(username)
+    suspend fun enqueue(username: String, fullRescan: Boolean, kind: String)
     fun cancel()
     suspend fun cancelAndAwait() = cancel()
     fun cancelIfConsentDenied() = cancel()

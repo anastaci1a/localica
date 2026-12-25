@@ -148,6 +148,7 @@ class LastFmDashboardTest {
             compose.onNodeWithTag("lastfm-dashboard-card").performScrollTo()
             compose.onNodeWithTag("lastfm-sync-percent").assertTextEquals("33%")
             compose.onNodeWithTag("lastfm-progress").assertTextEquals("1 song · 1 artist · 1 album")
+            compose.onNodeWithText("Full rescan").assertIsDisplayed()
             assertEquals(4, f.store.saved.snapshot!!.tracks.size)
             assertHeaderActionsInsideCard("Stop sync")
             capture("10-syncing-header")

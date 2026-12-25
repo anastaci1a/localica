@@ -10,7 +10,10 @@ data class LastFmTrack(val artist: String, val title: String, val plays: Long, v
         .joinToString("") { "${it.length}:$it" }
 }
 data class LastFmSnapshot(val username: String, val syncedAt: Long, val tracks: List<LastFmTrack>,
-    val localBaseline: Map<String, Long>? = null, val refreshBoundarySeconds: Long? = null)
+    val localBaseline: Map<String, Long>? = null, val refreshBoundarySeconds: Long? = null) {
+    /** Device time at the start of the last completed sync; archives without it use their end. */
+    val positionSeconds: Long get() = refreshBoundarySeconds ?: (syncedAt / 1000)
+}
 data class SavedLastFm(val username: String = "", val useCounts: Boolean = false,
     val snapshot: LastFmSnapshot? = null, val mappings: Map<String, String> = emptyMap(), val attemptedAt: Long? = null, val active: Boolean = true,
     val keepSyncingInBackground: Boolean = true, val activeAttempt: String? = null)

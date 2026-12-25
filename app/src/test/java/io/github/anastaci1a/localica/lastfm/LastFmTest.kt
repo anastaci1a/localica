@@ -133,7 +133,7 @@ class LastFmTest {
         val controller = LastFmController(store, LastFmSync(LastFmApi { _, page ->
             if (page == 1) LastFmPage(1, 2, listOf(LastFmTrack("A", "New", 99))) else throw LastFmFailure("Offline")
         }, {}), flowOf(LibrarySnapshot()), true, TestConsent(), scope, { 100_000 })
-        controller.ready(2000); controller.sync("user")
+        controller.ready(2000); controller.sync("user", fullRescan = true)
         withTimeout(2000) { controller.state.first { it.problem == "Offline" } }
         assertEquals(old.snapshot!!.tracks, store.saved.snapshot!!.tracks); assertEquals(old.snapshot!!.syncedAt, store.saved.snapshot!!.syncedAt); assertTrue(store.saved.useCounts)
     }

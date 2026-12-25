@@ -31,7 +31,7 @@ A username starts explicit read-only sync without passwords/OAuth. Background co
 
 ### Sync
 
-Publish one complete snapshot only after every request succeeds. Recent scrobbles and authoritative counts support incremental refresh; large changes use full paging. Paced retries have a one-minute attempt limit. Failure preserves the archive, isolated by account. Unread data blocks edits and syncs until retry or deletion. Atomic data and a separate summary cache keep cached opening independent of parsing.
+Publish one complete snapshot only after every request succeeds. Refresh reads recent scrobbles and counts; first syncs and chosen rescans read everything. Paced retries have a one-minute attempt limit. Failure preserves the archive, isolated by account. Unread data blocks edits and syncs until retry or deletion. Atomic data and a separate summary cache keep cached opening independent of parsing.
 
 ### Counts
 

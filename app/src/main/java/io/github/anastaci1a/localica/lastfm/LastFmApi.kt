@@ -8,21 +8,20 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-class LastFmFailure(message: String, val retryable: Boolean = false, val needsFullRescan: Boolean = false) : Exception(message)
+class LastFmFailure(message: String, val retryable: Boolean = false) : Exception(message)
 data class LastFmPage(val number: Int, val totalPages: Int, val tracks: List<LastFmTrack>)
 data class LastFmRecentTrack(val artist: String, val title: String, val timestampSeconds: Long, val album: String? = null, val mbid: String? = null)
 data class LastFmRecentPage(val number: Int, val totalPages: Int, val tracks: List<LastFmRecentTrack>)
 fun interface LastFmApi {
     suspend fun page(username: String, number: Int): LastFmPage
-    fun supportsQuickRefresh(): Boolean = false
     suspend fun recent(username: String, number: Int, from: Long, through: Long): LastFmRecentPage = throw LastFmFailure("Use a full rescan in this build.")
-    suspend fun info(username: String, track: LastFmTrack): LastFmTrack = throw LastFmFailure("Use a full rescan in this build.")
+    /** The name and account count as Last.fm answers them, or null when it has no usable count for this song. */
+    suspend fun info(username: String, track: LastFmTrack): LastFmTrack? = throw LastFmFailure("Use a full rescan in this build.")
 }
 
 /** Three fixed read-only HTTPS methods. Transport URLs, keys and raw API messages never reach diagnostics/UI. */
 class HttpLastFmApi(private val key: String, private val consent: NetworkConsent,
     private val connectionFactory: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }) : LastFmApi {
-    override fun supportsQuickRefresh() = true
     override suspend fun page(username: String, number: Int) = LastFmResponses.parse(request(linkedMapOf(
         "method" to "user.getTopTracks", "period" to "overall", "limit" to "200", "page" to number.toString(), "user" to username)))
     override suspend fun recent(username: String, number: Int, from: Long, through: Long) = LastFmResponses.recent(request(linkedMapOf(
@@ -42,8 +41,10 @@ class HttpLastFmApi(private val key: String, private val consent: NetworkConsent
             connection.setRequestProperty("Accept", "application/json")
             if (!consent.allowed.value) throw LastFmFailure("Online features are off. Enable them before syncing.")
             val status = connection.responseCode
-            if (status != 200) throw LastFmFailure(if (status == 429) "Last.fm rate limit reached. Try again later." else "Last.fm could not be reached.", status == 429 || status >= 500)
-            connection.inputStream.bufferedReader().use { reader ->
+            val failure = LastFmFailure(if (status == 429) "Last.fm rate limit reached. Try again later." else "Last.fm could not be reached.", status == 429 || status >= 500)
+            val unknownSong = status == 404 && params["method"] == "track.getInfo"
+            if (status != 200 && !unknownSong) throw failure
+            val body = ((if (unknownSong) connection.errorStream else connection.inputStream) ?: throw failure).bufferedReader().use { reader ->
                 val result = StringBuilder(); val buffer = CharArray(8192)
                 while (true) {
                     currentCoroutineContext().ensureActive()
@@ -53,6 +54,8 @@ class HttpLastFmApi(private val key: String, private val consent: NetworkConsent
                 }
                 result.toString()
             }
+            if (unknownSong && !LastFmResponses.unknownSong(body)) throw failure
+            body
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: LastFmFailure) { throw failure }
         catch (_: Exception) { throw LastFmFailure("Last.fm is unavailable. Your previous archive is kept.", true) }
@@ -81,16 +84,16 @@ object LastFmResponses {
         }
         return (0 until raw.length()).map(raw::getJSONObject)
     }
-    private fun checkError(json: JSONObject, info: Boolean = false) {
+    fun unknownSong(body: String): Boolean = try { JSONObject(body).optInt("error") == 6 } catch (_: org.json.JSONException) { false }
+    private fun checkError(json: JSONObject) {
         if (!json.has("error")) return
         val code = json.getInt("error")
         throw LastFmFailure(when {
-            info && code == 6 -> "A changed song could not be read. A full rescan is needed."
             code in setOf(6, 7) -> "The Last.fm username was not found or is private."
             code in setOf(10, 26) -> "The bundled Last.fm API key is unavailable."
             code == 29 -> "Last.fm rate limit reached. Try again later."
             else -> "Last.fm could not complete the request."
-        }, code in setOf(8, 11, 16, 29), info && code == 6)
+        }, code in setOf(8, 11, 16, 29))
     }
     private inline fun <T> response(body: String, read: (JSONObject) -> T): T {
         try { return read(JSONObject(body)) }
@@ -126,25 +129,19 @@ object LastFmResponses {
         require(total != 0 || tracks.isEmpty())
         LastFmRecentPage(page, maxOf(1, total), tracks)
     }
-    fun info(body: String, expected: LastFmTrack): LastFmTrack = response(body) { json ->
-        checkError(json, info = true)
+    fun info(body: String, expected: LastFmTrack): LastFmTrack? = if (unknownSong(body)) null else response(body) { json ->
+        checkError(json)
         val track = json.getJSONObject("track")
-        val name = track.getString("name"); val artist = artist(track)
-        if (normalize(name) != normalize(expected.title) || normalize(artist) != normalize(expected.artist))
-            throw LastFmFailure("Last.fm returned a different song. A full rescan is needed.", needsFullRescan = true)
-        val mbid = track.optionalText("mbid")
-        if (!expected.mbid.isNullOrBlank() && mbid != null && normalize(expected.mbid) != normalize(mbid))
-            throw LastFmFailure("Last.fm changed a recording ID. A full rescan is needed.", needsFullRescan = true)
+        val name = track.getString("name"); val artist = artist(track); require(artist.isNotBlank() && name.isNotBlank())
         // Never fall back to the global playcount. Only userplaycount is an account count.
-        val plays = track.get("userplaycount").toString().toLong(); require(plays >= 0)
+        val plays = track.optionalText("userplaycount")?.toLong() ?: return@response null; require(plays >= 0)
         val duration = track.optionalText("duration")?.toLongOrNull()?.takeIf { it > 0 }
-        expected.copy(plays = plays, durationMs = duration ?: expected.durationMs)
+        expected.copy(artist = artist, title = name, plays = plays, durationMs = duration ?: expected.durationMs)
     }
 }
 
-/** One pacer covers every page, info request, retry and fallback in a manual sync. */
+/** One pacer covers every page, info request, and retry in a manual sync. */
 class LastFmSync(private val api: LastFmApi, private val pause: suspend (Long) -> Unit = { delay(it) }) {
-    private class FullRescanNeeded : Exception()
     private inner class Pacer(private val mayRequest: () -> Boolean) {
         var requests = 0
         suspend fun <T> call(request: suspend () -> T): T {
@@ -158,20 +155,8 @@ class LastFmSync(private val api: LastFmApi, private val pause: suspend (Long) -
             error("Unreachable retry")
         }
     }
-    suspend fun fetch(username: String, onProgress: suspend (LastFmProgress) -> Unit = {}, mayRequest: () -> Boolean = { true }): List<LastFmTrack> =
-        full(username, Pacer(mayRequest), onProgress)
-
-    suspend fun refresh(username: String, previous: LastFmSnapshot?, fullRescan: Boolean, through: Long,
-        onProgress: suspend (LastFmProgress) -> Unit = {}, mayRequest: () -> Boolean = { true }): List<LastFmTrack> {
+    suspend fun fetch(username: String, progress: suspend (LastFmProgress) -> Unit = {}, mayRequest: () -> Boolean = { true }): List<LastFmTrack> {
         val pacer = Pacer(mayRequest)
-        val boundary = previous?.refreshBoundarySeconds ?: previous?.syncedAt?.div(1000)
-        if (!fullRescan && api.supportsQuickRefresh() && previous != null && previous.username.equals(username, true) && boundary != null && boundary <= through) {
-            try { return quick(username, previous, (boundary - 1).coerceAtLeast(0), through + 1, pacer, onProgress) }
-            catch (_: FullRescanNeeded) { /* The same pacer continues; no partial result has been published. */ }
-        }
-        return full(username, pacer, onProgress)
-    }
-    private suspend fun full(username: String, pacer: Pacer, progress: suspend (LastFmProgress) -> Unit): List<LastFmTrack> {
         val collected = linkedMapOf<String, LastFmTrack>(); var page = 1; var total = 1
         while (page <= total) {
             val response = pacer.call { api.page(username, page) }
@@ -187,39 +172,58 @@ class LastFmSync(private val api: LastFmApi, private val pause: suspend (Long) -
         }
         return collected.values.toList()
     }
-    private suspend fun quick(username: String, old: LastFmSnapshot, from: Long, through: Long, pacer: Pacer,
-        report: suspend (LastFmProgress) -> Unit): List<LastFmTrack> {
-        val changed = linkedMapOf<Pair<String, String>, LastFmRecentTrack>()
-        val budget = maxOf(1, (old.tracks.size + 199) / 200)
+    /** Asks only for songs played since the last sync. It never pages through the whole account. */
+    suspend fun refresh(username: String, archive: LastFmSnapshot, start: Long,
+        report: suspend (LastFmProgress) -> Unit = {}, mayRequest: () -> Boolean = { true }): List<LastFmTrack> {
+        val pacer = Pacer(mayRequest)
+        // A song playing when the last sync started is dated before that start, but Last.fm received it later.
+        val from = (archive.positionSeconds - 3600).coerceAtLeast(0)
+        val changed = linkedMapOf<Pair<String, String>, MutableMap<Long, LastFmRecentTrack>>()
+        val artists = hashSetOf<String>(); val albums = hashSetOf<Pair<String, String>>()
+        fun count(play: LastFmRecentTrack) {
+            val artist = LastFmNames.name(play.artist, "").artist; artists += artist
+            if (!play.album.isNullOrBlank()) albums += artist to LastFmNames.album(play.album)
+        }
         var page = 1; var total = 1
         while (page <= total) {
-            val response = pacer.call { api.recent(username, page, from, through) }
+            val response = pacer.call { api.recent(username, page, from, start) }
             if (response.number != page || response.totalPages < page || response.tracks.isEmpty() && page < response.totalPages) throw LastFmFailure("Last.fm returned incomplete recent history. Your previous archive is kept.")
             total = maxOf(total, response.totalPages)
-            response.tracks.filter { it.timestampSeconds in (from + 1) until through }.forEach { track ->
-                changed.putIfAbsent(normalize(track.artist) to normalize(track.title), track)
+            // A play that arrives between two requests moves the pages, so the same play can be listed twice.
+            response.tracks.filter { it.timestampSeconds in from until start }.forEach { play ->
+                changed.getOrPut(name(play.artist, play.title)) { count(play); linkedMapOf() }.putIfAbsent(play.timestampSeconds, play)
             }
-            if (changed.size > budget || total > budget || total + changed.size > maxOf(2, budget)) throw FullRescanNeeded()
-            report(status(page, total, changed.values.map { LastFmTrack(it.artist, it.title, 0, it.album, it.mbid) }).copy(reportedPercent = 30 * page / total))
+            report(LastFmProgress(page, total, changed.size, artists.size, albums.size, 30 * page / total))
             page++
         }
-        val result = old.tracks.associateByTo(linkedMapOf()) { it.key }
-        val byName = old.tracks.groupBy { normalize(it.artist) to normalize(it.title) }
-        changed.values.forEachIndexed { index, track ->
-            val possible = byName[normalize(track.artist) to normalize(track.title)].orEmpty()
-            val compatible = possible.filter { it.mbid.isNullOrBlank() || track.mbid.isNullOrBlank() || normalize(it.mbid) == normalize(track.mbid) }
-            if (compatible.size > 1 || possible.isNotEmpty() && compatible.isEmpty()) throw FullRescanNeeded()
-            val previous = compatible.singleOrNull()
-            val wanted = previous ?: LastFmTrack(track.artist, track.title, 0, track.album, track.mbid)
-            val updated = try { pacer.call { api.info(username, wanted) } }
-                catch (failure: LastFmFailure) { if (failure.needsFullRescan) throw FullRescanNeeded() else throw failure }
-            result[wanted.key] = wanted.copy(plays = updated.plays, durationMs = updated.durationMs ?: wanted.durationMs)
-            report(status(index + 1, changed.size, changed.values.take(index + 1).map {
-                LastFmTrack(it.artist, it.title, 0, it.album, it.mbid) }).copy(reportedPercent = 30 + 70 * (index + 1) / changed.size))
+        artists.clear(); albums.clear()
+        val result = archive.tracks.associateByTo(linkedMapOf<String, LastFmTrack>()) { it.key }
+        val keys = result.values.groupByTo(linkedMapOf<Pair<String, String>, MutableList<String>>(), { name(it.artist, it.title) }, { it.key })
+        fun rows(song: Pair<String, String>): List<LastFmTrack> = keys[song].orEmpty().map { result.getValue(it) }
+        changed.entries.forEachIndexed { index, (song, plays) ->
+            val latest = plays.values.first(); val own = rows(song)
+            val asked = chosen(own, latest) ?: LastFmTrack(latest.artist, latest.title, 0, latest.album, latest.mbid)
+            val info = pacer.call { api.info(username, asked) }?.takeIf { own.isEmpty() || name(it.artist, it.title) == song }
+            val counted = if (info == null) own else rows(name(info.artist, info.title))
+            val row = chosen(counted, latest) ?: asked.copy(artist = info?.artist ?: asked.artist, title = info?.title ?: asked.title)
+            val sum = counted.sumOf { it.plays }
+            // A total below the sum of several rows does not cover them all, so the new plays are added instead.
+            val updated = if (info != null && (counted.size < 2 || info.plays >= sum)) info.plays - (sum - row.plays)
+                else row.plays + plays.keys.count { it >= archive.positionSeconds }
+            if (updated > 0 || counted.isNotEmpty()) {
+                if (result.put(row.key, row.copy(plays = updated, durationMs = info?.durationMs ?: row.durationMs)) == null)
+                    keys.getOrPut(name(row.artist, row.title)) { mutableListOf() } += row.key
+            }
+            count(latest)
+            report(LastFmProgress(index + 1, changed.size, index + 1, artists.size, albums.size, 30 + 70 * (index + 1) / changed.size))
         }
         if (changed.isEmpty()) report(LastFmProgress(1, 1))
         return result.values.toList()
     }
+    private fun name(artist: String, title: String) = normalize(artist) to normalize(title)
+    private fun chosen(rows: List<LastFmTrack>, play: LastFmRecentTrack): LastFmTrack? =
+        rows.firstOrNull { !it.mbid.isNullOrBlank() && normalize(it.mbid) == normalize(play.mbid) }
+            ?: rows.firstOrNull { !it.album.isNullOrBlank() && normalize(it.album) == normalize(play.album) } ?: rows.maxByOrNull { it.plays }
     private fun status(page: Int, total: Int, tracks: Collection<LastFmTrack>): LastFmProgress = LastFmProgress(page, total, tracks.size,
         tracks.map { LastFmNames.name(it.artist, "").artist }.distinct().size,
         tracks.filter { !it.album.isNullOrBlank() }.map { LastFmNames.name(it.artist, "").artist to LastFmNames.album(it.album) }.distinct().size)

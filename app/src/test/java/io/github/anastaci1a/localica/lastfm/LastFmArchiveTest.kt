@@ -139,18 +139,25 @@ class LastFmArchiveTest {
     }
 
     @Test fun deleteAndFeatureOffCancelIncompleteSyncWithoutPublishingItsLatePages() {
-        for (delete in listOf(false, true)) controllerTest { scope ->
+        for (delete in listOf(false, true)) for (fullRescan in listOf(false, true)) controllerTest { scope ->
             val raw = local(); val original = saved(raw.value); val store = EncodedStore(original)
-            val pending = CompletableDeferred<LastFmPage>()
-            val controller = controller(store, raw, scope, api = LastFmApi { _, page -> if (page == 1)
-                LastFmPage(1, 2, listOf(remote.copy(plays = 99))) else pending.await() })
-            controller.ready(); count(controller, raw, 42); controller.sync("user", fullRescan = true)
+            val pending = CompletableDeferred<Unit>()
+            val controller = controller(store, raw, scope, api = object : LastFmApi {
+                override suspend fun page(username: String, number: Int): LastFmPage {
+                    if (number == 2) pending.await()
+                    return LastFmPage(number, 2, listOf(remote.copy(title = "Song $number", plays = 99)))
+                }
+                override suspend fun recent(username: String, number: Int, from: Long, through: Long) = LastFmRecentPage(1, 1, listOf(LastFmRecentTrack("Artist", "Song", 50)))
+                override suspend fun info(username: String, track: LastFmTrack): LastFmTrack { pending.await(); return track.copy(plays = 500) }
+            })
+            controller.ready(); count(controller, raw, 42); controller.sync("user", fullRescan)
             withTimeout(3000) { controller.state.first { it.progress?.page == 1 } }
             if (delete) controller.deleteSyncedData() else controller.setActive(false)
             withTimeout(3000) { controller.state.first { !it.syncing && if (delete) it.saved.snapshot == null else !it.saved.active } }
-            pending.complete(LastFmPage(2, 2, listOf(remote.copy(title = "Late", plays = 500))))
+            pending.complete(Unit)
             yield()
             assertEquals(if (delete) null else original.snapshot, store.read().snapshot)
+            assertEquals("No song name is left", !delete, store.bytes.contains("Song"))
             assertEquals(7L, raw.value.tracks["song"])
         }
     }

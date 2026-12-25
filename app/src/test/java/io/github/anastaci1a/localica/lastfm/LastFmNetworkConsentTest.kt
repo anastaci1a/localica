@@ -40,7 +40,7 @@ class LastFmNetworkConsentTest {
         val controller = LastFmController(store, LastFmSync(LastFmApi { _, _ -> calls++; pending.await() }, {}),
             flowOf(LibrarySnapshot()), true, consent, scope)
         controller.ready(2000)
-        controller.sync("user")
+        controller.sync("user", fullRescan = true)
         withTimeout(2000) { controller.state.first { it.syncing } }
         consent.setAllowed(false)
         pending.complete(LastFmPage(1, 1, listOf(LastFmTrack("A", "New", 99))))

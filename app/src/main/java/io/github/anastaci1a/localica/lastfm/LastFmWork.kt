@@ -26,16 +26,15 @@ class LastFmWork(private val app: LocalicaApplication) : LastFmBackground {
                 observed = active.id
                 emit(LastFmBackgroundState(true, LastFmProgress(active.progress.getInt("page", 0),
                     active.progress.getInt("totalPages", 0), active.progress.getInt("songs", 0), active.progress.getInt("artists", 0),
-                    active.progress.getInt("albums", 0), active.progress.getInt("percent", 0))))
+                    active.progress.getInt("albums", 0), active.progress.getInt("percent", 0), kind(active.tags))))
             } else emit(LastFmBackgroundState(false, problem = work.firstOrNull { it.id == observed }?.outputData?.getString("problem")))
         }
     }
-    override suspend fun enqueue(username: String) = enqueue(username, false)
-    override suspend fun enqueueFullRescan(username: String) = enqueue(username, true)
-    private suspend fun enqueue(username: String, fullRescan: Boolean) {
+    override suspend fun enqueue(username: String, fullRescan: Boolean, kind: String) {
         WorkManager.getInstance(app).enqueueUniqueWork(NAME, ExistingWorkPolicy.KEEP,
             OneTimeWorkRequestBuilder<LastFmWorker>()
                 .setInputData(workDataOf(USERNAME to username, FULL_RESCAN to fullRescan))
+                .addTag(KIND + kind)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST).build()).result.awaitResult()
     }
@@ -53,6 +52,9 @@ class LastFmWork(private val app: LocalicaApplication) : LastFmBackground {
         const val NAME = "lastfm-manual-sync"
         const val USERNAME = "username"
         const val FULL_RESCAN = "full-rescan"
+        const val KIND = "kind:"
+        /** A queued job has no progress data yet, so its kind is a tag. Jobs from older versions have none. */
+        fun kind(tags: Set<String>) = tags.firstOrNull { it.startsWith(KIND) }?.removePrefix(KIND) ?: LastFmProgress().kind
     }
 }
 
@@ -75,7 +77,7 @@ class LastFmWorker internal constructor(context: Context, parameters: WorkerPara
         app.onlineMetadataConsent.load()
         app.lastfm
     })
-    override suspend fun getForegroundInfo(): ForegroundInfo = foreground(LastFmProgress())
+    override suspend fun getForegroundInfo(): ForegroundInfo = foreground(LastFmProgress(kind = LastFmWork.kind(tags)))
     override suspend fun doWork(): Result {
         val controller = runtime.controller()
         if (!controller.networkConsent.allowed.value || !controller.enabled) return Result.failure()
@@ -97,7 +99,7 @@ class LastFmWorker internal constructor(context: Context, parameters: WorkerPara
             Intent(applicationContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(LastFmWork.OPEN_SETTINGS, true), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(applicationContext, "lastfm-sync").setSmallIcon(R.drawable.ic_music)
-            .setContentTitle("Syncing Last.fm statistics").setContentText("${progress.percent}% · ${progress.countSummary(applicationContext.resources)}").setContentIntent(open)
+            .setContentTitle(progress.kind).setContentText("${progress.percent}% · ${progress.countSummary(applicationContext.resources)}").setContentIntent(open)
             .setOngoing(true).setOnlyAlertOnce(true)
             .setProgress(100, progress.percent, progress.totalPages == 0 && progress.reportedPercent == null)
             .addAction(0, "Cancel", WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)).build()

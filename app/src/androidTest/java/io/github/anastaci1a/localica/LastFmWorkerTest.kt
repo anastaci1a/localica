@@ -22,9 +22,10 @@ class LastFmWorkerTest {
     private fun controller(file: File, scope: CoroutineScope, consent: TestConsent, api: LastFmApi, time: Long) =
         LastFmController(FileLastFmStore(file), LastFmSync(api, {}), flowOf(LibrarySnapshot()), true, consent, scope, { time })
     private fun worker(controller: LastFmController, id: UUID, notifications: MutableList<ForegroundInfo> = CopyOnWriteArrayList(),
-        pages: MutableList<Data> = CopyOnWriteArrayList(), fullRescan: Boolean = false): LastFmWorker =
+        pages: MutableList<Data> = CopyOnWriteArrayList(), fullRescan: Boolean = true, kind: String = "Full rescan"): LastFmWorker =
         TestListenableWorkerBuilder<LastFmWorker>(context).setId(id)
             .setInputData(workDataOf(LastFmWork.USERNAME to "user", LastFmWork.FULL_RESCAN to fullRescan))
+            .setTags(listOf(LastFmWork.KIND + kind))
             .setWorkerFactory(object : WorkerFactory() {
                 override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
                     LastFmWorker(appContext, workerParameters, LastFmWorkRuntime { controller })
@@ -35,6 +36,7 @@ class LastFmWorkerTest {
                 pages += data
                 CallbackToFutureAdapter.getFuture<Void> { it.set(null); "progress recorded" }
             }.build()
+    private val ForegroundInfo.title get() = notification.extras.getCharSequence("android.title")?.toString()
     private fun dispose(file: File) {
         file.delete(); File(file.path + ".bak").delete(); File(file.path + ".new").delete()
     }
@@ -81,7 +83,7 @@ class LastFmWorkerTest {
         var calls = 0
         file.writeText("{truncated")
         val controller = controller(file, scope, TestConsent(), LastFmApi { _, _ -> calls++; error("No network") }, 100_000)
-        assertEquals(ListenableWorker.Result.failure(), worker(controller, UUID.randomUUID()).doWork())
+        assertEquals(ListenableWorker.Result.failure(), worker(controller, UUID.randomUUID(), fullRescan = false).doWork())
         assertEquals("{truncated", file.readText()); assertEquals(0, calls)
         assertTrue(controller.state.value.unread)
     }
@@ -151,7 +153,6 @@ class LastFmWorkerTest {
         var fullCalls = 0; var recentCalls = 0
         FileLastFmStore(file).write(old.copy(snapshot = old.snapshot!!.copy(refreshBoundarySeconds = 1)))
         val api = object : LastFmApi {
-            override fun supportsQuickRefresh() = true
             override suspend fun page(username: String, number: Int): LastFmPage {
                 fullCalls++
                 return LastFmPage(1, 1, listOf(LastFmTrack("Artist", "Complete", 9, album = "Album")))
@@ -161,13 +162,50 @@ class LastFmWorkerTest {
             }
         }
         val controller = controller(file, scope, TestConsent(), api, 100_000)
-        assertEquals(ListenableWorker.Result.success(), worker(controller, UUID.randomUUID(), notifications, pages, true).doWork())
+        assertEquals(ListenableWorker.Result.success(), worker(controller, UUID.randomUUID(), notifications, pages).doWork())
         assertEquals(1, fullCalls); assertEquals(0, recentCalls)
         assertEquals(1, pages.last().getInt("songs", -1))
         assertEquals(1, pages.last().getInt("artists", -1))
         assertEquals(1, pages.last().getInt("albums", -1))
         assertEquals(100, pages.last().getInt("percent", -1))
         assertTrue(notifications.last().notification.extras.getCharSequence("android.text")!!.contains("1 song · 1 artist · 1 album"))
+        assertEquals("Full rescan", notifications.last().title)
         assertNotNull(notifications.last().notification.contentIntent)
+    }
+
+    @Test fun aRefreshIsNamedWhileQueuedAndStopsWithoutAnArchive() = workerTest("refresh") { file, scope ->
+        val notifications = CopyOnWriteArrayList<ForegroundInfo>()
+        val controller = controller(file, scope, TestConsent(), LastFmApi { _, _ -> error("A refresh never pages") }, 100_000)
+        assertEquals(ListenableWorker.Result.failure(), worker(controller, UUID.randomUUID(), notifications, fullRescan = false, kind = "Refreshing").doWork())
+        assertEquals("Refreshing", notifications.first().title)
+        assertTrue(controller.state.value.problem.orEmpty().startsWith("There is no archive")); assertFalse(file.exists())
+        val app = context.applicationContext as LocalicaApplication; val manager = WorkManager.getInstance(app)
+        try {
+            manager.cancelUniqueWork(LastFmWork.NAME).result.get()
+            LastFmWork(app).enqueue("user", false, "Refreshing")
+            assertEquals("Refreshing", LastFmWork.kind(manager.getWorkInfosForUniqueWork(LastFmWork.NAME).get().single().tags))
+        } finally { manager.cancelUniqueWork(LastFmWork.NAME).result.get() }
+    }
+
+    /** [controller] has no background here. Its cancel would be a third stop, so only the two in the controller itself are proven. */
+    @Test fun deletingDuringAWorkerSyncLeavesNoSongNameInAnyFile() {
+        for (fullRescan in listOf(false, true)) workerTest("delete") { file, scope ->
+            val asked = CompletableDeferred<Unit>(); val answer = CompletableDeferred<Unit>()
+            FileLastFmStore(file).write(old)
+            val controller = controller(file, scope, TestConsent(), object : LastFmApi {
+                override suspend fun page(username: String, number: Int): LastFmPage {
+                    asked.complete(Unit); answer.await(); return LastFmPage(1, 1, old.snapshot!!.tracks)
+                }
+                override suspend fun recent(username: String, number: Int, from: Long, through: Long) = LastFmRecentPage(1, 1, listOf(LastFmRecentTrack("Old", "Song", 50)))
+                override suspend fun info(username: String, track: LastFmTrack): LastFmTrack { asked.complete(Unit); answer.await(); return track }
+            }, 100_000)
+            val work = async(Dispatchers.IO) { worker(controller, UUID.randomUUID(), fullRescan = fullRescan).doWork() }
+            withTimeout(5000) { asked.await() }
+            controller.deleteSyncedData()
+            withTimeout(5000) { controller.state.first { it.saved.snapshot == null } }
+            answer.complete(Unit); withTimeout(5000) { work.join() }
+            val files = file.parentFile!!.listFiles()!!.filter { it.name.startsWith(file.nameWithoutExtension) }
+            assertTrue(file in files); files.forEach { assertFalse(it.name, it.readText().contains("Song")) }
+        }
     }
 }
