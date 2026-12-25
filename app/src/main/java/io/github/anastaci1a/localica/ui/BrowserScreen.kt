@@ -185,8 +185,7 @@ internal fun BrowserScreen(library: LibraryUiState, playlists: PlaylistState, ro
     }
     val panelReady = LocalGlassPanelReady.current
     val windowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
-    val keyboardClosing by rememberImeClosing(WindowInsets.ime,
-        WindowInsets.imeAnimationSource, WindowInsets.imeAnimationTarget, density)
+    val keyboardClosing by rememberImeClosing(WindowInsets.imeAnimationSource, WindowInsets.imeAnimationTarget, density)
     var restoreResultsFocus by remember(route.key) { mutableStateOf(route.search && route.queryCommitted) }
     LaunchedEffect(route.key, playerOpen, focusRequest, inputCompletion, panelReady, windowFocused, keyboardClosing, scopedEditor?.focused) {
         searchEditTrace?.invoke("autofocus decision key=${route.key.hashCode()} request=$focusRequest consumed=$focusedRequest once=$focusedOnce ready=$panelReady window=$windowFocused closing=$keyboardClosing player=$playerOpen editor=${scopedEditor?.let { System.identityHashCode(it) }} active=${scopedEditor?.active} focused=${scopedEditor?.focused}")

@@ -8,12 +8,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.unit.Density
 
-/** Autofocus observes the closing boundary, not each intermediate inset distance. */
+/** Closing is keyboard travel. Before API 30 the current height can stay behind after the hide has ended. */
 @Composable
-internal fun rememberImeClosing(ime: WindowInsets, source: WindowInsets, target: WindowInsets,
-    density: Density): State<Boolean> = remember(ime, source, target, density) {
+internal fun rememberImeClosing(source: WindowInsets, target: WindowInsets,
+    density: Density): State<Boolean> = remember(source, target, density) {
     derivedStateOf(structuralEqualityPolicy()) {
-        target.getBottom(density) == 0 &&
-            (ime.getBottom(density) > 0 || source.getBottom(density) > 0)
+        target.getBottom(density) == 0 && source.getBottom(density) > 0
     }
 }
