@@ -1,7 +1,14 @@
 package io.github.anastaci1a.localica.ui
 
+import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertEquals
 import org.junit.Test
+
+private fun contactCenters(lens: SelectorTrackLens, vertical: Boolean): Pair<Offset, Offset> {
+    val b = lens.bounds; val c = lens.corner
+    return if (vertical) (if (lens.wall < 0f) b.top + c else b.bottom - c).let { Offset(b.left + c, it) to Offset(b.right - c, it) }
+    else (if (lens.wall < 0f) b.left + c else b.right - c).let { Offset(it, b.top + c) to Offset(it, b.bottom - c) }
+}
 
 class SelectorTrackGeometryTest {
     private fun near(expected: Float, actual: Float) = assertEquals(expected, actual, .0001f)
@@ -12,7 +19,7 @@ class SelectorTrackGeometryTest {
         near(364f, g.travelEnd)
         near(64f * 360f / 364f, g.crossExtent)
         listOf(45.5f, 136.5f, 227.5f, 318.5f).forEachIndexed { i, center ->
-            near(center, g.slotCenter(i, 4, 0f))
+            near(center, g.slotStart(i, 4, 0f) + g.slotExtent(4, 0f) / 2f)
         }
         near(g.travelEnd - 4f, g.slotStart(3, 4, 0f) + g.slotExtent(4, 0f) - 4f)
     }
@@ -20,9 +27,6 @@ class SelectorTrackGeometryTest {
     @Test fun leftPressureMirrorsRightPressureAndMatchesLayerBounds() {
         for (wall in listOf(-1f, 1f)) {
             val g = SelectorTrackGeometry(360f, 64f, .04f, wall)
-            val layerStart = 180f - 180f * g.shellTravelScale + g.shellTranslation
-            near(g.travelStart, layerStart)
-            near(g.travelEnd, layerStart + 360f * g.shellTravelScale)
             near(64f, g.crossExtent * g.shellTravelScale)
             near(if (wall < 0f) 360f else 0f, if (wall < 0f) g.travelEnd else g.travelStart)
         }
@@ -30,12 +34,11 @@ class SelectorTrackGeometryTest {
 
     @Test fun identityPreservesDifferentNavigationAndChoiceInsetTopologies() {
         val g = SelectorTrackGeometry(360f, 64f, 0f, 1f)
-        near(45f, g.slotCenter(0, 4, 0f))
-        near(48f, g.slotCenter(0, 4, 4f))
+        near(45f, g.slotStart(0, 4, 0f) + g.slotExtent(4, 0f) / 2f)
+        near(48f, g.slotStart(0, 4, 4f) + g.slotExtent(4, 4f) / 2f)
         near(0f, g.travelStart)
         near(0f, g.crossStart)
         near(1f, g.shellTravelScale)
-        near(1f, g.shellCrossScale)
     }
 
     @Test fun centersRoundTripForBothAxesEdgesAndOptionCounts() {
@@ -43,7 +46,7 @@ class SelectorTrackGeometryTest {
             for (wall in listOf(-1f, 1f)) for (stretch in listOf(0f, .01f, .04f))
                 for (count in listOf(1, 2, 4, 7)) for (inset in listOf(0f, 4f)) {
                     val g = SelectorTrackGeometry(travel, cross, stretch, wall)
-                    repeat(count) { i -> near(i.toFloat(), g.positionAt(g.slotCenter(i, count, inset), count, inset)) }
+                    repeat(count) { i -> near(i.toFloat(), g.positionAt(g.slotStart(i, count, inset) + g.slotExtent(count, inset) / 2f, count, inset)) }
                 }
     }
 }
@@ -79,7 +82,7 @@ class SelectorTrackPlacementTest {
                         if (vertical) 300f else height + 8f, .04f, -1f)
                     repeat(count) { index ->
                         val slot = geometry.slot(index, count, insets, vertical, rtl)
-                        near(index.toFloat(), geometry.logicalPositionAt(slot.glyphCenter,
+                        near(index.toFloat(), geometry.logicalPositionAt(slot.cell.center,
                             count, insets.outerTravel, vertical, rtl))
                         near(slot.cell.center.x, slot.lens.center.x)
                         near(slot.cell.center.y, slot.lens.center.y)
@@ -126,7 +129,7 @@ class SelectorTrackContactTest {
                     SelectorTrackInsets(4f * density, 0f, 4f * density), vertical, false,
                     GlassShape(-.16f, -.1f), 24f * density)
                 val along = if (wall < 0) g.travelStart + lens.outerCorner else g.travelEnd - lens.outerCorner
-                val (first, second) = lens.contactCenters(vertical)
+                val (first, second) = contactCenters(lens, vertical)
                 near(along, if (vertical) first.y else first.x)
                 near(along, if (vertical) second.y else second.x)
                 near(g.crossStart + lens.outerCorner, if (vertical) first.x else first.y)
@@ -180,7 +183,7 @@ class SelectorBoundedHeldGeometryTest {
                             if (physical < 0f) g.travelEnd else g.travelStart, density)
                         repeat(4) { index ->
                             val slot = g.slot(index, 4, SelectorTrackInsets(0f, 0f, 4f * density), vertical, rtl)
-                            near(index.toFloat(), g.logicalPositionAt(slot.glyphCenter, 4, 0f, vertical, rtl))
+                            near(index.toFloat(), g.logicalPositionAt(slot.cell.center, 4, 0f, vertical, rtl))
                         }
                     }
     }
@@ -207,7 +210,7 @@ class SelectorBoundedHeldGeometryTest {
                             org.junit.Assert.assertTrue(lens.crossExtent <= g.crossExtent)
                             if (kotlin.math.abs(lens.wall) == 1f) {
                                 val expectedAlong = if (lens.wall < 0f) g.travelStart + radius else g.travelEnd - radius
-                                val centers = lens.contactCenters(vertical)
+                                val centers = contactCenters(lens, vertical)
                                 for (center in listOf(centers.first, centers.second))
                                     near(expectedAlong, if (vertical) center.y else center.x, density)
                                 near(g.crossStart + radius, if (vertical) centers.first.x else centers.first.y, density)
@@ -229,7 +232,7 @@ class SelectorBoundedHeldGeometryTest {
                 val lens = g.lens(if (wall < 0f) 0f else 2f, 3, SelectorTrackInsets(0f, inset, inset),
                     false, rtl, GlassShape(-.16f, -.2f), g.crossExtent / 2f)
                 near(56f * density, lens.crossExtent, density)
-                val (top, bottom) = lens.contactCenters(false)
+                val (top, bottom) = contactCenters(lens, false)
                 val along = if (lens.wall < 0f) g.travelStart + lens.outerCorner else g.travelEnd - lens.outerCorner
                 near(along, top.x, density); near(along, bottom.x, density)
                 near(g.crossStart + lens.outerCorner, top.y, density)

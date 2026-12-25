@@ -41,19 +41,6 @@ class SelectorTrackContourTest {
         }
     }
 
-    @Test fun translatedContoursPreserveAllCornersAndPhysicalPointOwnership() {
-        val contour = SelectorTrackContour.uniform(Rect(0f, 0f, 80f, 56f), 20f)
-        for (offset in listOf(Offset(-4f, 0f), Offset(0f, -4f), Offset(120f, 36f))) {
-            val moved = contour.translated(offset)
-            assertEquals(contour.bounds.translate(offset), moved.bounds)
-            assertEquals(contour.outline.topLeftCornerRadius, moved.outline.topLeftCornerRadius)
-            assertEquals(contour.outline.bottomRightCornerRadius, moved.outline.bottomRightCornerRadius)
-            for (point in listOf(Offset.Zero, Offset(20f, 0f), Offset(40f, 28f), Offset(80f, 28f))) {
-                assertEquals(contour.contains(point), moved.contains(point + offset))
-            }
-        }
-    }
-
     @Test fun bothAxesAndRtlRetainTheDisplayedBoundsAndContactCorners() {
         for (vertical in listOf(false, true)) for (rtl in listOf(false, true))
             for (wall in listOf(-1f, 1f)) for (pull in listOf(0f, .02f, .04f)) {
@@ -73,7 +60,7 @@ class SelectorTrackContourTest {
             }
     }
 
-    @Test fun copyAndTranslationCannotBypassTheFiniteCornerContract() {
+    @Test fun copyCannotBypassTheFiniteCornerContract() {
         val contour = SelectorTrackContour.uniform(Rect(0f, 0f, 80f, 56f), 20f)
         for (corner in listOf(Float.NaN, Float.POSITIVE_INFINITY, -1f)) {
             assertThrows(IllegalArgumentException::class.java) {
@@ -88,9 +75,6 @@ class SelectorTrackContourTest {
         assertTrue(elliptical.contains(elliptical.bounds.center))
         assertThrows(IllegalArgumentException::class.java) {
             contour.copy(outline = RoundRect(Rect(0f, 0f, 80f, 56f), CornerRadius(100f)))
-        }
-        assertThrows(IllegalArgumentException::class.java) {
-            contour.translated(Offset(Float.MAX_VALUE, 0f))
         }
         assertThrows(IllegalArgumentException::class.java) {
             SelectorTrackContour.uniform(Rect(-Float.MAX_VALUE, 0f, Float.MAX_VALUE, 56f), 20f)

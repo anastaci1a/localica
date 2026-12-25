@@ -112,15 +112,6 @@ internal val LocalSurfaceShadows = staticCompositionLocalOf<ShadowPlane?> { null
     }
 }
 
-@Composable internal fun Modifier.clearGlassShadow(strength: Float, spread: Float, radius: Dp?, visible: () -> Boolean = { true }): Modifier {
-    val cache = rememberGlassShadow()
-    return drawBehind {
-    if (!visible()) return@drawBehind
-    val corner = (radius?.toPx() ?: size.minDimension / 2).coerceIn(0f, size.minDimension / 2)
-    with(cache) { draw(listOf(RoundRect(0f, 0f, size.width, size.height, CornerRadius(corner)) to 1f), strength, spread) }
-    }
-}
-
 @Composable internal fun Modifier.silhouetteGlassShadow(shape: GlassSilhouette): Modifier {
     val cache = rememberGlassShadow()
     val appearance = LocalGlassAppearance.current

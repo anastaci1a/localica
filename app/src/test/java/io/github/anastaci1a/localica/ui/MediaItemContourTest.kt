@@ -17,7 +17,7 @@ class MediaItemContourTest {
             assertEquals(minOf(24f, size.minDimension / 2f), contour.topLeftCornerRadius.x, 0f)
             assertEquals(contour.topLeftCornerRadius, contour.bottomRightCornerRadius)
             assertEquals("Selection optics use the same circular corners", contour.topLeftCornerRadius.x,
-                requireNotNull(simpleLensGeometry(listOf(SelectionRegion(bounds)), 16f)).corner, 0f)
+                SelectionRegion(bounds).radius(16f), 0f)
         }
     }
 

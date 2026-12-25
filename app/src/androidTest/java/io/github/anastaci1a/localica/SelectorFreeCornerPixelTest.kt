@@ -56,7 +56,7 @@ class SelectorFreeCornerPixelTest {
             compose.waitForIdle()
             val pixels = compose.onNodeWithTag("corner-lens").captureToImage().toPixelMap()
             val current = frame(model)
-            verifyFreePixels(pixels, current.contour().translated(-current.bounds.topLeft), current.corner) {
+            verifyFreePixels(pixels, current.copy(bounds = Rect(Offset.Zero, current.bounds.size)).contour(), current.corner) {
                 it.red > .8f && it.green > .8f && it.blue > .8f
             }
         }

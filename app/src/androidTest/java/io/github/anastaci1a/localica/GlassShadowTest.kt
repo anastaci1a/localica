@@ -388,12 +388,13 @@ class GlassShadowTest {
                     val width = if (expanded) 130.dp else 90.dp
                     val height = if (expanded) 70.dp else 44.dp
                     val radius = 22.dp
+                    val cache = rememberGlassShadow()
                     val x = if (expanded) 9.dp else (-13).dp
                     val y = if (expanded) (-7).dp else 11.dp
                     Box(Modifier.size(220.dp, 170.dp).background(Color.White).testTag("padded-$actual"), Alignment.Center) {
                         if (actual) Box(Modifier.size(width, height)
                             .glassShadowOffset { IntOffset(x.roundToPx(), y.roundToPx()) }.glassShadowOpacity { alpha }
-                            .clearGlassShadow(.8f, .6f, radius)
+                            .drawBehind { with(cache) { draw(listOf(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius.toPx())) to 1f), .8f, .6f) } }
                             .drawBehind {
                                 // Match the reference primitive; clipped fills have different legacy edge coverage.
                                 drawRoundRect(Color.Red, cornerRadius = CornerRadius(radius.toPx()))

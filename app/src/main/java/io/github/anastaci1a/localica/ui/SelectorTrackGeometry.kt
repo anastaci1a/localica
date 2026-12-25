@@ -38,8 +38,6 @@ internal data class SelectorTrackGeometry(
     // Keep the shell's recording size unchanged; only its existing graphics layer
     // consumes these values. Foreground slots consume the matching layout frame.
     val shellTravelScale get() = travelExtent / travel
-    val shellCrossScale get() = crossExtent / cross
-    val shellTranslation get() = travelStart + (travelExtent - travel) / 2f
 
     fun slotExtent(count: Int, outerInset: Float): Float {
         require(count > 0 && outerInset >= 0f && outerInset * 2f < travelExtent)
@@ -48,9 +46,6 @@ internal data class SelectorTrackGeometry(
 
     fun slotStart(index: Int, count: Int, outerInset: Float): Float =
         travelStart + outerInset + index * slotExtent(count, outerInset)
-
-    fun slotCenter(index: Int, count: Int, outerInset: Float): Float =
-        slotStart(index, count, outerInset) + slotExtent(count, outerInset) / 2f
 
     fun positionAt(coordinate: Float, count: Int, outerInset: Float): Float =
         (coordinate - travelStart - outerInset) / slotExtent(count, outerInset) - .5f
@@ -65,26 +60,13 @@ internal data class SelectorTrackInsets(val outerTravel: Float, val slotTravel: 
 internal data class SelectorTrackSlot(
     val cell: androidx.compose.ui.geometry.Rect,
     val lens: androidx.compose.ui.geometry.Rect,
-) {
-    val glyphCenter get() = cell.center
-}
+)
 
 /** Circular contact corners are constructed in final layout space, never stretched after drawing. */
 internal data class SelectorTrackLens(val bounds: androidx.compose.ui.geometry.Rect, val corner: Float,
     val wall: Float, val gap: Float, val outerCorner: Float, val crossExtent: Float,
     val travelExtent: Float? = null, val freeCorner: androidx.compose.ui.geometry.CornerRadius? = null,
-    val vertical: Boolean = false) {
-    fun contactCenters(vertical: Boolean): Pair<androidx.compose.ui.geometry.Offset, androidx.compose.ui.geometry.Offset> {
-        val b = bounds
-        return if (vertical) {
-            val y = if (wall < 0f) b.top + corner else b.bottom - corner
-            androidx.compose.ui.geometry.Offset(b.left + corner, y) to androidx.compose.ui.geometry.Offset(b.right - corner, y)
-        } else {
-            val x = if (wall < 0f) b.left + corner else b.right - corner
-            androidx.compose.ui.geometry.Offset(x, b.top + corner) to androidx.compose.ui.geometry.Offset(x, b.bottom - corner)
-        }
-    }
-}
+    val vertical: Boolean = false)
 
 /** The selected end approaches the current outer wall; its free end absorbs axial compression. */
 internal fun SelectorTrackGeometry.lens(position: Float, count: Int, insets: SelectorTrackInsets,

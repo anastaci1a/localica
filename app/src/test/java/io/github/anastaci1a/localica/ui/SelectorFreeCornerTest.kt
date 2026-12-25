@@ -64,19 +64,16 @@ class SelectorFreeCornerTest {
         }
     }
 
-    @Test fun mirroredEllipsesOwnMirroredPointsAndTranslateWithoutChangingCurves() {
+    @Test fun mirroredEllipsesOwnMirroredPointsWithoutChangingCurves() {
         for (vertical in listOf(false, true)) {
             val bounds = if (vertical) Rect(0f, 0f, 56f, 80f) else Rect(0f, 0f, 80f, 56f)
             val free = if (vertical) CornerRadius(20f, 12f) else CornerRadius(12f, 20f)
             val a = SelectorTrackContour.ends(bounds, 20f, free, vertical, -1f)
             val b = SelectorTrackContour.ends(bounds, 20f, free, vertical, 1f)
-            val offset = Offset(-3.25f, 17.75f)
-            val moved = a.translated(offset)
             for (y in 0 until bounds.height.toInt()) for (x in 0 until bounds.width.toInt()) {
                 val p = Offset(x + .5f, y + .5f)
                 val mirror = if (vertical) Offset(p.x, bounds.height - p.y) else Offset(bounds.width - p.x, p.y)
                 assertEquals(a.contains(p), b.contains(mirror))
-                assertEquals(a.contains(p), moved.contains(p + offset))
             }
             assertEquals(a.outlineAt(Size(bounds.width * .5f, bounds.height * .5f)).topLeftCornerRadius,
                 CornerRadius(a.outline.topLeftCornerRadius.x * .5f, a.outline.topLeftCornerRadius.y * .5f))

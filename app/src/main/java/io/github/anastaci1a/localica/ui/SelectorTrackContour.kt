@@ -51,13 +51,6 @@ internal data class SelectorTrackContour private constructor(val outline: RoundR
         return dx * dx + dy * dy <= 1f
     }
 
-    fun translated(offset: Offset): SelectorTrackContour {
-        require(offset.x.isFinite() && offset.y.isFinite())
-        return SelectorTrackContour(RoundRect(outline.left + offset.x, outline.top + offset.y,
-            outline.right + offset.x, outline.bottom + offset.y, outline.topLeftCornerRadius,
-            outline.topRightCornerRadius, outline.bottomRightCornerRadius, outline.bottomLeftCornerRadius))
-    }
-
     /** Material recordings may sample at a different resolution; translation is not deformation. */
     fun outlineAt(size: Size): RoundRect {
         require(size.width.isFinite() && size.height.isFinite() && size.width >= 0f && size.height >= 0f)
