@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica
 
+import android.graphics.Color
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -11,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.anastaci1a.localica.browse.*
+import io.github.anastaci1a.localica.diagnostics.Diagnostics
 import io.github.anastaci1a.localica.library.*
 import io.github.anastaci1a.localica.navigation.*
 import io.github.anastaci1a.localica.playlist.*
@@ -26,12 +28,34 @@ import org.junit.Test
 class SubviewFlingPinchTimelineTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val automation = instrumentation.uiAutomation
-    private val tracks = (0..102).map { Track("timeline:$it", "Song ${it.toString().padStart(3, '0')}",
-        artist = "Timeline Artist $it", album = "Timeline Album ${it / 10}", fileName = "$it.mp3", relativePath = "$it.mp3") }
-    private val playlist = ManualPlaylist(id = "timeline-playlist", name = "Timeline playlist",
-        entries = tracks.mapIndexed { i, track -> SongRow("timeline-entry-$i", track) })
-    private val route = BrowseRoute(MainTab.Playlists, MediaRef(MediaKind.Playlist, playlist.id), playlist.name)
-    private val snapshot = LibrarySnapshot(folders = listOf(FolderSelection("timeline-root", "Music")), tracks = tracks)
+    private val route = BrowseRoute(MainTab.Playlists, MediaRef(MediaKind.Playlist, "timeline-playlist"), "Timeline playlist")
+    // Written by the main thread's draws, read by the injecting test thread.
+    @Volatile private var position = 0 to 0
+    @Volatile private var movedAt = 0L
+    @Volatile private var drawn: PinchDrawnFrame? = null
+
+    private class Screen(val x: Float, val y: Float, val width: Int, val height: Int, val density: Float)
+    private fun ActivityScenario<ComponentActivity>.show(songs: Int, provided: ProvidedValue<*>): Screen {
+        val tracks = List(songs) { Track("timeline:$it", "Song ${it.toString().padStart(3, '0')}",
+            artist = "Timeline Artist $it", album = "Timeline Album ${it / 10}", fileName = "$it.mp3", relativePath = "$it.mp3") }
+        val playlist = ManualPlaylist(id = "timeline-playlist", name = "Timeline playlist",
+            entries = tracks.mapIndexed { i, track -> SongRow("timeline-entry-$i", track) })
+        val snapshot = LibrarySnapshot(folders = listOf(FolderSelection("timeline-root", "Music")), tracks = tracks)
+        onActivity { activity -> activity.setContent { FixtureTime.WithClock { EngineRecord { LocalicaTheme { Box(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(provided) {
+                BrowserScreen(LibraryUiState(snapshot, loading = false), PlaylistState(listOf(playlist), loading = false),
+                    route, {}, {}, {}, { _, _, _ -> }, null, null, true, false, queryDispatcher = Dispatchers.Unconfined)
+            }
+        } } } } } }
+        SystemClock.sleep(1500)
+        lateinit var screen: Screen
+        onActivity { activity ->
+            val view = activity.window.decorView
+            val origin = IntArray(2).also { view.getLocationOnScreen(it) }
+            screen = Screen(origin[0].toFloat(), origin[1].toFloat(), view.width, view.height, activity.resources.displayMetrics.density)
+        }
+        return screen
+    }
 
     /** Operator samples in device pixels (1440 px wide, 3.5 px/dp), times in ms from fling down. */
     private class Sample(val at: Double, val first: Pair<Float, Float>, val second: Pair<Float, Float>? = null)
@@ -61,18 +85,36 @@ class SubviewFlingPinchTimelineTest {
     }
     private fun inject(event: MotionEvent, sync: Boolean = false) { automation.injectInputEvent(event, sync); event.recycle() }
 
-    private fun replay(scale: Float, originX: Float, originY: Float, secondGapMillis: Double, extraDelayMillis: Double) {
-        fun map(p: Pair<Float, Float>) = originX + p.first * scale to originY + p.second * scale
-        val start = SystemClock.uptimeMillis()
+    /** What was really injected, when the delay began, and when the list last moved before the first finger landed. */
+    private class Touch(val seenMoving: Long, val first: Long, val second: Long, val lastMove: Long)
+
+    /** The recorded timeline; [inward] runs its spread backwards and starts the delay once the fling is seen moving,
+     * [mirrored] flings towards the top, and without [flung] only the two fingers play. */
+    private fun replay(screen: Screen, secondGapMillis: Double, extraDelayMillis: Double,
+        inward: Boolean = false, mirrored: Boolean = false, flung: Boolean = true): Touch {
+        val scale = screen.density / operatorDensity
+        fun map(p: Pair<Float, Float>) = screen.x + p.first * scale to screen.y + p.second * scale
+        val fling = if (!mirrored) fling else fling.map {
+            Sample(it.at, it.first.first to fling.first().first.second + fling.last().first.second - it.first.second) }
+        var start = SystemClock.uptimeMillis()
         fun waitUntil(at: Double): Long {
             val target = start + at.toLong()
             while (SystemClock.uptimeMillis() < target) SystemClock.sleep(1)
             return SystemClock.uptimeMillis()
         }
         val flingDown = waitUntil(0.0)
-        inject(event(flingDown, flingDown, MotionEvent.ACTION_DOWN, listOf(map(fling[0].first))))
-        fling.drop(1).forEach { inject(event(flingDown, waitUntil(it.at), MotionEvent.ACTION_MOVE, listOf(map(it.first)))) }
-        inject(event(flingDown, waitUntil(flingUp), MotionEvent.ACTION_UP, listOf(map(fling.last().first))))
+        if (flung) {
+            inject(event(flingDown, flingDown, MotionEvent.ACTION_DOWN, listOf(map(fling[0].first))))
+            fling.drop(1).forEach { inject(event(flingDown, waitUntil(it.at), MotionEvent.ACTION_MOVE, listOf(map(it.first)))) }
+        }
+        var flungAt = waitUntil(flingUp)
+        if (flung) inject(event(flingDown, flungAt, MotionEvent.ACTION_UP, listOf(map(fling.last().first))), sync = inward)
+        if (inward) {
+            // The first movement drawn after the app handled the release may still be the drag's; the next is the fling's.
+            repeat(2) { val seen = movedAt; await(2000) { movedAt != seen } }
+            flungAt = SystemClock.uptimeMillis()
+            start = flungAt - flingUp.toLong()
+        }
 
         val total = first.zipWithNext { a, b -> kotlin.math.hypot(b.first - a.first, b.second - a.second) }.sum()
         var travelled = 0f
@@ -80,11 +122,13 @@ class SubviewFlingPinchTimelineTest {
             if (i > 0) travelled += kotlin.math.hypot(point.first - first[i - 1].first, point.second - first[i - 1].second)
             val f = travelled / total
             point to (secondStart.first + (secondEnd.first - secondStart.first) * f to secondStart.second + (secondEnd.second - secondStart.second) * f)
-        }
+        }.let { if (inward) it.asReversed() else it }
         val downAt = pinchDown + extraDelayMillis
         val down = waitUntil(downAt)
+        val lastMove = movedAt
         inject(event(down, down, MotionEvent.ACTION_DOWN, listOf(map(frames[0].first))))
-        inject(event(down, waitUntil(downAt + secondGapMillis), MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+        val second = waitUntil(downAt + secondGapMillis)
+        inject(event(down, second, MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
             listOf(map(frames[0].first), map(frames[0].second))))
         frames.forEachIndexed { i, (a, b) ->
             if (i > 0) inject(event(down, waitUntil(downAt + secondGapMillis + i * 8.3), MotionEvent.ACTION_MOVE, listOf(map(a), map(b))))
@@ -94,6 +138,7 @@ class SubviewFlingPinchTimelineTest {
         inject(event(down, waitUntil(pinchUp + extraDelayMillis), MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
             listOf(map(a), map(b))))
         inject(event(down, waitUntil(pinchUp + extraDelayMillis + 4), MotionEvent.ACTION_UP, listOf(map(a))), sync = true)
+        return Touch(flungAt, down, second, lastMove)
     }
 
     private fun drag(x: Float, fromY: Float, toY: Float, millis: Long, steps: Int) {
@@ -104,6 +149,11 @@ class SubviewFlingPinchTimelineTest {
             inject(event(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, listOf(x to fromY + (toY - fromY) * i / steps)))
         }
         inject(event(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, listOf(x to toY)), sync = true)
+    }
+
+    private fun scrollBack(screen: Screen) {
+        val x = screen.x + 200f * screen.density; val y = screen.y + 300f * screen.density
+        drag(x, y, y + 120f * screen.density, 300, 12)
     }
 
     @Test fun operatorFlingThenSpreadRetiresItsHeaderTransaction() {
@@ -118,25 +168,13 @@ class SubviewFlingPinchTimelineTest {
                 // The header reports a frame for every drawn frame of a live header transaction.
                 var lastHeaderFrame = 0L
                 ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
-                    scenario.onActivity { activity -> activity.setContent { FixtureTime.WithClock { EngineRecord { LocalicaTheme { Box(Modifier.fillMaxSize()) {
-                        CompositionLocalProvider(LocalCollectionHeaderFrameObserver provides { lastHeaderFrame = SystemClock.uptimeMillis() }) {
-                            BrowserScreen(LibraryUiState(snapshot, loading = false), PlaylistState(listOf(playlist), loading = false),
-                                route, {}, {}, {}, { _, _, _ -> }, null, null, true, false, queryDispatcher = Dispatchers.Unconfined)
-                        }
-                    } } } } } }
-                    SystemClock.sleep(1500)
-                    var origin = IntArray(2); var density = 1f
-                    scenario.onActivity { activity ->
-                        activity.window.decorView.getLocationOnScreen(origin)
-                        density = activity.resources.displayMetrics.density
-                    }
+                    val screen = scenario.show(103, LocalCollectionHeaderFrameObserver provides { lastHeaderFrame = SystemClock.uptimeMillis() })
                     val label = "gap=$gap"
-                    replay(density / operatorDensity, origin[0].toFloat(), origin[1].toFloat(), gap, 0.0)
+                    replay(screen, gap, 0.0)
                     val released = SystemClock.uptimeMillis()
                     SystemClock.sleep(retireDeadlineMillis)
                     // Scroll down, as the operator did: a live transaction redraws its header every frame.
-                    val x = origin[0] + 200f * density; val y = origin[1] + 300f * density
-                    drag(x, y, y + 120f * density, 300, 12)
+                    scrollBack(screen)
                     SystemClock.sleep(100)
                     var lingered = 0L
                     scenario.onActivity { lingered = lastHeaderFrame - released }
@@ -149,5 +187,114 @@ class SubviewFlingPinchTimelineTest {
             }
         } finally { prefs.write(route, original, overridden) }
         assertTrue("Frozen: $failures", failures.isEmpty())
+    }
+
+    private fun await(millis: Long, done: () -> Boolean): Boolean {
+        val end = SystemClock.uptimeMillis() + millis
+        while (!done()) { if (SystemClock.uptimeMillis() >= end) return false; SystemClock.sleep(20) }
+        return true
+    }
+    /** The pinch owner's latest recorded phase; at rest it holds no source and no target. */
+    private fun phase() = Diagnostics.ring.snapshot().lastOrNull {
+        it.tag == PinchDiagnosticsTag && it.message.startsWith("pinch tx=") }?.message ?: "no pinch recorded"
+    private fun atRest() = "null>null" in phase()
+
+    /** Presented rows, away from the header, the floating controls and the scrollbar. */
+    private fun rows(screen: Screen): List<IntArray> {
+        var image = automation.takeScreenshot()
+        for (retry in 1..10) if (image == null) { SystemClock.sleep(100); image = automation.takeScreenshot() }
+        val shot = checkNotNull(image) { "Fixture: the device returned no screenshot" }
+        try {
+            val top = screen.y.toInt()
+            return (top + screen.height / 5 until top + screen.height * 4 / 5).map { y ->
+                IntArray(screen.width * 3 / 5).also { shot.getPixels(it, 0, it.size, screen.x.toInt(), y, it.size, 1) } }
+        } finally { shot.recycle() }
+    }
+    /** How far down [before] reappears in [after], up to [most] pixels; 0 when the picture stayed. */
+    private fun shift(before: List<IntArray>, after: List<IntArray>, most: Int): Int = (0..most).minBy { shift ->
+        (0 until before.size - most step 4).sumOf { y -> before[y].indices.step(8).count { x ->
+            kotlin.math.abs(Color.green(before[y][x]) - Color.green(after[y + shift][x])) > 24 } }
+    }
+
+    /** One fling caught by a pinch in, a scroll, and a pinch out that restores [size]. Throws on a frozen page;
+     * returns what differed when the gesture did not happen as intended. */
+    private fun round(screen: Screen, prefs: BrowsePreferences, size: ListSize, songs: Int, delay: Double, gap: Double): String? {
+        val since = Diagnostics.ring.totalAdded
+        drawn = null
+        val touch = replay(screen, gap, delay - (pinchDown - flingUp), inward = true, mirrored = position.first > songs / 2)
+        val retired = await(retireDeadlineMillis) { drawn != null && atRest() }
+        if (drawn == null && (atRest() || since == Diagnostics.ring.totalAdded)) return "the pinch in was not recognized (${phase()})"
+        val committed = prefs.read(route).listSize != size
+        val problems = mutableListOf<String>()
+        if (!retired) problems += "the pinch still owns the page $retireDeadlineMillis ms after release"
+        val caught = position
+        val before = rows(screen)
+        scrollBack(screen)
+        SystemClock.sleep(500)
+        val scrolled = position
+        val pixels = shift(before, rows(screen), (220 * screen.density).toInt())
+        if (pixels < 60 * screen.density) problems += "a ${(120 * screen.density).toInt()} px scroll moved the visible rows $pixels px " +
+            "while the list went from $caught to $scrolled"
+        val state = "${phase()} drawn=${drawn?.let { "progress ${it.progress} held ${it.held} destination ${it.destinationReady}" }} " +
+            Diagnostics.ring.snapshot().lastOrNull { it.sequence >= since && it.level == 'W' && it.tag == PinchDiagnosticsTag }?.message.orEmpty()
+        if (committed || !retired) {
+            replay(screen, 0.0, flingUp - pinchDown, flung = false)
+            if (!await(5000) { prefs.read(route).listSize == size && atRest() })
+                problems += "a second pinch left ${prefs.read(route).listSize}, not $size (${phase()})"
+        }
+        val actual = "touches ${touch.second - touch.first} ms apart, ${touch.first - touch.seenMoving} ms after the fling was seen moving"
+        android.util.Log.i("P535", "sweep $size gap=$gap delay=$delay: $actual, at $caught, scrolled $pixels px, problems=$problems")
+        assertTrue("Frozen in $size, $actual: ${problems.joinToString("; ")}. State before the second pinch: $state", problems.isEmpty())
+        return when {
+            !committed -> "the pinch in was released without changing the view"
+            caught.first !in deepRows..songs - deepRows -> "the pinch landed at row ${caught.first}, not deep in the list"
+            touch.first - touch.lastMove > 150 -> "the fling had stopped ${touch.first - touch.lastMove} ms before the touch"
+            // Injecting one event can take 60 ms on a loaded emulator, so a small gap is asked for but not required.
+            touch.second - touch.first > 80 || kotlin.math.abs(touch.first - touch.seenMoving - delay) > 40 -> actual
+            else -> null
+        }
+    }
+    // Further from either end than the two viewports the header can be measured across.
+    private val deepRows = 80
+
+    /** #535 (b), the reported steps swept: a fling deep in a long playlist, caught by two fingers sent up to
+     * 32 ms apart that pinch in. Every round must leave rows that scroll and a list that pinches again. */
+    @Test fun flingCaughtByAPinchInLeavesTheDeepListMovingAndPinchable() {
+        val args = InstrumentationRegistry.getArguments()
+        fun sweep(name: String, usual: String) = (args.getString(name) ?: usual).split(",").map { it.toDouble() }
+        val gaps = sweep("pinchGaps", "0,4,8,16,32")
+        val delays = sweep("pinchDelays", "30,120,274")
+        val songs = 400
+        val prefs = BrowsePreferences(instrumentation.targetContext)
+        val original = prefs.read(route); val overridden = prefs.overridden(route)
+        val probe = BrowseScrollFrameProbe()
+        probe.onFrame = { frame ->
+            val now = frame.index to frame.offset
+            if (now != position) { position = now; movedAt = SystemClock.uptimeMillis() }
+        }
+        try {
+            pinchDrawProbe = { drawn = it }
+            for (size in listOf(ListSize.Normal, ListSize.Compact)) {
+                prefs.write(route, BrowseStyle(listSize = size), true)
+                position = 0 to 0
+                ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+                    val screen = scenario.show(songs, LocalBrowseScrollFrameProbe provides probe)
+                    val x = screen.x + 200f * screen.density
+                    repeat(40) { if (position.first < songs / 3) {
+                        drag(x, screen.y + 520f * screen.density, screen.y + 200f * screen.density, 60, 6)
+                        SystemClock.sleep(400)
+                    } }
+                    assertTrue("Fixture: flings only reached row ${position.first} in $size", position.first >= songs / 3)
+                    SystemClock.sleep(1500)
+                    for (delay in delays) for (gap in gaps) {
+                        val misses = mutableListOf<String>()
+                        while (true) {
+                            misses += round(screen, prefs, size, songs, delay, gap) ?: break
+                            assertTrue("Fixture: $size gap=$gap delay=$delay never happened as intended: $misses", misses.size < 3)
+                        }
+                    }
+                }
+            }
+        } finally { pinchDrawProbe = null; prefs.write(route, original, overridden) }
     }
 }
