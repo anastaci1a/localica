@@ -4,8 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import io.github.anastaci1a.localica.ui.spec.*
-import kotlin.math.ceil
-import kotlin.math.min
+import kotlin.math.*
 
 /** #920: a popup's one stored takeover phase (SPEC.md section 2); every takeover flag is a view of it. */
 internal enum class PopupTakeover { Closed, Admitting, InWindow, Restoring }
@@ -109,11 +108,12 @@ internal fun FluidMotion.slots(home: Rect, homeCorner: Float, menu: MotionPixelR
     val x = (home.left - origin.x) / density; val y = (home.top - origin.y) / density
     val midX = x + homeW / 2; val midY = y + homeH / 2; val ds = min(homeW, homeH)
     fun to(start: Float, end: Float) = start * (1f - g) + end * g
+    // On this grid edge + corner is exact. Off it a path reads back unequal corners, and the GPU draws those with a softer edge than the menu at rest.
+    fun px(dp: Float) = round(dp * density * 1024f) / 1024f
     fun body(at: Int, cx: Float, cy: Float, width: Float, height: Float, corner: Float, scale: Float, amount: Float) {
         val halfW = width * scale / 2; val halfH = height * scale / 2; val y0 = cy + fluidKick(amount, midY, top, h) * scale
-        out[at] = (cx - halfW - left) * density; out[at + 1] = (y0 - halfH - top) * density
-        out[at + 2] = (cx + halfW - left) * density; out[at + 3] = (y0 + halfH - top) * density
-        out[at + 4] = corner.coerceIn(0f, min(width, height) / 2) * scale * density; out[at + 5] = scale
+        out[at] = px(cx - halfW - left); out[at + 1] = px(y0 - halfH - top); out[at + 2] = px(cx + halfW - left); out[at + 3] = px(y0 + halfH - top)
+        out[at + 4] = px(corner.coerceIn(0f, min(width, height) / 2) * scale); out[at + 5] = scale
     }
     body(0, to(fluidPivotOrigin(midX, homeW, x, x + homeW, w) + w / 2, left + w / 2), to(fluidPivotOrigin(midY, homeH, y, y + homeH, w) + w / 2, top + h / 2),
         w, to(w, h), lane * w, to(pivotScale(homeH, w, h), 1f), kickAmount * kick)

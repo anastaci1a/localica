@@ -222,7 +222,12 @@ close 14: 340.655 103.011 41.121 41.930 18.943 .1645 347.639 70.285 40.754 40.75
             f.rest(); assertEnd("at the gate", 1, f.trigger, c.homeCorner)
             f.admit(); assertEnd("admitted", 1, f.trigger, c.homeCorner)
             var last = f.outline.slots.copyOf()
-            repeat(20) { f.step(); val next = f.outline.slots.copyOf(); assertFalse("$label: frame ${it + 1} submits the one before it", next.contentEquals(last)); last = next }
+            repeat(20) { f.step(); val next = f.outline.slots.copyOf(); assertFalse("$label: frame ${it + 1} submits the one before it", next.contentEquals(last)); last = next
+                // The renderer reads a body's corners back from its path as edge to arc end. Unequal ones take another drawing, with other edge pixels.
+                for (at in listOf(0, 6)) { val r = next[at + 4]
+                    assertEquals("$label: frame ${it + 1}, slot ${at / 6}: the corners of its path", listOf(r, r, r, r), listOf(next[at] + r - next[at],
+                        next[at + 1] + r - next[at + 1], next[at + 2] - (next[at + 2] - r), next[at + 3] - (next[at + 3] - r)))
+                } }
             f.rest(); assertTrue(f.motion.openAtRest); assertEnd("open", 0, menu, c.corner)
             f.motion.show(false); assertEnd("closing", 0, menu, c.corner)
             f.rest(); assertEnd("returned", 1, f.trigger, c.homeCorner)
