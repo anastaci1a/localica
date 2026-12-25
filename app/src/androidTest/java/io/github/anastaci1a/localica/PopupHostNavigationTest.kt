@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -171,6 +172,65 @@ class PopupHostNavigationTest {
         val after = redFrame()
         assertEquals("Popup cannot outlive its outgoing host layer over the destination", 0, after.pixels)
         compose.mainClock.advanceTimeBy(1600)
+    }
+
+    @Test fun aTakenPopupFadesWithItsPageOverAStillTrigger() {
+        leaveStillPage()
+        val before = redFrameAfter(1)
+        compose.runOnIdle { fade = .75f }
+        val during = redFrameAfter(3)
+        assertTrue("A stale popup stays on top while its page fades: $before -> $during", during.peak in 1 until before.peak)
+        compose.runOnIdle { fade = 0f }
+        assertEquals("A stale popup stays on top of its faded page", 0, redFrameAfter(3).pixels)
+        assertEquals("Fixture: the popup window outlives the fade", 2, frameViews().count { it.isAttachedToWindow })
+    }
+
+    @Test fun aTakenPopupWindowRestsAfterItsOneRedraw() {
+        val flight = leaveStillPage()
+        redFrameAfter(3)
+        val rested = flight.revision
+        redFrameAfter(10)
+        assertEquals("The hand-over costs one redraw, not a loop", rested, flight.revision)
+    }
+
+    private var fade by mutableFloatStateOf(1f)
+
+    private fun redFrameAfter(frames: Int) = List(frames) { compose.mainClock.advanceTimeByFrame(); redFrame() }.last()
+
+    /** Leaves a page with an open popup and returns once the page has taken it. The host only fades: GlassPopupNavigation
+     * also slides the trigger, and any recomposition that follows it redraws the popup window and hides #1097. */
+    private fun leaveStillPage(): GlassPopupFlight {
+        var open by mutableStateOf(false)
+        var leaving by mutableStateOf(false)
+        lateinit var anchor: GlassAnchor
+        var pageView: View? = null
+        var popupView: View? = null
+        frameViews = { listOfNotNull(pageView, popupView) }
+        frameState = { "leaving=$leaving fade=$fade state=${anchor.popup?.state} ${ownerState(anchor)}" }
+        compose.setContent { LocalicaTheme {
+            pageView = LocalView.current
+            Box(Modifier.fillMaxSize().background(Color.Blue).graphicsLayer { alpha = fade }) { GlassPopupHome(departing = leaving) {
+                anchor = rememberGlassAnchor()
+                Column(Modifier.fillMaxSize().padding(24.dp)) { SettingsLink("Popup home", anchor = anchor) { open = true } }
+                if (open) CompositionLocalProvider(LocalGlassOrigin provides anchor) {
+                    GlassDialog({ open = false }) { popupView = LocalView.current; Box(Modifier.size(240.dp).background(Color.Red)) }
+                }
+            } }
+        } }
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { open = true }
+        compose.advanceMorphOpening(3200, anchor) { popupView }
+        val flight = requireNotNull(anchor.popup)
+        compose.runOnIdle { leaving = true }
+        var drewFirst = false
+        for (frame in 0 until 60) {
+            assertTrue("Fixture: the popup stays drawn until the page takes it", redFrameAfter(1).pixels > 100)
+            if (flight.handedOff) break
+            drewFirst = drewFirst || flight.revision > 0 && flight.state.presenter == PopupPresenter.Window
+        }
+        assertTrue("Fixture: the page never took the popup: ${flight.state}", flight.handedOff)
+        assertTrue("Fixture: the popup window never drew between departure and the offer, so this run proves nothing", drewFirst)
+        return flight
     }
 
     private data class RedFrame(val pixels: Int, val peak: Int)

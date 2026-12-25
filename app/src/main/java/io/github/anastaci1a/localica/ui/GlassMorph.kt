@@ -745,7 +745,8 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
     // The full-scene recording can span pages with different ink. Its material
     // metadata must not override an explicit trigger. Detached menus instead
     // follow current ambient ink, rather than their anchor's remembered seed.
-    val panelInk = anchor.ink.takeIf { anchor.bounds != Rect.Zero && it != Color.Unspecified }
+    val anchored by remember(anchor) { derivedStateOf { anchor.bounds != Rect.Zero } } // Whether it was measured, never where it is (#1097).
+    val panelInk = anchor.ink.takeIf { anchored && it != Color.Unspecified }
         ?: LocalContentColor.current
     val panelDark = darkOverride ?: if (panelInk != Color.Unspecified) panelInk.luminance() > .5f else currentSource?.dark == true
     val parentPanels = LocalChildPanels.current
@@ -836,6 +837,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                         popupFlight.revision++
                         if (returningInline) popupFlight.receipt(if (homeSampleReady && samplingSource === departingSource) PopupEvent.OfferReady else PopupEvent.SampleLost, window)
                     }
+                    if (returningInline) popupFlight.state // Plain: the draw that writes the offer drops the derived read below (#1097).
                     if (!returningInline || !popupFlight.handedOff) drawLayer(flightLayer)
                     else return@drawWithContent
                     // C1: reported only after this window drew the body.
