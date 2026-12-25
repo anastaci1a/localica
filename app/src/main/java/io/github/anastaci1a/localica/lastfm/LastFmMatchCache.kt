@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.lastfm
 
 import android.util.AtomicFile
+import androidx.core.util.writeText
 import io.github.anastaci1a.localica.library.LibrarySnapshot
 import io.github.anastaci1a.localica.library.Track
 import kotlinx.coroutines.CancellationException
@@ -96,10 +97,8 @@ class FileLastFmMatchCacheStore(file: File) : LastFmMatchCacheStore {
         catch (_: Exception) { null } // A missing or obsolete cache only costs one full match.
     }
     override suspend fun write(value: LastFmMatchCache?) = withContext(Dispatchers.IO) {
-        if (value == null) { atomic.delete(); return@withContext }
-        val output = atomic.startWrite()
-        try { output.write(LastFmMatchCacheCodec.encode(value).toByteArray(Charsets.UTF_8)); atomic.finishWrite(output) }
-        catch (failure: Throwable) { atomic.failWrite(output); throw failure }
+        if (value == null) atomic.delete()
+        else atomic.writeText(LastFmMatchCacheCodec.encode(value))
     }
 }
 

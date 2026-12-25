@@ -15,11 +15,12 @@ class LastFmChoiceDialogTest {
     @get:Rule val compose = localicaComposeRule()
     private val song = Track("one", "Song", "Artist", "Album", 1000, "song.flac", "song.flac")
     private val row get() = LastFmMatchRow(LastFmTrack("Artist", "Song", 98), listOf(song), "Check recording")
-    private fun pick(label: String) {
-        compose.onNodeWithTag("lastfm-match-field").performScrollTo().performClick()
-        compose.onNodeWithText(label).performScrollTo().performClick()
-        compose.onNodeWithText("Select").performClick()
-    }
+    private var open by mutableStateOf(true)
+    private var closes = 0
+    private fun close() { open = false; closes++ }
+    private fun showDecision(onChoose: suspend (String) -> Boolean) = compose.setContent { LocalicaTheme {
+        if (open) LastFmDecision(row, listOf(song), ::close, onChoose, ::close) else Text("Closed")
+    } }
 
     @Test fun nullCancelStaleRemovedReorderedAndEmptyFieldsNeverConfirmUnavailableChoices() {
         var choices by mutableStateOf(listOf("One", "Two"))
@@ -35,7 +36,7 @@ class LastFmChoiceDialogTest {
         compose.onNodeWithTag("lastfm-match-field").assertTextContains("Choose…")
         compose.onNodeWithContentDescription("Use selection").assertIsNotEnabled()
         assertEquals(0, dismissed)
-        pick("Two")
+        compose.pickMatch("Two")
         compose.onNodeWithTag("lastfm-match-field").assertTextContains("Two")
         compose.onNodeWithContentDescription("Use selection").performClick()
         assertEquals("Two", confirmed); assertEquals(0, dismissed)
@@ -79,14 +80,9 @@ class LastFmChoiceDialogTest {
     }
 
     @Test fun failedSaveKeepsFieldForRetryDoubleSubmitIsBlockedAndSuccessClosesOnce() {
-        var open by mutableStateOf(true); var result = CompletableDeferred<Boolean>()
-        var calls = 0; var closes = 0
-        compose.setContent { LocalicaTheme {
-            if (open) LastFmDecision(row, listOf(song), { open = false; closes++ }, onChoose = {
-                calls++; result.await().also { if (it) { open = false; closes++ } }
-            }, onSkip = { open = false; closes++ }) else Text("Closed")
-        } }
-        pick("Song · Artist · Album")
+        var result = CompletableDeferred<Boolean>(); var calls = 0
+        showDecision { calls++; result.await().also { if (it) close() } }
+        compose.pickMatch("Song · Artist · Album")
         compose.onNodeWithContentDescription("Use selection").performClick()
         compose.onNodeWithContentDescription("Use selection").assertIsNotEnabled().performClick()
         compose.runOnIdle { assertEquals(1, calls); result.complete(false) }
@@ -103,10 +99,10 @@ class LastFmChoiceDialogTest {
         val any = song.copy(id = "any", title = "Unrelated", artist = "Other", album = "Different")
         var chosen: String? = null; var skips = 0
         compose.setContent { LocalicaTheme { LastFmDecision(row, listOf(song, any), {}, { chosen = it; true }, { skips++ }) } }
-        pick("Choose another song…")
+        compose.pickMatch("Choose another song…")
         compose.onNodeWithContentDescription("Use selection").assertIsNotEnabled()
         compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("lastfm-library-search")), useUnmergedTree = true).performTextInput("Unrelated")
-        pick("Unrelated · Other · Different")
+        compose.pickMatch("Unrelated · Other · Different")
         compose.onNodeWithTag("lastfm-match-field").assertTextContains("Unrelated · Other · Different")
         compose.onNodeWithContentDescription("Use selection").performClick()
         compose.runOnIdle { assertEquals("any", chosen) }
@@ -115,13 +111,9 @@ class LastFmChoiceDialogTest {
     }
 
     @Test fun notInMyLibraryStagesAnExplicitAbsentChoiceAndSavesOnlyOnTheCheck() {
-        var chosen: String? = null; var open by mutableStateOf(true); var closes = 0
-        compose.setContent { LocalicaTheme {
-            if (open) LastFmDecision(row, listOf(song), { open = false; closes++ }, {
-                chosen = it; open = false; closes++; true
-            }, { open = false; closes++ }) else Text("Closed")
-        } }
-        pick("Not in my library")
+        var chosen: String? = null
+        showDecision { chosen = it; close(); true }
+        compose.pickMatch("Not in my library")
         assertNull(chosen)
         compose.onNodeWithTag("lastfm-match-field").assertTextContains("Not in my library")
         compose.onNodeWithContentDescription("Use selection").performClick()
@@ -132,7 +124,7 @@ class LastFmChoiceDialogTest {
     @Test fun searchNavigationAndReturnNeverBecomeASavedFieldValue() {
         var chosen: String? = null
         compose.setContent { LocalicaTheme { LastFmDecision(row, listOf(song), {}, { chosen = it; true }, {}) } }
-        pick("Choose another song…")
+        compose.pickMatch("Choose another song…")
         compose.onNodeWithContentDescription("Use selection").assertIsNotEnabled()
         compose.onNodeWithText("Suggested matches").performScrollTo().performClick()
         compose.onNodeWithTag("lastfm-match-field").assertTextContains("Choose…")
@@ -142,14 +134,9 @@ class LastFmChoiceDialogTest {
     }
 
     @Test fun cancellingPendingSaveClosesOnceAndCannotSubmitAgain() {
-        val result = CompletableDeferred<Boolean>(); var open by mutableStateOf(true)
-        var closes = 0; var calls = 0
-        compose.setContent { LocalicaTheme {
-            if (open) LastFmDecision(row, listOf(song), { open = false; closes++ }, {
-                calls++; result.await().also { if (it) { open = false; closes++ } }
-            }, { open = false; closes++ }) else Text("Closed")
-        } }
-        pick("Song · Artist · Album")
+        val result = CompletableDeferred<Boolean>(); var calls = 0
+        showDecision { calls++; result.await().also { if (it) close() } }
+        compose.pickMatch("Song · Artist · Album")
         compose.onNodeWithContentDescription("Use selection").performClick()
         compose.onNodeWithText("Skip").performClick()
         compose.onNodeWithText("Closed").assertExists()

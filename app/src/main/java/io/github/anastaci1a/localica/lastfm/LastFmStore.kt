@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.lastfm
 
 import android.util.AtomicFile
+import androidx.core.util.writeText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -26,20 +27,14 @@ class FileLastFmStore(file: File) : LastFmStore {
     }
     override suspend fun writeSummary(value: LastFmSettingsSummary?) = withContext(Dispatchers.IO) {
         if (value == null) summary.delete()
-        else {
-            val output = summary.startWrite()
-            try { output.write(LastFmSummaryCodec.encode(value).toByteArray(Charsets.UTF_8)); summary.finishWrite(output) }
-            catch (failure: Throwable) { summary.failWrite(output); throw failure }
-        }
+        else summary.writeText(LastFmSummaryCodec.encode(value))
     }
     override suspend fun read(): SavedLastFm = withContext(Dispatchers.IO) {
         try { atomic.openRead().bufferedReader().use { LastFmSnapshotCodec.decode(it.readText()) } }
         catch (failure: java.io.FileNotFoundException) { if (atomic.baseFile.exists()) throw failure else SavedLastFm() }
     }
     override suspend fun write(value: SavedLastFm) = withContext(Dispatchers.IO) {
-        val output = atomic.startWrite()
-        try { output.write(LastFmSnapshotCodec.encode(value).toByteArray(Charsets.UTF_8)); atomic.finishWrite(output) }
-        catch (failure: Throwable) { atomic.failWrite(output); throw failure }
+        atomic.writeText(LastFmSnapshotCodec.encode(value))
     }
 }
 
