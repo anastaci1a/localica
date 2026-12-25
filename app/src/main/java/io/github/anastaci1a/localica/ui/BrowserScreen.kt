@@ -475,7 +475,7 @@ internal fun BrowserScreen(library: LibraryUiState, playlists: PlaylistState, ro
         }
         headerPhase("admission")
         val anchor = zoomAnchor ?: return@LaunchedEffect
-        if (anchor.route != route) { zoomAnchor = null; return@LaunchedEffect }
+        if (anchor.route != route) { zoomAnchor = null; pinchHeader?.abandonHandoff(); return@LaunchedEffect }
         if (queryPending || displayedStyle != anchor.style) return@LaunchedEffect
         val index = result.indexOfKey(anchor.key)
         try {

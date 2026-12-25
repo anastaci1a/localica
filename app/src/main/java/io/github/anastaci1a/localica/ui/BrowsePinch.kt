@@ -116,8 +116,8 @@ internal class BrowsePinchMotion {
     val recordingFrozen: Boolean get() = capturing || readbackPending
     var destinationReady by mutableStateOf(false)
     var header: CollectionPinchHeader? = null
-    /** Set when the scrolled-away header cannot be measured: this transaction then runs without it. */
-    var headerless = false
+    /** Set when the header cannot be measured or its anchor is gone: this transaction then runs without it. */
+    var headerless by mutableStateOf(false)
     val activeHeader: CollectionPinchHeader? get() = if (headerless) null else header
     var captureProblem = false
     var transaction = 0L

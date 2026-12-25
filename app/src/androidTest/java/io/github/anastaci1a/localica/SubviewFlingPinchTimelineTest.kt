@@ -21,9 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** #535 (b), replayed from the operator's pointer-location recording (2026-11-04): in a
- * List Compact playlist, a fast fling up, then ~274 ms later (fling still running) both
- * fingers land in one frame and spread vertically (pinch out to List Normal). Real
+/** #535 (b): pinches that meet another scroll of the same playlist, a fling before them or a
+ * drag right after them, must leave rows that move and a list that pinches again. Real
  * dispatch and the real Choreographer: the Compose test clock stops the fling first. */
 class SubviewFlingPinchTimelineTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -33,6 +32,12 @@ class SubviewFlingPinchTimelineTest {
     @Volatile private var position = 0 to 0
     @Volatile private var movedAt = 0L
     @Volatile private var drawn: PinchDrawnFrame? = null
+    private val probe = BrowseScrollFrameProbe().apply { onFrame = { frame ->
+        val now = frame.index to frame.offset
+        if (now != position) { position = now; movedAt = SystemClock.uptimeMillis() }
+    } }
+    // Diagnostics recorded before the pinch under test say nothing about it.
+    private var since = 0L
 
     private class Screen(val x: Float, val y: Float, val width: Int, val height: Int, val density: Float)
     private fun ActivityScenario<ComponentActivity>.show(songs: Int, provided: ProvidedValue<*>): Screen {
@@ -156,6 +161,9 @@ class SubviewFlingPinchTimelineTest {
         drag(x, y, y + 120f * screen.density, 300, 12)
     }
 
+    /** The operator's pointer-location recording (2026-11-04): in a List Compact playlist, a fast fling
+     * up, then ~274 ms later (fling still running) both fingers land in one frame and spread
+     * vertically (pinch out to List Normal). */
     @Test fun operatorFlingThenSpreadRetiresItsHeaderTransaction() {
         val args = InstrumentationRegistry.getArguments()
         val gaps = (args.getString("gaps") ?: "0,0,0,2,2,2,4,4").split(",").map { it.toDouble() }
@@ -196,7 +204,8 @@ class SubviewFlingPinchTimelineTest {
     }
     /** The pinch owner's latest recorded phase; at rest it holds no source and no target. */
     private fun phase() = Diagnostics.ring.snapshot().lastOrNull {
-        it.tag == PinchDiagnosticsTag && it.message.startsWith("pinch tx=") }?.message ?: "no pinch recorded"
+        it.sequence >= since && it.tag == PinchDiagnosticsTag && it.message.startsWith("pinch tx=") }?.message ?: unrecorded
+    private val unrecorded = "no pinch recorded"
     private fun atRest() = "null>null" in phase()
 
     /** Presented rows, away from the header, the floating controls and the scrollbar. */
@@ -210,20 +219,33 @@ class SubviewFlingPinchTimelineTest {
                 IntArray(screen.width * 3 / 5).also { shot.getPixels(it, 0, it.size, screen.x.toInt(), y, it.size, 1) } }
         } finally { shot.recycle() }
     }
-    /** How far down [before] reappears in [after], up to [most] pixels; 0 when the picture stayed. */
-    private fun shift(before: List<IntArray>, after: List<IntArray>, most: Int): Int = (0..most).minBy { shift ->
-        (0 until before.size - most step 4).sumOf { y -> before[y].indices.step(8).count { x ->
-            kotlin.math.abs(Color.green(before[y][x]) - Color.green(after[y + shift][x])) > 24 } }
+    /** How far down [before] reappears in [after], up to [most] pixels; 0 when the picture stayed. A shift is given up
+     * as soon as it differs as much as the best so far, because a full comparison outlasts the wait on a slow device. */
+    private fun shift(before: List<IntArray>, after: List<IntArray>, most: Int): Int {
+        var best = 0
+        var least = Int.MAX_VALUE
+        for (shift in 0..most) {
+            if (least == 0) break
+            var count = 0
+            rows@ for (y in 0 until before.size - most step 4) for (x in before[y].indices step 8) {
+                if (kotlin.math.abs(Color.green(before[y][x]) - Color.green(after[y + shift][x])) > 24 && ++count >= least) break@rows
+            }
+            if (count < least) { least = count; best = shift }
+        }
+        return best
     }
+
+    // Further from either end than the two viewports the header can be measured across.
+    private val deepRows = 80
 
     /** One fling caught by a pinch in, a scroll, and a pinch out that restores [size]. Throws on a frozen page;
      * returns what differed when the gesture did not happen as intended. */
     private fun round(screen: Screen, prefs: BrowsePreferences, size: ListSize, songs: Int, delay: Double, gap: Double): String? {
-        val since = Diagnostics.ring.totalAdded
+        since = Diagnostics.ring.totalAdded
         drawn = null
         val touch = replay(screen, gap, delay - (pinchDown - flingUp), inward = true, mirrored = position.first > songs / 2)
         val retired = await(retireDeadlineMillis) { drawn != null && atRest() }
-        if (drawn == null && (atRest() || since == Diagnostics.ring.totalAdded)) return "the pinch in was not recognized (${phase()})"
+        if (drawn == null && (atRest() || phase() == unrecorded)) return "the pinch in was not recognized (${phase()})"
         val committed = prefs.read(route).listSize != size
         val problems = mutableListOf<String>()
         if (!retired) problems += "the pinch still owns the page $retireDeadlineMillis ms after release"
@@ -254,8 +276,6 @@ class SubviewFlingPinchTimelineTest {
             else -> null
         }
     }
-    // Further from either end than the two viewports the header can be measured across.
-    private val deepRows = 80
 
     /** #535 (b), the reported steps swept: a fling deep in a long playlist, caught by two fingers sent up to
      * 32 ms apart that pinch in. Every round must leave rows that scroll and a list that pinches again. */
@@ -267,11 +287,6 @@ class SubviewFlingPinchTimelineTest {
         val songs = 400
         val prefs = BrowsePreferences(instrumentation.targetContext)
         val original = prefs.read(route); val overridden = prefs.overridden(route)
-        val probe = BrowseScrollFrameProbe()
-        probe.onFrame = { frame ->
-            val now = frame.index to frame.offset
-            if (now != position) { position = now; movedAt = SystemClock.uptimeMillis() }
-        }
         try {
             pinchDrawProbe = { drawn = it }
             for (size in listOf(ListSize.Normal, ListSize.Compact)) {
@@ -296,5 +311,96 @@ class SubviewFlingPinchTimelineTest {
                 }
             }
         } finally { pinchDrawProbe = null; prefs.write(route, original, overridden) }
+    }
+
+    /** A pinch in released at once, then one finger that drags while the pinch still reads its source, so the
+     * list refuses the pinch's anchor. Throws when the rows do not follow that finger; returns what differed
+     * when the gestures did not meet that way. */
+    private fun dragDuringCapture(screen: Screen, prefs: BrowsePreferences): String? {
+        since = Diagnostics.ring.totalAdded
+        fun anchor(phase: String) = Diagnostics.ring.snapshot().any {
+            it.sequence >= since && it.tag == "CollectionHeaderAnchor" && it.message.startsWith("phase=$phase") }
+        val x = screen.x + 200f * screen.density; val middle = screen.y + screen.height * .55f
+        fun pair(apart: Int) = listOf(x to middle - apart * screen.density, x to middle + apart * screen.density)
+        val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        val pinch = SystemClock.uptimeMillis()
+        inject(event(pinch, pinch, MotionEvent.ACTION_DOWN, pair(120).take(1)))
+        inject(event(pinch, pinch, MotionEvent.ACTION_POINTER_DOWN or second, pair(120)))
+        for (apart in listOf(90, 60, 30)) {
+            SystemClock.sleep(8)
+            inject(event(pinch, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, pair(apart)))
+        }
+        inject(event(pinch, SystemClock.uptimeMillis(), MotionEvent.ACTION_POINTER_UP or second, pair(30)))
+        inject(event(pinch, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, pair(30).take(1)))
+
+        val down = SystemClock.uptimeMillis()
+        fun finger(action: Int, up: Int) = inject(event(down, SystemClock.uptimeMillis(), action,
+            listOf(x to middle - up * screen.density)), sync = action == MotionEvent.ACTION_UP)
+        finger(MotionEvent.ACTION_DOWN, 0)
+        finger(MotionEvent.ACTION_MOVE, 12)
+        finger(MotionEvent.ACTION_MOVE, 24)
+        var pixels = 0
+        var met = false
+        try {
+            // The held finger keeps the list's scroll, so the anchor is refused whenever the capture ends.
+            met = await(4000) { anchor("retired active=true") } && !anchor("anchor-corrected")
+            if (met) {
+                assertTrue("Frozen: the pinch still held the page $retireDeadlineMillis ms after it lost its anchor (${phase()})",
+                    await(retireDeadlineMillis) { atRest() })
+                // Wait until two pictures in a row agree, so the baseline is the settled picture.
+                var before = rows(screen)
+                assertTrue("Fixture: the rows did not stand still under the held finger (${phase()})", await(3000) {
+                    val next = rows(screen)
+                    next.indices.all { next[it].contentEquals(before[it]) }.also { before = next }
+                })
+                for (up in 34..124 step 10) { SystemClock.sleep(16); finger(MotionEvent.ACTION_MOVE, up) }
+                // A slow device draws the last moves late; the finger stays down meanwhile.
+                await(2000) {
+                    pixels = shift(rows(screen), before, (220 * screen.density).toInt())
+                    pixels >= 60 * screen.density
+                }
+            }
+        } finally { finger(MotionEvent.ACTION_UP, 124) }
+        val state = phase()
+        await(5000) { atRest() }
+        android.util.Log.i("P535", "drag during capture: met=$met, $pixels px, $state")
+        if (!met) return "the drag did not take the anchor before it was measured ($state)"
+        assertTrue("Frozen: a ${(100 * screen.density).toInt()} px drag moved the visible rows $pixels px, " +
+            "after the pinch lost its anchor ($state)", pixels >= 60 * screen.density)
+        val committed = prefs.read(route).listSize
+        assertTrue("The released pinch left $committed", committed == ListSize.Compact)
+        since = Diagnostics.ring.totalAdded
+        replay(screen, 0.0, flingUp - pinchDown, flung = false)
+        assertTrue("A second pinch left ${prefs.read(route).listSize} (${phase()})",
+            await(5000) { prefs.read(route).listSize == ListSize.Normal && atRest() })
+        return null
+    }
+
+    /** #535: a drag that starts before a released pinch has read its source takes the list from the pinch's
+     * anchor while the header, just above the rows, is still part of the pinch. The rows must follow it. */
+    @Test fun dragBeforeAPinchHasItsAnchorMovesTheRowsNearTheHeader() {
+        val prefs = BrowsePreferences(instrumentation.targetContext)
+        val original = prefs.read(route); val overridden = prefs.overridden(route)
+        try {
+            val misses = mutableListOf<String>()
+            while (true) {
+                prefs.write(route, BrowseStyle(listSize = ListSize.Normal), true)
+                position = 0 to 0
+                misses += ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+                    val screen = scenario.show(103, LocalBrowseScrollFrameProbe provides probe)
+                    val x = screen.x + 200f * screen.density; val y = screen.y + 400f * screen.density
+                    fun scrollUntil(by: Float, done: () -> Boolean) = repeat(20) { if (!done()) {
+                        drag(x, y, y + by * screen.density, 300, 12)
+                        SystemClock.sleep(600)
+                    } }
+                    // Leave only the header's last pixels on screen: still measurable, and clear of the compared rows.
+                    scrollUntil(-120f) { position.first > 0 }
+                    scrollUntil(40f) { position.first == 0 }
+                    assertTrue("Fixture: the list rests at $position, not at the header's end", position.first == 0 && position.second > 0)
+                    dragDuringCapture(screen, prefs)
+                } ?: break
+                assertTrue("Fixture: the drag never met the capture: $misses", misses.size < 5)
+            }
+        } finally { prefs.write(route, original, overridden) }
     }
 }

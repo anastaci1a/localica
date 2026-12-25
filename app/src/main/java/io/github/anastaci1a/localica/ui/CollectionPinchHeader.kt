@@ -174,11 +174,19 @@ internal class CollectionPinchHeader(val motion: BrowsePinchMotion, val grid: La
         endpointStyle = if (commit) targetStyle else sourceStyle
         serialAtHandoff = request
     }
-    /** A user scroll took the list from the anchor that would verify this handoff (#535):
-     * hand the header back where the list now is instead of awaiting a correction that
-     * can no longer run, which left the settle, and with it every later pinch, waiting. */
+    /** A pinch whose anchor is gone has no header. Awaiting its destination would hold the
+     * preview frozen at progress 0 until expiry and then restore the source (#535 b). */
+    private fun dropHeader() {
+        motion.headerless = true
+        target.complete(Unit)
+    }
+    /** The anchor that would verify this pinch is gone, usually to a user scroll (#535): hand the
+     * header back where the list now is instead of awaiting a correction that can no longer run. */
     fun abandonHandoff() {
-        if (generation != null && endpointStyle != null) handed.complete(Unit)
+        if (generation == null) return
+        if (endpointStyle != null) handed.complete(Unit)
+        // While capturing, the lost anchor was the previous pinch's; once measured, nothing waits for it.
+        else if (!motion.capturing && !target.isCompleted) dropHeader()
     }
     /** Called only after the browser has measured and corrected the real anchor. */
     fun anchorCorrected(style: BrowseStyle) {
@@ -190,12 +198,9 @@ internal class CollectionPinchHeader(val motion: BrowsePinchMotion, val grid: La
                 // The source header was measurable, but the destination's sparser rows put it
                 // beyond the lazy grid's beyond-bounds reach (two viewports of items) at this
                 // anchor. It is offscreen in both views: pinch without it, as when the source
-                // itself is out of reach. Waiting would hold the preview frozen at progress 0
-                // until expiry and then restore the source (#535 b).
+                // itself is out of reach.
                 android.util.Log.w("CollectionHeaderPinch", "${it.message}; pinching without the header")
-                motion.headerless = true
-                revision++
-                target.complete(Unit)
+                dropHeader()
                 return
             }
             val problem = it.message ?: it.javaClass.simpleName
