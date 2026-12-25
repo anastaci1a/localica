@@ -3,7 +3,7 @@ hull_files:
   - docs/interface/materials-and-controls.md
   - docs/interface/navigation.md
   - docs/architecture/ui-system.md
-hull_hash: 5dac9db80fca654cb19581b39949976d30b2a6b9f94b03aff0ad4f217ec88c75
+hull_hash: c24d2135695f6ddf05f2a91f0722e90cf7327303fccf4859afe2e87babb0def7
 ---
 # interface: moved
 

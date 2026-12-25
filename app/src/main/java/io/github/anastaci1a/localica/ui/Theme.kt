@@ -100,7 +100,7 @@ internal fun GlassPanelTheme(lightMix: Float, content: @Composable () -> Unit) {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun LocalicaTheme(grayTone: Float = .4f, content: @Composable () -> Unit) {
+fun LocalicaTheme(grayTone: Float = LocalLocalicaUiRoot.current?.settings?.value?.grayTone ?: .4f, content: @Composable () -> Unit) {
     // Nested artwork/settings themes reuse the same owner. Retained dialog caller
     // contexts must keep this live reference even after their declaration is gone.
     val inheritedRenderer = LocalGlassRendererRuntime.current

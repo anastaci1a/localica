@@ -108,4 +108,47 @@ class EffectiveReducedMotionTest {
             } finally { runOnIdle { controller.close() } }
         }
     }
+
+    /** #1133: opened without a launch presentation, as a restored edit is, the editor has only the root to give it these. */
+    @Test fun tagEditorBesideTheScreenHoldsTheChosenSpeedGlassTransitionAndGray() {
+        val controller = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as LocalicaApplication).tagEditing
+        val track = io.github.anastaci1a.localica.library.Track("root-settings:missing", "Chosen song", fileName = "chosen.mp3", relativePath = "chosen.mp3")
+        val chosen = io.github.anastaci1a.localica.navigation.InterfaceSettings(animationSpeedTenths = 5, glass = io.github.anastaci1a.localica.navigation.GlassAppearance(contrast = 0f),
+            artworkTransition = io.github.anastaci1a.localica.navigation.ArtworkTransition.Carousel, grayTone = 1f)
+        runComposeUiTest {
+            val root = LocalicaUiRootState(chosen)
+            val speeds = mutableListOf<Float>()
+            val glasses = mutableListOf<io.github.anastaci1a.localica.navigation.GlassAppearance>()
+            val transitions = mutableListOf<io.github.anastaci1a.localica.navigation.ArtworkTransition>()
+            val grays = mutableListOf<androidx.compose.ui.graphics.Color>()
+            setContent { LocalicaUiRoot(root) { LocalicaTheme {
+                TagEditorHost(controller) {}
+                checkNotNull(LocalGlassDialogs.current).entries.filter { it.mounted }.forEach { entry ->
+                    CompositionLocalProvider(entry.locals) {
+                        val speed = LocalMotionSpeed.current; val glass = LocalGlassAppearance.current; val transition = LocalArtworkTransition.current
+                        val gray = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                        SideEffect { speeds += speed; glasses += glass; transitions += transition; grays += gray }
+                    }
+                }
+            } } }
+            runOnIdle { assertFalse("The fixture must not interrupt an editing job", controller.state.value.busy); controller.open(listOf(track)) }
+            try {
+                waitUntil(timeoutMillis = 5000) { onAllNodesWithTag("tag-editor-sheet", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+                runOnIdle {
+                    assertTrue("The open editor is observed", speeds.isNotEmpty())
+                    assertEquals("Chosen speed, from the editor's first frame", setOf(chosen.legacyMotionSpeed), speeds.toSet())
+                    assertEquals("Chosen glass, from the editor's first frame", setOf(chosen.glass), glasses.toSet())
+                    assertEquals("Chosen artwork transition, from the editor's first frame", setOf(chosen.artworkTransition), transitions.toSet())
+                    assertEquals("Chosen gray, from the editor's first frame", setOf(androidx.compose.ui.graphics.Color(.54f, .54f, .552f)), grays.toSet())
+                    root.settings.value = io.github.anastaci1a.localica.navigation.InterfaceSettings()
+                }
+                runOnIdle {
+                    assertEquals("A changed speed reaches the open editor", 4f / 3f, speeds.last(), 0f)
+                    assertEquals("Changed glass reaches the open editor", io.github.anastaci1a.localica.navigation.GlassAppearance(), glasses.last())
+                    assertEquals("A changed transition reaches the open editor", io.github.anastaci1a.localica.navigation.ArtworkTransition.BlurThrough, transitions.last())
+                    assertEquals("A changed gray reaches the open editor", androidx.compose.ui.graphics.Color(.324f, .324f, .336f), grays.last())
+                }
+            } finally { runOnIdle { controller.close() } }
+        }
+    }
 }

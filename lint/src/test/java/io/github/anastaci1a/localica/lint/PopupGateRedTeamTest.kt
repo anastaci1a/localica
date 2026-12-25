@@ -247,7 +247,7 @@ fun LiquidGlassSurface(modifier: SurfaceModifier) { modifier.glassSurfaceAnchor(
   glassMorphStub + "\nfun provideKind() { androidx.compose.runtime.CompositionLocalProvider(io.github.anastaci1a.localica.ui.engine.LocalPopupKind provides 1) {} }").indented()) +
   quiet(stubs.drop(1) + wrapperStubs)).toTypedArray())).issues(*getIssues().toTypedArray()).allowMissingSdk().testModes(TestMode.DEFAULT).run().expectClean() }
  fun testSanctionedSpeedProvider() {
-  val file=kotlin("src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt", """package io.github.anastaci1a.localica.ui
+  val file=kotlin("src/main/java/io/github/anastaci1a/localica/ui/LocalicaUiRoot.kt", """package io.github.anastaci1a.localica.ui
 fun f() { androidx.compose.runtime.CompositionLocalProvider(LocalMotionSpeed provides 2f) {} }
 """)
   lint().projects(project().name("app").files(*(stubs.take(4) + stubs.takeLast(1) + wrapperStubs.take(4) + file).toTypedArray()))
@@ -368,7 +368,7 @@ fun f() { androidx.compose.runtime.CompositionLocalProvider(LocalMotionSpeed pro
  fun testC_ratchet_other_local() = check("fun f() { androidx.compose.runtime.CompositionLocalProvider(LocalMotionSpeed provides 2f) {} }", "", "BrowserScreen")
 
  fun testSanctioned_LocalMotionSpeed_providers() {
-  val file=kotlin("src/main/java/io/github/anastaci1a/localica/ui/LocalicaScreen.kt", """package io.github.anastaci1a.localica.ui
+  val file=kotlin("src/main/java/io/github/anastaci1a/localica/ui/LocalicaUiRoot.kt", """package io.github.anastaci1a.localica.ui
 import io.github.anastaci1a.localica.ui.LocalMotionSpeed as Policy
 fun f() { androidx.compose.runtime.CompositionLocalProvider(Policy provides 2f, Policy.provides(2f), Policy providesDefault 2f, Policy.providesDefault(2f), Policy providesComputed { 2f }, Policy.providesComputed({ 2f })) {} }
 """)

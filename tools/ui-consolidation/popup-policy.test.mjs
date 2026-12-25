@@ -223,9 +223,9 @@ test('the material owner may bind a surface anchor and screens may read it',()=>
  assert.deepEqual(checkPopupSource(path,'fun LiquidGlassSurface(modifier: SurfaceModifier) { modifier.glassSurfaceAnchor(null, null) }'),[]);
  assert.equal(rules('fun f(modifier: SurfaceModifier) { modifier.glassSurfaceAnchor() }').size,0);
 });
-test('only the shell may provide popup speed or supply home chrome',()=>{
+test('only the root may provide popup speed and only the shell may supply home chrome',()=>{
  const path=screen.replace('Screen.kt','LocalicaScreen.kt');
- assert.deepEqual(checkPopupSource(path,'fun f() { CompositionLocalProvider(LocalMotionSpeed provides 2f) {} }'),[]);
+ assert.deepEqual(checkPopupSource(screen.replace('Screen.kt','LocalicaUiRoot.kt'),'fun f() { CompositionLocalProvider(LocalMotionSpeed provides 2f) {} }'),[]);
  assert.deepEqual(checkPopupSource(path,'fun f(home: GlassPopupHome) { GlassPopupHome(home, chrome={}) {} }'),[]);
  assert.equal(rules('fun f() { println(LocalMotionSpeed.current) }').size,0);
 });
@@ -240,7 +240,7 @@ test('obsolete argument permissions cannot widen callers',()=>{
 });
 
 test('motion providers permit every operator only at the exact shared ingress',()=>{
- for(const [local,owner] of [['LocalUiSpec','LocalicaUiRoot'],['LocalReducedMotion','LocalicaUiRoot'],['LocalMotionSpeed','LocalicaScreen'],['LocalEngineContext','layout/LocalicaEngineRoot'],['LocalUiClock','engine/UiClock'],['LocalClockOwner','engine/UiClock'],['LocalPopupKind','GlassMorph'],['LocalRespectSystemAnimationScale','LocalicaScreen']]) {
+ for(const [local,owner] of [['LocalUiSpec','LocalicaUiRoot'],['LocalReducedMotion','LocalicaUiRoot'],['LocalMotionSpeed','LocalicaUiRoot'],['LocalEngineContext','layout/LocalicaEngineRoot'],['LocalUiClock','engine/UiClock'],['LocalClockOwner','engine/UiClock'],['LocalPopupKind','GlassMorph'],['LocalRespectSystemAnimationScale','LocalicaScreen']]) {
   for(const op of ['provides','providesDefault','providesComputed'])for(const dot of [false,true]) {
    const expression=dot?local+'.'+op+'(value)':local+' '+op+' value';
    const source='fun f() { CompositionLocalProvider('+expression+') {} }';

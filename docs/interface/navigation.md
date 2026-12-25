@@ -2,7 +2,7 @@
 hull_files:
   - app/src/main/java/io/github/anastaci1a/localica/navigation/NavigationModels.kt
   - app/src/main/java/io/github/anastaci1a/localica/ui/LocalicaUiRoot.kt
-hull_hash: 2f904b16f31bc607a6a394a1858bbbf8ec5052e76d3efa2b5d0cac826dac9234
+hull_hash: 363f40a3c1d54aaae56f84a11add3ce3bf79907716febcf32e88b4916d8c1bd4
 ---
 # Navigation
 

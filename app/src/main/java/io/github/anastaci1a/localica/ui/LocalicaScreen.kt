@@ -288,10 +288,9 @@ fun LocalicaScreen(
     PlayerSystemBars(hasPlayer && playerFullyOpen && playerLightInk || !playerFullyOpen && insideCollection && browseInk == androidx.compose.ui.graphics.Color.White)
     val bottomShadows = rememberShadowPlane()
     SideEffect { LongScroll.style = settings.longScroll }
-    LocalicaTheme(grayTone = settings.grayTone) {
-    CompositionLocalProvider(LocalPageShadows provides bottomShadows, LocalGlassAppearance provides settings.glass, LocalArtworkTransition provides settings.artworkTransition, LocalSessionSelection provides session, LocalSongDragHost provides dragHost,
+    LocalicaTheme {
+    CompositionLocalProvider(LocalPageShadows provides bottomShadows, LocalSessionSelection provides session, LocalSongDragHost provides dragHost,
         LocalBrowsePresentationCache provides presentationCache, LocalBrowseSortSnapshot provides browseSorts,
-        LocalMotionSpeed provides settings.legacyMotionSpeed,
         LocalModalBackdrop provides modalBackdrop,
         LocalBackdropRefresh provides browseBackdrop::refresh,
         LocalBrowseSelectionPanel provides selectionPanel,
