@@ -49,30 +49,33 @@ internal class GlassShadowGeometry {
     private var previous = emptyList<RoundRect>()
     private var previousReach = -1f
     private var previousShift = Float.NaN
-    var body = Path(); private set
+    val body = Path()
+    private var retained = emptyList<Path>()
+    private val radii = FloatArray(8)
     var rings = emptyList<Path>(); private set
     fun update(bodies: List<RoundRect>, reach: Float, shift: Float, needRings: Boolean = true) {
-        val changed = bodies != previous || reach != previousReach || shift != previousShift
+        var changed = reach != previousReach || shift != previousShift || bodies.size != previous.size
+        for (i in bodies.indices) changed = changed || bodies[i] != previous[i]
         if (!changed && (!needRings || rings.isNotEmpty())) return
-        fun outline(expansion: Float, y: Float = 0f): Path = Path().apply {
-            // Non-zero winding fills overlapping clockwise silhouettes once. A
-            // Boolean path union has the same coverage but rebuilds intersections
-            // for every ring on every frame of a changing player/menu outline.
-            bodies.forEach { r ->
-                fun expand(corner: CornerRadius) = CornerRadius(corner.x + expansion, corner.y + expansion)
-                addRoundRect(RoundRect(r.left - expansion, r.top - expansion + y,
-                    r.right + expansion, r.bottom + expansion + y,
-                    expand(r.topLeftCornerRadius), expand(r.topRightCornerRadius),
-                    expand(r.bottomRightCornerRadius), expand(r.bottomLeftCornerRadius)))
+        fun outline(path: android.graphics.Path, grow: Float, y: Float = 0f) {
+            // Rewrites a retained path, whose contents every recorded draw has already copied. Non-zero winding fills overlapping
+            // silhouettes of one direction once; a Boolean union has that coverage but rebuilds intersections for every ring.
+            path.rewind()
+            for (i in bodies.indices) {
+                val r = bodies[i]
+                fun put(at: Int, c: CornerRadius) { radii[at] = c.x + grow; radii[at + 1] = c.y + grow }
+                put(0, r.topLeftCornerRadius); put(2, r.topRightCornerRadius)
+                put(4, r.bottomRightCornerRadius); put(6, r.bottomLeftCornerRadius)
+                path.addRoundRect(r.left - grow, r.top - grow + y, r.right + grow, r.bottom + grow + y, radii,
+                    android.graphics.Path.Direction.CCW)
             }
         }
-        if (changed) {
-            previous = bodies; previousReach = reach; previousShift = shift
-            body = outline(0f)
-            rings = emptyList()
-        }
-        // Uniform shadows draw primitives; materialize paths only for a path consumer.
-        if (needRings) rings = List(glassShadowRingCount(reach)) { outline(glassShadowRingExpansion(it, reach), shift) }
+        previous = bodies; previousReach = reach; previousShift = shift
+        if (changed) outline(body.asAndroidPath(), 0f)
+        // Uniform shadows draw primitives; materialize paths only for a path consumer. The ring count follows reach alone.
+        if (needRings && retained.size != glassShadowRingCount(reach)) retained = List(glassShadowRingCount(reach)) { Path() }
+        rings = if (needRings) retained else emptyList()
+        for (index in rings.indices) outline(rings[index].asAndroidPath(), glassShadowRingExpansion(index, reach), shift)
     }
 }
 
@@ -286,7 +289,7 @@ internal class RetainedGlassShadow(private val scope: CoroutineScope) {
         // A neighbor exclusion exists only while the popup is near its shared home.
         val prepared = raster?.takeIf { it.key == key && exclusion == null }
         if (prepared != null) translate(origin.x, origin.y) {
-            if (outline == null) geometry.update(normalized.map { it.first }, (4f + spread * 28f).dp.toPx(), 2.dp.toPx())
+            if (outline == null) geometry.update(normalized.map { it.first }, (4f + spread * 28f).dp.toPx(), 2.dp.toPx(), needRings = false)
             // Keep the cutout in the destination renderer. Baking a software clip
             // would change edge coverage when a fractional-position shadow moves.
             clipPath(outline ?: geometry.body, ClipOp.Difference) {

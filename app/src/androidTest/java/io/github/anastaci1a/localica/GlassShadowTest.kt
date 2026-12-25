@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -36,24 +37,53 @@ class GlassShadowTest {
     @Test fun deferredRingPathsMaterializeForTheCurrentGeometryOnly() {
         val cache = GlassShadowGeometry()
         val bodies = listOf(RoundRect(20f, 20f, 80f, 60f, CornerRadius(8f)))
+        fun again() = listOf(RoundRect(20f, 20f, 80f, 60f, CornerRadius(8f)))
         cache.update(bodies, 12f, 2f, needRings = false)
-        val body = cache.body
+        cache.body.rewind()
         assertTrue(cache.rings.isEmpty())
-        cache.update(bodies, 12f, 2f)
-        org.junit.Assert.assertSame(body, cache.body)
+        cache.update(again(), 12f, 2f)
+        assertTrue("An unchanged outline must not be rewritten", cache.body.isEmpty)
         org.junit.Assert.assertEquals(glassShadowRingCount(12f), cache.rings.size)
-        val rings = cache.rings
-        cache.update(bodies, 12f, 2f, needRings = false)
-        cache.update(bodies, 12f, 2f)
-        org.junit.Assert.assertSame(rings, cache.rings)
+        cache.rings.forEach { it.rewind() }
+        cache.update(again(), 12f, 2f, needRings = false)
+        cache.update(again(), 12f, 2f)
+        assertTrue("Unchanged rings must not be rewritten", cache.rings.all { it.isEmpty })
         val moved = listOf(RoundRect(25f, 30f, 85f, 70f, CornerRadius(8f)))
         cache.update(moved, 20f, 3f, needRings = false)
         assertTrue(cache.rings.isEmpty())
-        org.junit.Assert.assertNotSame(body, cache.body)
         cache.update(moved, 20f, 3f)
         val fresh = GlassShadowGeometry().also { it.update(moved, 20f, 3f) }
         org.junit.Assert.assertEquals(fresh.body.getBounds(), cache.body.getBounds())
         org.junit.Assert.assertEquals(fresh.rings.map { it.getBounds() }, cache.rings.map { it.getBounds() })
+        cache.update(bodies, 12f, 2f)
+        org.junit.Assert.assertEquals(glassShadowRingCount(12f), cache.rings.size)
+        org.junit.Assert.assertEquals(androidx.compose.ui.geometry.Rect(20f, 20f, 80f, 60f), cache.body.getBounds())
+    }
+
+    /** One body to two and back rewrites the retained paths: no allocation, and the pixels and contours of new paths. */
+    @Test fun aMovingOutlineRewritesItsRetainedPathsAndAllocatesNothing() {
+        val cache = GlassShadowGeometry()
+        fun body(x: Float, skew: Float) = RoundRect(x, 30f, x + 60f, 70f, CornerRadius(8f), CornerRadius(8f + 4f * skew, 8f + skew),
+            CornerRadius(8f - 2f * skew), CornerRadius(8f + 2f * skew))
+        val outlines = listOf(listOf(body(20f, 0f)), listOf(body(21f, 1f), body(61f, 1f)), listOf(body(22f, 0f)), listOf(body(23f, 1f), body(63f, 1f)))
+        fun frames() { for (i in 0 until 10_000) cache.update(outlines[i % 4], 20.8f, 2f, needRings = i % 2 == 1) }
+        fun allocated() = android.os.Debug.getRuntimeStat("art.gc.bytes-allocated").toLong()
+        frames()
+        val bytes = (0..4).minOf { val before = allocated(); frames(); allocated() - before }
+        // The counter is the whole process's and moves by thread buffers. One object a frame is at least 160,000 bytes.
+        assertTrue("10,000 updates allocated $bytes bytes", bytes < 120_000)
+        fun pixels(geometry: GlassShadowGeometry, bodies: List<RoundRect>) = androidx.compose.ui.graphics.ImageBitmap(160, 100).also {
+            androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(androidx.compose.ui.unit.Density(1f), LayoutDirection.Ltr,
+                androidx.compose.ui.graphics.Canvas(it), androidx.compose.ui.geometry.Size(160f, 100f)) {
+                glassShadows(bodies.map { body -> body to 1f }, .8f, .6f, geometry)
+            }
+        }.toPixelMap().buffer
+        for (bodies in listOf(outlines[3], outlines[0], outlines[1])) {
+            assertTrue("Rewritten paths must draw a new geometry's pixels", pixels(cache, bodies).contentEquals(pixels(GlassShadowGeometry(), bodies)))
+            val contours = androidx.compose.ui.graphics.Path().apply { bodies.forEach { addRoundRect(it) } }
+            assertTrue("The body must hold Compose's own contours", cache.body.asAndroidPath().approximate(.01f)
+                .contentEquals(contours.asAndroidPath().approximate(.01f)))
+        }
     }
 
     @Test fun uniformDrawingSkipsRingPathsAndGenericDrawingStillBuildsThem() {
