@@ -5,26 +5,30 @@ import android.view.View
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.*
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
-import io.github.anastaci1a.localica.ui.rememberImeClosing
+import io.github.anastaci1a.localica.ui.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 
-/** One animation frame through Compose's own listener, as the platform or the pre-API 30 animator delivers it. */
-internal fun View.deliverImeFrame(bottom: Int) {
+/** One animation frame, or insets at rest, through Compose's own listener, as the platform or the pre-API 30 animator delivers it. */
+internal fun View.deliverIme(bottom: Int, atRest: Boolean = false) {
     val insets = WindowInsetsCompat.Builder(ViewCompat.getRootWindowInsets(this)!!).setInsets(WindowInsetsCompat.Type.ime(),
-        androidx.core.graphics.Insets.of(0, 0, 0, bottom)).build()
-    if (Build.VERSION.SDK_INT >= 30) dispatchWindowInsetsAnimationProgress(insets.toWindowInsets()!!, emptyList())
+        androidx.core.graphics.Insets.of(0, 0, 0, bottom)).setVisible(WindowInsetsCompat.Type.ime(), bottom > 0).build()
+    if (Build.VERSION.SDK_INT >= 30 && atRest) dispatchApplyWindowInsets(insets.toWindowInsets()!!)
+    else if (Build.VERSION.SDK_INT >= 30) dispatchWindowInsetsAnimationProgress(insets.toWindowInsets()!!, emptyList())
     else {
         val listener = getTag(androidx.core.R.id.tag_window_insets_animation_callback)
         val callback = listener.javaClass.getDeclaredField("mCallback").apply { isAccessible = true }.get(listener)
-        (callback as WindowInsetsAnimationCompat.Callback).onProgress(insets, mutableListOf())
+        if (atRest) (callback as androidx.core.view.OnApplyWindowInsetsListener).onApplyWindowInsets(this, insets)
+        else (callback as WindowInsetsAnimationCompat.Callback).onProgress(insets, mutableListOf())
     }
 }
 
@@ -52,10 +56,38 @@ class ImeClosingObservationTest {
         }
         compose.runOnIdle {
             // The order recorded in #1136: the hide has ended, then a longer inset animation reports the old height.
-            view.deliverImeFrame(867)
+            view.deliverIme(867)
             assertEquals(listOf(867, 0, 0), insets.map { it.getBottom(density) })
             assertFalse(closing.value)
         }
+    }
+
+    /** #1137: a returning window can read its keyboard at rest, then gone, before the keyboard has moved. */
+    @Test fun keyboardThatVanishesUnmovedAfterAReturnKeepsTheFieldFocused() {
+        lateinit var view: View
+        val window = object : WindowInfo { override var isWindowFocused by mutableStateOf(true) }
+        val field = FocusRequester()
+        val events = mutableListOf<String>()
+        compose.setContent {
+            CompositionLocalProvider(LocalWindowInfo provides window, LocalTextEditingObservation provides { events += it }) {
+                TextEditingFocusHost {
+                    view = LocalView.current
+                    Box(Modifier.fillMaxSize().focusRequester(field).clearTextFocusOnBack().focusTarget())
+                }
+            }
+        }
+        compose.runOnIdle { field.requestFocus() }
+        fun ends(height: Int, covered: Boolean = false): Boolean {
+            compose.runOnIdle { events.clear(); window.isWindowFocused = !covered; view.deliverIme(height, atRest = true) }
+            compose.waitForIdle()
+            val reading = "focused=true window=${!covered} visible=${height > 0} current=$height source=$height target=$height"
+            assertTrue("No decision on $reading: $events", events.any { "imeDecision" in it && it.endsWith(reading) })
+            return events.any { "endEditing" in it }
+        }
+        for (coveredHeight in listOf(400, 0)) for ((height, covered) in listOf(400 to false, coveredHeight to true, 400 to false, 0 to false))
+            assertFalse("A keyboard that vanished unmoved was not hidden by the user", ends(height, covered))
+        assertFalse(ends(400))
+        assertTrue("Hiding the keyboard this field got back ends editing", ends(0))
     }
 
     @Test fun repeatedDistancesDoNotRepublishUnchangedClosingState() {

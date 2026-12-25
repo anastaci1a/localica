@@ -42,29 +42,27 @@ private val LocalRestingTextFocus = staticCompositionLocalOf<FocusRequester> { e
 
 /** Distinguish a settled editing IME from animated insets inherited from another window. */
 internal class TextEditingImeSession {
-    private var shown = false
-    private var docked = false
+    private var restingHeight: Int? = null // 0 is a floating keyboard.
+    private var inherited = false // At rest in every reading since the window was covered.
 
     /** Native focus loss must invalidate floating history without changing docked policy. */
-    fun invalidateZeroHeightExposure() { if (!docked) shown = false }
+    fun invalidateZeroHeightExposure() { if (restingHeight == 0) restingHeight = null }
 
     fun shouldEnd(focused: Boolean, windowFocused: Boolean, visible: Boolean,
         current: Int, source: Int, target: Int, endAtHideStart: Boolean,
         zeroHeightConfirmed: Boolean = true): Boolean {
-        if (!focused || !windowFocused) shown = false
+        val resting = visible && current == target && source == target
+        val unmoved = inherited
+        inherited = !windowFocused || (inherited && resting && target > 0)
+        if (!focused || !windowFocused) restingHeight = null
         // Native window/input handoff can briefly clear visibility/current
         // while the animation target still requests the shown keyboard.
-        else if (shown && target == 0 && (!visible || (endAtHideStart && docked))) {
-            shown = false
-            return true
-        } else if (visible && current == target && source == target &&
-            (target != 0 || zeroHeightConfirmed)) {
-            // API30+ confirms zero-height exposure from this same host/sample.
-            // Never latch native visibility from a preceding observation. The
-            // default retains legacy behavior where that evidence is unavailable.
-            shown = true
-            docked = target > 0
-        }
+        else if (restingHeight != null && target == 0 && (!visible || (endAtHideStart && restingHeight != 0))) {
+            restingHeight = null
+            // A returning window can announce its keyboard, then drop it, before any travel.
+            return visible || !unmoved
+        // API30+ confirms zero-height exposure from this same host/sample, never a preceding one.
+        } else if (resting && (target != 0 || zeroHeightConfirmed)) restingHeight = target
         return false
     }
 }

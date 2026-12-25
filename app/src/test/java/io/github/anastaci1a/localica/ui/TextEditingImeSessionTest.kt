@@ -119,6 +119,30 @@ class TextEditingImeSessionTest {
         }
     }
 
+    @Test fun keyboardThatVanishesUnmovedAfterAReturnKeepsEditing() {
+        for (empty in listOf(false, true)) for (goneWhileCovered in listOf(false, true)) {
+            val session = TextEditingImeSession()
+            assertFalse(session.frame(300, 300, 300, empty = empty))
+            assertFalse(session.frame(300, 300, 300, empty = empty, windowFocused = false))
+            if (goneWhileCovered) assertFalse(session.frame(0, 0, 0, visible = false, empty = empty, windowFocused = false))
+            assertFalse(session.frame(300, 300, 300, empty = empty))
+            assertFalse(session.frame(0, 0, 0, visible = false, empty = empty))
+            // It comes back for this editor: hiding it now is the user's, even in one step.
+            assertFalse(session.frame(300, 300, 300, empty = empty))
+            assertTrue(session.frame(0, 0, 0, visible = false, empty = empty))
+        }
+    }
+
+    @Test fun hideThatTravelsAfterAReturnStillEndsEditing() {
+        for (empty in listOf(false, true)) {
+            val session = TextEditingImeSession()
+            assertFalse(session.frame(300, 300, 300, empty = empty, windowFocused = false))
+            assertFalse(session.frame(300, 300, 300, empty = empty))
+            assertEquals(empty, session.frame(280, 300, 0, empty = empty))
+            assertEquals(!empty, session.frame(0, 0, 0, visible = false, empty = empty))
+        }
+    }
+
     // API30+ boundary: unknown/false native visibility cannot confirm exposure.
     // These tests exercise the pure model, not Android root-insets acquisition.
     private fun TextEditingImeSession.zeroFrame(visible: Boolean, nativeVisible: Boolean?,

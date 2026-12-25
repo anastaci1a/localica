@@ -267,7 +267,7 @@ class TagEditorChromeLayoutTest {
         val view = (node.fetchSemanticsNode().root as ViewRootForTest).view
         compose.runOnIdle { popup = view }
         val settled = node.getUnclippedBoundsInRoot()
-        compose.runOnIdle { view.deliverImeFrame(400) }
+        compose.runOnIdle { view.deliverIme(400) }
         assertEquals(settled, node.getUnclippedBoundsInRoot())
         compose.runOnIdle { assertEquals("The raw height arrived", 400, popupIme.getBottom(Density(1f))) }
     }
