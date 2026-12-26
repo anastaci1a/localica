@@ -20,7 +20,7 @@ class PopupPolicyDetectorTest : LintDetectorTest() {
         sealed interface TriggerRole {
             data object Surface : TriggerRole
             data object PlainIcon : TriggerRole
-            data object Selection : TriggerRole
+            data class Itself(val anchor: Int? = null) : TriggerRole
             data object Lyrics : TriggerRole
             data object Navigation : TriggerRole
             data class SelectionItem(val entry: Int) : TriggerRole
@@ -95,7 +95,7 @@ class PopupPolicyDetectorTest : LintDetectorTest() {
         appFiles(*dependencies, kotlin(root + "Screen.kt", """
             package io.github.anastaci1a.localica.ui
             import io.github.anastaci1a.localica.ui.components.TriggerRole as Role
-            fun screen() { println(Role.Selection); println(Role.Lyrics); println(Role.Navigation) }
+            fun screen() { println(Role.Itself()); println(Role.Lyrics); println(Role.Navigation) }
         """.trimIndent())).allowMissingSdk().testModes(TestMode.DEFAULT).run().expectErrorCount(3)
     }
 
@@ -146,7 +146,7 @@ class PopupPolicyDetectorTest : LintDetectorTest() {
     }
 
     fun testPinnedRoleAndRegistrationCallersPass() {
-        for ((file, role) in listOf("FloatingSelectionPanel.kt" to "Selection", "PlayerSurface.kt" to "Lyrics", "LocalicaScreen.kt" to "Navigation")) {
+        for ((file, role) in listOf("FloatingSelectionPanel.kt" to "Itself()", "PlayerSurface.kt" to "Lyrics", "LocalicaScreen.kt" to "Navigation")) {
             appFiles(*dependencies, kotlin(root + file, "package io.github.anastaci1a.localica.ui\nimport io.github.anastaci1a.localica.ui.components.TriggerRole as Role\nfun screen() { println(Role.$role) }"))
                 .allowMissingSdk().testModes(TestMode.DEFAULT).run().expectClean()
         }

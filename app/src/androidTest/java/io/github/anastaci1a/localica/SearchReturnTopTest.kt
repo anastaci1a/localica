@@ -143,9 +143,9 @@ class SearchReturnTopTest {
             }
             arrow.assertDoesNotExist()
             compose.onNodeWithTag("media-return-search:0").assertIsDisplayed()
-            // Logical dismissal revokes input while the normal fade/rise still draws.
+            // Logical dismissal revokes input while the normal exit still draws.
             compose.onNodeWithTag("floating-return-control", true).assertExists()
-            compose.mainClock.advanceTimeBy(450)
+            compose.mainClock.advanceTimeBy(1000)
             compose.onNodeWithTag("floating-return-control", true).assertDoesNotExist()
         } finally { compose.mainClock.autoAdvance = true }
     }

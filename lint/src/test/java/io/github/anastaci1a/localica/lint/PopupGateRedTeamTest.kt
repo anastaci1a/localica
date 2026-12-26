@@ -33,7 +33,7 @@ class GlassPopupFlight { var phase: () -> Float = { 0f } }
 fun GlassPopupHome(home: GlassPopupHome, chrome: (() -> Unit)? = null, container: (() -> Unit) -> Unit = { it() }, modifier: Any? = null, content: () -> Unit) {}
 """).indented(),
   kotlin("src/main/java/io/github/anastaci1a/localica/ui/components/TriggerRole.kt", """package io.github.anastaci1a.localica.ui.components
-sealed interface TriggerRole { data object Selection: TriggerRole }
+sealed interface TriggerRole { data class Itself(val anchor: Any? = null): TriggerRole }
 """).indented(),
   kotlin("src/main/java/androidx/compose/runtime/Remember.kt", """package androidx.compose.runtime
 class ProvidedValue<T>
