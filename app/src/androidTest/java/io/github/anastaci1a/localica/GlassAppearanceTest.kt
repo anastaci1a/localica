@@ -6,6 +6,8 @@ import android.view.View
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.tooling.CompositionData
+import androidx.compose.runtime.tooling.LocalInspectionTables
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -65,6 +67,7 @@ class GlassAppearanceTest {
     private var pageWidth = 0
     private val views = HashMap<String, View>()
     private lateinit var source: FrostedBackdrop
+    private val shadows = PreparedShadows()
 
     @Composable private fun Marker(tag: String, modifier: Modifier = Modifier) {
         views[tag] = LocalView.current
@@ -73,8 +76,11 @@ class GlassAppearanceTest {
 
     /** A striped page, built anew for every look so that both looks start from the same state. */
     @Composable private fun Page(content: @Composable () -> Unit) {
+        val tables = remember { mutableSetOf<CompositionData>() }
+        shadows.bind(currentComposer.compositionData, tables)
         key(explicit, dark, renderer) {
-            CompositionLocalProvider(LocalGlassRendererRuntime provides remember { GlassRendererRuntime(renderer) }) {
+            CompositionLocalProvider(LocalInspectionTables provides tables,
+                LocalGlassRendererRuntime provides remember { GlassRendererRuntime(renderer) }) {
                 LocalicaTheme { GlassPanelTheme(dark) {
                     source = rememberFrostedBackdrop(Unit, dark = dark)
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -125,12 +131,17 @@ class GlassAppearanceTest {
         return pixels
     }
 
+    /** Two equal frames also occur before a new shadow leaves its live rings, so both must show the same prepared shadows. */
     private fun settled(marker: String = "page-marker"): IntArray {
-        var last = frame(marker)
+        fun prepared(): Pair<IntArray, String> {
+            compose.awaitPreparedShadows(shadows)
+            return frame(marker) to compose.runOnIdle { shadows.receipt() }
+        }
+        var (last, drawn) = prepared()
         repeat(40) {
-            val next = frame(marker)
-            if (next.contentEquals(last)) return next
-            last = next
+            val (next, receipt) = prepared()
+            if (receipt == drawn && next.contentEquals(last)) return next
+            last = next; drawn = receipt
         }
         throw AssertionError("The page never settled")
     }
@@ -219,9 +230,11 @@ class GlassAppearanceTest {
         everyPage("shadows") {
             val resting = settled()
             assertTrue("The item must be lifted", scene.lastDrawnRegions.isNotEmpty())
+            val closed = compose.runOnIdle { shadows.owners() }
             compose.runOnIdle { open = true }
             compose.onPopupAction(hasTestTag("popup-marker"), shown = true)
             val popup = settled("popup-marker")
+            assertTrue("The popup's shadow must be awaited too", compose.runOnIdle { shadows.owners().any { it !in closed } })
             compose.runOnIdle { open = false }
             compose.awaitPopupGone(hasTestTag("popup-marker"))
             listOf(resting, popup)

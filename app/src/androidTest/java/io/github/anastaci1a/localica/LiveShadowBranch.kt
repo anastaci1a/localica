@@ -27,23 +27,28 @@ import io.github.anastaci1a.localica.navigation.*
 import io.github.anastaci1a.localica.ui.*
 import io.github.anastaci1a.localica.ui.engine.RetainedGlassShadow
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import java.io.File
 
-/** Every production shadow cache in the composition: its [root] table and those that lazy children add to [tables]. */
-private fun visitShadows(root: CompositionData, tables: Set<CompositionData>?, visit: (RetainedGlassShadow) -> Unit) {
+/** Every remembered value in the composition: its [root] table and those that lazy children and popups add to [tables]. */
+private fun visitSlots(root: CompositionData, tables: Set<CompositionData>?, visit: (Any?) -> Unit) {
     fun inspect(table: CompositionData) {
         for (group in table.compositionGroups) {
-            for (value in group.data) if (value is RetainedGlassShadow) visit(value)
+            group.data.forEach(visit)
             inspect(group)
         }
     }
     inspect(root)
     tables?.toList()?.filter { it !== root }?.forEach(::inspect)
 }
+
+private fun visitShadows(root: CompositionData, tables: Set<CompositionData>?, visit: (RetainedGlassShadow) -> Unit) =
+    visitSlots(root, tables) { if (it is RetainedGlassShadow) visit(it) }
 
 /** Test-only owner. Every cache keeps its production geometry, raster and native drawing code.
  * Only its dedicated preparation scope is cancelled, with strict before/after guards. */
@@ -111,6 +116,54 @@ internal class ShadowStates {
         }
     }
 }
+
+/** #852: a settled comparison must hold the same shadow branch in every capture. A
+ * [RetainedGlassShadow] draws live rings until its raster is prepared off Main (after a
+ * delay on the composition clock); the two branches round up to 2 levels apart whatever the
+ * renderer. Observe production owners only: no raster, key or geometry is changed. */
+internal class PreparedShadows {
+    private lateinit var root: CompositionData
+    private var tables: Set<CompositionData>? = null
+    private fun field(name: String) = RetainedGlassShadow::class.java.getDeclaredField(name).apply { isAccessible = true }
+    private val scope = field("scope")
+    private val requested = field("requested")
+    private val preparation = field("preparation")
+    private val raster = field("raster\$delegate")
+    private val surfaces = HoverGroupRenderer::class.java.getDeclaredField("surfaces").apply { isAccessible = true }
+    fun bind(root: CompositionData, tables: Set<CompositionData>?) { this.root = root; this.tables = tables }
+    /** The caches of the current composition. One that left it, with its page or popup, has a cancelled scope. */
+    fun owners(): List<RetainedGlassShadow> {
+        val owners = mutableListOf<RetainedGlassShadow>()
+        fun add(owner: RetainedGlassShadow) {
+            if (owners.none { it === owner } && (scope.get(owner) as CoroutineScope).isActive) owners += owner
+        }
+        // Lifted items keep their shadows inside the group renderers of their host.
+        fun lifted(group: HoverGroupRenderer) = (surfaces.get(group) as Map<*, *>).values.forEach { add((it as HoverSurfaceRenderer).shadow) }
+        visitSlots(root, tables) { value ->
+            when (value) {
+                is RetainedGlassShadow -> add(value)
+                is HoverGroupRenderer -> lifted(value)
+                is ArrayList<*> -> value.forEach { if (it is HoverGroupRenderer) lifted(it) }
+            }
+        }
+        return owners
+    }
+    private fun drawn() = owners().filter { requested.get(it) != null }
+    private fun prepared(owner: RetainedGlassShadow): Boolean {
+        val image = (raster.get(owner) as State<*>).value ?: return false
+        val key = image.javaClass.getDeclaredField("key").apply { isAccessible = true }.get(image)
+        return owner.rasterizations > 0 && requested.get(owner) == key
+    }
+    /** Past its delay the preparation waits for a child, its work off Main. */
+    private fun delayed(owner: RetainedGlassShadow) = (preparation.get(owner) as Job).children.none()
+    /** On a [held] clock the delay cannot end, so a cache may also rest there. Work off Main ends in host time and is always awaited. */
+    fun ready(held: Boolean = false) = drawn().let { owners -> owners.isNotEmpty() && owners.all { prepared(it) || held && delayed(it) } }
+    fun receipt() = drawn().joinToString { "${System.identityHashCode(it)}:${it.rasterizations}:${prepared(it)}" }
+}
+
+/** Idling sees neither the delay of a shadow's preparation nor its work off Main. */
+internal fun ComposeContentTestRule.awaitPreparedShadows(shadows: PreparedShadows) =
+    waitUntil(10_000) { runOnIdle { shadows.ready(held = !mainClock.autoAdvance) } }
 
 /** Glass and [content] over one backdrop, captured in both themes at each of [opacities] with the shadows held in their live branch or prepared.
  * Identical test-only scheduling on independently frozen production arms.

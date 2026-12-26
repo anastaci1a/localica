@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.library.*
 import io.github.anastaci1a.localica.navigation.*
 import io.github.anastaci1a.localica.queue.*
-import io.github.anastaci1a.localica.ui.engine.RetainedGlassShadow
 import io.github.anastaci1a.localica.ui.*
 import org.junit.Assert.*
 import org.junit.Rule
@@ -99,38 +98,6 @@ class NoneShadowParityTest {
         assertEquals(seen[GlassRendererMode.Normal], seen[GlassRendererMode.FlatNone])
         assertEquals(appearance.shadowStrength * appearance.liftShadowStrength, seen.getValue(GlassRendererMode.FlatNone).strength, 1e-6f)
         assertEquals(appearance.shadowSpread, seen.getValue(GlassRendererMode.FlatNone).spread, 1e-6f)
-    }
-    /** #852: the settled comparison must hold the same shadow branch in both captures. A
-     * [RetainedGlassShadow] draws live rings until its raster is prepared off Main (after a
-     * delay on the composition clock); the two branches round up to 2 levels apart whatever the
-     * renderer. Observe production owners only: no raster, key or geometry is changed. */
-    private class PreparedShadows {
-        private lateinit var root: CompositionData
-        private var tables: Set<CompositionData>? = null
-        private val requested = RetainedGlassShadow::class.java.getDeclaredField("requested").apply { isAccessible = true }
-        private val raster = RetainedGlassShadow::class.java.getDeclaredField("raster\$delegate").apply { isAccessible = true }
-        private val owners = mutableListOf<RetainedGlassShadow>()
-        fun bind(root: CompositionData, tables: Set<CompositionData>?) { this.root = root; this.tables = tables }
-        /** Owners that drew a field in the current composition. */
-        private fun drawn(): List<RetainedGlassShadow> {
-            owners.clear()
-            fun visit(table: CompositionData) {
-                for (group in table.compositionGroups) {
-                    for (value in group.data) if (value is RetainedGlassShadow && owners.none { it === value }) owners += value
-                    visit(group)
-                }
-            }
-            visit(root)
-            tables?.toList()?.filter { it !== root }?.forEach(::visit)
-            return owners.filter { requested.get(it) != null }
-        }
-        private fun prepared(owner: RetainedGlassShadow): Boolean {
-            val image = (raster.get(owner) as State<*>).value ?: return false
-            val key = image.javaClass.getDeclaredField("key").apply { isAccessible = true }.get(image)
-            return owner.rasterizations > 0 && requested.get(owner) == key
-        }
-        fun ready() = drawn().let { it.isNotEmpty() && it.all(::prepared) }
-        fun receipt() = drawn().joinToString { "${System.identityHashCode(it)}:${it.rasterizations}:${prepared(it)}" }
     }
 
     @Test fun queueDrawerEdgeShadowMatchesInNoneAndNormal() {
