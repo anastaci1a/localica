@@ -132,7 +132,7 @@ internal class PreparedShadows {
     private val surfaces = HoverGroupRenderer::class.java.getDeclaredField("surfaces").apply { isAccessible = true }
     fun bind(root: CompositionData, tables: Set<CompositionData>?) { this.root = root; this.tables = tables }
     /** The caches of the current composition. One that left it, with its page or popup, has a cancelled scope. */
-    fun owners(): List<RetainedGlassShadow> {
+    private fun owners(): List<RetainedGlassShadow> {
         val owners = mutableListOf<RetainedGlassShadow>()
         fun add(owner: RetainedGlassShadow) {
             if (owners.none { it === owner } && (scope.get(owner) as CoroutineScope).isActive) owners += owner
@@ -148,7 +148,7 @@ internal class PreparedShadows {
         }
         return owners
     }
-    private fun drawn() = owners().filter { requested.get(it) != null }
+    fun drawn() = owners().filter { requested.get(it) != null }
     private fun prepared(owner: RetainedGlassShadow): Boolean {
         val image = (raster.get(owner) as State<*>).value ?: return false
         val key = image.javaClass.getDeclaredField("key").apply { isAccessible = true }.get(image)

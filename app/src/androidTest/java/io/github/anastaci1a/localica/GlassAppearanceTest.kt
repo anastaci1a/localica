@@ -146,6 +146,9 @@ class GlassAppearanceTest {
         throw AssertionError("The page never settled")
     }
 
+    /** On a held clock work off Main must end within its frame, so that it always shows on the next one. */
+    private fun advance(ms: Int) = repeat(ms / 16) { compose.mainClock.advanceTimeByFrame(); compose.awaitPreparedShadows(shadows) }
+
     /** Draws the default look and the spelled-out one alike. The digests of the default compare two builds on one device. */
     private fun compare(name: String, mode: GlassRendererMode, night: Boolean, frames: () -> List<IntArray>) {
         val (default, expected) = listOf(false, true).map { spelled ->
@@ -195,10 +198,10 @@ class GlassAppearanceTest {
             var held = false
             try {
                 host.performTouchInput { down(Offset(width / 6f, centerY)); held = true; moveBy(Offset(-150f, 0f), 100) }
-                compose.mainClock.advanceTimeBy(400)
+                advance(400)
                 frames += settled()
                 host.performTouchInput { up(); held = false }
-                repeat(6) { compose.mainClock.advanceTimeBy(64); frames += settled() }
+                repeat(6) { advance(64); frames += settled() }
             } finally {
                 try { if (held) host.performTouchInput { cancel() } } finally { compose.mainClock.autoAdvance = true }
             }
@@ -230,11 +233,11 @@ class GlassAppearanceTest {
         everyPage("shadows") {
             val resting = settled()
             assertTrue("The item must be lifted", scene.lastDrawnRegions.isNotEmpty())
-            val closed = compose.runOnIdle { shadows.owners() }
+            val closed = compose.runOnIdle { shadows.drawn() }
             compose.runOnIdle { open = true }
             compose.onPopupAction(hasTestTag("popup-marker"), shown = true)
             val popup = settled("popup-marker")
-            assertTrue("The popup's shadow must be awaited too", compose.runOnIdle { shadows.owners().any { it !in closed } })
+            assertTrue("The popup's shadow must be awaited too", compose.runOnIdle { shadows.drawn().any { it !in closed } })
             compose.runOnIdle { open = false }
             compose.awaitPopupGone(hasTestTag("popup-marker"))
             listOf(resting, popup)
