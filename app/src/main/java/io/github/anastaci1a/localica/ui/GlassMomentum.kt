@@ -103,13 +103,13 @@ internal class GlassMomentum(var bodyOverride: FlexSpec? = null) {
 
     fun reset() { motion.reset(); pressure.reset(); depth.reset(); travelVelocity = 0f; light.forEach { it.reset() } }
 
-    fun targetGlow(point: Offset?, contact: Float, strength: Float, snap: Boolean = false) {
-        if (point == null || strength == 0f) { light.forEach { it.reset() }; return }
+    fun targetGlow(point: Offset?, contact: Float, snap: Boolean = false) {
+        if (point == null) { light.forEach { it.reset() }; return }
         val down = contact > 0f && light[1].target == 0f
         if (contact > 0f) { light[2].target = point.x; light[3].target = point.y }
         if (down) { light[2].finish(); light[3].finish() } // Localica acquisition/re-press policy; U2 is deferred.
-        light[0].target = if (contact > 0f) spec.bigOpacity * strength else 0f
-        light[1].target = if (contact > 0f) spec.littleOpacity * strength else 0f
+        light[0].target = if (contact > 0f) spec.bigOpacity else 0f
+        light[1].target = if (contact > 0f) spec.littleOpacity else 0f
         if (snap) light.forEach { it.finish() }
     }
 

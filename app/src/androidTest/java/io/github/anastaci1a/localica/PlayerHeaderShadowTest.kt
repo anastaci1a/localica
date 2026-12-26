@@ -74,7 +74,7 @@ class PlayerHeaderShadowTest {
                     frame = playerSurfaceFrame(maxWidth, maxHeight,
                         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), 80.dp, progress.value, corners)
                     PlayerSurface(PlaybackState(connected = true, title = "Evening", artist = "Artist", durationMs = 120000),
-                        expanded, { expanded = it }, InterfaceSettings(artworkLayout = ArtworkLayout.FullBackground, glass = appearance),
+                        expanded, { expanded = it }, InterfaceSettings(artworkLayout = ArtworkLayout.FullBackground),
                         progress, {}, {}, {}, {}, {}, {}, lyricsOpen = lyrics, onLyrics = { lyrics = it }, visual = visual)
                     val caches = remember(scope) { List(2) { RetainedGlassShadow(scope) } }
                     // Entire-scene reference alpha has no tight header target. Preserve the real outer contour.

@@ -410,7 +410,7 @@ internal fun FrostedSurface(modifier: Modifier = Modifier, shape: RoundedCornerS
     val location = remember { BackdropLocation() }
     val lightMix = source?.lightMix ?: 0f
     val dark = lightMix >= .5f
-    val appearance = LocalGlassAppearance.current.normalized()
+    val appearance = LocalGlassAppearance.current
     val tone = GlassTone.mixed(appearance.contrast, appearance.contrastWeight, lightMix)
     val toneRenderer = remember { lazy { if (Build.VERSION.SDK_INT >= 33) GlassToneRenderer() else null } }
     val fallbackColor = tone.color(MaterialTheme.colorScheme.surface)

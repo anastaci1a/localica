@@ -95,7 +95,7 @@ class UiPerformanceTest {
                         }
                         launch(); prepare(); awaitStableScene(); events.clear()
                         main { activity ->
-                            check(io.github.anastaci1a.localica.navigation.InterfacePreferences(context).read().glass.renderer == GlassRendererMode.FlatNone)
+                            check(io.github.anastaci1a.localica.navigation.InterfacePreferences(context).read().renderer == GlassRendererMode.FlatNone)
                             check(effectiveMode == "FlatNone") { "Effective scene backend: $effectiveMode" }
                             if (!protocolLegacy) FrameStats.setScenarioTag(name)
                             FrameStats.start(activity)

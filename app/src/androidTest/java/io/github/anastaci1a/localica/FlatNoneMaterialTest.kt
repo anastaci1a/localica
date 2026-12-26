@@ -126,7 +126,7 @@ class FlatNoneMaterialTest {
                     GlassPanelTheme(dark) {
                         source = rememberFrostedBackdrop(Unit)
                         val reference = flatGlassColor()
-                        val appearance = LocalGlassAppearance.current.normalized()
+                        val appearance = LocalGlassAppearance.current
                         val referenceTone = GlassTone.mixed(appearance.contrast, appearance.contrastWeight, source.lightMix)
                         assertEquals(if (dark) Color(0xFF242528) else Color.White, reference)
                         Box(Modifier.size(160.dp, 420.dp).testTag("flat-stage")) {

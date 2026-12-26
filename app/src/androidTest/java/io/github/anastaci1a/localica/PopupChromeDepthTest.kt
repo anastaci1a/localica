@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.IntSize
@@ -32,7 +33,6 @@ import io.github.anastaci1a.localica.library.LibrarySnapshot
 import io.github.anastaci1a.localica.library.Track
 import io.github.anastaci1a.localica.navigation.InterfacePreferences
 import io.github.anastaci1a.localica.navigation.InterfaceSettings
-import io.github.anastaci1a.localica.navigation.GlassAppearance
 import io.github.anastaci1a.localica.navigation.GlassRendererMode
 import io.github.anastaci1a.localica.navigation.MainTab
 import io.github.anastaci1a.localica.ui.components.TriggerRole
@@ -127,7 +127,7 @@ class PopupChromeDepthTest {
         var composedOpen = false
         val nativeWatch = ViewTreeObserver.OnDrawListener { nativeDraws++ }
         try {
-            preferences.write(InterfaceSettings(reducedMotion = false, glass = GlassAppearance(renderer = GlassRendererMode.Normal)))
+            preferences.write(InterfaceSettings(reducedMotion = false, renderer = GlassRendererMode.Normal))
             compose.setContent { LocalicaTheme {
                 host = LocalView.current
                 home = rememberGlassPopupHome(departing)
@@ -237,27 +237,27 @@ class PopupChromeDepthTest {
         val previous = preferences.read()
         val output = evidenceFolder("${mode.name}/selection-stacking")
         lateinit var host: View
+        lateinit var page: FrostedBackdrop
+        lateinit var tabSource: FrostedBackdrop
         var tabsVisible by mutableStateOf(false)
         var selectionVisible by mutableStateOf(true)
         val track = Track("identity:overlap", "Overlap song", fileName = "overlap.mp3", relativePath = "overlap.mp3")
         try {
-            preferences.write(InterfaceSettings(reducedMotion = true, glass = GlassAppearance(renderer = mode)))
+            preferences.write(InterfaceSettings(reducedMotion = true, renderer = mode))
             compose.setContent { LocalicaTheme {
                 host = LocalView.current
                 val home = rememberGlassPopupHome(false)
-                val page = rememberFrostedBackdrop(home, dark = false)
+                page = rememberFrostedBackdrop(home, dark = false)
+                tabSource = rememberFrostedBackdrop(home, dark = false)
                 val panel = rememberFloatingSelectionPanel(selectionVisible)
-                CompositionLocalProvider(LocalFrostedBackdrop provides page,
-                    LocalGlassAppearance provides GlassAppearance(renderer = mode,
-                        tabStyle = io.github.anastaci1a.localica.navigation.TabLensStyle.Classic,
-                        classicOpacity = 1f, blur = 0f, whiteTint = 0f, contrast = 0f, shadowStrength = 0f)) {
+                CompositionLocalProvider(LocalFrostedBackdrop provides page) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         // Deliberate collision, as in SelectorStackingTest: use the
                         // shell's real shared controls and ordering with no motion override.
                         Box(Modifier.size(308.dp, 180.dp)) {
                         GlassPopupHome(home, chrome = {
                             if (tabsVisible) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(64.dp).testTag("overlap-tabs")) {
-                                SlidingTabs(listOf(MainTab.Home, MainTab.Library), MainTab.Home, { 0f }, source = page) {}
+                                SlidingTabs(listOf(MainTab.Home, MainTab.Library), MainTab.Home, { 0f }, source = tabSource) {}
                             }
                             FloatingSelectionPanel(panel, Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                                 SelectionActions(listOf(io.github.anastaci1a.localica.library.SongRow(track.id, track)), setOf(track.id), {}, null, null, PlaylistState(loading = false),
@@ -266,6 +266,7 @@ class PopupChromeDepthTest {
                         }) {
                             Box(Modifier.fillMaxSize()) {
                                 Box(Modifier.fillMaxSize().recordFrostedBackdrop(page).background(androidx.compose.ui.graphics.Color.Blue))
+                                Box(Modifier.fillMaxSize().recordFrostedBackdrop(tabSource).background(androidx.compose.ui.graphics.Color.Red))
                                 Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.White))
                             }
                         }
@@ -274,11 +275,14 @@ class PopupChromeDepthTest {
                 }
             } }
             compose.onNodeWithTag("selection-minimized").assertIsDisplayed()
-            val pill = compose.onNodeWithTag("selection-minimized").fetchSemanticsNode().boundsInRoot
+            val pill = compose.onNodeWithTag("selection-pill", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             val activity = activityWindow(host)
+            if (Build.VERSION.SDK_INT < 33) compose.waitUntil(10_000) { page.snapshot != null }
+            compose.waitForIdle()
             val alone = original(activity, output, "selection-only")
             try {
                 compose.runOnIdle { tabsVisible = true; selectionVisible = false }
+                if (Build.VERSION.SDK_INT < 33) compose.waitUntil(10_000) { page.snapshot != null && tabSource.snapshot != null }
                 compose.waitForIdle()
                 val tabs = original(activity, output, "tabs-only")
                 try {
@@ -288,14 +292,22 @@ class PopupChromeDepthTest {
                     try {
                         val tab = compose.onNodeWithTag("overlap-tabs").fetchSemanticsNode().boundsInRoot
                         val location = IntArray(2).also { compose.runOnUiThread { host.getLocationInWindow(it) } }
-                        val overlap = pill.intersect(tab)
+                        // Inside the pill's own outline, clear of its antialiased edge and shadow.
+                        val density = host.resources.displayMetrics.density
+                        val body = pill.deflate(4 * density)
+                        val radius = minOf(24 * density, body.height / 2, body.width / 2)
+                        val straight = body.deflate(radius)
+                        val overlap = body.intersect(tab)
                         var discriminating = 0
                         var wrong = 0
                         for (y in overlap.top.toInt() until overlap.bottom.toInt()) for (x in overlap.left.toInt() until overlap.right.toInt()) {
                             val px = x + location[0]; val py = y + location[1]
                             val expected = alone.getPixel(px, py)
                             val behind = tabs.getPixel(px, py)
-                            if (expected == Color.BLUE && abs(Color.blue(expected) - Color.blue(behind)) > 40) {
+                            val inside = Offset(x + .5f, y + .5f).let {
+                                (it - Offset(it.x.coerceIn(straight.left, straight.right), it.y.coerceIn(straight.top, straight.bottom))).getDistance() <= radius
+                            }
+                            if (inside && channels.any { abs(it(expected) - it(behind)) > 40 }) {
                                 discriminating++
                                 if (combined.getPixel(px, py) != expected) wrong++
                             }
@@ -317,7 +329,7 @@ class PopupChromeDepthTest {
         lateinit var host: View
         try {
             preferences.write(InterfaceSettings(tabs = listOf(MainTab.Albums, MainTab.Artists, MainTab.Songs, MainTab.Playlists),
-                reducedMotion = true, glass = GlassAppearance(renderer = mode)))
+                reducedMotion = true, renderer = mode))
             val tracks = (1..2).map { Track("identity:depth-$it", "Song $it", artist = "Shared artist", album = "Shared album",
                 fileName = "$it.mp3", relativePath = "$it.mp3") }
             compose.setContent { LocalicaTheme {
@@ -374,7 +386,7 @@ class PopupChromeDepthTest {
         var phaseControl = JSONArray()
         var receipts = JSONArray()
         try {
-            preferences.write(InterfaceSettings(glass = GlassAppearance(renderer = mode)))
+            preferences.write(InterfaceSettings(renderer = mode))
             compose.setContent { LocalicaTheme { key(trial) {
                 clock = io.github.anastaci1a.localica.ui.engine.LocalUiClock.current
                 host = LocalView.current
@@ -656,7 +668,7 @@ class PopupChromeDepthTest {
         lateinit var flight: GlassPopupFlight
         lateinit var page: FrostedBackdrop
         try {
-            preferences.write(InterfaceSettings(glass = GlassAppearance(renderer = mode)))
+            preferences.write(InterfaceSettings(renderer = mode))
             compose.setContent { LocalicaTheme {
                 host = LocalView.current
                 home = rememberGlassPopupHome(false)
@@ -711,7 +723,7 @@ class PopupChromeDepthTest {
         fun save() { File(output, "frames.json").writeText(report.toString(2)) }
         var baseline: Bitmap? = null
         try {
-            preferences.write(InterfaceSettings(reducedMotion = false, animationSpeedTenths = 10, glass = GlassAppearance(renderer = mode)))
+            preferences.write(InterfaceSettings(reducedMotion = false, animationSpeedTenths = 10, renderer = mode))
             val track = Track("file:///missing-667.mp3", "One", artist = "Test", album = "One",
                 fileName = "missing-667.mp3", relativePath = "missing-667.mp3")
             lateinit var host: View

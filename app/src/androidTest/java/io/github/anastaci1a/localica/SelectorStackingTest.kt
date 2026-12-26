@@ -18,9 +18,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.navigation.GlassAppearance
 import io.github.anastaci1a.localica.navigation.MainTab
-import io.github.anastaci1a.localica.navigation.TabLensStyle
 import io.github.anastaci1a.localica.ui.*
 import org.junit.Assert.*
 import org.junit.Rule
@@ -33,7 +31,7 @@ class SelectorStackingTest {
     private lateinit var activity: SelectorTrackActivity
     private lateinit var view: View
     private lateinit var inputMode: InputModeManager
-    private var backing: FrostedBackdrop? = null
+    private var backings = emptyList<FrostedBackdrop>()
     private var stage by mutableIntStateOf(0)
     private var showTabs by mutableStateOf(true)
 
@@ -43,32 +41,30 @@ class SelectorStackingTest {
             inputMode = LocalInputModeManager.current
             activity = rememberSelectorTrackActivity()
             val source = rememberFrostedBackdrop(Unit)
-            backing = source
+            val tabSource = rememberFrostedBackdrop(Unit)
+            backings = listOf(source, tabSource)
             var selected by remember { mutableStateOf(MainTab.Songs) }
             val tabs = listOf(MainTab.Home, MainTab.Library, MainTab.Songs)
-            CompositionLocalProvider(LocalGlassAppearance provides GlassAppearance(
-                tabStyle = TabLensStyle.Classic, classicOpacity = 1f,
-                blur = 0f, whiteTint = 0f, contrast = 0f, shadowStrength = 0f)) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(308.dp, 112.dp).testTag("stacking-scene")) {
-                        Canvas(Modifier.matchParentSize().recordFrostedBackdrop(source)) { drawRect(Color.Blue) }
-                        Canvas(Modifier.matchParentSize()) { drawRect(Color.White) }
-                        // Same sibling-boundary modifier as LocalicaScreen. The smaller
-                        // gap makes overlap deterministic without altering either control.
-                        if (showTabs) Box(Modifier.offset(y = 24.dp).size(220.dp, 64.dp)
-                            .selectorTrackStacking(activity).testTag("stacked-tabs")) {
-                            SlidingTabs(tabs, selected, { tabs.indexOf(selected).toFloat() }, source,
-                                activity = activity) { selected = it }
-                        }
-                        PopupActionPill(rememberGlassAnchor(), source,
-                            Modifier.offset(x = 204.dp, y = 24.dp).size(104.dp, 64.dp),
-                            onSearch = {}, onMore = {}, role = io.github.anastaci1a.localica.ui.components.TriggerRole.Navigation)
-                        PresentationMarker { stage }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(308.dp, 112.dp).testTag("stacking-scene")) {
+                    Canvas(Modifier.matchParentSize().recordFrostedBackdrop(source)) { drawRect(Color.Blue) }
+                    Canvas(Modifier.matchParentSize().recordFrostedBackdrop(tabSource)) { drawRect(Color.Red) }
+                    Canvas(Modifier.matchParentSize()) { drawRect(Color.White) }
+                    // Same sibling-boundary modifier as LocalicaScreen. The smaller
+                    // gap makes overlap deterministic without altering either control.
+                    if (showTabs) Box(Modifier.offset(y = 24.dp).size(220.dp, 64.dp)
+                        .selectorTrackStacking(activity).testTag("stacked-tabs")) {
+                        SlidingTabs(tabs, selected, { tabs.indexOf(selected).toFloat() }, tabSource,
+                            activity = activity) { selected = it }
                     }
+                    PopupActionPill(rememberGlassAnchor(), source,
+                        Modifier.offset(x = 204.dp, y = 24.dp).size(104.dp, 64.dp),
+                        onSearch = {}, onMore = {}, role = io.github.anastaci1a.localica.ui.components.TriggerRole.Navigation)
+                    PresentationMarker { stage }
                 }
             }
         } }
-        if (android.os.Build.VERSION.SDK_INT < 33) compose.waitUntil(10000) { backing?.snapshot != null }
+        if (android.os.Build.VERSION.SDK_INT < 33) compose.waitUntil(10000) { backings.all { it.snapshot != null } }
         compose.waitForIdle()
     }
 
@@ -87,7 +83,7 @@ class SelectorStackingTest {
 
     private fun assertTabsAbove() {
         val color = overlapPixel()
-        assertTrue("Opaque Classic selector should cover the utility surface: $color", color.red < .15f && color.blue < .15f)
+        assertTrue("Red tab selector should cover the utility surface: $color", color.red > color.blue + .2f)
     }
 
     @Test fun contactCancelAndSettlementRaiseTheWholeTabSiblingWithoutMovingItsHost() {

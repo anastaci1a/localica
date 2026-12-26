@@ -18,7 +18,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.graphicsLayer
-import io.github.anastaci1a.localica.navigation.TabLensStyle
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
@@ -121,10 +120,6 @@ internal fun SlidingTabs(tabs: List<MainTab>, active: MainTab, pagePosition: () 
         if (!dragging && requested != null && abs(page - requested!!) < .001f) requested = null
     }
     val composite = rememberFrostedBackdrop(appearance, dark = source?.dark == true)
-    val refractForeground = !flatGlass() && appearance.tabStyle == TabLensStyle.Overlay && appearance.overlayForeground
-    val average = glassAverageProgress()
-    val recordForeground = refractForeground
-    val decorated = rememberFrostedBackdrop(appearance, enabled = recordForeground, dark = false)
     val labelStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
     val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
     val minimumWidth = maxOf(68.dp, with(density) {
@@ -148,7 +143,7 @@ internal fun SlidingTabs(tabs: List<MainTab>, active: MainTab, pagePosition: () 
         val maximumExtension = with(density) { SelectorMaximumExtension.toPx() }
         val rawGeometry = selectorTrackGeometry(pixels * tabs.size, baseHeight, stretch, logicalWall,
             false, rtl, reduced, overflow = !fits, maximumExtension = maximumExtension,
-            heldCrossInset = inset.takeIf { (pressed || dragging) && appearance.tabStyle != TabLensStyle.Classic },
+            heldCrossInset = inset.takeIf { pressed || dragging },
             heldContact = if (tabs.size == 1) 1f else abs(glassWallAffinity(lens.value, tabs.lastIndex.toFloat())))
         val insets = SelectorTrackInsets(0f, inset, inset)
         val atlasGeometry = selectorTrackGeometry(pixels * tabs.size, baseHeight, 0f, 1f,
@@ -158,22 +153,21 @@ internal fun SlidingTabs(tabs: List<MainTab>, active: MainTab, pagePosition: () 
             else androidx.compose.ui.geometry.Rect(0f, 0f, viewport, baseHeight)
         val selectorBody = rememberGlassBody({ lens.value }, { pressure }, { if (pressed || dragging) 1f else 0f })
         val rawFrame = rawGeometry.lens(lens.value, tabs.size, insets, false, rtl,
-            if (appearance.tabStyle == TabLensStyle.Classic) GlassShape() else selectorBody.value, rawTrack.height / 2f)
+            selectorBody.value, rawTrack.height / 2f)
         val restGeometry = rawGeometry.copy(stretch = 0f, heldCrossInset = null)
         val restFrame = restGeometry.restFrame(tabs.size, insets, false, baseHeight / 2f)
-        val coupled = fits && appearance.tabStyle != TabLensStyle.Classic
         val limits = SelectorReturnLimits(maximumExtension, inset, rawGeometry.wall)
         val frame = rememberSelectorCrossFrame(rawFrame.returnFrame(rawGeometry, false), restFrame,
             pressed || dragging, shell.value == GlassShape() && selectorBody.value == GlassShape(),
-            limits, enabled = coupled)
+            limits, enabled = fits)
         val moving = pressed || dragging || pageDragging || lens.isRunning ||
             shell.value != GlassShape() || selectorBody.value != GlassShape() || frame != restFrame
         SideEffect { trackActivity.update(moving) }
-        val geometry = if (coupled) rawGeometry.withReturnFrame(frame) else rawGeometry
+        val geometry = if (fits) rawGeometry.withReturnFrame(frame) else rawGeometry
         val track = if (fits) androidx.compose.ui.geometry.Rect(geometry.travelStart, geometry.crossStart,
             geometry.travelEnd, geometry.crossStart + geometry.crossExtent) else rawTrack
         val radius = frame.outerCorner
-        val selectorFrame = if (coupled) geometry.lens(lens.value, tabs.size, insets,
+        val selectorFrame = if (fits) geometry.lens(lens.value, tabs.size, insets,
             false, rtl, GlassShape(), radius, presentation = frame) else rawFrame
         val selectorContour = remember(selectorFrame) { selectorFrame.contour() }
         // Fixed padded recording dimensions avoid size-driven captures during deformation.
@@ -249,18 +243,18 @@ internal fun SlidingTabs(tabs: List<MainTab>, active: MainTab, pagePosition: () 
         Box(Modifier.fillMaxHeight().then(if (!fits) Modifier.nestedScroll(HorizontalGestureOwner)
             .controlHorizontalScroll(scroll, enabled = !dragging) else Modifier)
             .testTag("tab-scroll"), contentAlignment = AbsoluteAlignment.TopLeft) {
-            @Composable fun Labels(color: Color, interactive: Boolean, atlas: Boolean = false) {
+            @Composable fun Labels(color: Color, interactive: Boolean) {
                 Box(Modifier.width(width * tabs.size).fillMaxHeight()
                     .then(if (interactive) Modifier else Modifier.clearAndSetSemantics {})
-                    .then(if (atlas) Modifier else Modifier.drawWithContent {
+                    .drawWithContent {
                         val path = Path().apply { addRoundRect(selectorContour.outline) }
                         clipPath(path, if (interactive) ClipOp.Difference else ClipOp.Intersect) { this@drawWithContent.drawContent() }
-                    }), contentAlignment = AbsoluteAlignment.TopLeft) {
+                    }, contentAlignment = AbsoluteAlignment.TopLeft) {
                     tabs.forEachIndexed { index, tab ->
                         if (interactive) DisposableEffect(trackActivity, index) {
                             onDispose { trackActivity.focus(index, false) }
                         }
-                        val cell = (if (atlas) atlasGeometry else geometry).slot(index, tabs.size, insets, false, rtl).cell
+                        val cell = geometry.slot(index, tabs.size, insets, false, rtl).cell
                         Box(Modifier.selectorTrackPlacement(cell)
                             .then(if (interactive) Modifier.testTag("tab-option-$index")
                                 .onFocusChanged { trackActivity.focus(index, it.isFocused) }.selectable(active == tab,
@@ -281,48 +275,16 @@ internal fun SlidingTabs(tabs: List<MainTab>, active: MainTab, pagePosition: () 
                     }
                 }
             }
-            @Composable fun Lens() {
-                val modifier = Modifier.testTag("tab-selector")
-                if (appearance.tabStyle == TabLensStyle.Classic) {
-                    Box(Modifier.selectorTrackPlacement(selectorFrame.bounds).then(modifier).background(Color.Black.copy(alpha = appearance.classicOpacity),
-                        androidx.compose.foundation.shape.GenericShape { size, _ -> addRoundRect(selectorContour.outlineAt(size)) }))
-                } else CompositionLocalProvider(LocalGlassAppearance provides appearance.copy(
-                    blur = if (appearance.tabStyle == TabLensStyle.Overlay) 0f else appearance.tabBlur,
-                    whiteTint = if (appearance.tabStyle == TabLensStyle.Overlay) 0f else appearance.tabWhiteTint,
-                    contrast = if (appearance.tabStyle == TabLensStyle.Overlay) 0f else appearance.contrast)) {
-                    SelectionLens(modifier, lens,
-                        if (appearance.tabStyle == TabLensStyle.Overlay) { if (refractForeground) decorated else composite } else source,
+            Box(Modifier.width(width * tabs.size).fillMaxHeight(), contentAlignment = AbsoluteAlignment.TopLeft) {
+                CompositionLocalProvider(LocalGlassAppearance provides appearance.copy(
+                    blur = appearance.tabBlur, whiteTint = appearance.tabWhiteTint)) {
+                    SelectionLens(Modifier.testTag("tab-selector"), lens, source,
                         preserveAppearance = true, depthScale = BottomPillDepthScale,
-                        tint = if (appearance.tabStyle == TabLensStyle.Overlay) Color.Black.copy(alpha = appearance.overlayDarkening) else Color.Transparent,
                         pressure = { pressure }, contact = { if (pressed || dragging) 1f else 0f },
                         placement = { selectorFrame }, deformation = selectorBody)
-
                 }
-            }
-            Box(Modifier.width(width * tabs.size).fillMaxHeight(), contentAlignment = AbsoluteAlignment.TopLeft) {
-                if (!refractForeground) Lens()
-                val foregroundRecording = selectorTrackRecordingBounds(geometry.travel, baseHeight, limits.crossClearance)
-                val foregroundContent = androidx.compose.ui.geometry.Rect(
-                    0f, 0f, geometry.travel, baseHeight).translate(-foregroundRecording.topLeft)
-                Box(if (recordForeground) Modifier.selectorTrackPlacement(foregroundRecording)
-                    .recordFrostedBackdrop(decorated, composite, displayBacking = false)
-                    else Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
-                    // Record padded visual overflow without changing the gesture or
-                    // scrolling host. Both sample origin and label coordinates move once.
-                    Box(if (recordForeground) Modifier.selectorTrackPlacement(foregroundContent)
-                        else Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
-                        Labels(MaterialTheme.colorScheme.onSurfaceVariant, true)
-                        Labels(NavigationAccent, false)
-                    }
-                }
-                if (refractForeground) {
-                    Lens()
-                    // None averages material, not the foreground labels. Restore the
-                    // selected ink continuously as the optical renderer blends out.
-                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = average.value }) {
-                        Labels(NavigationAccent, false)
-                    }
-                }
+                Labels(MaterialTheme.colorScheme.onSurfaceVariant, true)
+                Labels(NavigationAccent, false)
             }
         }
         }

@@ -37,7 +37,7 @@ class GlassRendererPreferenceTest {
             raw.edit().clear().putString("glass-renderer", name)
                 .putBoolean("glass-live-scroll", scroll).putBoolean("confirm-exit", true).commit()
             val restored = InterfacePreferences(context).read()
-            assertEquals("Normal", restored.glass.renderer.name)
+            assertEquals("Normal", restored.renderer.name)
             assertEquals("Normal", raw.getString("glass-renderer", null))
             assertFalse(raw.contains("glass-live-scroll"))
             assertTrue(restored.confirmExit)
@@ -48,7 +48,7 @@ class GlassRendererPreferenceTest {
     @Test fun missingAndUnknownRendererNamesRestoreNormalWithoutChangingOtherSettings() = withPreferences { context, raw ->
         assertEquals(InterfaceSettings(), InterfacePreferences(context).read())
         raw.edit().putBoolean("confirm-exit", true).putFloat("glass-depth", .8f).commit()
-        val expected = InterfaceSettings(confirmExit = true, glass = GlassAppearance(depth = .8f))
+        val expected = InterfaceSettings(confirmExit = true)
         for (name in listOf("RemovedRenderer", "modern", "", "Legacy ")) {
             raw.edit().putString("glass-renderer", name).commit()
             assertEquals(expected, InterfacePreferences(context).read())
@@ -57,22 +57,20 @@ class GlassRendererPreferenceTest {
     }
 
     @Test fun everyRequestedModeRoundTripsAllExistingSettingsAndNormalStaysRequested() = withPreferences { context, raw ->
-        val appearance = GlassAppearance(.7f, .1f, .2f, .8f, .3f, TabLensStyle.Overlay,
-            .4f, .2f, 19f, .8f, 1.5f, .3f, 1.25f, .17f, true)
         val original = InterfaceSettings(tabs = listOf(MainTab.Songs, MainTab.Folders), tabHistory = false,
             confirmExit = true, expandOnPlay = false, albumArtistFirst = false, reducedMotion = true,
             artworkTap = ArtworkAction.Change, artworkHold = ArtworkAction.View, animationSpeedTenths = 15,
             artworkLayout = ArtworkLayout.Floating, artworkTransition = ArtworkTransition.Carousel,
-            artworkSwipe = false, glass = appearance, grayTone = .7f, lyricDelayMs = -750)
+            artworkSwipe = false, grayTone = .7f, lyricDelayMs = -750)
         for (mode in GlassRendererMode.entries) {
-            val requested = original.copy(glass = appearance.copy(renderer = mode))
+            val requested = original.copy(renderer = mode)
             InterfacePreferences(context).write(requested)
             val restored = InterfacePreferences(context).read()
             assertEquals(requested, restored)
             assertEquals(mode.name, raw.getString("glass-renderer", null))
             if (mode == GlassRendererMode.Normal) {
-                assertEquals(GlassBackend.AverageFallback, effectiveGlassBackend(restored.glass.renderer, 26))
-                assertEquals(GlassRendererMode.Normal, InterfacePreferences(context).read().glass.renderer)
+                assertEquals(GlassBackend.AverageFallback, effectiveGlassBackend(restored.renderer, 26))
+                assertEquals(GlassRendererMode.Normal, InterfacePreferences(context).read().renderer)
                 assertEquals("Normal", raw.getString("glass-renderer", null))
             }
         }
@@ -81,17 +79,29 @@ class GlassRendererPreferenceTest {
         assertEquals("Normal", raw.getString("glass-renderer", null))
     }
 
-    @Test fun rendererPersistencePreservesTheExistingContrastMigration() = withPreferences { context, raw ->
-        for ((legacy, expected) in listOf(0f to 0f, .4f to .25f)) {
-            raw.edit().remove("glass-contrast-trim").putFloat("glass-contrast", legacy)
-                .putString("glass-renderer", "Modern").commit()
+    @Test fun removedGlassValuesOfAnyTypeAreIgnoredAndLeftInPlace() = withPreferences { context, raw ->
+        val original = InterfaceSettings(tabs = listOf(MainTab.Songs, MainTab.Folders), confirmExit = true,
+            artworkHold = ArtworkAction.View, renderer = GlassRendererMode.FlatNone, grayTone = .7f, lyricDelayMs = -750)
+        val names = listOf("glass-blur", "glass-white-tint", "glass-shadow-strength", "glass-shadow-spread",
+            "glass-contrast-trim", "glass-contrast", "glass-contrast-weight", "glass-shape-damping", "glass-depth",
+            "glass-control-expansion", "glass-lift-shadow-strength", "tab-lens-style", "tab-lens-blur", "tab-lens-tint",
+            "tab-classic-opacity", "tab-overlay-darkening", "tab-overlay-foreground")
+        val values: List<Any> = listOf(Float.NaN, -9f, 1e9f, "Overlay", "", true, 7, Long.MAX_VALUE, setOf("odd"))
+        InterfacePreferences(context).write(original)
+        for (value in values) {
+            raw.edit().apply { for (name in names) when (value) {
+                is Float -> putFloat(name, value)
+                is String -> putString(name, value)
+                is Boolean -> putBoolean(name, value)
+                is Int -> putInt(name, value)
+                is Long -> putLong(name, value)
+                else -> putStringSet(name, setOf("odd"))
+            } }.commit()
             val restored = InterfacePreferences(context).read()
-            assertEquals(expected, restored.glass.contrast, 0f)
-            assertEquals(GlassRendererMode.Normal, restored.glass.renderer)
+            assertEquals("Stored $value", original, restored)
             InterfacePreferences(context).write(restored)
-            assertFalse(raw.contains("glass-contrast"))
-            assertEquals(expected, raw.getFloat("glass-contrast-trim", -1f), 0f)
-            assertEquals("Normal", raw.getString("glass-renderer", null))
+            assertEquals("Stored $value", original, InterfacePreferences(context).read())
+            for (name in names) assertEquals(name, value, raw.all[name])
         }
     }
 }

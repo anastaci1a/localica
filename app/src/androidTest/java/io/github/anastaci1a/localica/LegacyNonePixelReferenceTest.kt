@@ -36,12 +36,11 @@ class LegacyNonePixelReferenceTest {
         val raw = context.getSharedPreferences("interface", Context.MODE_PRIVATE)
         try {
             raw.edit().clear().putString("glass-renderer", "None").commit()
-            val appearance = InterfacePreferences(context).read().glass
+            val renderer = InterfacePreferences(context).read().renderer
             var dark by mutableStateOf(false)
             lateinit var source: FrostedBackdrop
             compose.setContent { CompositionLocalProvider(LocalDensity provides Density(1f),
-                LocalGlassRendererRuntime provides remember { GlassRendererRuntime(appearance.renderer) },
-                LocalGlassAppearance provides appearance) { LocalicaTheme { GlassPanelTheme(dark) {
+                LocalGlassRendererRuntime provides remember { GlassRendererRuntime(renderer) }) { LocalicaTheme { GlassPanelTheme(dark) {
                 source = rememberFrostedBackdrop(Unit, dark = dark)
                 Box(Modifier.size(320.dp, 400.dp).testTag("reference")) {
                     Canvas(Modifier.fillMaxSize().recordFrostedBackdrop(source)) {

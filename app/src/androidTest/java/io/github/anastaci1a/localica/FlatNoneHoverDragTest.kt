@@ -99,7 +99,6 @@ class FlatNoneHoverDragTest {
             compose.setContent {
                 root = currentComposer.compositionData
                 CompositionLocalProvider(LocalGlassRendererRuntime provides remember { GlassRendererRuntime(GlassRendererMode.FlatNone) },
-                    LocalGlassAppearance provides GlassAppearance(renderer = GlassRendererMode.FlatNone),
                     LocalDensity provides Density(1f)) {
                     LocalicaTheme {
                         val rest = MediaItemOutline(Rect(40f, 48f, 240f, 112f), 12f)

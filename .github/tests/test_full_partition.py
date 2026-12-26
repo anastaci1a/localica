@@ -242,21 +242,21 @@ class FullPartitionTest(unittest.TestCase):
     def test_multiple_optical_contracts_preserve_average_coverage(self):
         folder = self.root/'app/src/androidTest/java/io/github/anastaci1a/localica'
         folder.mkdir(parents=True)
-        path = folder/'GlassAppearanceTest.kt'
+        path = folder/'GlassMorphTest.kt'
         path.write_text('package io.github.anastaci1a.localica\nimport org.junit.Test\n'
-                        'class GlassAppearanceTest { '
-                        '@androidx.test.filters.SdkSuppress(minSdkVersion = 33) @Test '
-                        'fun frostedPanelsStillScatterTheParentScene() {} '
-                        '@androidx.test.filters.SdkSuppress(minSdkVersion = 33) @Test '
-                        'fun blurTintAndShadowChangeIndependentlyWhileForegroundStaysSharp() {} '
+                        'class GlassMorphTest { '
+                        '@androidx.test.filters.SdkSuppress(minSdkVersion = 28) @Test '
+                        'fun aFluidMenuLeavesItsTriggerInOneStepAndRestsAsStock() {} '
+                        '@androidx.test.filters.SdkSuppress(minSdkVersion = 28) @Test '
+                        'fun aFluidFlightCutsItsContentSharplyAndBlursItOnlyInGlass() {} '
                         '@Test fun averageStillRuns() {} }')
         older = partition.plan(self.root, ['example.RiskTest'], '26', 'a'*40)
         newer = partition.plan(self.root, ['example.RiskTest'], '36', 'a'*40)
         self.assertEqual(2, len(older['sdk_omissions']))
         self.assertEqual([], newer['sdk_omissions'])
-        self.assertIn('io.github.anastaci1a.localica.GlassAppearanceTest#averageStillRuns', older['expected'])
+        self.assertIn('io.github.anastaci1a.localica.GlassMorphTest#averageStillRuns', older['expected'])
         path.write_text(path.read_text().replace('@Test fun averageStillRuns',
-                        '@androidx.test.filters.SdkSuppress(minSdkVersion = 33) @Test fun averageStillRuns'))
+                        '@androidx.test.filters.SdkSuppress(minSdkVersion = 28) @Test fun averageStillRuns'))
         with self.assertRaises(ValueError):
             partition.plan(self.root, ['example.RiskTest'], '26', 'a'*40)
 

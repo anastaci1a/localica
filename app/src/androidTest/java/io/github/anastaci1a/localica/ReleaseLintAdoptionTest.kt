@@ -139,15 +139,15 @@ class ReleaseLintAdoptionTest {
                 }
             } }
         } }
-        compose.onNodeWithContentDescription("Search settings input").performTextInput("Control expansion")
+        compose.onNodeWithContentDescription("Search settings input").performTextInput("Artwork hold")
         compose.waitUntil(5000) {
-            compose.onAllNodesWithTag("search-result:Control expansion").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag("search-result:Artwork hold").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onAllNodesWithTag("search-result:Control expansion").assertCountEquals(1)
+        compose.onAllNodesWithTag("search-result:Artwork hold").assertCountEquals(1)
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         try {
-            compose.onNodeWithTag("search-result:Control expansion").performClick()
+            compose.onNodeWithTag("search-result:Artwork hold").performClick()
             val frames = JSONArray()
             var visible = false
             var admitted = false
@@ -156,11 +156,11 @@ class ReleaseLintAdoptionTest {
             var highlightedRoot: androidx.compose.ui.geometry.Rect? = null
             val positions = mutableSetOf<Int>()
             val selector = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and
-                hasAnyDescendant(hasTestTag("setting:Control expansion"))
+                hasAnyDescendant(hasTestTag("setting:Artwork hold"))
             for (frame in 1..64) {
                 compose.mainClock.advanceTimeByFrame()
                 compose.waitForIdle()
-                val rows = compose.onAllNodesWithTag("setting:Control expansion", useUnmergedTree = true)
+                val rows = compose.onAllNodesWithTag("setting:Artwork hold", useUnmergedTree = true)
                 val candidates = rows.fetchSemanticsNodes()
                 assertTrue("The destination row must never have ambiguous ownership", candidates.size <= 1)
                 if (candidates.isEmpty()) {
@@ -199,13 +199,13 @@ class ReleaseLintAdoptionTest {
             if (interrupt) assertFalse("A competing scroll cancels pending completion and highlight", visible)
             else {
                 assertTrue("Every policy, including Reduced, must visibly reveal the selected row", visible)
-                compose.onNodeWithTag("setting:Control expansion").assertIsDisplayed()
+                compose.onNodeWithTag("setting:Artwork hold").assertIsDisplayed()
             }
             if (!reduced) assertTrue("Retain intermediate scroll positions", positions.size > 2)
             var changedPixels: Int? = null
             if (!interrupt) {
                 repeat(64) { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
-                val row = compose.onNodeWithTag("setting:Control expansion", useUnmergedTree = true).fetchSemanticsNode()
+                val row = compose.onNodeWithTag("setting:Artwork hold", useUnmergedTree = true).fetchSemanticsNode()
                 assertEquals(0f, row.config.getOrNull(SettingsHighlightAlpha) ?: 0f, 0f)
                 assertEquals("Highlight retirement must preserve row geometry", highlightedRow, row.boundsInRoot)
                 val retired = capture(compose.onNode(selector, useUnmergedTree = true), "$name-retired")

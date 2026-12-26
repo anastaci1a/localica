@@ -89,6 +89,18 @@ class SettingsPathRestorationTest {
         compose.onNodeWithText("Navigation", substring = false).assertHasClickAction()
     }
 
+    private fun removedGlassPageOpensGlassOnce(page: String) {
+        restoreLegacyPath("Glass", legacyPath = { it + page })
+        compose.onNodeWithText("Interface destination: Glass").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back from settings").performClick()
+        compose.onNodeWithText("Interface", substring = false).assertIsDisplayed()
+        compose.onNodeWithText("Glass", substring = false).assertHasClickAction()
+    }
+
+    @Test fun removedGlassAppearancePageRestoresGlassOnce() = removedGlassPageOpensGlassOnce("Glass appearance")
+    @Test fun removedGlassAdvancedPageRestoresGlassOnce() = removedGlassPageOpensGlassOnce("Glass advanced")
+    @Test fun removedNavigationSelectorPageRestoresGlassOnce() = removedGlassPageOpensGlassOnce("Navigation selector")
+
     @Test fun legacyRootIconPacksRestoresAndBackReturnsToInterface() {
         restoreLegacyPath("Icon packs", legacyPath = { it.drop(1) })
         compose.onNodeWithText("Icon packs", substring = false).assertIsDisplayed()

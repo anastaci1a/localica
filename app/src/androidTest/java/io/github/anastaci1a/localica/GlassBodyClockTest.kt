@@ -27,7 +27,7 @@ class GlassBodyClockTest {
         var damping by mutableFloatStateOf(8f)
         var active by mutableStateOf(true)
         var reduced by mutableStateOf(false)
-        var strength by mutableFloatStateOf(1f)
+        var lit by mutableStateOf(true)
         val body = GlassBodyState()
     }
     private suspend fun CoroutineScope.withBody(block: suspend Inputs.(suspend (Long) -> Unit) -> Unit) {
@@ -38,9 +38,9 @@ class GlassBodyClockTest {
         val runner = launch(clock) { recomposer.runRecomposeAndApplyChanges() }
         composition.setContent {
             CompositionLocalProvider(LocalMotionSpeed provides input.speed, LocalReducedMotion provides input.reduced,
-                LocalGlassAppearance provides GlassAppearance(shapeDamping = input.damping, touchLight = input.strength)) {
+                LocalGlassAppearance provides GlassAppearance(shapeDamping = input.damping)) {
                 rememberGlassBody({ input.position }, contact = { input.contact }, state = input.body,
-                    active = { input.active }, point = { input.point ?: Offset.Zero })
+                    active = { input.active }, point = if (input.lit) ({ input.point ?: Offset.Zero }) else null)
             }
         }
         suspend fun flush() { Snapshot.sendApplyNotifications(); repeat(4) { yield() } }
@@ -180,7 +180,7 @@ class GlassBodyClockTest {
             frame(45_000_000_000L)
             assertEquals(GlassShape(), body.output.value)
             assertEquals(GlassGlow(1f, 1f, point!!), body.glow.value)
-            strength = 0f
+            lit = false
             frame(45_008_333_333L)
             assertEquals(GlassGlow(), body.glow.value)
         }

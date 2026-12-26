@@ -39,6 +39,7 @@ internal fun ComposeContentTestRule.onPopupAction(matcher: SemanticsMatcher, sho
 
 internal fun ComposeContentTestRule.awaitPopupGone(matcher: SemanticsMatcher) = awaitPopup(matcher, 0)
 
+/** The averaged scene below API 33, and nothing else: shadows are prepared later, on every API (awaitPreparedShadows). */
 internal fun ComposeContentTestRule.awaitGlassBackingSnapshot(backing: FrostedBackdrop) {
     fun receipt(phase: String) = android.util.Log.i("GlassBackdropReadiness",
         "$phase api=${android.os.Build.VERSION.SDK_INT} required=${android.os.Build.VERSION.SDK_INT < 33} recorded=${backing.recorded} snapshotReady=${backing.snapshot != null} request=${backing.readbackRequest} published=${backing.snapshotReadbackRequest}")

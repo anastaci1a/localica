@@ -67,7 +67,7 @@ Resting white thumbs hold no lease. Normal contact captures only the procedural 
 
 ## Backings and selectors
 
-Backings stay viewport-bounded; released/unrecorded layers cannot read back. Queue frost is independent of floating glass. Navbar selectors sample bar material; optional overlays include labels/icons without double drawing. Graphics remain independent of storage/playback.
+Backings stay viewport-bounded; released/unrecorded layers cannot read back. Queue frost is independent of floating glass. Navbar selectors sample bar material and lie under the labels and icons. Graphics remain independent of storage/playback.
 
 ## Tests
 

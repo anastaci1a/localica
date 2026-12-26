@@ -162,7 +162,6 @@ internal class MenuFlight(private val rule: androidx.compose.ui.test.junit4.Comp
         home = LocalView.current
         CompositionLocalProvider(LocalClockOwner provides owned.clock, LocalUiClock provides owned.clock, LocalUiSpec provides spec,
             LocalEngineContext provides EngineContext(1f / 60, 1000f, MotionAccess.Standard), LocalGlassRendererRuntime provides remember { GlassRendererRuntime(mode) },
-            LocalGlassAppearance provides LocalGlassAppearance.current.copy(renderer = mode),
             LocalGlassMorphWorkObserver provides { kind, _, _ -> if (kind == "dialog") windows++ else geometry++ }) {
             anchor = rememberGlassAnchor(); page = rememberFrostedBackdrop(Unit)
             Box(Modifier.fillMaxSize()) {

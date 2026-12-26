@@ -201,14 +201,13 @@ class GlassTouchLightTest {
         for (i in sensitivity.indices) assertTrue("wrong-channel/support $i witness=${sensitivity[i]}", sensitivity[i] > 4)
     }
 
-    @Test fun actualSurfaceHasVisibleHideAndByteExactIdleSettledAndDisabledPixels() {
-        var strength by mutableFloatStateOf(1f)
+    @Test fun actualSurfaceHasVisibleHideAndByteExactIdleAndSettledPixels() {
         val contact = GlassContact()
         val runtime = GlassRendererRuntime(GlassRendererMode.Normal)
         var ownerSpeed = 1f
         lateinit var source: FrostedBackdrop
         compose.setContent { CompositionLocalProvider(LocalGlassRendererRuntime provides runtime) { EngineTheme(clear = true) { MaterialTheme(colorScheme = darkColorScheme()) {
-            CompositionLocalProvider(LocalGlassAppearance provides GlassAppearance(contrast = 0f, touchLight = strength)) {
+            CompositionLocalProvider(LocalGlassAppearance provides GlassAppearance(contrast = 0f)) {
                 val speed = LocalMotionSpeed.current
                 SideEffect { ownerSpeed = speed }
                 source = rememberFrostedBackdrop(Unit, dark = true)
@@ -228,7 +227,7 @@ class GlassTouchLightTest {
         val frame = compose.onNodeWithTag("frame")
         compose.mainClock.autoAdvance = false
         for (mode in GlassRendererMode.entries) {
-            compose.runOnIdle { runtime.request(mode); strength = 1f }
+            compose.runOnIdle { runtime.request(mode) }
             compose.mainClock.advanceTimeBy(1500)
             val idle = pixels(frame.captureToImage())
             assertArrayEquals(idle, pixels(frame.captureToImage()))
@@ -268,18 +267,7 @@ class GlassTouchLightTest {
                 assertEquals(0f, contact.state.glow.value.little, 0f)
             }
             assertArrayEquals("fully settled release mode=$mode", idle, pixels(frame.captureToImage()))
-            compose.runOnIdle { strength = 0f }
-            node.performTouchInput { down(center) }
-            compose.mainClock.advanceTimeBy(200)
-            assertArrayEquals("zero strength held mode=$mode", idle, pixels(frame.captureToImage()))
-            node.performTouchInput { up() }
-            compose.mainClock.advanceTimeBy(2000)
-            assertArrayEquals("zero strength released mode=$mode", idle, pixels(frame.captureToImage()))
         }
-        for (value in listOf(Float.NaN, Float.POSITIVE_INFINITY)) assertEquals(1f, GlassAppearance(touchLight = value).normalized().touchLight, 0f)
-        assertEquals(1f, GlassAppearance().touchLight, 0f)
-        assertEquals(0f, GlassAppearance(touchLight = -1f).normalized().touchLight, 0f)
-        assertEquals(1f, GlassAppearance(touchLight = 2f).normalized().touchLight, 0f)
     }
 
     @Test fun initiatingPointerPublishesNormalizedAndOutsidePositionsWithoutTakingTheGesture() {
@@ -310,17 +298,17 @@ class GlassTouchLightTest {
         var held by mutableStateOf(false)
         var modal by mutableStateOf(false)
         var point by mutableStateOf(Offset(.2f, .7f))
-        var strength by mutableFloatStateOf(0f)
+        var lit by mutableStateOf(false)
         var reduced by mutableStateOf(false)
         var ownerSpeed = 1f
         compose.setContent { EngineTheme {
-            CompositionLocalProvider(LocalGlassAppearance provides GlassAppearance(touchLight = strength), LocalReducedMotion provides reduced) {
+            CompositionLocalProvider(LocalReducedMotion provides reduced) {
                 val speed = LocalMotionSpeed.current
                 SideEffect { ownerSpeed = speed }
                 rememberGlassBody({ reads.incrementAndGet(); 0f }, contact = { if (held) 1f else 0f }, state = shared,
-                    active = { !modal }, point = { point })
+                    active = { !modal }, point = if (lit) ({ point }) else null)
                 rememberGlassBody({ reads.incrementAndGet(); 0f }, contact = { if (held) 1f else 0f }, state = shared,
-                    active = { modal }, point = { point })
+                    active = { modal }, point = if (lit) ({ point }) else null)
                 rememberGlassBody({ 0f }, contact = { if (held) 1f else 0f }, state = reference, active = { !modal })
                 rememberGlassBody({ 0f }, contact = { if (held) 1f else 0f }, state = reference, active = { modal })
                 Box(Modifier.size(40.dp))
@@ -346,7 +334,7 @@ class GlassTouchLightTest {
         compose.runOnIdle { assertTrue(shared.momentum.settled); reads.set(0); point = Offset(.9f, .1f) }
         compose.mainClock.advanceTimeBy(500)
         assertEquals("disabled point changes do not wake either owner", 0, reads.get())
-        compose.runOnIdle { strength = 1f; held = true }
+        compose.runOnIdle { lit = true; held = true }
         compose.mainClock.advanceTimeBy(1200)
         compose.runOnIdle { assertTrue(shared.momentum.settled); point = Offset(.6f, .4f) }
         compose.mainClock.advanceTimeByFrame() // h=0 admission observes the point without advancing it.
@@ -362,7 +350,7 @@ class GlassTouchLightTest {
         compose.runOnIdle { modal = !modal; point = Offset(.1f, .9f) }
         compose.runOnIdle { assertEquals("handoff has no reset", before, shared.glow.value) }
         model.advance(0f, 0.0, contact = 1f)
-        model.targetGlow(Offset(.1f, .9f), 1f, 1f)
+        model.targetGlow(Offset(.1f, .9f), 1f)
         compose.mainClock.advanceTimeByFrame()
         compose.runOnIdle {
             assertEquals("handoff admission preserves energy: expected x=${model.glow.point.x} y=${model.glow.point.y}; actual x=${shared.glow.value.point.x} y=${shared.glow.value.point.y}", model.glow, shared.glow.value)
@@ -371,7 +359,7 @@ class GlassTouchLightTest {
         val handoffAdmission = compose.mainClock.currentTime
         compose.mainClock.advanceTimeByFrame()
         model.advance(0f, (compose.mainClock.currentTime - handoffAdmission) / 1000.0 * ownerSpeed, contact = 1f)
-        model.targetGlow(Offset(.1f, .9f), 1f, 1f)
+        model.targetGlow(Offset(.1f, .9f), 1f)
         model.finishSettlement()
         compose.runOnIdle {
             assertEquals("the first positive handoff interval advances exactly once", model.glow, shared.glow.value)
@@ -382,7 +370,7 @@ class GlassTouchLightTest {
         val repressed = compose.runOnIdle { GlassMomentum().also { it.blendFrom(shared.momentum) } }
         compose.runOnIdle { point = Offset(.7f, .4f); held = true }
         repressed.advance(0f, .016 * ownerSpeed, contact = 1f)
-        repressed.targetGlow(Offset(.7f, .4f), 1f, 1f)
+        repressed.targetGlow(Offset(.7f, .4f), 1f)
         repressed.finishSettlement()
         compose.mainClock.advanceTimeByFrame()
         compose.runOnIdle {

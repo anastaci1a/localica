@@ -12,8 +12,8 @@ import java.io.File
 import java.security.MessageDigest
 
 class GlassGlowTest {
-    private fun step(body: GlassMomentum, fps: Int, point: Offset?, held: Float, strength: Float = 1f) {
-        body.targetGlow(point, held, strength)
+    private fun step(body: GlassMomentum, fps: Int, point: Offset?, held: Float) {
+        body.targetGlow(point, held)
         body.advance(0f, (1f / fps).toDouble(), contact = held)
         body.finishSettlement()
     }
@@ -54,7 +54,7 @@ class GlassGlowTest {
         for (fps in listOf(30, 60, 120)) {
             val body = GlassMomentum()
             val down = Offset(.25f, .75f)
-            body.targetGlow(down, 1f, 1f)
+            body.targetGlow(down, 1f)
             assertEquals(down, body.glow.point)
             repeat(fps) { frame ->
                 step(body, fps, down, 1f)
@@ -93,7 +93,7 @@ class GlassGlowTest {
                 assertTrue(body.glow.big in 0f..1f && body.glow.little in 0f..1f)
             }
             val before = channels(body)
-            body.targetGlow(Offset(.8f, .3f), 1f, 1f)
+            body.targetGlow(Offset(.8f, .3f), 1f)
             val after = channels(body)
             for (channel in 0..1) for (field in 0..1) assertEquals(before[channel][field], after[channel][field], 0f)
             assertEquals(Offset(.8f, .3f), body.glow.point)
@@ -108,18 +108,14 @@ class GlassGlowTest {
     }
 
     @Test fun shapeSettlementIsIndependentAndInvisibleGlowCannotHoldItOpen() {
-        for (fps in listOf(30, 60, 120)) for (strength in listOf(0f, 1f)) {
+        for (fps in listOf(30, 60, 120)) {
             val lit = GlassMomentum()
             val plain = GlassMomentum()
             repeat(fps * 5) { frame ->
                 val contact = if (frame < fps / 3 || frame in fps..fps + fps / 4) 1f else 0f
-                step(lit, fps, Offset(.1f + frame % 3 * .4f, .5f), contact, strength)
+                step(lit, fps, Offset(.1f + frame % 3 * .4f, .5f), contact)
                 step(plain, fps, null, contact)
-                assertEquals("shape frame=$frame strength=$strength", plain.shape, lit.shape)
-                if (strength == 0f) {
-                    assertEquals(GlassGlow(), lit.glow)
-                    assertEquals("disabled settlement frame=$frame", plain.settled, lit.settled)
-                }
+                assertEquals("shape frame=$frame", plain.shape, lit.shape)
             }
             assertTrue(lit.settled)
             assertEquals(GlassShape(), lit.shape)
@@ -146,27 +142,26 @@ class GlassGlowTest {
         assertTrue(joined.settled)
     }
 
-    @Test fun reducedAndDisabledInputsSnapWithoutDiscardingTheContact() {
+    @Test fun reducedInputSnapsWithoutDiscardingTheContactAndAMissingPointClearsTheGlow() {
         val body = GlassMomentum()
         step(body, 120, Offset(.2f, .7f), 1f)
-        body.targetGlow(Offset(.8f, .3f), 1f, .5f, snap = true)
-        assertEquals(GlassGlow(.5f, .5f, Offset(.8f, .3f)), body.glow)
-        body.targetGlow(Offset(.1f, .9f), 0f, .5f, snap = true)
+        body.targetGlow(Offset(.8f, .3f), 1f, snap = true)
+        assertEquals(GlassGlow(1f, 1f, Offset(.8f, .3f)), body.glow)
+        body.targetGlow(Offset(.1f, .9f), 0f, snap = true)
         assertEquals(0f, body.glow.big, 0f)
         assertEquals(0f, body.glow.little, 0f)
-        body.targetGlow(Offset(.8f, .3f), 1f, 0f)
-        assertEquals(GlassGlow(), body.glow)
-        body.targetGlow(null, 1f, 1f)
+        body.targetGlow(Offset(.8f, .3f), 1f, snap = true)
+        body.targetGlow(null, 1f)
         assertEquals(GlassGlow(), body.glow)
     }
 
     @Test fun targetDropAndReleaseKeepSignedEnergyOutsideTheDrawableRange() {
         for (ms in 1..99) {
             val body = GlassMomentum()
-            body.targetGlow(Offset(.5f, .5f), 1f, 1f)
+            body.targetGlow(Offset(.5f, .5f), 1f)
             repeat(ms) { body.advance(0f, (.001f).toDouble(), contact = 1f); body.finishSettlement() }
             val before = channels(body)
-            body.targetGlow(Offset(.5f, .5f), 0f, 1f)
+            body.targetGlow(Offset(.5f, .5f), 0f)
             val after = channels(body)
             for (channel in 0..1) for (field in 0..1) assertEquals(before[channel][field], after[channel][field], 0f)
             repeat(2000) {

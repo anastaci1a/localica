@@ -50,12 +50,12 @@ internal fun LocalicaUiRoot(state: LocalicaUiRootState = rememberLocalicaUiRoot(
     val navigationInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val refreshHz = rememberPeakRefreshHz()
     val referenceTravel = expansionReferenceTravel(playerBasis(density, window, navigationInset, StockUiSpec.clearance.getValue(Clearance.BottomChrome)))
-    val resolvedSpec = remember(settings.glass, settings.reducedMotion, settings.animationSpeedTenths, systemReduced, referenceTravel, window, density) {
+    val resolvedSpec = remember(settings.reducedMotion, settings.animationSpeedTenths, systemReduced, referenceTravel, window, density) {
         uiSpec(settings, ExpansionGeometryDomain(referenceTravel, maxOf(1f, kotlin.math.hypot(window.width.toFloat(), window.height.toFloat())), 1f / 24), density, systemReduced)
     }
     ProvideLocalicaEngineContext(refreshHz, referenceTravel, resolvedSpec, durationScale) {
         CompositionLocalProvider(LocalLocalicaUiRoot provides state, LocalUiSpec provides resolvedSpec, LocalReducedMotion provides (resolvedSpec.spec.access == MotionAccess.Reduced),
-            LocalMotionSpeed provides settings.legacyMotionSpeed, LocalGlassAppearance provides settings.glass, LocalArtworkTransition provides settings.artworkTransition, content = content)
+            LocalMotionSpeed provides settings.legacyMotionSpeed, LocalArtworkTransition provides settings.artworkTransition, content = content)
     }
 }
 
