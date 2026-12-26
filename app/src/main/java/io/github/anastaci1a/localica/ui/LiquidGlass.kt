@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui
 
+import io.github.anastaci1a.localica.navigation.GlassAppearance
 import io.github.anastaci1a.localica.navigation.GlassBlurDefault
 import android.os.Build
 import io.github.anastaci1a.localica.ui.engine.CompositorRecording
@@ -48,6 +49,7 @@ internal val CompactControlSize = NavigationPillHeight * .8f
 internal const val RaisedGlassDepthScale = 1.3f
 internal const val BottomPillDepthScale = .72f
 internal val MiniArtworkSize = 32.dp
+internal val LocalGlassAppearance = compositionLocalOf { GlassAppearance() }
 internal val LocalGlassContactName = staticCompositionLocalOf { "" }
 internal val LocalGlassContactTrace = staticCompositionLocalOf<((String, String, Offset, Boolean) -> Unit)?> { null }
 
@@ -249,7 +251,7 @@ internal fun LiquidGlassSurface(modifier: Modifier = Modifier,
     val location = remember { BackdropLocation() }
     var surfaceSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val view = LocalView.current
-    val appearance = LocalGlassAppearance.current.normalized()
+    val appearance = LocalGlassAppearance.current
     // The page owns ink polarity. A control never flips independently as content
     // scrolls beneath it, and no GPU readback is needed to choose its foreground.
     val lightMix = panelMix ?: inkOverride?.let { if (it.luminance() > .5f) 1f else 0f } ?: (source?.lightMix ?: 0f)

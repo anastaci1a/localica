@@ -99,7 +99,7 @@ class GlassBodyConformanceTest {
     @Test fun observationUsesOldBodyAndGlowCoefficientsBeforeInstallingNewInputs() {
         val body = GlassMomentum()
         body.advance(0f, 0.0, pressure = -.1f, contact = 1f, damping = 2f)
-        body.targetGlow(Offset(.25f, .75f), 1f, 1f)
+        body.targetGlow(Offset(.25f, .75f), 1f)
         body.advance(0f, .03, pressure = -.1f, contact = 1f, damping = 2f)
         val before = state(body)
         val k = coefficient(body, "stiffness").toDouble()
@@ -109,7 +109,7 @@ class GlassBodyConformanceTest {
         val expectedAlpha = reference(before[9], before[10], before[11], .02, w * w, 2 * w)
         body.spec = FlexSpec.dynamic(240f, 160f)
         body.advance(0f, .02, contact = 0f, damping = 40f)
-        body.targetGlow(Offset(1.25f, -.25f), 0f, .5f)
+        body.targetGlow(Offset(1.25f, -.25f), 0f)
         val after = state(body)
         assertEquals(expectedBody.first, after[6], Math.ulp(expectedBody.first))
         assertEquals(expectedBody.second, after[7], Math.ulp(expectedBody.second))
@@ -130,7 +130,7 @@ class GlassBodyConformanceTest {
 
     @Test fun dynamicOpacityAndSelectedGeometryKeepTheirSeparateExactBoundaries() {
         for (long in listOf(0f, 44f, 64f, 119f, Math.nextDown(120f), 120f, Math.nextUp(120f), 128f, 160f, 240f))
-            for (short in listOf(0f, 44f, 64f, 160f)) for (strength in listOf(0f, .5f, 1f)) {
+            for (short in listOf(0f, 44f, 64f, 160f)) {
                 val t = ((long - 44f) / 116f).coerceIn(0f, 1f)
                 val u = ((short - 44f) / 116f).coerceIn(0f, 1f)
                 val expected = if (long < 120f) FlexSpec(.375f, .4f, .625f, .262f) else FlexSpec(.375f + .225f * t, .4f - .04f * t, .625f, .262f + .052f * t, 1f - u, .3f - .1f * u)
@@ -138,10 +138,9 @@ class GlassBodyConformanceTest {
                 assertEquals(expected, body.spec)
                 body.advance(0f, 0.0, contact = 1f, damping = 40f)
                 assertEquals((2 * PI / FlexSpec.Small.trackingResponse).pow(2), coefficient(body, "stiffness").toDouble(), 0.0)
-                body.targetGlow(Offset(.4f, .6f), 1f, strength)
-                assertEquals((expected.bigOpacity * strength).toBits(), get(lights(body)[0]!!, "target").toBits())
-                assertEquals((expected.littleOpacity * strength).toBits(), get(lights(body)[1]!!, "target").toBits())
-                if (strength == 0f) assertEquals(GlassGlow(), body.glow)
+                body.targetGlow(Offset(.4f, .6f), 1f)
+                assertEquals(expected.bigOpacity.toBits(), get(lights(body)[0]!!, "target").toBits())
+                assertEquals(expected.littleOpacity.toBits(), get(lights(body)[1]!!, "target").toBits())
             }
         val body = GlassMomentum(FlexSpec.Small.copy(scaleGain = -(16f / 64f) / .24f))
         val depth = spring(body, "depth")
@@ -186,7 +185,7 @@ class GlassBodyConformanceTest {
         assertEquals(-.24f, get(spring(a, "depth"), "value"), 0f)
         assertEquals(.3f, a.glow.big, 0f)
         assertEquals(0f, a.glow.little, 0f)
-        a.targetGlow(null, 1f, 1f)
+        a.targetGlow(null, 1f)
         assertTrue(a.settled)
     }
 }

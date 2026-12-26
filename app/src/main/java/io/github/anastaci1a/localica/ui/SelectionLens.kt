@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 internal fun SelectionLens(modifier: Modifier, motion: Animatable<Float, AnimationVector1D>,
     source: FrostedBackdrop? = LocalFrostedBackdrop.current, preserveAppearance: Boolean = false,
     vertical: Boolean = false, depthScale: Float = 1f, pressure: () -> Float = { 0f }, wall: () -> Float = { 0f }, contact: () -> Float = { 0f },
-    cornerRadius: androidx.compose.ui.unit.Dp? = null, tint: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Transparent,
+    cornerRadius: androidx.compose.ui.unit.Dp? = null,
     placement: ((GlassShape) -> SelectorTrackLens)? = null, deformation: State<GlassShape>? = null) {
     val body = deformation ?: rememberGlassBody({ motion.value }, pressure, contact)
     val frame = placement?.invoke(body.value)
@@ -29,7 +29,7 @@ internal fun SelectionLens(modifier: Modifier, motion: Animatable<Float, Animati
         // outer offset/wrap coordinator (whose bounds remain at the host origin).
         LiquidGlassSurface(if (frame == null) modifier.selectorDeformation({ body.value }, vertical, wall)
             else Modifier.selectorTrackPlacement(frame.bounds).then(modifier), source = source, pressFeedback = false, shadow = false,
-            cornerRadius = frame?.let { with(density) { it.corner.toDp() } } ?: cornerRadius, tint = tint,
+            cornerRadius = frame?.let { with(density) { it.corner.toDp() } } ?: cornerRadius,
             body = { body.value }, depthScale = depthScale, silhouette = silhouette,
             inkOverride = if (preserveAppearance) androidx.compose.ui.graphics.Color.Black else null) { Box(Modifier.matchParentSize().testTag("elastic-lens-face")) }
     }

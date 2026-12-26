@@ -158,7 +158,6 @@ def expected_for(root, api):
         ],
         'GlassAppearanceTest': [
             ('frostedPanelsStillScatterTheParentScene', 33),
-            ('blurTintAndShadowChangeIndependentlyWhileForegroundStaysSharp', 33),
         ],
         'GlassBodyOpticsTest': [
             ('normalAndSingleToneKernelPixelsMatchIndependentFrozenRendererAtMatchedInputs', 33),

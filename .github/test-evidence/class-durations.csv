@@ -57,7 +57,6 @@ api,class,tests,total_seconds,skipped
 26,io.github.anastaci1a.localica.BackdropProducerContinuityTest,4,4.151,0
 26,io.github.anastaci1a.localica.BitmapLifetimeStressTest,1,40.995,0
 26,io.github.anastaci1a.localica.BoundaryAdoptionPixelReferenceTest,4,27.905,0
-26,io.github.anastaci1a.localica.BrightnessWeightingTest,2,1.515,0
 26,io.github.anastaci1a.localica.BrowseArtworkTest,6,8.86,0
 26,io.github.anastaci1a.localica.BrowseEffectKeyTest,1,1.571,0
 26,io.github.anastaci1a.localica.BrowseInteractionTest,4,8.79,0
@@ -617,7 +616,6 @@ api,class,tests,total_seconds,skipped
 36,io.github.anastaci1a.localica.BackdropProducerContinuityTest,4,8.44,0
 36,io.github.anastaci1a.localica.BitmapLifetimeStressTest,1,42.097,0
 36,io.github.anastaci1a.localica.BoundaryAdoptionPixelReferenceTest,4,31.939,0
-36,io.github.anastaci1a.localica.BrightnessWeightingTest,2,3.853,0
 36,io.github.anastaci1a.localica.BrowseArtworkTest,6,13.517,0
 36,io.github.anastaci1a.localica.BrowseEffectKeyTest,1,2.569,0
 36,io.github.anastaci1a.localica.BrowseInteractionTest,4,14.724,0

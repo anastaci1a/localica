@@ -378,17 +378,6 @@
     <issue
         id="IndependentUiClock"
         message="Use the shared UiClock"
-        errorLine1="                    settling = scope.launch { if (reduced) travel.snapTo(0f) else travel.animateTo(0f, glassMorphSpring(1f)); raw = 0f }"
-        errorLine2="                                     ~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="191"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="IndependentUiClock"
-        message="Use the shared UiClock"
         errorLine1="    LaunchedEffect(checked, reduced, speed, dragging, settleRequest) {"
         errorLine2="    ~~~~~~~~~~~~~~">
         <location
@@ -2166,83 +2155,6 @@
             file="src/main/java/io/github/anastaci1a/localica/ui/GlassPopupHome.kt"
             line="186"
             column="78"/>
-    </issue>
-
-    <issue
-        id="LiteralUiSpacing"
-        message="Use validated Spec tokens"
-        errorLine1="        Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {"
-        errorLine2="                                           ~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="84"
-            column="44"/>
-    </issue>
-
-    <issue
-        id="LiteralUiSpacing"
-        message="Use validated Spec tokens"
-        errorLine1="                val cell = 24.dp.toPx()"
-        errorLine2="                           ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="89"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="LiteralUiSpacing"
-        message="Use validated Spec tokens"
-        errorLine1="        val limit = with(density) { ((maxWidth - 180.dp) / 2).toPx().coerceAtLeast(1f) }"
-        errorLine2="                                                 ~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="180"
-            column="50"/>
-    </issue>
-
-    <issue
-        id="LiteralUiSpacing"
-        message="Use validated Spec tokens"
-        errorLine1="            .size(180.dp, 56.dp).glassAnchor(anchor, source, face = { Text(&quot;Drag preview&quot;) }).observeGlassContact { pressed = it }"
-        errorLine2="                  ~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="185"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="LiteralUiSpacing"
-        message="Use validated Spec tokens"
-        errorLine1="            .size(180.dp, 56.dp).glassAnchor(anchor, source, face = { Text(&quot;Drag preview&quot;) }).observeGlassContact { pressed = it }"
-        errorLine2="                          ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="185"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="LiteralUiSpacing"
-        message="Use validated Spec tokens"
-        errorLine1="            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {"
-        errorLine2="                                                   ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="201"
-            column="52"/>
-    </issue>
-
-    <issue
-        id="LiteralUiSpacing"
-        message="Use validated Spec tokens"
-        errorLine1="            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {"
-        errorLine2="                                                                                                      ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="201"
-            column="103"/>
     </issue>
 
     <issue
@@ -4706,7 +4618,7 @@
         errorLine2="                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="605"
+            line="604"
             column="35"/>
     </issue>
 
@@ -4717,7 +4629,7 @@
         errorLine2="                                          ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="605"
+            line="604"
             column="43"/>
     </issue>
 
@@ -4728,7 +4640,7 @@
         errorLine2="                                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="605"
+            line="604"
             column="51"/>
     </issue>
 
@@ -4783,7 +4695,7 @@
         errorLine2="                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="611"
+            line="610"
             column="35"/>
     </issue>
 
@@ -4794,7 +4706,7 @@
         errorLine2="                                          ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="611"
+            line="610"
             column="43"/>
     </issue>
 
@@ -4805,7 +4717,7 @@
         errorLine2="                                                  ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="611"
+            line="610"
             column="51"/>
     </issue>
 
@@ -5014,7 +4926,7 @@
         errorLine2="                                         ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/QueueScreen.kt"
-            line="76"
+            line="75"
             column="42"/>
     </issue>
 
@@ -5025,7 +4937,7 @@
         errorLine2="                                                           ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/QueueScreen.kt"
-            line="76"
+            line="75"
             column="60"/>
     </issue>
 
@@ -5036,7 +4948,7 @@
         errorLine2="                                                                                                             ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/QueueScreen.kt"
-            line="76"
+            line="75"
             column="110"/>
     </issue>
 
@@ -5047,7 +4959,7 @@
         errorLine2="                                                                                  ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/QueueScreen.kt"
-            line="77"
+            line="76"
             column="83"/>
     </issue>
 
@@ -5058,7 +4970,7 @@
         errorLine2="                                                                                  ~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/QueueScreen.kt"
-            line="94"
+            line="93"
             column="83"/>
     </issue>
 
@@ -7254,39 +7166,6 @@
     <issue
         id="NonPresetScreenLayout"
         message="Use stock screen layout slots"
-        errorLine1="        Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {"
-        errorLine2="        ~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="84"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="NonPresetScreenLayout"
-        message="Use stock screen layout slots"
-        errorLine1="    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="179"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="NonPresetScreenLayout"
-        message="Use stock screen layout slots"
-        errorLine1="            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {"
-        errorLine2="            ~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="201"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="NonPresetScreenLayout"
-        message="Use stock screen layout slots"
         errorLine1="    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {"
         errorLine2="    ~~~~~~">
         <location
@@ -8391,7 +8270,7 @@
         errorLine2="    ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/QueueScreen.kt"
-            line="76"
+            line="75"
             column="5"/>
     </issue>
 
@@ -8402,7 +8281,7 @@
         errorLine2="        ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/QueueScreen.kt"
-            line="77"
+            line="76"
             column="9"/>
     </issue>
 
@@ -8413,7 +8292,7 @@
         errorLine2="                ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/QueueScreen.kt"
-            line="80"
+            line="79"
             column="17"/>
     </issue>
 
@@ -8424,7 +8303,7 @@
         errorLine2="            ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/QueueScreen.kt"
-            line="84"
+            line="83"
             column="13"/>
     </issue>
 
@@ -8435,7 +8314,7 @@
         errorLine2="        ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/QueueScreen.kt"
-            line="94"
+            line="93"
             column="9"/>
     </issue>
 
@@ -8446,7 +8325,7 @@
         errorLine2="            ~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/QueueScreen.kt"
-            line="96"
+            line="95"
             column="13"/>
     </issue>
 
@@ -8948,56 +8827,12 @@
     <issue
         id="NonPresetScreenLayout"
         message="Use stock screen layout slots"
-        errorLine1="                    Box(Modifier.selectorTrackPlacement(selectorFrame.bounds).then(modifier).background(Color.Black.copy(alpha = appearance.classicOpacity),"
-        errorLine2="                    ~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SlidingTabs.kt"
-            line="288"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="NonPresetScreenLayout"
-        message="Use stock screen layout slots"
         errorLine1="            Box(Modifier.width(width * tabs.size).fillMaxHeight(), contentAlignment = AbsoluteAlignment.TopLeft) {"
         errorLine2="            ~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/SlidingTabs.kt"
             line="303"
             column="13"/>
-    </issue>
-
-    <issue
-        id="NonPresetScreenLayout"
-        message="Use stock screen layout slots"
-        errorLine1="                Box(if (recordForeground) Modifier.selectorTrackPlacement(foregroundRecording)"
-        errorLine2="                ~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SlidingTabs.kt"
-            line="308"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="NonPresetScreenLayout"
-        message="Use stock screen layout slots"
-        errorLine1="                    Box(if (recordForeground) Modifier.selectorTrackPlacement(foregroundContent)"
-        errorLine2="                    ~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SlidingTabs.kt"
-            line="313"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="NonPresetScreenLayout"
-        message="Use stock screen layout slots"
-        errorLine1="                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = average.value }) {"
-        errorLine2="                    ~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SlidingTabs.kt"
-            line="323"
-            column="21"/>
     </issue>
 
     <issue
@@ -9344,12 +9179,12 @@
     <issue
         id="RawMotionMap"
         message="Use Curve maps and owner-only mutation"
-        errorLine1="    val lyricBackdrop = rememberFrostedBackdrop(listOf(artwork, settings.artworkLayout, settings.glass), p > .7f, dark = lightInk, lightMix = lightMix)"
-        errorLine2="                                                                                                         ~~~~~~~">
+        errorLine1="    val lyricBackdrop = rememberFrostedBackdrop(listOf(artwork, settings.artworkLayout), p > .7f, dark = lightInk, lightMix = lightMix)"
+        errorLine2="                                                                                         ~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/PlayerSurface.kt"
-            line="140"
-            column="106"/>
+            line="138"
+            column="90"/>
     </issue>
 
     <issue
@@ -10345,50 +10180,6 @@
     <issue
         id="RawPresentationTransform"
         message="Bind presentation through Modifier.surface"
-        errorLine1="                }).graphicsLayer {"
-        errorLine2="                   ~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="192"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="RawPresentationTransform"
-        message="Bind presentation through Modifier.surface"
-        errorLine1="                    scaleX = body.value.scaleX(); scaleY = body.value.scaleY()"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="193"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="RawPresentationTransform"
-        message="Bind presentation through Modifier.surface"
-        errorLine1="                    scaleX = body.value.scaleX(); scaleY = body.value.scaleY()"
-        errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="193"
-            column="51"/>
-    </issue>
-
-    <issue
-        id="RawPresentationTransform"
-        message="Bind presentation through Modifier.surface"
-        errorLine1="                    translationX = (1f - scaleX) * size.width / 2f * (travel.value / limit).coerceIn(-1f, 1f)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="194"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="RawPresentationTransform"
-        message="Bind presentation through Modifier.surface"
         errorLine1="                modifier = Modifier.graphicsLayer { alpha = visible }) {"
         errorLine2="                                    ~~~~~~~~~~~~~">
         <location
@@ -11198,28 +10989,6 @@
             file="src/main/java/io/github/anastaci1a/localica/ui/SlidingTabs.kt"
             line="275"
             column="80"/>
-    </issue>
-
-    <issue
-        id="RawPresentationTransform"
-        message="Bind presentation through Modifier.surface"
-        errorLine1="                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = average.value }) {"
-        errorLine2="                                               ~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SlidingTabs.kt"
-            line="323"
-            column="48"/>
-    </issue>
-
-    <issue
-        id="RawPresentationTransform"
-        message="Bind presentation through Modifier.surface"
-        errorLine1="                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = average.value }) {"
-        errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SlidingTabs.kt"
-            line="323"
-            column="64"/>
     </issue>
 
     <issue
@@ -13095,94 +12864,6 @@
     <issue
         id="RawUiMotion"
         message="Use Engine trajectories"
-        errorLine1="    val travel = remember { androidx.compose.animation.core.Animatable(0f) }"
-        errorLine2="                                                            ~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="176"
-            column="61"/>
-    </issue>
-
-    <issue
-        id="RawUiMotion"
-        message="Use Engine trajectories"
-        errorLine1="        val body = rememberGlassBody({ travel.value / limit },"
-        errorLine2="                                              ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="181"
-            column="47"/>
-    </issue>
-
-    <issue
-        id="RawUiMotion"
-        message="Use Engine trajectories"
-        errorLine1="        LiquidGlassSurface(Modifier.offset { androidx.compose.ui.unit.IntOffset(travel.value.toInt(), 0) }"
-        errorLine2="                                                                                       ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="184"
-            column="88"/>
-    </issue>
-
-    <issue
-        id="RawUiMotion"
-        message="Use Engine trajectories"
-        errorLine1="                onStart = { settling?.cancel(); raw = travel.value }, onDelta = { delta ->"
-        errorLine2="                                                             ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="187"
-            column="62"/>
-    </issue>
-
-    <issue
-        id="RawUiMotion"
-        message="Use Engine trajectories"
-        errorLine1="                    scope.launch { travel.snapTo(raw.coerceIn(-limit, limit)) }"
-        errorLine2="                                          ~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="189"
-            column="43"/>
-    </issue>
-
-    <issue
-        id="RawUiMotion"
-        message="Use Engine trajectories"
-        errorLine1="                    settling = scope.launch { if (reduced) travel.snapTo(0f) else travel.animateTo(0f, glassMorphSpring(1f)); raw = 0f }"
-        errorLine2="                                                                  ~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="191"
-            column="67"/>
-    </issue>
-
-    <issue
-        id="RawUiMotion"
-        message="Use Engine trajectories"
-        errorLine1="                    settling = scope.launch { if (reduced) travel.snapTo(0f) else travel.animateTo(0f, glassMorphSpring(1f)); raw = 0f }"
-        errorLine2="                                                                                         ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="191"
-            column="90"/>
-    </issue>
-
-    <issue
-        id="RawUiMotion"
-        message="Use Engine trajectories"
-        errorLine1="                    translationX = (1f - scaleX) * size.width / 2f * (travel.value / limit).coerceIn(-1f, 1f)"
-        errorLine2="                                                                             ~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/GlassSettings.kt"
-            line="194"
-            column="78"/>
-    </issue>
-
-    <issue
-        id="RawUiMotion"
-        message="Use Engine trajectories"
         errorLine1="    val visible by animateFloatAsState(if (value.isEmpty()) 0f else 1f,"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~">
         <location
@@ -13209,7 +12890,7 @@
         errorLine2="    ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/HoverLift.kt"
-            line="54"
+            line="53"
             column="5"/>
     </issue>
 
@@ -13220,7 +12901,7 @@
         errorLine2="                                                                        ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/HoverLift.kt"
-            line="54"
+            line="53"
             column="73"/>
     </issue>
 
@@ -14870,12 +14551,12 @@
     <issue
         id="RawUiMotion"
         message="Use Engine trajectories"
-        errorLine1="        val selectorFrame = if (coupled) geometry.lens(lens.value, tabs.size, insets,"
-        errorLine2="                                                            ~~~~~">
+        errorLine1="        val selectorFrame = if (fits) geometry.lens(lens.value, tabs.size, insets,"
+        errorLine2="                                                         ~~~~~">
         <location
             file="src/main/java/io/github/anastaci1a/localica/ui/SlidingTabs.kt"
-            line="177"
-            column="61"/>
+            line="170"
+            column="58"/>
     </issue>
 
     <issue
@@ -15228,17 +14909,6 @@
             file="src/main/java/io/github/anastaci1a/localica/ui/SlidingTabs.kt"
             line="257"
             column="36"/>
-    </issue>
-
-    <issue
-        id="ReplacePersistentShape"
-        message="Retarget a stable PersistentShape"
-        errorLine1="                        androidx.compose.foundation.shape.GenericShape { size, _ -> addRoundRect(selectorContour.outlineAt(size)) }))"
-        errorLine2="                                                          ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/anastaci1a/localica/ui/SlidingTabs.kt"
-            line="289"
-            column="59"/>
     </issue>
 
     <issue

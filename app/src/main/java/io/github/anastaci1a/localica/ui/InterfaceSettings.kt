@@ -31,7 +31,7 @@ internal fun InterfaceSettingsControls(value: InterfaceSettings, section: String
             }
             SettingsEntry("Reset gray tone") { ActionTextButton(onClick = { onChange(value.copy(grayTone = InterfaceSettings().grayTone)) }) { Text("Reset gray tone") } }
         }
-        "Glass", "Glass appearance", "Glass advanced", "Navigation selector" -> GlassSettingsControls(value.glass, section) { onChange(value.copy(glass = it)) }
+        "Glass" -> GlassRendererPreference(value.renderer) { onChange(value.copy(renderer = it)) }
         "Motion" -> {
             SettingsHeading("Animation")
             BooleanPreference("Reduce motion", value.reducedMotion) { onChange(value.copy(reducedMotion = it)) }
@@ -117,3 +117,14 @@ internal fun BooleanPreference(label: String, value: Boolean, onChange: (Boolean
     }
 }
 
+@Composable
+internal fun GlassRendererPreference(value: GlassRendererMode, onChange: (GlassRendererMode) -> Unit) {
+    ChoicePreference("Glass renderer", value, GlassRendererMode.entries, { it.label }, popup = true, onSelect = onChange)
+    val explanation = if (value == GlassRendererMode.Normal && android.os.Build.VERSION.SDK_INT < 33)
+        "Normal uses solid average colour on this Android version. Refraction requires Android 13 or later."
+    else when (value) {
+        GlassRendererMode.FlatNone -> "Opaque theme fills without glass effects."
+        else -> "Using " + value.label + " on this device."
+    }
+    Text(explanation, style = MaterialTheme.typography.bodySmall)
+}

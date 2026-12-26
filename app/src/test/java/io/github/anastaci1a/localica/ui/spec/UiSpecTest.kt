@@ -3,7 +3,6 @@ package io.github.anastaci1a.localica.ui.spec
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.navigation.InterfaceSettings
-import io.github.anastaci1a.localica.navigation.GlassAppearance
 import org.junit.Assert.*
 import org.junit.Test
 import java.util.Random
@@ -68,9 +67,8 @@ class UiSpecTest {
     @Test fun resolutionRejectsInvalidDensity() {
         for(d in listOf(Float.NaN,0f,-1f,Float.POSITIVE_INFINITY)) try { ResolvedUiSpec(accepted(),Density(d)); fail("Invalid density $d") } catch(expected: IllegalArgumentException) { }
     }
-    @Test fun reducedDominatesFasterAndTheGlassSpreadResolvesTheShadowInset() {
+    @Test fun reducedDominatesFaster() {
         assertEquals(MotionAccess.Reduced,accepted(UiSpecData(access=MotionAccess.Standard),settings.copy(reducedMotion=true,animationSpeedTenths=15)).access)
-        assertEquals(8.8f,accepted(config=settings.copy(glass=GlassAppearance(shadowSpread=.1f))).clearance.getValue(Clearance.ShadowInset).value,.00001f)
     }
     @Test fun everyPositionSpringIsAdmittedAndSlowOverrideRejected() {
         for((key,spring) in accepted().spring) {

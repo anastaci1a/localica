@@ -17,7 +17,6 @@ import io.github.anastaci1a.localica.ui.layout.SettingsPageColumn
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import kotlinx.coroutines.flow.first
-import io.github.anastaci1a.localica.navigation.GlassRendererMode
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.library.FolderSelection
@@ -30,7 +29,7 @@ private val settingsDestinations = listOf(
     SettingsDestination("Interface", null, AppIcon.SettingsInterface, "Navigation, player, icons, glass, and motion"),
     SettingsDestination("Appearance", "Interface", AppIcon.SettingsAppearance, "Typography and interface gray"),
     SettingsDestination("Icon packs", "Interface", AppIcon.SettingsIconPacks, "Import, switch, and view icons"),
-    SettingsDestination("Glass", "Interface", AppIcon.SettingsGlass, "Blur, white tint, and floating shadows"),
+    SettingsDestination("Glass", "Interface", AppIcon.SettingsGlass, "Normal or None"),
     SettingsDestination("Navigation", "Interface", AppIcon.SettingsNavigation, "Main tabs, Back history, and exit confirmation"),
     SettingsDestination("Player", "Interface", AppIcon.SettingsPlayer, "Artwork, gestures, and player actions"),
     SettingsDestination("Motion", "Interface", AppIcon.SettingsMotion, "Animation speed and reduced motion"),
@@ -57,6 +56,7 @@ private fun reservesIconSlot(page: String?): Boolean =
 private fun settingsTitle(title: String): String = when (title) {
     "Interface and gestures" -> "Interface"
     "Scanner configuration" -> "Scanner"
+    "Glass appearance", "Glass advanced", "Navigation selector" -> "Glass"
     else -> title
 }
 
@@ -65,7 +65,7 @@ private val settingsPathSaver = Saver<List<String>, List<String>>(
     save = { migrateSettingsPath(it) }, restore = { migrateSettingsPath(it) })
 
 private fun migrateSettingsPath(path: List<String>): List<String> {
-    val titles = path.map(::settingsTitle)
+    val titles = path.map(::settingsTitle).distinct()
     return when (titles.firstOrNull()) {
         "Last.fm" -> listOf("Online features") + titles
         "Icon packs" -> listOf("Interface") + titles
@@ -92,7 +92,6 @@ fun FolderSettings(state: LibraryUiState, onDismiss: () -> Unit, onChooseFolder:
     var path by rememberSaveable(stateSaver = settingsPathSaver) { mutableStateOf(settingsPath(initialCategory)) }
     var iconPackId by rememberSaveable { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<SettingSpec?>(null) }
-    val glass = LocalGlassAppearance.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     var search by rememberSaveable { mutableStateOf("") }
@@ -156,19 +155,12 @@ fun FolderSettings(state: LibraryUiState, onDismiss: () -> Unit, onChooseFolder:
                         "Quick Scan on launch" to if (preferences.scanOnLaunch) "On" else "Off",
                         "Full scan on launch" to if (preferences.fullScanOnLaunch) "On" else "Off")
                     SettingsSearchResults(search, values) { result ->
-                        var target = result.setting
-                        var destination = result.page
-                        if (glass.renderer != GlassRendererMode.Normal &&
-                            "Glass" in SettingsCatalog.path(destination) && destination != "Glass") {
-                            target = SettingsCatalog.entries.first { it.id == "Glass renderer" }
-                            destination = "Glass"
-                        }
                         focusManager.clearFocus()
                         keyboard?.hide()
                         search = ""
                         focus.highlighted = null
-                        pending = target
-                        path = settingsPath(destination)
+                        pending = result.setting
+                        path = settingsPath(result.page)
                     }
                 } else if (page == null) {
                     settingsDestinations.filter { it.parent == null }.forEach { destination ->
@@ -183,7 +175,7 @@ fun FolderSettings(state: LibraryUiState, onDismiss: () -> Unit, onChooseFolder:
                             LibraryDataSettings(it.library)
                         }
                     }
-                    "Navigation", "Player", "Motion", "Glass", "Glass appearance", "Glass advanced", "Navigation selector", "Appearance" -> interfaceContent(page)
+                    "Navigation", "Player", "Motion", "Glass", "Appearance" -> interfaceContent(page)
                     "Icon packs" -> IconPackSettings { id -> iconPackId = id; path = path + "Pack icons" }
                     "Pack icons" -> IconPackViewer(shown.iconPackId)
                     "Playback and queues" -> {

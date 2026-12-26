@@ -40,14 +40,13 @@ internal fun rememberGlassBody(position: () -> Float, pressure: () -> Float = { 
     val force by rememberUpdatedState(pressure)
     val touch by rememberUpdatedState(contact)
     val glowPoint by rememberUpdatedState(point)
-    val strength by rememberUpdatedState(LocalGlassAppearance.current.touchLight)
     val ownsClock by rememberUpdatedState(active)
     LaunchedEffect(state, reduced, speed) {
         val body = state.momentum
         var runner: Job? = null
-        snapshotFlow { listOf(input(), force(), touch(), damping, ownsClock(), if (strength > 0f) glowPoint?.invoke() else null, strength) }.collect {
+        snapshotFlow { listOf(input(), force(), touch(), damping, ownsClock(), glowPoint?.invoke()) }.collect {
             if (!ownsClock()) { runner?.cancel(); runner = null; return@collect }
-            if (reduced) { body.reset(); body.targetGlow(glowPoint?.invoke(), touch(), strength, snap = true); state.glow.value = body.glow; result.value = GlassShape(); state.previous = input(); return@collect }
+            if (reduced) { body.reset(); body.targetGlow(glowPoint?.invoke(), touch(), snap = true); state.glow.value = body.glow; result.value = GlassShape(); state.previous = input(); return@collect }
             if (runner?.isActive != true) runner = launch {
                 var last: Long? = null
                 while (true) {
@@ -63,7 +62,7 @@ internal fun rememberGlassBody(position: () -> Float, pressure: () -> Float = { 
                     val touched = touch()
                     body.advance(if (dt > 0.0) (displacement / dt).toFloat().coerceIn(-20f, 20f) else 0f,
                         dt, force(), touched, state.impulseScale, damping)
-                    body.targetGlow(glowPoint?.invoke(), touched, strength)
+                    body.targetGlow(glowPoint?.invoke(), touched)
                     state.previous = current
                     last = frame
                     val finished = dt > 0.0 && displacement == 0f && body.finishSettlement()

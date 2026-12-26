@@ -64,7 +64,7 @@ fun LocalicaScreen(
     val uiRoot = LocalLocalicaUiRoot.current ?: rememberLocalicaUiRoot()
     var settings by uiRoot.settings
     val glassRenderer = LocalGlassRendererRuntime.current
-    SideEffect { glassRenderer?.request(settings.glass.renderer) }
+    SideEffect { glassRenderer?.request(settings.renderer) }
     val libraryFilterPreferences = remember(context) { io.github.anastaci1a.localica.browse.LibraryFilterPreferences(context) }
     var libraryFilters by remember { mutableStateOf(libraryFilterPreferences.read()) }
     val pinPreferences = remember(context) { PinPreferences(context) }
@@ -265,7 +265,7 @@ fun LocalicaScreen(
     // The eased polarity (foreground and materials share it); the discrete decision only seeds it.
     val playerLightMix = playerBackgroundPolarity.lightMix
     val playerLightInk = playerLightMix >= .5f
-    val playerBackdrop = rememberFrostedBackdrop(listOf(playerVisual, lyricsOpen, settings.glass), expanded && playerFullyOpen, dark = playerLightInk, lightMix = playerLightMix)
+    val playerBackdrop = rememberFrostedBackdrop(listOf(playerVisual, lyricsOpen), expanded && playerFullyOpen, dark = playerLightInk, lightMix = playerLightMix)
     var browseInk by remember { mutableStateOf(androidx.compose.ui.graphics.Color.Black) }
     var pageBackground by remember { mutableStateOf(androidx.compose.ui.graphics.Color(0xFFF9F9FB)) }
     val miniInk by androidx.compose.animation.animateColorAsState(browseInk,
@@ -278,7 +278,7 @@ fun LocalicaScreen(
     val browseBottomChrome = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
         if (hasPlayer) CompactControlSize + bottomChrome + 8.dp else bottomChrome
     val browseBackdrop = rememberFrostedBackdrop(navigation.route to library.snapshot, !expanded, dark = browseInk == androidx.compose.ui.graphics.Color.White)
-    val modalBackdrop = rememberFrostedBackdrop(listOf(navigation.route, library.snapshot, expanded, queueOpen, playerVisual, settings.glass),
+    val modalBackdrop = rememberFrostedBackdrop(listOf(navigation.route, library.snapshot, expanded, queueOpen, playerVisual),
         dark = if (expanded) playerLightInk else browseInk == androidx.compose.ui.graphics.Color.White,
         lightMix = if (expanded) playerLightMix else null)
     val dialogs = LocalGlassDialogs.current
@@ -294,7 +294,8 @@ fun LocalicaScreen(
         LocalBackdropRefresh provides browseBackdrop::refresh,
         LocalBrowseSelectionPanel provides selectionPanel,
         LocalBrowseObscuredInset provides (browseBottomChrome + selectionPanel.clearance)) {
-    ShadowPlaneViewport(bottomShadows, settings.glass.shadowStrength, settings.glass.shadowSpread,
+    val glass = LocalGlassAppearance.current
+    ShadowPlaneViewport(bottomShadows, glass.shadowStrength, glass.shadowSpread,
         Modifier.fillMaxSize().recordFrostedBackdrop(modalBackdrop).background(MaterialTheme.colorScheme.background),
         Modifier.testTag("browse-background"), WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)) {
         val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()

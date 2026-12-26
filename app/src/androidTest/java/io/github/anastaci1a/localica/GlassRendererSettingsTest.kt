@@ -67,27 +67,4 @@ class GlassRendererSettingsTest {
         compose.onNodeWithText("Cancel", substring = false).performClick()
         compose.onNodeWithText(message).assertIsDisplayed()
     }
-
-    @Test fun actualGlassSettingsResetRestoresNormalWithTheOtherDefaults() {
-        var value by mutableStateOf(GlassAppearance(blur = .7f, depth = .9f, renderer = GlassRendererMode.FlatNone))
-        var changes = 0
-        compose.setContent { EngineTheme(reduced = true) {
-            CompositionLocalProvider(LocalReducedMotion provides true) {
-                FolderSettings(LibraryUiState(loading = false), {}, {}, {}, initialCategory = "Glass",
-                    interfaceContent = { section -> GlassSettingsControls(value, section) { value = it; changes++ } })
-            }
-        } }
-        compose.onNodeWithText(explanation(GlassRendererMode.FlatNone)).assertIsDisplayed()
-        compose.onNodeWithText("Glass advanced").assertIsNotEnabled()
-        compose.onNodeWithText("Glass renderer").performClick()
-        choice(GlassRendererMode.Normal).performClick()
-        compose.onNodeWithText("Select", substring = false).performClick()
-        compose.onNodeWithText("Glass advanced").performScrollTo().performClick()
-        compose.onNodeWithText("Reset glass appearance").performScrollTo().performClick()
-        compose.runOnIdle { assertEquals(GlassAppearance(), value); assertEquals(2, changes) }
-        compose.onNodeWithContentDescription("Back from settings").performClick()
-        compose.onNodeWithText("Glass renderer").performScrollTo()
-        compose.onNodeWithText(explanation(GlassRendererMode.Normal))
-            .assertIsDisplayed()
-    }
 }

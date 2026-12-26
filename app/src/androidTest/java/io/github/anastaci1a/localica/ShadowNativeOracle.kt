@@ -173,7 +173,7 @@ internal fun verifyNativeShadowCallers(rule: ComposeContentTestRule, mode: Glass
     rule.setContent { CompositionLocalProvider(LocalGlassRendererRuntime provides runtime) { LocalicaTheme {
         val currentClock = LocalUiClock.current
         SideEffect { clock = currentClock }
-        CompositionLocalProvider(LocalGlassAppearance provides GlassAppearance(shadowStrength = 1f, shadowSpread = 1f, renderer = mode)) {
+        CompositionLocalProvider(LocalGlassAppearance provides GlassAppearance(shadowStrength = 1f, shadowSpread = 1f)) {
             Box(Modifier.size(240.dp).background(Color.White).testTag("oracle-scene"), contentAlignment = Alignment.Center) {
                 key(kind) {
                     anchor = rememberGlassAnchor()

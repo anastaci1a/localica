@@ -38,9 +38,9 @@ Popups use shared springs. Finger-driven player, Queue, sheets, pinch and select
 
 ## Deformation
 
-One interruptible response couples footprint/depth to acceleration and pressure. Shared overdrag caps at 4 dp; held selectors keep cross-axis extent and concentric contact corners. Free corners flatten near contact; release couples width/height oppositely. Shape damping and Resting depth feed this response. Selector and pressure tests specify contours/rebound.
+One interruptible response couples footprint/depth to acceleration and pressure. Shared overdrag caps at 4 dp; held selectors keep cross-axis extent and concentric contact corners. Free corners flatten near contact; release couples width/height oppositely. The fixed shape damping and resting depth feed this response. Selector and pressure tests specify contours/rebound.
 
-The same owner integrates broad/local glow alpha and centre springs from admitted contact. Release fades at the last contact target; zero strength cannot extend the clock. Reduced motion snaps light, and shape can settle independently. The shared flex spec owns timing and variant opacity; [Glass](glass.md#presence-and-shape) identifies provisional optics.
+The same owner integrates broad/local glow alpha and centre springs from admitted contact. Release fades at the last contact target. Reduced motion snaps light, and shape can settle independently. The shared flex spec owns timing and variant opacity; [Glass](glass.md#presence-and-shape) identifies provisional optics.
 
 ## Speed and Reduced motion
 

@@ -18,7 +18,6 @@ import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.navigation.GlassAppearance
 import io.github.anastaci1a.localica.navigation.MainTab
-import io.github.anastaci1a.localica.navigation.TabLensStyle
 import io.github.anastaci1a.localica.ui.*
 import org.junit.Assert.*
 import org.junit.Rule
@@ -33,17 +32,12 @@ class SelectorReboundRecordingTest {
     private var source: FrostedBackdrop? = null
     private var stage by mutableIntStateOf(0)
 
-    @Test fun overlayKeepsItsLandmarkDuringCoupledRebound() = rebound(TabLensStyle.Overlay, false)
-    @Test fun foregroundOverlayKeepsItsLandmarkDuringCoupledRebound() = rebound(TabLensStyle.Overlay, true)
-    @Test fun adjustableGlassKeepsItsLandmarkDuringCoupledRebound() = rebound(TabLensStyle.Adjustable, false)
-
-    private fun rebound(style: TabLensStyle, foreground: Boolean) {
+    @Test fun adjustableGlassKeepsItsLandmarkDuringCoupledRebound() {
         compose.setContent { LocalicaTheme {
             view = LocalView.current
             val backing = rememberFrostedBackdrop(Unit)
             source = backing
-            CompositionLocalProvider(LocalGlassAppearance provides GlassAppearance(tabStyle = style,
-                overlayForeground = foreground, overlayDarkening = 0f, tabBlur = 0f, tabWhiteTint = 0f,
+            CompositionLocalProvider(LocalGlassAppearance provides GlassAppearance(tabBlur = 0f, tabWhiteTint = 0f,
                 blur = 0f, whiteTint = 0f, contrast = 0f, shadowStrength = 0f, shapeDamping = 8f)) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(240.dp, 112.dp).testTag("rebound-scene")) {

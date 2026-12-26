@@ -32,14 +32,13 @@ internal object HoverLift {
 }
 
 /**
- * The lift shadow under selected and floating items (#553) is the Glass shadow: its spread exactly, a
- * multiple of its strength (the Glass setting "Lift shadow strength", 50-150%), and a white glow instead of
- * a dark shadow where the menu's ink is light. Shadow and glow share the strength.
+ * The lift shadow under selected and floating items (#553) is the Glass shadow, with its strength
+ * and spread, and a white glow instead of a dark shadow where the menu's ink is light.
  */
 @Immutable internal data class LiftShadow(val strength: Float, val spread: Float, val color: Color)
 
 internal fun liftShadow(glass: GlassAppearance, lightInk: Boolean) = LiftShadow(
-    glass.shadowStrength * glass.liftShadowStrength, glass.shadowSpread, if (lightInk) Color.White else Color.Black)
+    glass.shadowStrength, glass.shadowSpread, if (lightInk) Color.White else Color.Black)
 
 /** Reads the menu's theming: light content ink means a light-icon (dark) menu. [ink] defaults to the
  * local content ink. A surface composed outside its source's theming (the foreground drag overlay)
@@ -47,7 +46,7 @@ internal fun liftShadow(glass: GlassAppearance, lightInk: Boolean) = LiftShadow(
 @Composable internal fun rememberLiftShadow(ink: Color = Color.Unspecified): LiftShadow {
     val glass = LocalGlassAppearance.current
     val lightInk = ink.takeOrElse { LocalContentColor.current }.luminance() > .5f
-    return remember(glass.shadowStrength, glass.shadowSpread, glass.liftShadowStrength, lightInk) { liftShadow(glass, lightInk) }
+    return remember(glass.shadowStrength, glass.shadowSpread, lightInk) { liftShadow(glass, lightInk) }
 }
 
 internal fun hoverMotionSpec(reducedMotion: Boolean) =

@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
             // Seed policy before any backdrop producer or retained dialog host exists.
             val glassRenderer = androidx.compose.runtime.remember {
                 io.github.anastaci1a.localica.ui.GlassRendererRuntime(
-                    io.github.anastaci1a.localica.navigation.InterfacePreferences(this).read().glass.renderer)
+                    io.github.anastaci1a.localica.navigation.InterfacePreferences(this).read().renderer)
             }
             val library by model.library.collectAsStateWithLifecycle()
             val playbackSamples = model.playback.state.collectAsStateWithLifecycle()

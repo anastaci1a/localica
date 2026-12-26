@@ -17,7 +17,7 @@ Selection, current queue occurrence and dragged cards share one outline. Padding
 
 ## Lift
 
-One interruptible 220 ms ease raises the item through its retained recording. Growth is bounded by neighbour gaps and 4 dp per side, retaining at least 1 dp clearance. Glass shadow spread and Lift shadow strength control the shared shadow.
+One interruptible 220 ms ease raises the item through its retained recording. Growth is bounded by neighbour gaps and 4 dp per side, retaining at least 1 dp clearance. The shared shadow has the glass shadow's strength and spread.
 
 ### Merging
 

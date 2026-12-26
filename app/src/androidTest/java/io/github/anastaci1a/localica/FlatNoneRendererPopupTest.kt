@@ -37,7 +37,7 @@ class FlatNoneRendererPopupTest {
                 device.takeScreenshot(java.io.File(output, "$step.png"))
                 java.io.File(output, "$step.json").writeText(org.json.JSONObject()
                     .put("missingSelector", selector.toString()).put("step", step)
-                    .put("persistedRenderer", preferences.read().glass.renderer.name).toString(2))
+                    .put("persistedRenderer", preferences.read().renderer.name).toString(2))
             }.exceptionOrNull()?.let(failure::addSuppressed)
             throw failure
         }
@@ -63,7 +63,7 @@ class FlatNoneRendererPopupTest {
                 }
             } else assertNull("The touch fixture must not start behind an unrelated playback failure", playback.state.value.problem)
             preferences.write(InterfaceSettings(tabs = listOf(MainTab.Home, MainTab.Library, MainTab.Songs, MainTab.Albums),
-                reducedMotion = true, glass = GlassAppearance(renderer = GlassRendererMode.FlatNone)))
+                reducedMotion = true, renderer = GlassRendererMode.FlatNone))
             ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
                 lateinit var originalActivity: MainActivity
                 scenario.onActivity { originalActivity = it }
@@ -78,7 +78,7 @@ class FlatNoneRendererPopupTest {
                     activate(By.text("Glass renderer"))
                     activate(By.text(target.label))
                     activate(By.text("Select"))
-                    await(15_000) { preferences.read().glass.renderer == target }
+                    await(15_000) { preferences.read().renderer == target }
                     // The departing dialog has the same title as its underlying
                     // settings row. Require its actual dismissal before the next
                     // iteration can use that row to open a new renderer popup.

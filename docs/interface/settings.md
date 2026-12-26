@@ -24,22 +24,7 @@ Two/three-option choices use equal inline segments when labels fit; larger choic
 
 ## Glass settings
 
-**Interface → Glass** keeps Renderer on its root. Glass appearance, Glass advanced and Navigation selector are submenus. With Renderer set to None, glass options stay visible and disabled. Glass appearance has a draggable preview that morphs between a pill and a dialog.
-
-| Control | Range and default |
-| --- | --- |
-| Glass renderer | Normal (default) or None. Older stored values migrate to Normal. Single-Tone Blur, a testing mode, was removed in v0.34.3 (#919, Released). |
-| Blur, white tint | Clear through frosted. Defaults are light. |
-| Shape damping | 2–40, default 8. |
-| Resting depth | 0.6–2, default 1.35. |
-| Shadow strength, spread | Off through visible; tight through broad. Default: very subtle and broad. |
-| Lift shadow strength | 50–150% of Glass shadow strength in 5% steps, default 100%. |
-| Background brightness trim | 0–50%, default 25%. |
-| Brightness weighting | 1–8, default 2, from even to highlight- and shadow-focused. |
-| Navigation selector | Adjustable glass, Clear overlay (0–50% darkening, optional refraction) or Classic grey pill (opacity, default 10%). |
-| Slider and switch expansion | 1–2×, default 1.75×. |
-
-What these change is in [Glass](../architecture/glass.md) and [Rendering](../architecture/rendering.md#ink-polarity-and-adaptive-contrast). Glass always follows scrolling content; the retired scroll-freeze preference is removed during migration.
+**Interface → Glass** holds Glass renderer: Normal (default) or None. Older stored values migrate to Normal. [Glass](../architecture/glass.md) and [Rendering](../architecture/rendering.md#ink-polarity-and-adaptive-contrast) describe the look, which has no settings; glass always follows scrolling content.
 
 ## Motion settings
 

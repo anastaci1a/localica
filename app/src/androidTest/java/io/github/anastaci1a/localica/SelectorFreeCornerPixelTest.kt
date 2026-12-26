@@ -1,6 +1,5 @@
 package io.github.anastaci1a.localica
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -38,13 +37,15 @@ class SelectorFreeCornerPixelTest {
         compose.setContent { LocalicaTheme {
             CompositionLocalProvider(LocalDensity provides Density(scale),
                 LocalLayoutDirection provides if (model.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
-                LocalGlassAppearance provides LocalGlassAppearance.current.copy(contrast = 0f, shadowStrength = 0f)) {
-                val motion = remember { Animatable(0f) }
+                LocalGlassAppearance provides LocalGlassAppearance.current.copy(blur = 0f, whiteTint = 0f, shadowStrength = .04f, contrast = 0f)) {
                 val body = remember { mutableStateOf(GlassShape()) }
                 val current = frame(model)
+                val density = LocalDensity.current
                 Box(Modifier.size(224.dp).background(Color.Black), contentAlignment = AbsoluteAlignment.TopLeft) {
-                    SelectionLens(Modifier.testTag("corner-lens"), motion, source = null,
-                        vertical = model.vertical, tint = Color.White, placement = { current }, deformation = body)
+                    LiquidGlassSurface(Modifier.selectorTrackPlacement(current.bounds).then(Modifier.testTag("corner-lens")),
+                        source = null, tint = Color.White, pressFeedback = false, shadow = false,
+                        cornerRadius = with(density) { current.corner.toDp() }, body = { body.value }, depthScale = 1f,
+                        silhouette = rememberSelectorSilhouette(current.contour()))
                 }
             }
         } }
