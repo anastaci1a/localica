@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.constrainHeight
 import kotlin.math.roundToInt
 import androidx.compose.ui.zIndex
+import io.github.anastaci1a.localica.ui.components.rememberControlExpansion
 import kotlinx.coroutines.flow.first
 import kotlin.math.exp
 
@@ -36,20 +37,15 @@ internal fun <T : Any, P> BoxScope.KeyedDragOverlay(state: KeyedDragState<T, P>,
     val liftStyle = rememberLiftShadow(liftInk(drag.presentation))
     val density = LocalDensity.current
     val haptics = rememberControlHaptics()
-    val cancelMotion = key(drag) { rememberFloatingControlMotion(!drag.dropping, reducedMotion) }
-    DisposableEffect(drag, cancelMotion) {
-        drag.cancelMotion = cancelMotion
-        onDispose { drag.cancelMotion = null }
-    }
+    val cancelFace = key(drag) { rememberControlExpansion(!drag.dropping) }
     // The target can move under a stationary finger as it enters or a panel yields.
     LaunchedEffect(drag) {
-        snapshotFlow { Triple(state.cancelCenter, state.cancelRadius, state.cancelInteractive) }.collect { state.refreshCancelHover() }
+        snapshotFlow { Triple(state.cancelCenter, drag.cancelWidth, state.cancelInteractive) }.collect { state.refreshCancelHover() }
     }
     val cancelSize = minOf(with(density) { CompactControlSize.toPx() }, state.viewportHeight.toFloat()).coerceAtLeast(1f)
     SideEffect {
         state.cancelRadius = cancelSize / 2f
         state.cancelMargin = with(density) { cancelBottomMargin.toPx() }
-        state.cancelRise = with(density) { FloatingControlRise.toPx() }
         state.onCancelHover = { entering -> haptics.emit(if (entering)
             ControlHaptic.Strong else ControlHaptic.Weak) }
     }
@@ -221,13 +217,13 @@ internal fun <T : Any, P> BoxScope.KeyedDragOverlay(state: KeyedDragState<T, P>,
             }
         }
     } }
-    if (!drag.dropping) {
+    if (cancelFace.retained(!drag.dropping)) {
         DragCancelTarget(drag.overCancel, "move",
             Modifier.align(Alignment.BottomCenter)
                 // Read late-published panel occupancy during placement, as hit testing does.
                 .glassShadowOffset { IntOffset(0, state.cancelOffsetY) }
-                .glassShadowOpacity { cancelMotion.alpha }
-                .size(with(density) { cancelSize.toDp() })
+                .then(cancelFace.body(with(density) { cancelSize.toDp() }, { drag.cancelSource }, { width, _ -> drag.cancelWidth = width }))
+                .glassShadowOpacity { cancelFace.progress }
                 .zIndex(10f).testTag("cancel-drag"))
     }
 }

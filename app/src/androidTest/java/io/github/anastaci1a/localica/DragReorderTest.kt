@@ -88,7 +88,7 @@ class DragReorderTest {
                 val state by controller.state.collectAsState()
                 val host = remember { SongDragHost() }
                 val route = remember(playlist.id, routeGeneration) { BrowseRoute(MainTab.Playlists, MediaRef(MediaKind.Playlist, playlist.id), text = if (filtered) "Song" else "", key = "drag-fixture-$routeGeneration") }
-                val floatingPanel = rememberFloatingSelectionPanel(selection.panelVisible, false)
+                val floatingPanel = rememberFloatingSelectionPanel(selection.panelVisible)
                 fixtureDragHost = host
                 fixtureFloatingPanel = floatingPanel
                 val chrome = if (foregroundFooter) 80.dp else 0.dp
@@ -618,11 +618,7 @@ class DragReorderTest {
         fun assertUtilityRow() {
             val utility = compose.onNodeWithContentDescription("Playlist actions").fetchSemanticsNode().boundsInRoot
             val cancel = compose.onNodeWithTag("cancel-drag").fetchSemanticsNode().boundsInRoot
-            val rise = compose.runOnIdle {
-                val source = fixtureDragHost.state!!
-                source.drag!!.cancelMotion!!.offsetY(source.cancelTravel)
-            }
-            assertEquals("X rises into the actual collection utility row", utility.center.y + rise, cancel.center.y, 1.1f)
+            assertEquals("X grows in the actual collection utility row", utility.center.y, cancel.center.y, 1.1f)
         }
         assertShown()
         // Existing selection stays active throughout both pointer cancellation and X release.
@@ -645,33 +641,26 @@ class DragReorderTest {
                     compose.onNodeWithTag("cancel-drag").assertExists()
                     assertUtilityRow()
                     val shownBottom = controlBottom()
-                    val firstRise = compose.runOnIdle {
-                        val source = fixtureDragHost.state!!
-                        source.drag!!.cancelMotion!!.offsetY(source.cancelTravel)
-                    }
-                    assertTrue("The first visible X must still be entering", firstRise > 0f)
-                    assertEquals("The first published X uses the same clearance plus entrance", firstRise,
-                        compose.onNodeWithTag("cancel-drag").fetchSemanticsNode().boundsInRoot.bottom - shownBottom, 1.1f)
+                    val radius = compose.runOnIdle { fixtureDragHost.state!!.cancelRadius }
+                    val first = compose.onNodeWithTag("cancel-drag").fetchSemanticsNode().boundsInRoot
+                    assertTrue("The first visible X must still be entering", first.width < radius * 2f - 1f)
+                    assertEquals("The first published X uses the same clearance", shownBottom, first.center.y + radius, 1.1f)
                     repeat(18) {
                         compose.mainClock.advanceTimeByFrame()
                         assertUtilityRow()
                         val bottom = controlBottom()
-                        val cancelBottom = compose.onNodeWithTag("cancel-drag").fetchSemanticsNode().boundsInRoot.bottom
-                        val rise = compose.runOnIdle {
-                            val source = fixtureDragHost.state!!
-                            source.drag!!.cancelMotion!!.offsetY(source.cancelTravel)
-                        }
-                        assertEquals("X shares the live row plus its entrance on each frame", rise, cancelBottom - bottom, 1.1f)
+                        val cancel = compose.onNodeWithTag("cancel-drag").fetchSemanticsNode().boundsInRoot
+                        assertEquals("X shares the live row on each frame", bottom, cancel.center.y + radius, 1.1f)
                         compose.runOnIdle {
                             val source = fixtureDragHost.state!!
                             assertEquals("Hit geometry reads the same published inset without another composition",
-                                cancelBottom - source.cancelRadius, source.viewportOrigin.y + source.cancelCenter.y, 1.1f)
+                                cancel.center.y, source.viewportOrigin.y + source.cancelCenter.y, 1.1f)
                         }
                         compose.runOnIdle { assertEquals("The minimized panel stays fully shown", 1f, fixtureFloatingPanel.progress, 0f) }
                         assertShown()
                     }
-                    compose.mainClock.advanceTimeBy(100)
-                    compose.runOnIdle { assertEquals(1f, fixtureDragHost.state!!.drag!!.cancelMotion!!.progress, 0f) }
+                    compose.mainClock.advanceTimeBy(400)
+                    compose.runOnIdle { assertEquals(radius * 2f, fixtureDragHost.state!!.drag!!.cancelWidth, 1.1f) }
                     assertUtilityRow()
                 } finally { compose.mainClock.autoAdvance = true }
                 compose.onNodeWithTag("drag-stack").assertExists()

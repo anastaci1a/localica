@@ -62,7 +62,7 @@ class SelectionPillTest {
                     }
                 }
                 CompositionLocalProvider(LocalFrostedBackdrop provides backdrop) {
-                panelMotion = rememberFloatingSelectionPanel(session.panelVisible, reduced)
+                panelMotion = rememberFloatingSelectionPanel(session.panelVisible)
                 FloatingSelectionPanel(panelMotion, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)) {
                     SessionSelectionPanel(session, null, null, PlaylistState(loading = false), dragging = dragging)
                 }
@@ -89,8 +89,9 @@ class SelectionPillTest {
     private fun assertContinuousMorph(widths: List<Float>, shrinking: Boolean) {
         val total = kotlin.math.abs(widths.last() - widths.first())
         assertTrue("The pill changes size: $widths", total > 40f)
+        assertTrue("Growth passes its end by the opening law's overshoot only: $widths", widths.max() <= maxOf(widths.first(), widths.last()) + total * .03f + 1f)
         widths.zipWithNext().forEach { (a, b) ->
-            assertTrue("Monotone morph: $widths", if (shrinking) b <= a + .5f else b >= a - .5f)
+            assertTrue("Monotone morph: $widths", if (shrinking) b <= a + .5f else b >= minOf(a, widths.last()) - .5f)
             assertTrue("No single-frame jump: $widths", kotlin.math.abs(b - a) <= total * .4f + 1f)
         }
         val steps = widths.zipWithNext { a, b -> kotlin.math.abs(b - a) }.filter { it > .5f }
@@ -182,6 +183,16 @@ class SelectionPillTest {
             assertTrue("A reversal continues from the displayed width: full=$full compact=$compact partial=$partial reversed=$reversed",
                 kotlin.math.abs(reversed - partial) < span * .2f + 1f)
             compose.onNodeWithContentDescription("Close selection").assertExists()
+            // Early, late and quickly repeated turns all move on from the width on screen.
+            for (frames in listOf(2, 1, 3, 1, 12, 2)) {
+                compose.runOnIdle { dragging = !dragging }
+                repeat(frames) {
+                    val shown = pillWidth()
+                    compose.mainClock.advanceTimeByFrame()
+                    assertEquals("No turn jumps", shown, pillWidth(), span * .25f + 1f)
+                    compose.onAllNodesWithText("3 selected").assertCountEquals(1)
+                }
+            }
             compose.mainClock.advanceTimeBy(2000)
             assertEquals(full, pillWidth(), 1f)
         } finally { compose.mainClock.autoAdvance = true }

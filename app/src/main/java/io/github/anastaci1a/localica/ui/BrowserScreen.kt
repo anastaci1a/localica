@@ -137,7 +137,7 @@ internal fun BrowserScreen(library: LibraryUiState, playlists: PlaylistState, ro
     val session = LocalSessionSelection.current ?: remember { SessionSelection() }
     // Separate windows own their visible pill; sharing membership must not share hidden chrome.
     val ownSelectionPanel = if (LocalSessionSelection.current == null || popupDismiss != null)
-        rememberFloatingSelectionPanel(session.panelVisible, reducedMotion) else null
+        rememberFloatingSelectionPanel(session.panelVisible) else null
     val selectionPanel = ownSelectionPanel ?: LocalBrowseSelectionPanel.current
     val obscuredInset = LocalBrowseObscuredInset.current + (ownSelectionPanel?.clearance ?: EmptyInset)
     val selectionBaseInset = obscuredInset - (selectionPanel?.clearance ?: EmptyInset)
@@ -1318,7 +1318,7 @@ internal fun BrowserScreen(library: LibraryUiState, playlists: PlaylistState, ro
             key(reorder.drag != null) { CompositionLocalProvider(LocalFrostedBackdrop provides listBackdrop) {
                 FloatingReturnToPositionButton(up = !playbackReturn || returnDirection < 0,
                     label = if (playbackReturn) "Current song" else "Return to top",
-                    visible = showReturn, reducedMotion = reducedMotion,
+                    visible = showReturn,
                     returning = playbackReturn && returning,
                     onHeightMeasured = { returnControlHeight = it },
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = obscuredInset + floatingControlClearance)) {

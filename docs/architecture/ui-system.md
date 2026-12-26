@@ -3,7 +3,7 @@ hull_files:
   - app/src/main/java/io/github/anastaci1a/localica/ui/GlassActionButton.kt
   - app/src/main/java/io/github/anastaci1a/localica/ui/layout/PopupViewportSlot.kt
   - lint/src/main/resources/popup-owners.txt
-hull_hash: 2c7e298ce8b4f6895f3457bec7025ede78580cb3e65fdd048545c15bb9bc7aba
+hull_hash: 445936e0c699da05439291bd0ac55feefefacec01c6eb0392e430cb6f5c0bbcf
 ---
 # UI system
 
@@ -23,7 +23,7 @@ Every screen is built from one shared UI system. `ui.engine` owns motion, clocks
 | `ui.components` | What screens call: popup, sheet, drawer, presence, retained layers, reveal and scrollbar input. | `Popup`, `TriggerRole`, `Sheet`, `Drawer`, `Presence` |
 | `ui.layout` | Slots that place content and consume insets. | `PopupViewportSlot`, `SettingsSlots`, `ReturnControlSlot` |
 
-A screen passes a role and content. `TriggerRole` is content identity only: the shared components alone map a role to motion and rendering policy. `LocalicaEngineRoot` installs the engine once at the root.
+A screen passes a role and content. `TriggerRole` names what a surface grows from: a trigger that stays behind, or itself, smaller. The shared components alone map a role to motion and rendering policy. `LocalicaEngineRoot` installs the engine once at the root.
 
 Each retained popup flight owns its takeover and expansion; its trigger exposes the current flight. A trigger has one live physical surface: a newer flight may be logically admitted, but binds that surface only after the previous expansion completes its existing return or detached-window retirement.
 

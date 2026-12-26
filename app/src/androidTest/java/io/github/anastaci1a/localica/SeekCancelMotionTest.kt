@@ -184,7 +184,7 @@ class SeekCancelMotionTest {
                     Modifier.width(300.dp).height(40.dp).testTag("seek"),
                     onCancel = { value = 20f }, liveValue = 20f,
                     onDrag = { active, _ -> target.update(active) }, cancelTarget = { target.bounds })
-                if (target.active) SeekCancelTarget(target, false, inset, false)
+                if (target.active) SeekCancelTarget(target, false, inset)
             }
         } }
         val seek = compose.onNodeWithTag("seek")
@@ -195,12 +195,13 @@ class SeekCancelMotionTest {
         compose.runOnIdle {
             first = target.bounds
             assertNotNull(first)
-            assertTrue(target.motion!!.progress in .01f.. .99f)
+            assertTrue(target.growth!!.progress in .01f.. .99f)
         }
         val visible = compose.onNodeWithTag("cancel-seek").fetchSemanticsNode().boundsInRoot
         compose.runOnIdle {
             assertEquals(visible.top, target.bounds!!.top, 1.1f)
             assertEquals(visible.bottom, target.bounds!!.bottom, 1.1f)
+            assertEquals("The hit circle is the drawn circle", visible.width, target.bounds!!.width, 1.1f)
             inset += 60.dp
         }
         compose.mainClock.advanceTimeByFrame()
@@ -240,12 +241,12 @@ class SeekCancelMotionTest {
             androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Drag here to cancel"))
         compose.mainClock.advanceTimeBy(400)
         val settled = compose.onNodeWithTag("cancel-seek").fetchSemanticsNode().boundsInRoot
-        assertTrue("A newly appearing X must rise", settled.top < first.top - 1f)
+        assertTrue("A newly appearing X must grow", settled.top < first.top - 1f)
         compose.onNodeWithTag("cancel-seek").assert(SemanticsMatcher.expectValue(
             androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Cancel seek"))
         val oldCenter = settled.center - seekBounds.topLeft
-        // No composition between gestures: only synchronous invalidation can prevent
-        // the second release from accepting the preceding scrub's stale rectangle.
+        // Each move first runs one frame, which lays the fading X out again: the second
+        // release must not accept the circle carried over from the preceding scrub.
         seek.performTouchInput {
             up()
             // Lock with a horizontal slide first: a vertical start belongs to the player.
@@ -253,12 +254,12 @@ class SeekCancelMotionTest {
         }
         compose.mainClock.advanceTimeByFrame()
         compose.runOnIdle { assertEquals("First scrub cancels; the fresh unplaced target cannot cancel the second", 1, commits.size) }
-        compose.mainClock.advanceTimeBy(500)
-        compose.onNodeWithTag("cancel-seek").assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(1000)
+        assertEquals("The X leaves after the committed second scrub", 0, compose.onAllNodesWithTag("cancel-seek").fetchSemanticsNodes().size)
         seek.performTouchInput { down(center); moveTo(Offset(width * .8f, centerY)); cancel() }
         compose.mainClock.advanceTimeByFrame()
         compose.runOnIdle { assertEquals("Pointer cancellation cannot seek", 1, commits.size) }
-        compose.onNodeWithTag("cancel-seek").assertDoesNotExist()
+        assertEquals("A scrub cancelled before its X has shown leaves none", 0, compose.onAllNodesWithTag("cancel-seek").fetchSemanticsNodes().size)
         compose.mainClock.autoAdvance = true
     }
 

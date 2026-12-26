@@ -445,7 +445,7 @@ private fun Modifier.legacyFlightClip(flight: GlassSilhouette, padding: Float, r
             Size(slots[at + 2] - slots[at], slots[at + 3] - slots[at + 1]), slots[at + 4])
     }
     return drawWithContent {
-        recording.draw(this, visible = true, opacity = 1f, pad = (flight.overhang + padding).toInt(), scale = 1f, outline = clipToBody)
+        recording.draw(this, visible = true, opacity = 1f, pad = (flight.overhang + padding).toInt(), outline = clipToBody)
     }.drawWithContent {
         val outline = flight.frame(size)
         if (outline.sole >= 0) drawContent() else clipPath(outline.path) { this@drawWithContent.drawContent() }

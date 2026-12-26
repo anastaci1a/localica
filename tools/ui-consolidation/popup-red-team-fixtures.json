@@ -72,7 +72,7 @@
   {
     "id": "testpublic_role_getter",
     "path": "app/src/main/java/io/github/anastaci1a/localica/ui/Subject.kt",
-    "source": "package io.github.anastaci1a.localica.ui\nimport androidx.compose.runtime.remember\nimport io.github.anastaci1a.localica.ui.components.TriggerRole\nimport io.github.anastaci1a.localica.ui.components.TriggerRole\n\nval borrowed get()=TriggerRole.Selection"
+    "source": "package io.github.anastaci1a.localica.ui\nimport androidx.compose.runtime.remember\nimport io.github.anastaci1a.localica.ui.components.TriggerRole\nimport io.github.anastaci1a.localica.ui.components.TriggerRole\n\nval borrowed get()=TriggerRole.Itself()"
   },
   {
     "id": "testandroid_app_Dialog",
@@ -287,7 +287,7 @@
   {
     "id": "testF3_role_star",
     "path": "app/src/main/java/io/github/anastaci1a/localica/ui/Subject.kt",
-    "source": "package io.github.anastaci1a.localica.ui\nimport androidx.compose.runtime.remember\nimport io.github.anastaci1a.localica.ui.components.TriggerRole\nimport io.github.anastaci1a.localica.ui.components.TriggerRole.*\nval borrowed=Selection"
+    "source": "package io.github.anastaci1a.localica.ui\nimport androidx.compose.runtime.remember\nimport io.github.anastaci1a.localica.ui.components.TriggerRole\nimport io.github.anastaci1a.localica.ui.components.TriggerRole.*\nval borrowed=Itself()"
   },
   {
     "id": "testF3_raw_template",

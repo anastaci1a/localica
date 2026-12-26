@@ -27,7 +27,7 @@ class SelectionPanelClearanceTest {
         motionSpeed: Float = 1f) {
         compose.setContent { EngineTheme(reduced = reducedMotion) {
             CompositionLocalProvider(LocalMotionSpeed provides motionSpeed) {
-            panel = rememberFloatingSelectionPanel(visible, reducedMotion)
+            panel = rememberFloatingSelectionPanel(visible)
             // #749 follows the real #608 pill owner; it has no independent 220 ms clock.
             SideEffect {
                 if (::referenceOwner.isInitialized) check(referenceOwner === panel.face.view)
@@ -145,6 +145,11 @@ class SelectionPanelClearanceTest {
             // Clock subscribers animate before recomposition accepts the new target. Compare
             // against the same-frame oracle, not the preceding outgoing frame's value.
             assertFrame(chrome)
+            // Quickly repeated and late turns keep the panel's pixels, its room and the lifted control together.
+            for (frames in listOf(2, 1, 3, 1, 12, 2)) {
+                compose.runOnIdle { visible = !visible }
+                repeat(frames) { compose.mainClock.advanceTimeByFrame(); assertFrame(chrome) }
+            }
             compose.mainClock.advanceTimeBy(2000)
             assertEquals(1f, assertFrame(chrome), 0f)
             compose.runOnIdle { visible = false }

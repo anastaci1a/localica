@@ -133,4 +133,4 @@ A scrolled song list offers return-to-top without clearing filters. The active Q
 
 [SearchReturnTopTest](../../app/src/androidTest/java/io/github/anastaci1a/localica/SearchReturnTopTest.kt).
 
-[FloatingControlMotionTest](../../app/src/test/java/io/github/anastaci1a/localica/ui/FloatingControlMotionTest.kt).
+[FloatingControlMotionTest](../../app/src/androidTest/java/io/github/anastaci1a/localica/FloatingControlMotionTest.kt).

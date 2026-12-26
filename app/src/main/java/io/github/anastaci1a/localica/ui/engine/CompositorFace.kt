@@ -24,14 +24,13 @@ import androidx.compose.ui.unit.*
 internal class CompositorRecording(private val graphics: GraphicsContext) {
     private var layer: GraphicsLayer?=null
     var lastSize=IntSize.Zero
-    fun draw(scope: ContentDrawScope,visible: Boolean,opacity: Float,pad: Int,scale: Float,outline: GraphicsLayer.()->Unit={}) = with(scope) {
+    fun draw(scope: ContentDrawScope,visible: Boolean,opacity: Float,pad: Int,outline: GraphicsLayer.()->Unit={}) = with(scope) {
         val image=layer?:if(visible) graphics.createGraphicsLayer().also { layer=it } else return@with
         if(visible) image.apply(outline).record(size=IntSize(size.width.toInt()+pad*2,size.height.toInt()+pad*2)) {
             translate(pad.toFloat(),pad.toFloat()) { this@with.drawContent() }
         }
         if(opacity>0f && image.size.width>0) {
             image.alpha=opacity.coerceIn(0f,1f)
-            image.scaleX=scale+(1f-scale)*image.alpha; image.scaleY=image.scaleX
             translate(-pad.toFloat(),-pad.toFloat()) { drawLayer(image) }
         }
     }
@@ -46,7 +45,7 @@ internal class CompositorRecording(private val graphics: GraphicsContext) {
 /** A face has one node, one shape, and the expansion's existing bound rectangle.
  * Logical dismissal unplaces children immediately; retained pixels use that node's opacity. */
 @Composable internal fun CompositorFace(visible: Boolean,expansion: ExpansionView,bounds: ()->MotionRectView?,opacity: Curve,
-    modifier: Modifier=Modifier,inset: Dp=0.dp,retainSize: Boolean=false,scale: Float=1f,
+    modifier: Modifier=Modifier,inset: Dp=0.dp,retainSize: Boolean=false,
     onMeasured: (IntSize)->Unit={},content: @Composable ()->Unit) {
     val clock=ownerClock()
     val plane=LocalShadowPlane.current?:rememberShadowPlane()
@@ -65,7 +64,7 @@ internal class CompositorRecording(private val graphics: GraphicsContext) {
     }.then(if(visible) Modifier else Modifier.clearAndSetSemantics { })
         .then(Modifier.drawWithContent {
             val node=holder[0]?:return@drawWithContent
-            if(visible || node.retained) recording.draw(this,visible,node.opacity.value(),inset.roundToPx(),scale)
+            if(visible || node.retained) recording.draw(this,visible,node.opacity.value(),inset.roundToPx())
         }),content={ CompositionLocalProvider(LocalShadowPlane provides plane) { Box { content() } } }) { children,constraints ->
         val child=children.single().measure(constraints)
         if(visible || recording.lastSize==IntSize.Zero) recording.lastSize=IntSize(child.width,child.height)
@@ -75,16 +74,21 @@ internal class CompositorRecording(private val graphics: GraphicsContext) {
     }
 }
 
+/** Whether a surface stays composed: while shown, and after that until its owner rests. */
+@Composable internal fun retainedFace(expansion: ExpansionView, visible: Boolean): Boolean {
+    val owner = requireNotNull(expansion as? ExpandCollapse)
+    val present = remember(owner) { derivedStateOf { owner.expanded || !owner.retirementReady } }
+    return visible || present.value
+}
+
 /** Structural visibility only; geometry and opacity remain layout/draw reads. */
 @Composable internal fun RetainedFaceHost(expansion: ExpansionView, visible: Boolean, modifier: Modifier,
     contentModifier: Modifier, content: @Composable BoxScope.() -> Unit) {
-    val owner = requireNotNull(expansion as? ExpandCollapse)
-    val present = remember(owner) { derivedStateOf { owner.expanded || !owner.retirementReady } }
-    if (visible || present.value) Box(modifier.graphicsLayer {
+    if (retainedFace(expansion, visible)) Box(modifier.graphicsLayer {
         shape = RectangleShape
         // #854: the open spring rings through 1, so clip until the owner rests open rather than on a phase threshold.
         val phase = expansion.phase; phase.value()
-        clip = !(phase.settled && phase.target == 1f && owner.expanded)
+        clip = !(phase.settled && phase.target == 1f && expansion.expanded)
     }.then(contentModifier), content = content)
 }
 

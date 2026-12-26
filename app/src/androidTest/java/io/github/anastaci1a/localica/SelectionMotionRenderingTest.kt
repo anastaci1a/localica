@@ -141,12 +141,12 @@ class SelectionMotionRenderingTest {
         compose.waitForIdle()
         assertEquals(0f, scene.regions.values.single().visibility(), 0f)
     }
-    @Test fun currentPositionCircleScalesWithItsExistingEaseAndRevokesInputOnExit() {
+    @Test fun currentPositionCircleGrowsFromItsOwnFootprintAndRevokesInputOnExit() {
         var visible by mutableStateOf(false)
         var clicks = 0
         compose.setContent { LocalicaTheme {
             Box(Modifier.size(200.dp).testTag("return-scene")) {
-                FloatingReturnToPositionButton(true, "Current position", visible, false,
+                FloatingReturnToPositionButton(true, "Current position", visible,
                     Modifier.testTag("return-control")) { clicks++ }
             }
         } }
@@ -159,7 +159,7 @@ class SelectionMotionRenderingTest {
             compose.mainClock.advanceTimeBy(500)
             val settledBounds = compose.onNodeWithContentDescription("Current position").fetchSemanticsNode().boundsInRoot
             val settled = settledBounds.width
-            assertTrue("Appearing lens scales towards its ordinary size", entering > settled * .92f && entering < settled)
+            assertTrue("Appearing lens scales towards its ordinary size", entering > settled * .82f && entering < settled)
             compose.onNodeWithContentDescription("Current position").performClick()
             assertEquals(1, clicks)
             compose.runOnIdle { visible = false }
@@ -175,7 +175,7 @@ class SelectionMotionRenderingTest {
             compose.mainClock.advanceTimeBy(500)
             assertEquals(settled, compose.onNodeWithContentDescription("Current position").fetchSemanticsNode().boundsInRoot.width, .5f)
             compose.runOnIdle { visible = false }
-            compose.mainClock.advanceTimeBy(500)
+            compose.mainClock.advanceTimeBy(800)
             compose.onNodeWithTag("return-control").assertDoesNotExist()
         } finally { compose.mainClock.autoAdvance = true }
     }

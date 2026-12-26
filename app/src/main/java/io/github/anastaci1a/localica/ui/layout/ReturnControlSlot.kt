@@ -8,8 +8,8 @@ import androidx.compose.ui.unit.constrainWidth
 
 /** Frame of the retained floating return control. It measures its one face without the
  * caller's minimum, takes the face's size within the caller's constraints and places the
- * face at its start edge, so the caller's offset and presentation layer act on the face's
- * measured bounds. Lifetime, motion and input stay with the caller. */
+ * face at its start edge, so the slot rests while the face's body grows inside it.
+ * Lifetime, motion and input stay with the caller. */
 @Composable
 internal fun ReturnControlSlot(modifier: Modifier, face: @Composable () -> Unit) {
     Layout(face, modifier) { measurables, constraints ->

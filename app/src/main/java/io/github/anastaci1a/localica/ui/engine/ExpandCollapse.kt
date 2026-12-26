@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.first
 private val IdentityCurve=Curve.linear(0f,1f)
 /** #854 review S2: release builds record an unproven spring extremum here instead of throwing (U05 "validate, never clamp"). */
 internal object SpringBandTelemetry { @Volatile var violations=0L; @Volatile var last: String?=null; @Volatile var strict: Boolean=BuildConfig.DEBUG }
-/** #854: a covered owner's spring model, its surface kind and the variant that kind selects. */
-internal data class ResolvedPopupLaw(val model: PopupMotionModel,val kind: PopupKind,val variant: PopupMotionVariant)
+/** #854: a covered owner's spring model, its surface kind (none for a surface growing from itself) and the variant that selects. */
+internal data class ResolvedPopupLaw(val model: PopupMotionModel,val kind: PopupKind?,val variant: PopupMotionVariant)
 private fun coordinates(r: Rect)=doubleArrayOf(r.left.toDouble(),r.top.toDouble(),r.right.toDouble(),r.bottom.toDouble())
 @Immutable data class ExpansionBasis(val startBounds: Rect,val endBounds: Rect,val density: Float,val durationTravelPx: Float?=null) {
     private val start=coordinates(startBounds); private val end=coordinates(endBounds); private val deltas=DoubleArray(4) { end[it]-start[it] }; val edgeIndex: Int; val edgeTravelPx: Float
@@ -75,7 +75,7 @@ internal class FluidSpring(private val x: Double,private val v: Double,private v
     private var opened=false; private var queuedAt: FrameStamp?=null
     /** The radius lane's open end: the menu corner in menu widths. */
     internal var cornerRatio=.5f
-    internal fun usePopupLaw(model: PopupMotionModel,kind: PopupKind) {
+    internal fun usePopupLaw(model: PopupMotionModel,kind: PopupKind?=null) {
         clock.checkMutation(); check(!disposed); val variant=model.variant(kind)
         popupLaw=if(variant==PopupMotionVariant.Legacy) null else ResolvedPopupLaw(model,kind,variant)
         if(cross==null && variant in setOf(PopupMotionVariant.CrossAxisSnap,PopupMotionVariant.Auto)) cross=MotionFloat(clock,motion.rawValue(clock.stampNow).toFloat(),1f,key=key to "cross").also { it.onRest={ notifyLifecycle() } }
@@ -86,6 +86,7 @@ internal class FluidSpring(private val x: Double,private val v: Double,private v
     internal val lifecycle=linkedSetOf<(Boolean)->Unit>(); internal fun owns(rect: MotionRectView)=bound===rect
     internal val ownerClock get()=clock
     private val physicalRest: Boolean get() { motion.epoch.intValue; cross?.epoch?.intValue; companions.forEach { it.epoch.intValue }; bound?.channels?.forEach { it.epoch.intValue }; return motion.settled && cross?.settled!=false && companions.all { it.settled } && bound?.channels?.all { it.settled }!=false }
+    internal val shownSinceOpening get()=logical && (physicalRest || clock.presentedStamp.sequence>lastStamp.sequence) // The frame that opens still shows what the last close left.
     internal val awaitingNativeGate get()=!held && pendingNative!=null && physicalRest
     internal val retirementReady get()=!held && pendingNative==null && physicalRest
     internal val nativeOpening get()=pendingNative
@@ -134,7 +135,7 @@ internal class FluidSpring(private val x: Double,private val v: Double,private v
         }
     }
     fun setBasis(value: ExpansionBasis): BasisChange = setBasis(value, reanchorAtRest=false)
-    /** Sheets follow live layout at rest. Native windows retain their presented-home policy. */
+    /** Sheets and retained faces follow live layout at rest. Native windows retain their presented-home policy. */
     internal fun setBasis(value: ExpansionBasis, reanchorAtRest: Boolean): BasisChange {
         val stamp = clock.stampNow
         guard(stamp)
@@ -195,7 +196,7 @@ internal class FluidSpring(private val x: Double,private val v: Double,private v
         val rest=x==target && v==0.0 && cx==target && cv==0.0 && (reanchor || residualStates?.all { it[0]==0.0 && it[1]==0.0 }!=false)
         val reduced=ctx.access==MotionAccess.Reduced; val policy=if(reduced) "Reduced" else if(initialize) "Initial" else "Continuous"
         val fluid=law.model.fluid?.takeIf { law.variant==PopupMotionVariant.Fluid }
-        if(fluid!=null && !reduced && !initialize) return prepareFluid(fluid,mainLaw,q && waiting==null,target,stamp,next,edges,residualStates,waiting,sigma,law.model.band.toDouble())
+        if(fluid!=null && !reduced && !initialize && !reanchor) return prepareFluid(fluid,mainLaw,q && waiting==null,target,stamp,next,edges,residualStates,waiting,sigma,law.model.band.toDouble())
         if(reduced || initialize || rest) {
             val entries=mutableListOf(motion to motion.prepareSegment(Rest(target),target.toFloat(),stamp,null,policy)); entries+=companions.mapIndexed { i,m -> val end=companionEnd(i,q && waiting==null); m to m.prepareSegment(Rest(end),end.toFloat(),stamp,null,policy) }; if(c!=null) entries+=c to c.prepareSegment(Rest(target),target.toFloat(),stamp,null,policy)
             if(rect!=null) entries+=rect.channels.mapIndexed { i,m -> val edge=next.at(0.0)[i]+next.delta(i)*curve.at(target.toFloat()); m to m.prepareSegment(Rest(edge),edge.toFloat(),stamp,null,policy) }
@@ -295,11 +296,11 @@ internal class FluidSpring(private val x: Double,private val v: Double,private v
 /** One expansion owner on the law [law] selects. Popups and presences use the stock law; sheets and the lyrics presence keep their v0.33.21 pace (#846). */
 @Composable internal fun rememberExpandCollapse(key: Any,initiallyExpanded: Boolean,law: (UiSpec)->ExpansionSpec): ExpandCollapse { val clock=ownerClock(); val spec=law(LocalUiSpec.current.spec); val owner=remember(clock,key) { ExpandCollapse(clock,spec,initiallyExpanded,key) }; SideEffect { owner.updateSpec(spec) }; DisposableEffect(owner) { onDispose { owner.dispose() } }; return owner }
 /** U07.00 (D41–D43): a popup's one expansion, driven only by its components PopupState. The basis (presented home → envelope) comes with the presenter's measurement; an earlier intent waits for it. U04.02a: retained faces (MorphFaces, presence, panel) start the same owner at [initial]. */
-@Stable internal class PopupMotion(private val clock: UiClock,spec: ExpansionSpec,key: Any,initial: Boolean=false,kind: PopupKind=PopupKind.Legacy) { internal val expansion=ExpandCollapse(clock,spec,initial,key to "popup").also { it.usePopupLaw(clock.spec.popupMotion,kind) }; private var placed=false; private var shown=initial
+@Stable internal class PopupMotion(private val clock: UiClock,spec: ExpansionSpec,key: Any,initial: Boolean=false) { internal val expansion=ExpandCollapse(clock,spec,initial,key to "popup").also { it.usePopupLaw(clock.spec.popupMotion) }; private var placed=false; private var shown=initial
     internal var bounds by mutableStateOf<MotionRect?>(null); private set
     internal fun show(visible: Boolean) { clock.checkMutation(); if(placed) expansion.target(visible); shown=visible }
     internal fun place(basis: ExpansionBasis) {
-        expansion.setBasis(basis)
+        expansion.setBasis(basis,reanchorAtRest=true)
         if(!placed) {
             val span=requireNotNull(clock.spec.geometry).maxViewportDiagonalPx
             val rect=MotionRect(clock,if(expansion.expanded) basis.endBounds else basis.startBounds,EdgeRanges(span,span,span,span),expansion)
@@ -307,6 +308,4 @@ internal class FluidSpring(private val x: Double,private val v: Double,private v
         }
         placed=true; expansion.target(shown)
     } }
-/** [kind] selects the #854 spring model; [PopupKind.Legacy] runs [law]: the v0.33.21 popup spring for popups and presences, the
- * selection panel its own (#869). */
-@Composable internal fun rememberPopupMotion(key: Any,initial: Boolean=false,kind: PopupKind=PopupKind.Legacy,law: (UiSpec)->ExpansionSpec={ it.expansion }): PopupMotion { val clock=ownerClock(); val spec=law(LocalUiSpec.current.spec); val owner=remember(clock,key,kind) { PopupMotion(clock,spec,key,initial,kind) }; SideEffect { owner.expansion.updateSpec(spec) }; DisposableEffect(owner) { onDispose { owner.expansion.dispose() } }; return owner }
+@Composable internal fun rememberPopupMotion(key: Any,initial: Boolean=false): PopupMotion { val clock=ownerClock(); val spec=LocalUiSpec.current.spec.expansion; val owner=remember(clock,key) { PopupMotion(clock,spec,key,initial) }; SideEffect { owner.expansion.updateSpec(spec) }; DisposableEffect(owner) { onDispose { owner.expansion.dispose() } }; return owner }

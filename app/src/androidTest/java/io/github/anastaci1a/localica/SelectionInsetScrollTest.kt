@@ -37,7 +37,7 @@ class SelectionInsetScrollTest {
             EngineRecord(reduced = reduced) {
             pixels = LocalDensity.current.density
             grid = rememberLazyGridState()
-            panel = rememberFloatingSelectionPanel(visible, reduced)
+            panel = rememberFloatingSelectionPanel(visible)
             if (attached) motion = SelectionInsetScroll(grid, panel, remember { BrowseScrollOwnership() },
                 baseInset = { 40f * pixels }, enabled = { true }, selected = { it == selection })
             Box(Modifier.size(320.dp, 480.dp)) {

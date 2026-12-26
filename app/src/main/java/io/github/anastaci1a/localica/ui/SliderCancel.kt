@@ -89,7 +89,6 @@ internal fun SliderCancelLayer(host: SliderCancelHost, bottomInset: Dp) {
         host.layerOrigin = it.positionInRoot()
         host.layerSize = it.size
     }) {
-        SeekCancelTarget(host.target, host.hovered, bottomInset, reduced,
-            action = "change", tag = "cancel-slider")
+        SeekCancelTarget(host.target, host.hovered, bottomInset, action = "change", tag = "cancel-slider")
     }
 }

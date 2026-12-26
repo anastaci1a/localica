@@ -74,7 +74,7 @@ class SelectionInsetContextsTest {
         var inset = 0f
         var pixelDensity = 1f
         compose.setContent { EngineTheme(reduced = interrupt == null && !animationProof) {
-            panel = rememberFloatingSelectionPanel(session.panelVisible, interrupt == null && !animationProof)
+            panel = rememberFloatingSelectionPanel(session.panelVisible)
             val density = LocalDensity.current
             pixelDensity = density.density
             SideEffect { inset = with(density) { panel.clearance.toPx() } }

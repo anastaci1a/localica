@@ -28,7 +28,6 @@ class SeekCancelGlassTest {
 
     @Test fun cancelTargetRefractsTheUiBehindItAndOnlyTheSceneRecordingDoesSo() = verifyScene(GlassRendererMode.Normal)
 
-
     private fun verifyScene(mode: GlassRendererMode) {
         val optical = mode == GlassRendererMode.Normal && android.os.Build.VERSION.SDK_INT >= 33
         val runtime = GlassRendererRuntime(mode)
@@ -60,7 +59,7 @@ class SeekCancelGlassTest {
                 selected = source
                 CompositionLocalProvider(LocalFrostedBackdrop provides source) {
                     Box(Modifier.fillMaxSize().padding(bottom = 24.dp), contentAlignment = Alignment.BottomCenter) {
-                        SeekCancelTarget(state, false, 0.dp, true)
+                        SeekCancelTarget(state, false, 0.dp)
                     }
                 }
             }

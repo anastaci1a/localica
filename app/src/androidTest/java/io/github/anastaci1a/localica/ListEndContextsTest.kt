@@ -47,7 +47,7 @@ class ListEndContextsTest {
         val lowerChrome = if (scoped) 0.dp else 100.dp
         var panelHeight by mutableStateOf(100.dp)
         compose.setContent { EngineTheme(reduced = true) {
-            val panel = rememberFloatingSelectionPanel(selection, true)
+            val panel = rememberFloatingSelectionPanel(selection)
             CompositionLocalProvider(LocalBrowseObscuredInset provides (lowerChrome + panel.clearance), LocalSessionSelection provides session) {
                 Box(Modifier.fillMaxSize()) {
                     BrowserScreen(LibraryUiState(LibrarySnapshot(tracks = tracks), loading = false), PlaylistState(loading = false), route,

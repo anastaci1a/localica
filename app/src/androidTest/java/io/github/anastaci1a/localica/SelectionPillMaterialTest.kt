@@ -44,7 +44,7 @@ class SelectionPillMaterialTest {
                     }
                 }
                 CompositionLocalProvider(LocalFrostedBackdrop provides backdrop) {
-                    val panel = rememberFloatingSelectionPanel(session.panelVisible, true)
+                    val panel = rememberFloatingSelectionPanel(session.panelVisible)
                     FloatingSelectionPanel(panel, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)) {
                         SessionSelectionPanel(session, null, null, PlaylistState(loading = false))
                     }

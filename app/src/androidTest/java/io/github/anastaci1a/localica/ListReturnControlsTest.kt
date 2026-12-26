@@ -587,7 +587,7 @@ class ListReturnControlsTest {
             compose.waitUntil(5000) { fixture.dragHost?.state?.drag != null }
             compose.onNodeWithTag("drag-foreground").assertExists()
             compose.onNodeWithTag("floating-return-control").assertDoesNotExist()
-            compose.waitUntil(5000) { fixture.dragHost?.state?.drag?.cancelMotion?.progress == 1f }
+            compose.waitUntil(5000) { fixture.dragHost?.state?.let { (it.drag?.cancelWidth ?: 0f) >= it.cancelRadius * 2f - 1f } == true }
             val cancel = compose.onNodeWithTag("cancel-drag").assertIsDisplayed()
                 .fetchSemanticsNode().boundsInRoot
             assertEquals("The same source host remains in place", host,

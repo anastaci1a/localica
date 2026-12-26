@@ -45,12 +45,11 @@ internal class FloatingSelectionPanelState(
 }
 
 @Composable
-internal fun rememberFloatingSelectionPanel(visible: Boolean, reducedMotion: Boolean): FloatingSelectionPanelState {
+internal fun rememberFloatingSelectionPanel(visible: Boolean): FloatingSelectionPanelState {
     val height = remember { mutableStateOf(0.dp) }
     val visibility = rememberUpdatedState(visible)
     // Access policy comes from the root's validated Engine record, as for all faces.
-    // v0.33.21's selection tween, never the popup spring (#869).
-    val face = rememberFaceExpansion(visible && height.value.value > 0f, role = TriggerRole.Selection)
+    val face = rememberFaceExpansion(visible && height.value.value > 0f)
     val state = remember(face) { FloatingSelectionPanelState(height, face, visibility) }
     SideEffect { state.observeVisibility(visible) }
     return state
@@ -65,7 +64,7 @@ internal fun FloatingSelectionPanel(state: FloatingSelectionPanelState, modifier
         val child = measurable.measure(constraints.copy(minHeight = 0,
             maxHeight = if (constraints.hasBoundedHeight) (constraints.maxHeight - gap).coerceAtLeast(0) else constraints.maxHeight))
         state.height = with(density) { child.height.toDp() }
-        state.face.measured(Rect(0f, child.height.toFloat(), child.width.toFloat(), child.height.toFloat()),
+        state.face.measured(TriggerRole.Itself(Rect(0f, child.height.toFloat(), child.width.toFloat(), child.height.toFloat())),
             Rect(0f, 0f, child.width.toFloat(), child.height.toFloat()))
         val geometry = SelectionPanelGeometry(child.height.toFloat(), state.progress, FloatingSurfaceGap.toPx())
         // A bottom-anchored reveal occupies only its visible pixels, including the top gap.

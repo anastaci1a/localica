@@ -19,10 +19,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.*
 import kotlin.math.roundToInt
 
-/** A face's frame centred on its origin at [scale], for an [ExpansionBasis] between centred faces. */
-internal fun centeredFrame(size: IntSize, scale: Float = 1f) = Size(size.width * scale, size.height * scale).let { Rect(Offset(-it.width / 2, -it.height / 2), it) }
+/** A face's frame centred on its origin, for an [ExpansionBasis] between centred faces. */
+internal fun centeredFrame(size: IntSize) = size.toSize().let { Rect(Offset(-it.width / 2, -it.height / 2), it) }
 /** D09: a shared element's frame at [p] eases every edge linearly between its compact and expanded slots. */
 internal fun sharedFrame(from: Rect, to: Rect, p: Float) = lerp(from, to, p)
+/** [span] on whole pixels in steps of two, so a [face] centred in it never shifts by half of one. */
+private fun around(face: Int, span: Float) = face + 2 * ((span - face) / 2).roundToInt()
 private fun ease(a: IntSize, b: IntSize, p: Float) = IntSize((a.width + (b.width - a.width) * p).roundToInt(), (a.height + (b.height - a.height) * p).roundToInt())
 
 /** D09 shared-element bookkeeping of one two-face morph: per key, both faces' slot frames and endpoint sizes, their ink, and the one
@@ -46,8 +48,8 @@ private fun ease(a: IntSize, b: IntSize, p: Float) = IntSize((a.width + (b.width
     /** 0 (compact) … 1 (expanded) on the morph's one clock; sample it only in layout or draw. */
     val progress: () -> Float = { phase.value().coerceIn(0f, 1f) }
 
-    /** The two faces: the destination places its children, the other is its last recording fading on the same phase. The root eases between
-     * the faces' sizes. The other face measures first, so the destination's shared slots ease toward a current endpoint. Shared instances
+    /** The two faces: the destination places its children, the other is its last recording fading on the same phase. The root is
+     * the live bound rectangle. The other face measures first, so the destination's shared slots ease toward a current endpoint. Shared instances
      * draw above both faces at their eased frames, tinted between the faces' inks. */
     @Composable fun Faces(expanded: Boolean, onMeasured: (IntSize, IntSize) -> Unit, modifier: Modifier, compact: @Composable () -> Unit,
         content: @Composable () -> Unit) {
@@ -60,7 +62,8 @@ private fun ease(a: IntSize, b: IntSize, p: Float) = IntSize((a.width + (b.width
             (if (expanded) listOf(0, 1) else listOf(1, 0)).forEach { faces[it] = children[it].measure(loose) }
             val small = IntSize(faces[0]!!.width, faces[0]!!.height); val large = IntSize(faces[1]!!.width, faces[1]!!.height)
             onMeasured(small, large)
-            val size = ease(small, large, progress())
+            val live = requireNotNull(bounds()) { "Measure the faces' basis before their root" }.value().size; val end = if (expanded) large else small
+            val size = IntSize(around(end.width, live.width), around(end.height, live.height))
             layout(size.width, size.height) { faces.forEach { it!!.placeRelative((size.width - it.width) / 2, (size.height - it.height) / 2) } }
         }
     }

@@ -20,7 +20,7 @@ Progress runs from closed (0) to open (1). Retargeting changes the target only, 
 
 ## Popup laws
 
-Revision `855-ios262-60fps-interim-r926` fits iOS 26.2 60 fps captures. Open uses frequency 28 rad/s, damping 0.78; close/gate use 20 and 1. Cross-axis opening uses 120 and 1. Every closing edge uses the main law (#926). Kinds are data read through one function.
+Revision `855-ios262-60fps-interim-r926` fits iOS 26.2 60 fps captures. Open uses frequency 28 rad/s, damping 0.78; close/gate use 20 and 1. Cross-axis opening uses 120 and 1. Every closing edge uses the main law (#926). Kinds are data read through one function. The selection bar and floating buttons have no kind: one body grows from itself on these laws.
 
 ### Admission
 
@@ -34,7 +34,7 @@ $$
 
 ## Families
 
-Popups use shared springs. Finger-driven player, Queue, sheets, pinch and selectors follow contact then settle by velocity/distance. Control-state eases change appearance while input/state update immediately. Spec profiles at normal speed are 180/270 ms on/off, 220 ms selection/hover, 300 ms reveal/floating/artwork layout, 350 ms lyric emphasis and 165 ms selection panel. Reversal starts from displayed values.
+Popups use shared springs. Finger-driven player, Queue, sheets, pinch and selectors follow contact then settle by velocity/distance. Control-state eases change appearance while input/state update immediately. Spec profiles at normal speed are 180/270 ms on/off, 220 ms selection/hover, 300 ms reveal/artwork layout and 350 ms lyric emphasis. Reversal starts from displayed values.
 
 ## Deformation
 

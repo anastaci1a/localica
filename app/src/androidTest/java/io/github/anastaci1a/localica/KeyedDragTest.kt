@@ -208,13 +208,12 @@ class KeyedDragTest {
         compose.mainClock.advanceTimeBy(48)
         val drawn = compose.onNodeWithTag("cancel-drag").fetchSemanticsNode().boundsInRoot
         compose.runOnIdle {
-            val motion = reorder.drag!!.cancelMotion!!
-            assertTrue(motion.progress in .001f.. .999f)
+            assertTrue("The target is still growing", drawn.width < reorder.cancelRadius * 2f - 1f)
+            assertEquals("The hit circle is the drawn circle", drawn.width, reorder.drag!!.cancelWidth, 1.1f)
             assertEquals(drawn.center.y, reorder.cancelCenter.y, 1.1f)
             reorder.move(reorder.cancelCenter)
             assertTrue("The displayed moving center accepts cancellation", reorder.drag!!.overCancel)
-            // Rise is smaller than the radius, so the two centers intentionally overlap.
-            // The upper edge of the resting circle distinguishes moving from stale bounds.
+            // Both circles share their centre; the edge of the resting one tells growing from stale bounds.
             val restingTop = reorder.viewportHeight - reorder.cancelBottom - reorder.cancelRadius * 2f
             reorder.move(Offset(reorder.cancelCenter.x, restingTop + 1f))
             assertFalse("The not-yet-visible resting edge must not cancel", reorder.drag!!.overCancel)
@@ -222,7 +221,7 @@ class KeyedDragTest {
         }
         compose.mainClock.advanceTimeBy(400)
         compose.runOnIdle {
-            assertTrue("X rising under a stationary finger updates hover", reorder.drag!!.overCancel)
+            assertTrue("X growing under a stationary finger updates hover", reorder.drag!!.overCancel)
             assertEquals(listOf(ControlHaptic.Strong, ControlHaptic.Weak, ControlHaptic.Strong), pulses)
             reorder.obscuredBottom += reorder.cancelRadius * 3f
         }
@@ -237,6 +236,11 @@ class KeyedDragTest {
             assertEquals(listOf(ControlHaptic.Strong, ControlHaptic.Weak, ControlHaptic.Strong,
                 ControlHaptic.Weak, ControlHaptic.Strong), pulses)
         }
+        val released = compose.onNodeWithTag("cancel-drag").fetchSemanticsNode().boundsInRoot
+        repeat(3) {
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals("A cancelled target fades in place", released, compose.onNodeWithTag("cancel-drag").fetchSemanticsNode().boundsInRoot)
+        }
         compose.mainClock.autoAdvance = true
         compose.waitUntil(5000) { reorder.drag == null }
         compose.mainClock.autoAdvance = false
@@ -249,7 +253,7 @@ class KeyedDragTest {
         }
         compose.mainClock.advanceTimeBy(48)
         compose.runOnIdle {
-            assertTrue(reorder.drag!!.cancelMotion!!.progress < 1f)
+            assertTrue(reorder.drag!!.cancelWidth < reorder.cancelRadius * 2f)
             reorder.move(reorder.cancelCenter)
             assertTrue(reorder.drag!!.overCancel)
             assertEquals(listOf(ControlHaptic.Strong, ControlHaptic.Weak, ControlHaptic.Strong,
@@ -257,7 +261,6 @@ class KeyedDragTest {
             reorder.viewportHeight = 40
             reorder.cancelRadius = 20f
             reorder.obscuredBottom = 100f
-            assertEquals("A tiny viewport cannot push the entering target below its clamp", 0f, reorder.cancelTravel, 0f)
             assertEquals(20f, reorder.cancelCenter.y, .01f)
             reorder.finish(true, true) { _, _, _ -> fail("Cancel cannot commit") }
         }

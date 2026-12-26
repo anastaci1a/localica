@@ -16,7 +16,7 @@ internal interface PopupTakeoverOwner {
     val expanded: Boolean get() = takeover == PopupTakeover.InWindow
 }
 
-/** #854: the surface kind of the enclosing popup; retained faces inside it (rememberFaceExpansion) inherit its motion. */
+/** #854: the surface kind of the enclosing popup. */
 internal val LocalPopupKind = staticCompositionLocalOf { PopupKind.Legacy }
 
 /** The native presenter owns one expansion and one measured rectangle. A native

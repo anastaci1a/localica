@@ -82,6 +82,18 @@ class PlayerRefinementTest {
         } finally { compose.mainClock.autoAdvance = true }
     }
 
+    @Test fun floatingReturnLeavesSoonerAtEveryFasterSetting() {
+        var visible by mutableStateOf(true); var speed by mutableFloatStateOf(.5f)
+        compose.setContent { EngineTheme(speed = speed) { FloatingReturnToPositionButton(true, "Return to top", visible) {} } }
+        compose.mainClock.autoAdvance = false
+        val frames = listOf(.5f, 1f, 1.5f).map {
+            compose.runOnIdle { speed = it; visible = true }
+            compose.mainClock.advanceTimeBy(1500); compose.runOnIdle { visible = false }
+            (1..200).first { compose.mainClock.advanceTimeByFrame(); compose.onAllNodesWithTag("floating-return-control").fetchSemanticsNodes().isEmpty() }
+        }
+        assertTrue("Frames to leave at 0.5, 1 and 1.5: $frames", frames[0] > frames[1] && frames[1] > frames[2])
+    }
+
     @Test fun floatingReturnReleasesAccessibleAndTouchActionsThroughInterruptedAndFreshVisibility() {
         var visible by mutableStateOf(true)
         var clicks = 0
@@ -89,7 +101,7 @@ class PlayerRefinementTest {
         compose.setContent { LocalicaTheme {
             CompositionLocalProvider(LocalControlHaptics provides ControlHaptics { pulses += it }, LocalMotionSpeed provides 1f) {
                 Box(Modifier.fillMaxSize().testTag("return-canvas")) {
-                    FloatingReturnToPositionButton(true, "Return to top", visible, reducedMotion = false,
+                    FloatingReturnToPositionButton(true, "Return to top", visible,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp).testTag("floating-return")) { clicks++ }
                 }
             }
@@ -110,7 +122,7 @@ class PlayerRefinementTest {
             compose.mainClock.advanceTimeBy(80)
             button.assertIsDisplayed().assertHasClickAction().performClick()
             compose.runOnIdle { assertEquals(1, clicks); visible = false }
-            compose.mainClock.advanceTimeBy(500)
+            compose.mainClock.advanceTimeBy(800)
             compose.onNodeWithTag("floating-return").assertDoesNotExist()
             button.assertDoesNotExist()
             compose.runOnIdle { visible = true }

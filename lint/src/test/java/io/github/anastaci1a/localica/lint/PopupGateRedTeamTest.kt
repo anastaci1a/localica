@@ -120,7 +120,7 @@ val LocalPopupKind = androidx.compose.runtime.ProvidableCompositionLocal<Int>()"
  fun testhome_field_write() = check("fun f(anchor: GlassAnchor){ anchor.popupHome!!.mounted=false }", "")
  fun testflight_field_write() = check("fun f(anchor: GlassAnchor){ val flight=anchor.popupHome!!.flights.first(); flight.phase={0f} }", "")
  fun testmutable_home_collection() = check("fun f(anchor: GlassAnchor){ anchor.popupHome!!.flights.clear() }", "")
- fun testpublic_role_getter() = check("val borrowed get()=TriggerRole.Selection", "import io.github.anastaci1a.localica.ui.components.TriggerRole\n")
+ fun testpublic_role_getter() = check("val borrowed get()=TriggerRole.Itself()", "import io.github.anastaci1a.localica.ui.components.TriggerRole\n")
  fun testandroid_app_Dialog() = check("fun f(){ android.app.Dialog() }", "")
  fun testandroidx_activity_ComponentDialog() = check("fun f(){ androidx.activity.ComponentDialog() }", "")
  fun testandroid_app_DialogFragment() = check("fun f(){ android.app.DialogFragment() }", "")
@@ -164,7 +164,7 @@ val LocalPopupKind = androidx.compose.runtime.ProvidableCompositionLocal<Int>()"
  fun testG5_role_reference() = check("fun f(other: GlassAnchor) { val borrowed=other::triggerRole }")
  fun testG6_addView_reference() = check("fun f(wm: android.view.WindowManager) { val borrowed=wm::addView }")
  fun testG6_addView_alias() = check("fun f(wm: android.view.WindowManager, view: android.view.View, params: android.view.WindowManager.LayoutParams) { val alias=wm; alias.addView(view, params) }")
- fun testF3_role_star() = check("val borrowed=Selection", "import io.github.anastaci1a.localica.ui.components.TriggerRole.*")
+ fun testF3_role_star() = check("val borrowed=Itself()", "import io.github.anastaci1a.localica.ui.components.TriggerRole.*")
  fun testF3_raw_template() = check("fun f() { println(\"\"\"\${GlassAnchor()}\"\"\") }")
  fun testG_class_alias() = check("val borrowed=Anchor::class", "import io.github.anastaci1a.localica.ui.GlassAnchor as Anchor")
  fun testG_native_class_reference() = check("val borrowed=android.app.DialogFragment::class")
@@ -478,7 +478,7 @@ interface MotionDurationScale : kotlin.coroutines.CoroutineContext.Element {
 class PopupSharedContent(internal val motion: Any) { fun Compact() {}; fun Expanded() {}; fun CompactCopy() {}; fun ExpandedCopy() {} }
 fun rememberPopupSharedContent(key: Any, shared: () -> Unit): PopupSharedContent = PopupSharedContent(key)"""
  private val presenceStub = "package io.github.anastaci1a.localica.ui.components\nfun rememberPresence(key: Any, shown: Boolean, role: Any? = null) {}"
- private val faceStub = "package io.github.anastaci1a.localica.ui.components\nfun rememberFaceExpansion(expanded: Boolean, role: Any? = null) {}"
+ private val faceStub = "package io.github.anastaci1a.localica.ui.components\nfun rememberFaceExpansion(expanded: Boolean, initially: Boolean = expanded) {}"
  private var components = listOf(kotlin("src/main/java/io/github/anastaci1a/localica/ui/components/PopupSharedContent.kt", sharedStub),
   kotlin("src/main/java/io/github/anastaci1a/localica/ui/components/Presence.kt", presenceStub), kotlin("src/main/java/io/github/anastaci1a/localica/ui/components/MorphFaces.kt", faceStub))
  private fun evolved(path: String, source: String) = components.map { if (it.targetRelativePath.endsWith(path)) kotlin(it.targetRelativePath, source) else it }

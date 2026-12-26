@@ -405,7 +405,7 @@ internal fun BoxWithConstraintsScope.PlayerSurface(state: PlaybackState, expande
     CompositionLocalProvider(LocalFrostedBackdrop provides seekCancelBackdrop(frostedBackdrop, lyricBackdrop, p),
         LocalContentColor provides foreground) {
         SeekCancelTarget(scrubCancel, scrubOverCancel,
-            navigationInset + CollapsedQueueHeight + 20.dp, LocalReducedMotion.current)
+            navigationInset + CollapsedQueueHeight + 20.dp)
     }
     }
     if (viewing && sampled.trackUri != null) ArtworkViewer(sampled.trackUri) { viewing = false }

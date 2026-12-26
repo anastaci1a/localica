@@ -14,7 +14,7 @@ import java.io.File
 class PopupKindOwnerTest {
     private val geometry = (uiSpec(InterfaceSettings(), null, ExpansionGeometryDomain(1000f, 2000f, 1f / 60)) as SpecResult.Accepted).spec
     private val roles = listOf(TriggerRole.Surface, TriggerRole.PlainIcon, TriggerRole.Contextual, TriggerRole.Navigation,
-        TriggerRole.BrowseOptions, TriggerRole.Selection, TriggerRole.Lyrics, TriggerRole.SelectionItem(1),
+        TriggerRole.BrowseOptions, TriggerRole.Itself(), TriggerRole.Lyrics, TriggerRole.SelectionItem(1),
         TriggerRole.MaterialSurface(1), TriggerRole.RetainedSurface(1), TriggerRole.LyricsHeader(1, 1, false))
 
     private fun anchor(role: TriggerRole<*, *>, contextual: Boolean, measured: Boolean = true) = GlassAnchor().apply {

@@ -258,25 +258,22 @@ internal fun LyricsLines(document: ParsedLyrics, positionMs: Long, reducedMotion
             lyricReturnMoves(current?.let { it.offset + rest }, list.canScrollBackward, list.canScrollForward,
                 tolerance = rest + 1)
         } }
-        LyricsReturnArrow(following || !returnMoves, document, active, reducedMotion, list, anchors, scene) { following = true }
+        LyricsReturnArrow(following || !returnMoves, document, active, list, anchors, scene) { following = true }
     }
 }
 
 /** The return-to-current-line arrow. [following] is true while the list follows playback or rests where a return lands. */
 @Composable
-private fun BoxScope.LyricsReturnArrow(following: Boolean, document: ParsedLyrics, active: Int, reducedMotion: Boolean,
-    list: LazyListState, anchors: LyricLineAnchors, scene: LyricsBackdropScene, onReturn: () -> Unit) {
-    androidx.compose.animation.AnimatedVisibility(!following && document.synced && active >= 0,
-        Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
-        enter = androidx.compose.animation.fadeIn(tween(if (reducedMotion) 0 else 300)),
-        exit = androidx.compose.animation.fadeOut(tween(if (reducedMotion) 0 else 300)) +
-            androidx.compose.animation.slideOutVertically(tween(if (reducedMotion) 0 else 300)) { it }) {
-        val current = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == active }
-        CompositionLocalProvider(LocalFrostedBackdrop provides scene.source) {
-            // Up when the current line sits above its anchor, so the return glides in the direction of the same geometry.
-            ReturnToPositionButton(up = current?.let { it.offset < -anchors.offset(it.size) } ?: (active < list.firstVisibleItemIndex),
-                label = "Return to current line", visible = !following, onClick = onReturn)
-        }
+private fun BoxScope.LyricsReturnArrow(following: Boolean, document: ParsedLyrics, active: Int, list: LazyListState,
+    anchors: LyricLineAnchors, scene: LyricsBackdropScene, onReturn: () -> Unit) {
+    // Up when the current line sits above its anchor, so the return glides in the direction of the same geometry.
+    val up by remember(list, anchors, active) { derivedStateOf {
+        list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == active }?.let { it.offset < -anchors.offset(it.size) } ?: (active < list.firstVisibleItemIndex)
+    } }
+    CompositionLocalProvider(LocalFrostedBackdrop provides scene.source) {
+        FloatingReturnToPositionButton(up, "Return to current line", !following && document.synced && active >= 0,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+            onClick = onReturn)
     }
 }
 

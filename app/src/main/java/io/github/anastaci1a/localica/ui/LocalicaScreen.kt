@@ -272,9 +272,9 @@ fun LocalicaScreen(
         androidx.compose.animation.core.tween(settings.motionDuration(220)), label = "Mini-player foreground")
     SideEffect { if (!insideCollection) { browseInk = androidx.compose.ui.graphics.Color.Black; pageBackground = androidx.compose.ui.graphics.Color(0xFFF9F9FB) } }
     val selectionPanel = rememberFloatingSelectionPanel(
-        session.panelVisible && !expanded, reducedMotion)
+        session.panelVisible && !expanded)
     // The Queue drawer's pill floats above its list (#552); its occupancy also pads the list end.
-    val queueSelectionPanel = rememberFloatingSelectionPanel(session.panelVisible, reducedMotion)
+    val queueSelectionPanel = rememberFloatingSelectionPanel(session.panelVisible)
     val browseBottomChrome = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
         if (hasPlayer) CompactControlSize + bottomChrome + 8.dp else bottomChrome
     val browseBackdrop = rememberFrostedBackdrop(navigation.route to library.snapshot, !expanded, dark = browseInk == androidx.compose.ui.graphics.Color.White)

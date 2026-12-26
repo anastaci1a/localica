@@ -84,6 +84,15 @@ class MorphFacesTest {
             // Only the destination's one instance draws: the area eases from 20 dp to 32 dp, never doubles.
             frames.forEach { (_, area) -> assertTrue("One drawn copy: $frames", area <= openArea * 1.1f) }
             assertEquals(open, xs.last(), 1f)
+            // Early, late and quickly repeated turns move the one mark on from where it is drawn.
+            for (turn in listOf(3, 2, 12, 1, 1, 14)) {
+                compose.runOnIdle { expanded = !expanded }
+                repeat(turn) {
+                    val (from, _) = mark(); compose.mainClock.advanceTimeByFrame(); val (to, area) = mark()
+                    assertEquals("No turn jumps", from, to, span * .4f)
+                    assertTrue("One drawn copy: $area of $openArea", area in 1..(openArea * 1.1f).toInt())
+                }
+            }
         } finally { compose.mainClock.autoAdvance = true }
     }
 }

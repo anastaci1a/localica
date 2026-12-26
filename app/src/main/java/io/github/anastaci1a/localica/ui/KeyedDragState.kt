@@ -11,6 +11,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.Modifier
+import io.github.anastaci1a.localica.ui.components.TriggerRole
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
@@ -30,7 +31,10 @@ internal class KeyedDrag<T : Any, P>(val original: List<T>, val moving: List<T>,
     var pointer by mutableStateOf(point)
     var insertion by mutableIntStateOf(original.indexOfFirst { keyOf(it) in keys }.coerceAtLeast(0))
     var overCancel by mutableStateOf(false)
-    var cancelMotion by mutableStateOf<FloatingControlMotion?>(null)
+    /** The cancel target's presented width, 0 until it shows. */
+    var cancelWidth by mutableFloatStateOf(0f)
+    /** A drop on the cancel target leaves it to fade where it is. */
+    var cancelSource by mutableStateOf(TriggerRole.Itself())
     var dropping by mutableStateOf(false)
     var dropItems by mutableStateOf<List<T>?>(null)
     var destinations by mutableStateOf<Map<String, Rect>?>(null)
@@ -94,18 +98,16 @@ internal abstract class KeyedDragState<T : Any, P>(val grid: LazyGridState, val 
     var obscuredBottom by mutableFloatStateOf(0f)
     var cancelRadius by mutableFloatStateOf(0f)
     var cancelMargin by mutableFloatStateOf(0f)
-    var cancelRise by mutableFloatStateOf(0f)
     // Occupancy can change after composition. Hit testing and placement must read
     // the same current inset, including the bounded selector's small-height clamp.
     val cancelBottom get() = (cancelMargin + obscuredBottom)
         .coerceIn(0f, (viewportHeight - cancelRadius * 2f).coerceAtLeast(0f))
     var onCancelHover: (Boolean) -> Unit = {}
-    val cancelTravel get() = cancelRise.coerceAtMost((viewportHeight - cancelRadius * 2f).coerceAtLeast(0f))
-    val cancelOffsetY get() = (-cancelBottom + (drag?.cancelMotion?.offsetY(cancelTravel) ?: 0f)).roundToInt()
+    val cancelOffsetY get() = (-cancelBottom).roundToInt()
     val cancelCenter get() = Offset(viewportWidth / 2f, viewportHeight - cancelRadius + cancelOffsetY)
-    val cancelInteractive get() = drag?.let { !it.dropping && it.cancelMotion?.interactive == true } == true
+    val cancelInteractive get() = drag?.let { !it.dropping && it.cancelWidth > 0f } == true
     fun refreshCancelHover() { drag?.takeUnless { it.dropping }?.let { d ->
-        val hovering = cancelInteractive && (d.pointer - cancelCenter).getDistance() <= cancelRadius
+        val hovering = cancelInteractive && (d.pointer - cancelCenter).getDistance() <= d.cancelWidth / 2f
         if (hovering != d.overCancel) { d.overCancel = hovering; onCancelHover(hovering) }
     } }
     fun rendered(fallback: List<T>): List<T?> = drag?.let { d ->
@@ -202,6 +204,7 @@ internal abstract class KeyedDragState<T : Any, P>(val grid: LazyGridState, val 
     fun finish(cancel: Boolean, reducedMotion: Boolean, onMoved: () -> Unit = {}, commit: (Set<String>, String?, (Boolean) -> Unit) -> Unit) {
         val d = drag?.takeUnless { it.dropping } ?: return
         d.dropping = true
+        if (d.overCancel) d.cancelSource = TriggerRole.Itself(Rect(Offset(cancelRadius, cancelRadius), d.cancelWidth / 2f))
         val expected = if (cancel) items else d.ordered()
         grid.requestScrollToItem(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset)
         d.dropItems = expected

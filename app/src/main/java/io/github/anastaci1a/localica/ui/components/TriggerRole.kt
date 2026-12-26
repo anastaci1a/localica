@@ -1,5 +1,7 @@
 package io.github.anastaci1a.localica.ui.components
 
+import androidx.compose.ui.geometry.Rect
+
 /** Content identity only. Shared components alone map a role to motion and rendering policy.
  * Type parameters carry existing shared contact/preparation data without a dependency on a screen. */
 sealed interface TriggerRole<out Contact, out Preparation> {
@@ -8,7 +10,8 @@ sealed interface TriggerRole<out Contact, out Preparation> {
     data object Contextual : TriggerRole<Nothing, Nothing>
     data object Navigation : TriggerRole<Nothing, Nothing>
     data object BrowseOptions : TriggerRole<Nothing, Nothing>
-    data object Selection : TriggerRole<Nothing, Nothing>
+    /** One body growing from itself: from its smaller self at [anchor], or else from its own centre. */
+    data class Itself(val anchor: Rect? = null) : TriggerRole<Nothing, Nothing>
     data object Lyrics : TriggerRole<Nothing, Nothing>
     data class SelectionItem<Entry>(val entry: Entry) : TriggerRole<Entry, Nothing>
     data class MaterialSurface<Plane>(val plane: Plane) : TriggerRole<Plane, Nothing>

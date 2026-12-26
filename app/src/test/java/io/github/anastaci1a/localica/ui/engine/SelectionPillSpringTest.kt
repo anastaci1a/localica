@@ -18,11 +18,11 @@ class SelectionPillSpringTest {
         for (hz in listOf(60, 120)) for (s in listOf(.5f, 1f, 1.5f)) EngineHarness(spec = spec).use { h ->
             h.setContext(hz, s)
             val label = "hz=$hz s=$s"
-            val motion = PopupMotion(h.clock, spec.expansion, "pill-$hz-$s", initial = true, kind = PopupKind.SelectionPill)
+            val motion = PopupMotion(h.clock, spec.expansion, "pill-$hz-$s", initial = true)
             motion.place(basis)
             val e = motion.expansion; val rect = requireNotNull(motion.bounds)
             assertEquals(PopupMotionVariant.Base, e.popupLaw?.variant)
-            assertEquals(PopupKind.SelectionPill, e.popupLaw?.kind)
+            assertNull("A surface growing from itself has no kind", e.popupLaw?.kind)
             val start = edgesOf(minimised); val end = edgesOf(expandedPanel)
             fun fly(name: String, x: Double, q: Double, law: SpringLaw) {
                 val w = law.omega * s.toDouble(); val z = law.zeta.toDouble(); val t0 = h.clock.stampNow
@@ -40,17 +40,17 @@ class SelectionPillSpringTest {
                 h.advance(5.0); assertTrue("$label $name settles", e.retirementReady)
             }
             // Minimise: expanded (phase 1) toward 0 on the close law.
-            motion.show(false); fly("minimise", 1.0, 0.0, model.law(PopupKind.SelectionPill, PopupDirection.Close, false))
+            motion.show(false); fly("minimise", 1.0, 0.0, model.law(null, PopupDirection.Close, false))
             // Restore: 0 toward 1 on the open law.
-            motion.show(true); fly("restore", 0.0, 1.0, model.law(PopupKind.SelectionPill, PopupDirection.Open, false))
-            assertEquals("The pill keeps its basis table kind", model.variant(PopupKind.SelectionPill), PopupMotionVariant.Base)
+            motion.show(true); fly("restore", 0.0, 1.0, model.law(null, PopupDirection.Open, false))
+            assertEquals("The stock record alone selects the stock pair", PopupMotionVariant.Base, model.variant(null))
             e.dispose()
         }
     }
 
     @Test fun theMinimiseAndRestoreLawsAreTheModelsCloseAndOpen() {
-        assertEquals(model.close, model.law(PopupKind.SelectionPill, PopupDirection.Close, false))
-        assertEquals(model.open, model.law(PopupKind.SelectionPill, PopupDirection.Open, false))
+        assertEquals(model.close, model.law(null, PopupDirection.Close, false))
+        assertEquals(model.open, model.law(null, PopupDirection.Open, false))
         // Neither law overshoots past the pill on minimise: the close law is critically damped or heavier.
         assertTrue(model.close.zeta >= 1f)
     }

@@ -13,28 +13,38 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import io.github.anastaci1a.localica.ui.engine.*
-import io.github.anastaci1a.localica.ui.spec.PopupKind
 
-/** U04.02a (D06(a), D33): a retained face host's one ExpandCollapse on the #608 law. Layout hands it the measured endpoint frames;
- * a request made before them waits. An unchanged basis is no new intent, so hosts may report it on every pass. */
+/** The scale a surface without an anchor grows from. */
+private const val ItselfScale = .82f
+
+/** U04.02a (D06(a), D33): a retained face host's one ExpandCollapse. Layout hands it the source and the measured end; a request made
+ * before them waits. An unchanged basis is no new intent, so hosts may report it on every pass. */
 @Stable class FaceExpansion internal constructor(private val motion: PopupMotion, private val density: Float) {
     private var last: ExpansionBasis? = null
     val view: ExpansionView get() = motion.expansion
     internal val bounds: MotionRectView? get() = motion.bounds
+    internal val progress: Float get() = retainedFaceProgress(view)
     fun request(expanded: Boolean) = motion.show(expanded)
-    fun measured(start: Rect, end: Rect) { val basis = ExpansionBasis(start, end, density); if (basis != last) { last = basis; motion.place(basis) } }
+    fun measured(from: TriggerRole.Itself, end: Rect) {
+        val basis = ExpansionBasis(from.anchor ?: Rect(end.center + (end.topLeft - end.center) * ItselfScale, end.size * ItselfScale), end, density)
+        if (basis != last) { last = basis; motion.place(basis) }
+    }
+    /** Whether a control stays composed: while [visible], and after that until it rests. */
+    @Composable internal fun retained(visible: Boolean): Boolean = retainedFace(view, visible)
+    /** Gives a control resting at [size] its live body, which grows [from] its source; [presented] hears each shown width, as [presentedBody] says. */
+    internal fun body(size: Dp, from: () -> TriggerRole.Itself, presented: (Float, Boolean) -> Unit = { _, _ -> }): Modifier =
+        Modifier.presentedBody(motion.expansion, { bounds }, size, { measured(from(), it) }, presented)
 }
-/** A face inherits its enclosing popup's #854 kind (Legacy outside popups). [TriggerRole.Selection] keeps the selection panel's own
- * Legacy law (#869), so the spring model never reaches it. Both follow from the role; callers never pass a kind or a law (#884). */
-@Composable fun rememberFaceExpansion(expanded: Boolean, role: TriggerRole<Nothing, Nothing> = TriggerRole.Surface): FaceExpansion {
-    val selection = role == TriggerRole.Selection
-    val motion = rememberPopupMotion(remember { Any() }, expanded, if (selection) PopupKind.Legacy else LocalPopupKind.current) {
-        if (selection) it.selectionExpansion else it.expansion }
+/** A face has one body and no kind: the style record alone decides its motion. It mounts at rest unless [initially] differs. */
+@Composable fun rememberFaceExpansion(expanded: Boolean, initially: Boolean = expanded): FaceExpansion {
+    val motion = rememberPopupMotion(remember { Any() }, initially)
     val density = LocalDensity.current.density
     val face = remember(motion, density) { FaceExpansion(motion, density) }
     SideEffect { face.request(expanded) }
     return face
 }
+/** A floating control's face: it grows in when it first mounts. */
+@Composable internal fun rememberControlExpansion(visible: Boolean): FaceExpansion = rememberFaceExpansion(visible, initially = false)
 
 /** D09/B4: a shared element sees the morph as [progress], 0 (compact) to 1 (expanded), sampled only in its own layout or draw. */
 @Stable interface SharedScope {
@@ -76,7 +86,7 @@ internal class MorphHost(val slots: MorphSlots) {
     val slots = rememberMorphSlots(expansion.view) { expansion.bounds }
     val host = remember(slots) { MorphHost(slots) }
     host.expanded = expanded; host.shared = shared
-    slots.Faces(expanded, { small, large -> expansion.measured(centeredFrame(small), centeredFrame(large)) }, modifier,
+    slots.Faces(expanded, { small, large -> expansion.measured(TriggerRole.Itself(centeredFrame(small)), centeredFrame(large)) }, modifier,
         { MorphScope(host, 0).compact() }, { MorphScope(host, 1).content() })
 }
 

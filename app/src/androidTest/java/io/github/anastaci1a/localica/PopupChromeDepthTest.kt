@@ -246,7 +246,7 @@ class PopupChromeDepthTest {
                 host = LocalView.current
                 val home = rememberGlassPopupHome(false)
                 val page = rememberFrostedBackdrop(home, dark = false)
-                val panel = rememberFloatingSelectionPanel(selectionVisible, true)
+                val panel = rememberFloatingSelectionPanel(selectionVisible)
                 CompositionLocalProvider(LocalFrostedBackdrop provides page,
                     LocalGlassAppearance provides GlassAppearance(renderer = mode,
                         tabStyle = io.github.anastaci1a.localica.navigation.TabLensStyle.Classic,

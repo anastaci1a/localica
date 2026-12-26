@@ -329,7 +329,7 @@ class ShadowContinuityTest {
         compose.setContent { LocalicaTheme {
             CompositionLocalProvider(LocalGlassAppearance provides GlassAppearance(shadowStrength = 1f, shadowSpread = 1f)) {
                 Box(Modifier.size(240.dp).background(Color.White).testTag("shadow-scene")) {
-                    SeekCancelTarget(state, false, 48.dp, true)
+                    SeekCancelTarget(state, false, 48.dp)
                 }
             }
         } }

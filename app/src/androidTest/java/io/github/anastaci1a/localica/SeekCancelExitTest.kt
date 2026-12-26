@@ -66,10 +66,10 @@ class SeekCancelExitTest {
             val releaseClock = compose.mainClock.currentTime
             var previous = at.top
             // Every presented frame of the early exit must retain the original placement.
-            repeat(12) {
+            repeat(9) {
                 compose.mainClock.advanceTimeByFrame()
                 val next = target.fetchSemanticsNode().boundsInRoot
-                assertEquals("No horizontal release jump", at.left, next.left, 1f)
+                assertEquals("No horizontal release jump", at.center.x, next.center.x, 1f)
                 if (cancel) assertEquals("Cancel fades at the release position", at.top, next.top, 1f)
                 else assertTrue("Normal exit moves only down: $previous -> ${next.top}", next.top >= previous - 1f)
                 previous = next.top
@@ -99,7 +99,7 @@ class SeekCancelExitTest {
                     save(image, "original")
                     // Failure-only reads and redraw cannot turn the original pixels into a pass.
                     val state = compose.runOnUiThread {
-                        "$description renderer=${renderer?.generation} alpha=${cancelHost?.target?.motion?.alpha} " +
+                        "$description renderer=${renderer?.generation} progress=${cancelHost?.target?.growth?.progress} " +
                             "active=${cancelHost?.target?.active} cancelled=${cancelHost?.target?.cancelled} " +
                             "hovered=${cancelHost?.hovered} observedAfterOriginalCopy=true"
                     }
@@ -113,7 +113,7 @@ class SeekCancelExitTest {
                 assertTrue("The X remains drawn on release frame $it: $description", high - low > .02f)
                 assertNativeClearance(target, next.bottom)
             }
-            if (!cancel) assertTrue("Normal release reverses the rise", previous > at.top + 1f)
+            if (!cancel) assertTrue("Normal release shrinks the X", previous > at.top + 1f)
             compose.mainClock.advanceTimeBy(500)
             target.assertDoesNotExist()
         } finally { compose.mainClock.autoAdvance = true }
@@ -145,7 +145,7 @@ class SeekCancelExitTest {
     @Test fun exitAlphaIsMonotonicAndNewDragContinuesFromThePresentedFrame() {
         val target = SeekCancelTargetState()
         compose.setContent { LocalicaTheme { Box(Modifier.fillMaxSize()) {
-            SeekCancelTarget(target, false, 20.dp, false)
+            SeekCancelTarget(target, false, 20.dp)
         } } }
         compose.mainClock.autoAdvance = false
         try {
@@ -157,7 +157,7 @@ class SeekCancelExitTest {
                 repeat(8) {
                     compose.mainClock.advanceTimeByFrame()
                     compose.runOnIdle {
-                        val alpha = target.motion!!.alpha
+                        val alpha = target.growth!!.progress
                         assertTrue("Exit cannot disappear or brighten early", alpha > 0f && alpha <= lastAlpha)
                         lastAlpha = alpha
                     }
@@ -166,21 +166,21 @@ class SeekCancelExitTest {
                 compose.runOnIdle {
                     target.update(true)
                     assertNull("A fresh gesture cannot reuse the last hit rectangle", target.bounds)
-                    assertEquals("Retarget retains alpha synchronously", lastAlpha, target.motion!!.alpha, .001f)
+                    assertEquals("Retarget retains alpha synchronously", lastAlpha, target.growth!!.progress, .001f)
                 }
                 compose.mainClock.advanceTimeByFrame()
                 val resumed = compose.onNodeWithTag("cancel-seek").fetchSemanticsNode().boundsInRoot
                 assertEquals("Reentry does not restart at the bottom", at.top, resumed.top, 2f)
                 compose.mainClock.advanceTimeBy(500)
-                compose.runOnIdle { assertEquals(1f, target.motion!!.alpha, .001f); assertNotNull(target.bounds) }
+                compose.runOnIdle { assertEquals(1f, target.growth!!.progress, .001f); assertNotNull(target.bounds) }
             }
         } finally { compose.mainClock.autoAdvance = true }
     }
 
     @Test fun reducedMotionRemovesBothReleasePathsImmediately() {
         val target = SeekCancelTargetState()
-        compose.setContent { LocalicaTheme { Box(Modifier.fillMaxSize()) {
-            SeekCancelTarget(target, false, 20.dp, true)
+        compose.setContent { EngineTheme(reduced = true) { Box(Modifier.fillMaxSize()) {
+            SeekCancelTarget(target, false, 20.dp)
         } } }
         compose.mainClock.autoAdvance = false
         try {
@@ -188,36 +188,38 @@ class SeekCancelExitTest {
                 compose.runOnIdle { target.update(true) }
                 compose.mainClock.advanceTimeByFrame()
                 compose.onNodeWithTag("cancel-seek").assertExists()
-                compose.runOnIdle { target.update(false, cancel); assertNull(target.bounds) }
+                compose.runOnIdle { assertNotNull("Without motion the X takes input from its first frame", target.bounds)
+                    target.update(false, cancel); assertNull(target.bounds) }
                 compose.mainClock.advanceTimeByFrame()
                 compose.onNodeWithTag("cancel-seek").assertDoesNotExist()
             }
         } finally { compose.mainClock.autoAdvance = true }
     }
 
-
-    @Test fun cancellationDuringEntranceFadesAtThePartiallyRaisedPosition() {
+    @Test fun cancellationDuringEntranceFadesInPlaceAtItsPartialSize() {
         val target = SeekCancelTargetState()
         compose.setContent { LocalicaTheme { Box(Modifier.fillMaxSize()) {
-            SeekCancelTarget(target, true, 20.dp, false)
+            SeekCancelTarget(target, true, 20.dp)
         } } }
         compose.mainClock.autoAdvance = false
-        try {
+        try { for (entrance in listOf(48L, 96L)) {
             compose.runOnIdle { target.update(true) }
-            compose.mainClock.advanceTimeBy(96)
+            compose.mainClock.advanceTimeBy(entrance)
             val node = compose.onNodeWithTag("cancel-seek")
             val at = node.fetchSemanticsNode().boundsInRoot
-            var alpha = 0f
-            compose.runOnIdle { alpha = target.motion!!.alpha; target.update(false, true) }
-            repeat(8) {
+            val alphas = mutableListOf<Float>()
+            compose.runOnIdle { alphas += target.growth!!.progress; target.update(false, true) }
+            repeat(12) {
                 compose.mainClock.advanceTimeByFrame()
-                assertEquals("A partial entrance must not finish rising on cancel", at.top, node.fetchSemanticsNode().boundsInRoot.top, 1f)
-                compose.runOnIdle {
-                    assertTrue(target.motion!!.alpha > 0f && target.motion!!.alpha <= alpha)
-                    alpha = target.motion!!.alpha
-                }
+                // The live speed carries the body on by less than a dp before it turns.
+                assertEquals("A partial entrance must not finish growing on cancel", at.top, node.fetchSemanticsNode().boundsInRoot.top,
+                    with(compose.density) { 1.dp.toPx() } + 1f)
+                compose.runOnIdle { alphas += target.growth!!.progress }
             }
-        } finally { compose.mainClock.autoAdvance = true }
+            assertTrue("The fade starts at the shown opacity: $alphas", alphas[1] - alphas[0] < .25f && alphas.all { it > 0f && it <= 1f })
+            assertTrue("The fade only goes down once it has turned: $alphas", alphas.drop(3).zipWithNext().all { (a, b) -> b < a } && alphas.last() < alphas.first())
+            compose.mainClock.advanceTimeBy(1000)
+            node.assertDoesNotExist()
+        } } finally { compose.mainClock.autoAdvance = true }
     }
-
 }

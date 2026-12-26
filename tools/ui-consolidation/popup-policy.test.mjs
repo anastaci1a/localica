@@ -134,7 +134,7 @@ test('aliased data role constructors cannot borrow another surface policy',()=>{
   assert.ok(rules('import io.github.anastaci1a.localica.ui.components.TriggerRole.'+role+' as Borrowed\nfun f(){ Borrowed(1) }').has('ScreenPopupMotion'),role);
 });
 test('pinned role callers and shadow registration are sanctioned',()=>{
- for(const [file,role] of [['FloatingSelectionPanel','Selection'],['PlayerSurface','Lyrics'],['LocalicaScreen','Navigation']]) assert.equal(checkPopupSource(screen.replace('Screen',file),'import io.github.anastaci1a.localica.ui.components.TriggerRole as Role\nfun f(){ println(Role.'+role+') }').length,0);
+ for(const [file,role] of [['FloatingSelectionPanel','Itself'],['PlayerSurface','Lyrics'],['LocalicaScreen','Navigation']]) assert.equal(checkPopupSource(screen.replace('Screen',file),'import io.github.anastaci1a.localica.ui.components.TriggerRole as Role\nfun f(){ println(Role.'+role+') }').length,0);
  assert.equal(checkPopupSource(screen.replace('Screen','GlassShadow'),'fun f(anchor: GlassAnchor){ anchor.glassAnchor(materialRole()) }').length,0);
 });
 
@@ -524,7 +524,7 @@ test('#854 round 2 G2: presence, face and shared-content factories are pinned; a
  const variants=[
   ['components/Presence.kt',s=>change(change(s,'shown: Boolean, role:','shown: Boolean, animationSpeed: Float = 1f, role:'),'val presence = remember(owner)','SideEffect { owner.updateSpeed(animationSpeed) }\n    val presence = remember(owner)'),
    '@Composable fun Screen(key: Any, shown: Boolean) { rememberPresence(key, shown, animationSpeed = 0.5f) }'],
-  ['components/MorphFaces.kt',s=>change(change(s,'fun rememberFaceExpansion(expanded: Boolean, role:','fun rememberFaceExpansion(expanded: Boolean, animationSpeed: Float = 1f, role:'),'SideEffect { face.request(expanded) }','SideEffect { motion.expansion.updateSpeed(animationSpeed); face.request(expanded) }'),
+  ['components/MorphFaces.kt',s=>change(change(s,'fun rememberFaceExpansion(expanded: Boolean, initially:','fun rememberFaceExpansion(expanded: Boolean, animationSpeed: Float = 1f, initially:'),'SideEffect { face.request(expanded) }','SideEffect { motion.expansion.updateSpeed(animationSpeed); face.request(expanded) }'),
    '@Composable fun Screen(expanded: Boolean) { rememberFaceExpansion(expanded, animationSpeed = 0.5f) }'],
   ['components/PopupSharedContent.kt',s=>s+'\ninternal fun PopupSharedContent.setAnimationSpeed(speed: Float) { motion.updateSpeed(speed) }\n',
    '@Composable fun Screen(key: Any) { val shared = rememberPopupSharedContent(key) {}; SideEffect { shared.setAnimationSpeed(0.5f) } }']];

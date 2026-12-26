@@ -104,6 +104,6 @@ internal fun SessionSelectionPanel(session: SessionSelection, queues: io.github.
 
 @Composable
 internal fun SelectionPanelVisibility(visible: Boolean, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
-    reducedMotion: Boolean = false, content: @Composable () -> Unit) {
-    FloatingSelectionPanel(rememberFloatingSelectionPanel(visible, reducedMotion), modifier, content)
+    content: @Composable () -> Unit) {
+    FloatingSelectionPanel(rememberFloatingSelectionPanel(visible), modifier, content)
 }
