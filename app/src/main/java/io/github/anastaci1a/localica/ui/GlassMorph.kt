@@ -34,11 +34,13 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -50,7 +52,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -67,14 +71,6 @@ import io.github.anastaci1a.localica.ui.engine.*
 import io.github.anastaci1a.localica.ui.engine.PopupTakeover.*
 import io.github.anastaci1a.localica.ui.PopupEvent.*
 import io.github.anastaci1a.localica.ui.PopupPresenter.*
-import io.github.anastaci1a.localica.ui.engine.GlassOriginWell
-import io.github.anastaci1a.localica.ui.engine.SurfaceView
-import io.github.anastaci1a.localica.ui.engine.MotionPixelRect
-import io.github.anastaci1a.localica.ui.engine.motionPixelRect
-import io.github.anastaci1a.localica.ui.engine.GlassShadowExclusion
-import io.github.anastaci1a.localica.ui.engine.GlassShadowReceiver
-import io.github.anastaci1a.localica.ui.engine.GlassShadowReceiverField
-import io.github.anastaci1a.localica.ui.engine.glassWellCaster
 
 /** The trigger stays in layout while its one visible surface moves into a modal window. */
 internal data class GlassOriginPresentation(val shape: GlassShape, val vertical: Boolean,
@@ -949,6 +945,9 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                     val flight = remember(motion) { GlassSilhouette({ writeSlots(it) }) { GlassSilhouetteGeometry(emptyList()) } }
                     // At rest every consumer below is the stock one.
                     val flying by remember(motion, detached) { derivedStateOf { motion.fluid && !detached && !motion.openAtRest } }
+                    // The flight's one picture and, inside it, the trigger's face.
+                    val layers = if (motion.fluid && !flat && android.os.Build.VERSION.SDK_INT >= 31) listOf(rememberGlassLayer(), rememberGlassLayer()) else null
+                    val reversal by rememberUpdatedState { down: Boolean -> dismissNow.takeIf { motion.shown && admittedDraw && (flying || !down) } }
                     Layout(modifier = measureModifier.glassShadowOffset {
                         val pixels = panelBounds[0]
                         androidx.compose.ui.unit.IntOffset(pixels?.left ?: 0, pixels?.top ?: 0)
@@ -1042,6 +1041,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                     }
                         .graphicsLayer { if (!flying) { shape=RoundedCornerShape(radius()); clip=true } }.glassPopupHome(childHome)
                         .recordFrostedBackdrop(completePanel, displayBacking = !flying).testTag("glass-morph-surface")
+                        .flightPress(flight) { reversal(it) }
                         .pointerInput(Unit) { detectTapGestures { } }, content = {
                         SurfaceLayer(Modifier.presentedAlpha {
                             if (anchor.quiet) motion.quietContent.at(phase()) else 1f
@@ -1072,7 +1072,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                                     })
                             }
                         }
-                        SurfaceLayer(Modifier.flightSlot(flight, 0, panelBounds) { flying }.presentedAlpha { if (page) 1f else motion.foreground.at(phase()) }
+                        SurfaceLayer(Modifier.flightSlot(motion, flight, 0, panelBounds, layers, { flying }, { if (page) 1f else motion.foreground.at(phase()) }) { motion.crossBlur(phase()) }
                             .onPlaced { sharedContent?.destination(it) }
                             .then(contentModifier)
                             .then(if (!motion.shown || !foregroundReady) Modifier.clearAndSetSemantics { }.pointerInput(Unit) {
@@ -1091,7 +1091,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                                 GlassPanelTheme(panelMix, content)
                             }
                         }
-                        SurfaceLayer(Modifier.flightSlot(flight, 1, panelBounds) { flying }.presentedAlpha { motion.face.at(phase()) }
+                        SurfaceLayer(Modifier.flightSlot(motion, flight, 1, panelBounds, layers, { flying }, { motion.faceOpacity(phase(), anchor.quiet) }) { if (anchor.quiet) 0f else motion.crossBlur(1f - phase()) }
                             .clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
                             CompositionLocalProvider(LocalContentColor provides (anchor.ink.takeIf { it != Color.Unspecified }
                                 ?: lerp(Color(0xFF202124), Color.White, panelMix))) { anchor.face?.invoke() }
@@ -1158,7 +1158,7 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                         val face = children[2].measure(Constraints.fixed(startWidth().roundToInt().coerceAtLeast(1), startHeight().roundToInt().coerceAtLeast(1)))
                         layout(width, height) {
                             backing.place(0, 0)
-                            foreground.placeWithLayer((width - foreground.width) / 2, if (placement == GlassPlacement.Search) 0 else (height - foreground.height) / 2) {
+                            foreground.placeWithLayer((width - foreground.width) / 2, if (placement == GlassPlacement.Search) 0 else (height - foreground.height) / 2, if (flying) 1f else 0f) {
                                 // Reveal the whole fixed-layout menu, not a moving crop of its
                                 // middle rows. A uniform scale keeps glyph proportions intact.
                                 val fit = popupContentScale(width,height,foreground.width,foreground.height,page || placement == GlassPlacement.Search)
@@ -1167,10 +1167,8 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
                             // A retained face may contain a Material Surface with a pointer node.
                             // Alpha and cleared semantics do not remove that invisible hit target.
                             // Keep measuring it for the return morph, but place it only while visible.
-                            // A flight draws it in the trigger's own body, so it stays until the menu's rows take input.
-                            placePopupFace(face,(width - face.width) / 2,(height - face.height) / 2) {
-                                if (!flying) phase() else if (foregroundReady) 1f else 0f
-                            }
+                            // A flight keeps it under the rows, which hide its hit target, until its opacity ends it.
+                            placePopupFace(face,(width - face.width) / 2,(height - face.height) / 2) { if (flying) 0f else phase() }
                         }
                     }
                 }
@@ -1187,19 +1185,55 @@ internal fun GlassMorphPopup(visible: Boolean, anchor: GlassAnchor, onDismiss: (
 internal fun glassMorphPixelBounds(rect: Rect): MotionPixelRect =
     popupPixelBounds(rect)
 
-/** Draws a popup's content through its own body of a [flight]: cut to that body and at its scale, the menu (slot 0) from the body's top
- * and the trigger's face (slot 1) about its centre. Both are placed in the middle of the [panel]. */
-private fun Modifier.flightSlot(flight: GlassSilhouette, slot: Int, panel: Array<MotionPixelRect?>, flying: () -> Boolean) = drawWithContent {
+/** Draws a popup's content through a [flight]'s outline: the menu (slot 0) over the trigger's face (slot 1), both placed in the middle of the [panel].
+ * With [layers] the face is recorded into the second and both slots into the first, so that one blur covers them before the outline cuts it. */
+private inline fun Modifier.flightSlot(motion: PopupWindowMotion, flight: GlassSilhouette, slot: Int, panel: Array<MotionPixelRect?>,
+    layers: List<GraphicsLayer>?, crossinline flying: () -> Boolean, crossinline opacity: () -> Float, crossinline sigma: () -> Float) = drawWithContent {
     val pixels = panel[0]
     if (!flying() || pixels == null) return@drawWithContent drawContent()
-    val outline = flight.frame(size)
-    val s = outline.slots; val at = slot * 6; val scale = s[at + 5]
+    val outline = flight.frame(size); val content = size; val shown = opacity(); val zoom = motion.zoom(pixels.height / density)
     translate(-((pixels.width - size.width.toInt()) / 2).toFloat(), -((pixels.height - size.height.toInt()) / 2).toFloat()) {
+        if (layers == null) return@translate clipPath(outline.path) { this@drawWithContent.drawSlot(outline, slot, content, shown, zoom) }
+        val overhang = flight.overhang
+        layers[slot].record(IntSize(pixels.width + 2 * overhang.toInt(), pixels.height + 2 * overhang.toInt())) {
+            if (slot == 0) drawPopupProjection(layers[1], Offset.Zero)
+            translate(overhang, overhang) { this@drawWithContent.drawSlot(outline, slot, content, shown, zoom) }
+        }
+        if (slot == 0) {
+            layers[0].renderEffect = blurEffect(blurRadius(motion.lens() * density))
+            clipPath(outline.path) { drawPopupProjection(layers[0], Offset(-overhang, -overhang)) }
+        }
+    }
+}.presentedContent(opacity) { if (layers != null && flying()) sigma() else 0f }
+
+/** One slot's [content] at its body's scale and cut to that body, the menu from the body's top and the face about its centre, then enlarged from the body's top centre. */
+private fun ContentDrawScope.drawSlot(outline: GlassSilhouetteFrame, slot: Int, content: Size, opacity: Float, zoom: Float) {
+    if (opacity < 1f / 255f) return
+    val s = outline.slots; val at = slot * 6; val scale = s[at + 5]
+    scale(zoom, zoom, Offset((s[at] + s[at + 2]) / 2f, s[at + 1])) {
         clipPath(outline.parts[slot]) {
-            translate((s[at] + s[at + 2] - size.width * scale) / 2f,
-                if (slot == 0) s[at + 1] else (s[at + 1] + s[at + 3] - size.height * scale) / 2f) {
-                scale(scale, scale, Offset.Zero) { this@drawWithContent.drawContent() }
+            translate((s[at] + s[at + 2] - content.width * scale) / 2f,
+                if (slot == 0) s[at + 1] else (s[at + 1] + s[at + 3] - content.height * scale) / 2f) {
+                scale(scale, scale, Offset.Zero) { this@drawSlot.drawContent() }
             }
+        }
+    }
+}
+
+/** A press on the panel beside a [flight]'s menu: neither the rows nor the scrim get it, and its lift runs [reversal]. A cancelled press lifts consumed. */
+private fun Modifier.flightPress(flight: GlassSilhouette, reversal: (Boolean) -> (() -> Unit)?) = pointerInput(flight) {
+    awaitPointerEventScope {
+        var taken = false
+        while (true) {
+            val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+            if (reversal(true) != null) {
+                val menu = flight.frame(size.toSize()).slots.let { s -> Rect(s[0], s[1], s[2], s[3]) }
+                taken = taken || changes.any { it.changedToDownIgnoreConsumed() && !menu.contains(it.position) }
+            }
+            if (!taken) continue
+            val lifted = changes.none { it.pressed }; val cancelled = changes.any { it.isConsumed }
+            changes.forEach { it.consume() }
+            if (lifted) { taken = false; if (!cancelled) reversal(false)?.invoke() }
         }
     }
 }

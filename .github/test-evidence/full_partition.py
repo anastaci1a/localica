@@ -166,6 +166,7 @@ def expected_for(root, api):
         # Before API28 a path is drawn from a whole-pixel mask, so a flight's rim cannot settle onto the stock menu's.
         'GlassMorphTest': [
             ('aFluidMenuLeavesItsTriggerInOneStepAndRestsAsStock', 28),
+            ('aFluidFlightCutsItsContentSharplyAndBlursItOnlyInGlass', 28),
         ],
         'GlassOpticsTest': [
             ('changingDepthBendsARecordedGridAndKeepsTheOutsideUntouched', 33),

@@ -1,8 +1,10 @@
 package io.github.anastaci1a.localica.ui.engine
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.*
 import io.github.anastaci1a.localica.ui.spec.*
 import kotlin.math.*
 
@@ -42,6 +44,12 @@ internal val LocalPopupKind = staticCompositionLocalOf { PopupKind.Legacy }
     val detachedOpacity=Curve.window(.05f,.85f)
     val homeWeight=if(fluid) Curve.constant(0f) else Curve.constant(1f)+Curve.window(0f,.5f).scaled(-1f)
     val face=Curve.linear(1f,if(fluid) 0f else 1f-1f/.55f)
+    /** A [plain] icon has no glass to blur into a flight, so it is gone earlier. */
+    fun faceOpacity(p: Float, plain: Boolean) = (if (fluid && plain) (1f - p) / requireNotNull(model.fluid).opacityKnee else face.at(p)).coerceIn(0f, 1f)
+    fun crossBlur(p: Float) = requireNotNull(model.fluid).crossBlur(p)
+    /** How much a flight enlarges the content of a menu [height] dp tall, and the dp by which it blurs both slots together. */
+    fun zoom(height: Float) = 1f + (requireNotNull(model.fluid).zoom(height) - 1f) * expansion.companions[3].value()
+    fun lens() = requireNotNull(model.fluid).contentBlur * max(0f, expansion.companions[3].value())
     val preparationCurve = Curve.window(0f, .25f).scaled(.68359375f) +
         Curve.window(.25f, .75f).scaled(.31640625f)
     private val ranges = requireNotNull(clock.spec.geometry).maxViewportDiagonalPx.let { EdgeRanges(it, it, it, it) }
@@ -126,6 +134,13 @@ internal fun FluidMotion.slots(home: Rect, homeCorner: Float, menu: MotionPixelR
  * with that margin, up to 53 dp around a menu over its trigger. Even, so the lens's half resolution samples the scene where it does at rest. */
 internal fun flightOverhang(home: Rect, menu: MotionPixelRect, density: Float) = ceil((maxOf(menu.left - home.left, home.right - menu.right,
     maxOf(menu.top - home.top, home.bottom - menu.bottom), 0f) + 32f * density) / 2f) * 2f
+
+/** The effect radius of a Gaussian [sigma] wide, both in pixels: 0 where the effect would change nothing. */
+internal fun blurRadius(sigma: Float) = max(0f, (sigma - .5f) / .57735f)
+internal fun blurEffect(radius: Float) = if (radius > 0f) BlurEffect(radius, radius, TileMode.Decal) else null
+/** [presentedAlpha] with a blur [sigma] dp wide in the same layer. */
+internal inline fun Modifier.presentedContent(crossinline alpha: () -> Float, crossinline sigma: () -> Float) =
+    graphicsLayer { this.alpha = alpha(); renderEffect = blurEffect(blurRadius(sigma() * density)) }
 
 /** #854: a popup's kind follows its placement and its trigger's role, which bind after the first composition, but it changes only
  * while the popup is not present. One owner then serves a whole presentation: its native gate coroutine, window attachment and faces

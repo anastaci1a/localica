@@ -3,18 +3,16 @@ package io.github.anastaci1a.localica
 import io.github.anastaci1a.localica.ui.components.TriggerRole
 
 import android.view.View
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.test.*
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
 import androidx.compose.ui.unit.dp
@@ -24,6 +22,8 @@ import io.github.anastaci1a.localica.library.*
 import io.github.anastaci1a.localica.navigation.*
 import io.github.anastaci1a.localica.playlist.PlaylistState
 import io.github.anastaci1a.localica.ui.*
+import io.github.anastaci1a.localica.ui.engine.*
+import io.github.anastaci1a.localica.ui.spec.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -143,5 +143,52 @@ class GalleryMenuInputTest {
             compose.mainClock.autoAdvance = true
             prefs.write(route, original, overridden)
         }
+    }
+}
+
+/** #1083: a menu over its trigger on a stepped clock, in its own window, with either motion and in either renderer. */
+internal class MenuFlight(private val rule: androidx.compose.ui.test.junit4.ComposeContentTestRule) {
+    lateinit var harness: EngineHarness; lateinit var anchor: GlassAnchor; lateinit var page: FrostedBackdrop
+    lateinit var home: View; lateinit var popup: View; lateinit var dismiss: () -> Unit
+    var windows = 0; var geometry = 0; var dismissals = 0; var rows = 0; var faces = 0; var opens = 0
+    var open by mutableStateOf(false)
+    private var case by mutableStateOf(Triple(GlassRendererMode.FlatNone, FluidPopupMotion, 0))
+    fun show(trigger: @Composable BoxScope.() -> Modifier, face: (@Composable () -> Unit)? = null, menu: @Composable () -> Unit) = rule.setContent { EngineTheme { key(case) {
+        val (mode, motion) = case
+        val density = LocalDensity.current
+        val spec = remember { ResolvedUiSpec((uiSpec(InterfaceSettings(), UiSpecData(popupMotion = motion), ExpansionGeometryDomain(1000f, 8000f, 1f / 30)) as SpecResult.Accepted).spec, density) }
+        val owned = remember { EngineHarness(spec = spec.spec) }
+        SideEffect { harness = owned }; DisposableEffect(owned) { onDispose { owned.close() } }
+        home = LocalView.current
+        CompositionLocalProvider(LocalClockOwner provides owned.clock, LocalUiClock provides owned.clock, LocalUiSpec provides spec,
+            LocalEngineContext provides EngineContext(1f / 60, 1000f, MotionAccess.Standard), LocalGlassRendererRuntime provides remember { GlassRendererRuntime(mode) },
+            LocalGlassAppearance provides LocalGlassAppearance.current.copy(renderer = mode),
+            LocalGlassMorphWorkObserver provides { kind, _, _ -> if (kind == "dialog") windows++ else geometry++ }) {
+            anchor = rememberGlassAnchor(); page = rememberFrostedBackdrop(Unit)
+            Box(Modifier.fillMaxSize()) {
+                Canvas(Modifier.fillMaxSize().recordFrostedBackdrop(page)) { drawRect(Brush.verticalGradient(listOf(Color.Green, Color.Blue))) }
+                CompositionLocalProvider(LocalFrostedBackdrop provides page) {
+                    LiquidGlassSurface(trigger().glassAnchor(anchor, face = face).testTag("flight-trigger")) { }
+                    GlassMenu(open, anchor, { dismissals++; open = false }) { popup = LocalView.current; dismiss = requireNotNull(LocalPopupDismiss.current); menu() }
+                }
+            }
+        }
+    } } }
+    fun step() { rule.runOnUiThread { harness.advance(1.0 / 60) }; rule.mainClock.advanceTimeByFrame(); rule.waitForIdle() }
+    fun channels() = rule.runOnUiThread { harness.clock.activeCount }; fun opened() = rule.runOnUiThread { anchor.contact.expansion.value }
+
+    /** Opens a new popup and leaves it [frames] frames after its first. */
+    fun admit(mode: GlassRendererMode, motion: PopupMotionModel, frames: Int = 0) {
+        rule.mainClock.autoAdvance = true
+        rule.runOnUiThread { open = false; case = Triple(mode, motion, case.third + 1) }
+        rule.waitForIdle(); rule.mainClock.autoAdvance = false; rule.runOnUiThread { open = true }
+        var steps = 0
+        while (!rule.runOnUiThread { anchor.modalPresent }) {
+            if (motion == FluidPopupMotion) assertFalse("The trigger is hidden before its menu's window has a body", rule.runOnUiThread { anchor.hidden })
+            step(); assertTrue("The menu is never admitted", steps++ < 300)
+        }
+        // The average fallback's colour arrives from a readback, which is no part of the flight.
+        if (mode == GlassRendererMode.Normal && android.os.Build.VERSION.SDK_INT < 33) rule.waitUntil(10_000) { page.fallback != null }
+        dismissals = 0; rows = 0; faces = 0; opens = 0; repeat(frames) { step() }
     }
 }

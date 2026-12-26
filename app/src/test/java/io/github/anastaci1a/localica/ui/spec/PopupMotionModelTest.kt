@@ -176,13 +176,13 @@ class PopupMotionModelTest {
         assertEquals(listOf(225f, -45f), listOf(fluidPivotOrigin(350f, 44f, 328f, 372f, 250f), fluidPivotOrigin(80f, 44f, 58f, 102f, 250f))) // P = (225, -45, 250, 250)
         assertEquals(listOf(304f, 103f), listOf(fl.companionOrigin(350f, 255f, 130f, 380f, 44f), fl.companionOrigin(80f, 260f, 110f, 410f, 44f))) // J = (304, 103, 44, 44)
         assertEquals(80f, fluidKick(fl.kickAmount, 80f, 110f, 300f), 0f); assertEquals(1.5246f, fl.zoom(300f), 1e-4f)
-        assertEquals(listOf(.5f to 2f, 1f to 0f, .5f to 0f), listOf(fl.content(.5f, true), fl.content(.65f, false), fl.content(.325f, false)))
+        assertEquals(listOf(2f, 1f, .5f), listOf(fl.crossBlur(.5f), .65f / fl.opacityKnee, .325f / fl.opacityKnee)) // PopupWindowMotionTest reads both opacities
         val w = fl.open.omega.toDouble(); val z = fl.open.zeta.toDouble(); val tolerance = fl.finish.toDouble()
         assertTrue(fluidFinished(1.0, 0.0, 1.0, w, z, tolerance)); assertFalse(fluidFinished(.9995, 0.0, 1.0, w, z, tolerance)); assertFalse(fluidFinished(1.0, 1e-3, 1.0, w, z, tolerance))
         assertTrue(fluidFinished(.1, 0.0, 0.0, w, z, 1 / 2.625)); assertFalse(fluidFinished(.2, 0.0, 0.0, w, z, 1 / 2.625)) // the melt: one pixel at 2.625 px per dp
-        // Over the reachable g of a Fluid kind the content law stays finite (its opacity and blur follow p past both ends) and the drawn slots of 3.2 keep positive sizes.
+        // Over the reachable g of a Fluid kind the content law stays finite (its blur is held at both ends) and the drawn slots of 3.2 keep positive sizes.
         val k = fl.pivotScale(44f, 250f, 300f)
         for (i in 0..1000) { val g = -.0157f + i * (1.0289f + .0157f) / 1000; val s0 = k + (1 - k) * g
-            assertTrue("g $g", 250 * s0 > 0 && (250 + 50 * g) * s0 > 0 && 44 * (1 + (fl.companionScale - 1) * g) > 0 && (fl.content(g, true).toList() + fl.content(g, false).toList()).all { it.isFinite() }) }
+            assertTrue("g $g", 250 * s0 > 0 && (250 + 50 * g) * s0 > 0 && 44 * (1 + (fl.companionScale - 1) * g) > 0 && fl.crossBlur(g) in 0f..fl.contentBlur && (g / fl.opacityKnee).isFinite()) }
     }
 }

@@ -1,12 +1,9 @@
 package io.github.anastaci1a.localica
 
 import io.github.anastaci1a.localica.ui.components.TriggerRole
-
 import io.github.anastaci1a.localica.navigation.GlassRendererMode
-import io.github.anastaci1a.localica.navigation.InterfaceSettings
 import io.github.anastaci1a.localica.ui.engine.*
 import io.github.anastaci1a.localica.ui.spec.*
-
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -15,39 +12,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.PixelMap
-import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.*
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import io.github.anastaci1a.localica.localicaComposeRule as createComposeRule
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.*
+import io.github.anastaci1a.localica.ui.GlassWork
 import io.github.anastaci1a.localica.ui.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
-import kotlin.math.abs
-import kotlin.math.hypot
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
+import kotlin.math.*
 
 // Bulk clock advancement monopolizes the UI thread, delaying native Dialog attachment.
 // Yield Android idleness between opening frames without waiting for a desired morph
@@ -674,27 +654,7 @@ class GlassMorphTest {
             val shadowOwned: Boolean, val expansion: Float)
         val preparationPoints = java.util.concurrent.ConcurrentLinkedQueue<PreparationPoint>()
         var popupView: android.view.View? = null
-        var exportedPoints = 0
         lateinit var probeClock: UiClock
-        val probeLines = java.util.concurrent.ConcurrentLinkedQueue<String>()
-        var awaitIteration = -1
-        fun probeState(event: String, laidOut: Boolean? = null): String {
-            var expansion = 0f
-            probeClock.observe { expansion = anchor.contact.expansion.value }
-            return "$event iteration=$awaitIteration clock=${compose.mainClock.currentTime} " +
-                "window=${popupWindow?.let { System.identityHashCode(it) }} " +
-                "hidden=${anchor.hidden} shadowInModal=${anchor.modalPresent} " +
-                "expansion=$expansion laidOut=$laidOut"
-        }
-        fun flushProbe() {
-            while (true) android.util.Log.i("GlassMorphProbe", probeLines.poll() ?: break)
-            preparationPoints.toList().drop(exportedPoints).forEach { point ->
-                android.util.Log.i("GlassMorphProbe", "preparation nativeNanos=${point.nativeNanos} clock=${point.clockMs} " +
-                    "window=${point.window?.let { System.identityHashCode(it) }} laidOut=${point.laidOut} " +
-                    "hidden=${point.hidden} shadowInModal=${point.shadowOwned} expansion=${point.expansion}")
-                exportedPoints++
-            }
-        }
         fun capturePreparationPoint() {
             if (android.os.Looper.myLooper() !== android.os.Looper.getMainLooper()) return
             probeClock.observe {
@@ -724,9 +684,7 @@ class GlassMorphTest {
                 SideEffect {
                     if (!requestedVisible && cancellations.isNotEmpty()) {
                         capturePreparationPoint()
-                        val delivered = preparationPoints.last()
-                        deliveredClosures.add(delivered)
-                        probeLines.add(probeState("request visible=false") + " nativeNanos=${delivered.nativeNanos}")
+                        deliveredClosures.add(preparationPoints.last())
                     }
                 }
                 GlassMorphPopup(requestedVisible, anchor, { open = false }) {
@@ -737,7 +695,6 @@ class GlassMorphTest {
                         popupWindow = window
                         mounts += Mount(window, compose.mainClock.currentTime,
                             anchor.hidden, anchor.modalPresent, anchor.contact.expansion.value, System.nanoTime())
-                        probeLines.add(probeState("mount", view.isLaidOut) + " nativeNanos=${mounts.last().nativeNanos}")
                         capturePreparationPoint()
                         onDispose {
                             disposed += window
@@ -753,9 +710,7 @@ class GlassMorphTest {
         fun awaitWindow(): android.view.Window {
             repeat(12) {
                 popupWindow?.let { return it }
-                awaitIteration = it
                 compose.mainClock.advanceTimeByFrame()
-                probeLines.add(compose.runOnUiThread { probeState("pre-idle") + " mounts=${mounts.size}" })
                 try {
                     compose.waitUntil(250) { popupWindow != null }
                     return requireNotNull(popupWindow)
@@ -763,7 +718,6 @@ class GlassMorphTest {
                     // No mount in this frame; drain queued work before the next frame.
                 }
                 compose.waitForIdle()
-                probeLines.add(compose.runOnUiThread { probeState("post-idle") + " mounts=${mounts.size}" })
             }
             error("The native dialog did not mount within twelve controlled frames")
         }
@@ -814,7 +768,6 @@ class GlassMorphTest {
                 assertFalse("Cancellation starts before native admission", unready.hidden)
                 assertFalse(unready.shadowOwned)
                 assertEquals(0f, unready.expansion, 0f)
-                probeLines.add(probeState("cancel") + " nativeNanos=${unready.nativeNanos}")
                 cancellations.add(unready)
                 open = false
             }
@@ -822,7 +775,6 @@ class GlassMorphTest {
             // started still mounts its native window, which must stay unready and retire.
             val firstWindow = awaitWindow()
             frame()
-            flushProbe()
             assertEquals("The native owner uses Reduced access", MotionAccess.Reduced,
                 compose.runOnUiThread { probeClock.context?.access })
             assertTrue("A controlled frame delivers the cancellation", deliveredClosures.isNotEmpty())
@@ -903,7 +855,6 @@ class GlassMorphTest {
             assertTrue("Replacement readiness follows its own two measured frames",
                 compose.mainClock.currentTime - mounts.last().clockMs >= 32)
         } finally {
-            flushProbe()
             compose.runOnIdle { open = false }
             compose.mainClock.autoAdvance = true
         }
@@ -1125,72 +1076,21 @@ class GlassMorphTest {
 
     /** #1083: a Fluid menu over its trigger on a stepped clock, in its own window and in each renderer this device has. */
     @androidx.test.filters.SdkSuppress(minSdkVersion = 28)
-    @Test fun aFluidMenuLeavesItsTriggerInOneStepAndRestsAsStock() {
-        lateinit var harness: EngineHarness
-        lateinit var anchor: GlassAnchor
-        lateinit var page: FrostedBackdrop
-        lateinit var home: android.view.View
-        lateinit var popup: android.view.View
-        var open by mutableStateOf(false)
-        var case by mutableStateOf(GlassRendererMode.FlatNone to FluidPopupMotion)
-        var windows = 0; var geometry = 0; var composed = 0; var measured = 0
-        compose.setContent { EngineTheme { key(case) {
-            val (mode, motion) = case
-            val density = LocalDensity.current
-            val spec = remember { ResolvedUiSpec((uiSpec(InterfaceSettings(), UiSpecData(popupMotion = motion),
-                ExpansionGeometryDomain(1000f, 8000f, 1f / 30)) as SpecResult.Accepted).spec, density) }
-            val owned = remember { EngineHarness(spec = spec.spec) }
-            SideEffect { harness = owned }
-            DisposableEffect(owned) { onDispose { owned.close() } }
-            home = LocalView.current
-            CompositionLocalProvider(LocalClockOwner provides owned.clock, LocalUiClock provides owned.clock,
-                LocalEngineContext provides EngineContext(1f / 60, 1000f, MotionAccess.Standard), LocalUiSpec provides spec,
-                LocalGlassRendererRuntime provides remember { GlassRendererRuntime(mode) },
-                LocalGlassAppearance provides LocalGlassAppearance.current.copy(renderer = mode),
-                LocalGlassMorphWorkObserver provides { kind, _, _ -> if (kind == "dialog") windows++ else geometry++ }) {
-                anchor = rememberGlassAnchor()
-                page = rememberFrostedBackdrop(Unit)
-                Box(Modifier.fillMaxSize()) {
-                    Canvas(Modifier.fillMaxSize().recordFrostedBackdrop(page)) { drawRect(Brush.verticalGradient(listOf(Color.Green, Color.Blue))) }
-                    CompositionLocalProvider(LocalFrostedBackdrop provides page) {
-                        LiquidGlassSurface(Modifier.align(Alignment.CenterEnd).padding(24.dp).size(CompactControlSize).glassAnchor(anchor).testTag("flight-trigger")) { }
-                        GlassMenu(open, anchor, { open = false }) {
-                            popup = LocalView.current
-                            SideEffect { composed++ }
-                            Box(Modifier.layout { child, constraints -> measured++; val box = child.measure(constraints); layout(box.width, box.height) { box.place(0, 0) } }
-                                .size(200.dp, 240.dp).background(Color.Red))
-                        }
-                    }
-                }
-            }
-        } } }
-        fun step() { compose.runOnUiThread { harness.advance(1.0 / 60) }; compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
-        fun capture() = compose.onNode(isDialog()).captureToImage().toPixelMap()
-        fun channels() = compose.runOnUiThread { harness.clock.activeCount }
-        fun flights() = channels() > 0
-        fun admit() {
-            compose.mainClock.autoAdvance = false
-            compose.runOnUiThread { open = true }
-            var steps = 0
-            while (!compose.runOnUiThread { anchor.modalPresent }) {
-                if (case.second == FluidPopupMotion)
-                    assertFalse("The trigger is hidden before its menu's window has a body", compose.runOnUiThread { anchor.hidden })
-                step(); assertTrue("The menu is never admitted", steps++ < 300)
-            }
-            // The average fallback's colour arrives from a readback, which is no part of the flight.
-            if (case.first == GlassRendererMode.Normal && android.os.Build.VERSION.SDK_INT < 33) compose.waitUntil(10_000) { page.fallback != null }
+    @Test fun aFluidMenuLeavesItsTriggerInOneStepAndRestsAsStock() { MenuFlight(compose).apply {
+        var composed = 0; var measured = 0
+        show({ Modifier.align(Alignment.CenterEnd).padding(24.dp).size(CompactControlSize) }) {
+            SideEffect { composed++ }
+            Box(Modifier.layout { child, constraints -> measured++; val box = child.measure(constraints); layout(box.width, box.height) { box.place(0, 0) } }
+                .size(200.dp, 240.dp).background(Color.Red))
         }
+        fun flights() = channels() > 0
+        val trigger = compose.onNodeWithTag("flight-trigger").fetchSemanticsNode().boundsInRoot
         try {
             for (mode in GlassRendererMode.entries) {
-                compose.mainClock.autoAdvance = true
-                compose.runOnUiThread { open = false; case = mode to FluidPopupMotion }
-                compose.waitForIdle()
-                val trigger = compose.onNodeWithTag("flight-trigger").fetchSemanticsNode().boundsInRoot
-                admit()
+                admit(mode, FluidPopupMotion)
                 assertTrue("The trigger hides in the step that gives its menu a body", compose.runOnUiThread { anchor.hidden })
                 var last = capture()
                 // The menu's material and shadow reach no further than the trigger's own on the first frame.
-                fun corner(view: android.view.View) = IntArray(2).let { at -> compose.runOnUiThread { view.getLocationOnScreen(at) }; Offset(at[0].toFloat(), at[1].toFloat()) }
                 val body = trigger.translate(corner(home) - corner(popup) - compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot.topLeft)
                 val reach = body.inflate(with(compose.density) { 24.dp.toPx() } + 2f)
                 assertTrue("$mode: the first frame shows no body", last[body.center.x.roundToInt(), body.center.y.roundToInt()].alpha > .9f)
@@ -1219,9 +1119,7 @@ class GlassMorphTest {
                 assertRests(mode, frame, last, capture())
                 repeat(40) { step() }
                 val fluid = capture()
-                compose.mainClock.autoAdvance = true
-                compose.runOnUiThread { open = false; case = mode to StockPopupMotion }
-                compose.waitForIdle(); admit()
+                admit(mode, StockPopupMotion)
                 var steps = 0
                 while (flights()) { step(); assertTrue(steps++ < 600) }
                 repeat(40) { step() }
@@ -1230,7 +1128,109 @@ class GlassMorphTest {
                 assertEquals("$mode: at rest a Fluid menu differs from the stock one by up to $largest levels", 0, count)
             }
         } finally { compose.mainClock.autoAdvance = true }
+    } }
+    private fun capture() = compose.onNode(isDialog()).captureToImage().toPixelMap()
+    private fun corner(view: android.view.View) = IntArray(2).let { at -> compose.runOnUiThread { view.getLocationOnScreen(at) }; Offset(at[0].toFloat(), at[1].toFloat()) }
+
+    /** The trigger lies over the menu's bottom right. The menu is one row, two-coloured down to 140 dp and empty below it, where the face shows, which is
+     * two-coloured from side to side. Places are in dp from the menu's corner. */
+    private fun colouredFlight() = MenuFlight(compose).apply {
+        show({ Modifier.offset(200.dp, 560.dp).size(120.dp, 44.dp).clickable { opens++; open = true } }, {
+            Row(Modifier.fillMaxSize().clickable { faces++ }) { for (colour in listOf(Color.Red, Color.Blue)) Box(Modifier.weight(1f).fillMaxHeight().background(colour)) }
+        }) { Column(Modifier.size(250.dp, 222.dp).clickable { rows++ }) { Box(Modifier.size(250.dp, 112.dp).background(Color.Red)); Box(Modifier.size(250.dp, 20.dp).background(Color.Blue)) } }
     }
+    private fun surface() = compose.onNodeWithTag("glass-morph-surface", useUnmergedTree = true)
+    private fun at(x: Float, y: Float) = Offset(x, y) * compose.density.density
+
+    /** #1109: what a flight does to its content, in each renderer: opacity, cut, zoom and blur, and all of them on through a reversal. */
+    @androidx.test.filters.SdkSuppress(minSdkVersion = 28)
+    @Test fun aFluidFlightCutsItsContentSharplyAndBlursItOnlyInGlass() { colouredFlight().apply {
+        val work = mutableListOf<String>()
+        compose.runOnUiThread { GlassWork.observer = { work.add(it) } }
+        fun PixelMap.red(at: Offset) = (at + surface().fetchSemanticsNode().boundsInRoot.topLeft - compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot.topLeft)
+            .let { this[it.x.toInt(), it.y.toInt()] }.let { (it.red - it.blue) * it.alpha }
+        /** The part of the contrast [reach] dp about an edge that lies within three pixels of it. */
+        fun PixelMap.hardness(edge: Offset, along: Offset, reach: Float): Float {
+            val (near, whole) = listOf(3f, reach * compose.density.density).map { abs(red(edge + along * it) - red(edge - along * it)) }
+            assertTrue("No edge at $edge: $whole", whole > .25f)
+            return near / whole
+        }
+        val right = Offset(1f, 0f); val down = Offset(0f, 1f)
+        try { for (mode in GlassRendererMode.entries) {
+            val blurs = mode == GlassRendererMode.Normal && android.os.Build.VERSION.SDK_INT >= 31
+            compose.runOnUiThread { work.clear() }
+            admit(mode, FluidPopupMotion, 6)
+            var image = capture()
+            for ((name, hardness) in listOf("row" to image.hardness(at(149f, 154.6f), down, 12f), "face" to image.hardness(at(179.9f, 192f), right, 12f), "aperture" to image.hardness(at(170f, 189.3f), down, 5f)))
+                assertTrue("$mode: the $name's edge keeps $hardness of its contrast", if (blurs) hardness < .6f else hardness > .9f)
+            assertEquals("$mode: the face is drawn outside the outline", 0f, image.red(at(170f, 207.5f)), .03f)
+            if (mode == GlassRendererMode.FlatNone) for ((frame, opacity) in listOf(.371f, .270f, .186f, .119f, .068f).withIndex()) {
+                if (frame > 0) { step(); image = capture() }
+                assertEquals("The face at frame ${frame + 6}", opacity, image.red(at(170f, 191f)), .02f)
+            }
+            compose.runOnUiThread { assertEquals("$mode: layers", mode == GlassRendererMode.Normal, "layer" in work) }
+            // Opacity, place and hardness of the row's edge.
+            fun looks() = capture().let { map ->
+                val edge = (at(0f, 100f).y.toInt()..at(0f, 183f).y.toInt()).map { Offset(at(149f, 0f).x, it.toFloat()) }.maxBy { map.red(it - down * 3f) - map.red(it + down * 3f) }
+                listOf(map.red(edge - at(0f, 12f)), edge.y / compose.density.density, map.hardness(edge, down, 12f))
+            }
+            admit(mode, FluidPopupMotion, 5)
+            val seen = List(4) { frame -> if (frame == 2) compose.runOnUiThread { dismiss() }; if (frame > 0) step(); looks() }
+            for ((look, slack) in listOf(.02f, 1f, .1f).withIndex()) {
+                val steps = seen.zipWithNext { a, b -> abs(b[look] - a[look]) }
+                assertTrue("$mode: look $look jumps where the flight turns: $steps", steps[1] <= max(steps[0], steps[2]) + slack)
+            }
+        } } finally { compose.runOnUiThread { GlassWork.observer = null } }
+    } }
+
+    @Test fun aFluidMenusRowsTakePressesOverItsFaceOnceTheyAreReady() { colouredFlight().apply {
+        fun press() = surface().performTouchInput { down(at(125f, 119f)); up() }
+        admit(GlassRendererMode.FlatNone, FluidPopupMotion, 8); press()
+        assertEquals("Frame 8: rows and faces pressed", 0 to 0, rows to faces)
+        step(); press(); assertEquals("Frame 9: rows and faces pressed", 1 to 0, rows to faces)
+        while (channels() > 0) step(); press()
+        assertEquals("At rest: rows and faces pressed, dismissals", Triple(2, 0, 0), Triple(rows, faces, dismissals))
+    } }
+
+    /** The window cancels its own input when a menu closes, so these presses go to the surface. */
+    @Test fun aPressBesideAFluidMenuDismissesItOnceAndOnlyWhenItLifts() { colouredFlight().apply {
+        fun held() { admit(GlassRendererMode.FlatNone, FluidPopupMotion, 3); surface().performTouchInput { down(at(12f, 12f)) } }
+        held(); surface().performTouchInput { cancel() }; val before = opened(); step()
+        assertEquals("A cancelled press", 0, dismissals); assertTrue("A cancelled press leaves the menu opening", opened() > before)
+        held(); compose.runOnUiThread { open = false }; step(); surface().performTouchInput { up() }
+        assertEquals("A press on a menu that its caller has closed", 0, dismissals)
+        held(); compose.runOnUiThread { dismiss() }; surface().performTouchInput { up() }
+        assertEquals("A press on a menu that Back has closed", 1, dismissals)
+    } }
+
+    /** #1109: real input at 50, 100, 150, 250 and 400 ms of each way, from a finger that moves and from one that lifts at once. */
+    @Test fun aPressTurnsAFluidFlightRound() { colouredFlight().apply {
+        val instrumentation = InstrumentationRegistry.getInstrumentation(); val trigger = compose.onNodeWithTag("flight-trigger").fetchSemanticsNode().boundsInRoot.center
+        fun press(view: android.view.View, place: Offset, moves: Boolean) {
+            compose.waitUntil(10_000) { view.hasWindowFocus() }
+            val at = corner(view) + place; val start = android.os.SystemClock.uptimeMillis()
+            if (moves) assertTrue(androidx.test.uiautomator.UiDevice.getInstance(instrumentation).swipe(at.x.toInt(), at.y.toInt(), at.x.toInt() + 6, at.y.toInt() + 6, 5))
+            else for (action in 0..1) android.view.MotionEvent.obtain(start, android.os.SystemClock.uptimeMillis(), action, at.x, at.y, 0).let {
+                it.source = android.view.InputDevice.SOURCE_TOUCHSCREEN; assertTrue(instrumentation.uiAutomation.injectInputEvent(it, true)); it.recycle()
+            }
+            compose.waitForIdle()
+        }
+        for (frame in listOf(3, 6, 9, 15, 24)) for (moves in listOf(true, false)) {
+            val name = "frame $frame, ${if (moves) "moving" else "at once"}"
+            admit(GlassRendererMode.FlatNone, FluidPopupMotion, frame)
+            // Beside the drawn menu while it is small, then above its full size.
+            press(popup, surface().fetchSemanticsNode().boundsInRoot.topLeft + at(12f, if (frame < 10) 12f else -40f), moves)
+            repeat(12) { step() }
+            assertTrue("Open, $name: the menu stays open at ${opened()}", opened() < .5f)
+            assertEquals("Open, $name: dismissals and rows pressed", 1 to 0, dismissals to rows)
+            admit(GlassRendererMode.FlatNone, FluidPopupMotion); while (channels() > 0) step()
+            compose.runOnUiThread { open = false }; repeat(frame) { step() }
+            press(home, trigger, moves)
+            var steps = 0
+            while (opened() < .9f) { step(); assertTrue("Close, $name: the menu stays closed", steps++ < 300) }
+            assertEquals("Close, $name: opens, dismissals and rows pressed", Triple(1, 0, 0), Triple(opens, dismissals, rows))
+        }
+    } }
 
     private fun assertRests(mode: GlassRendererMode, frame: Int, last: PixelMap, next: PixelMap) {
         val window = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot.topLeft

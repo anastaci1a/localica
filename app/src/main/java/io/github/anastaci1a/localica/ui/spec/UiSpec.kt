@@ -218,8 +218,8 @@ internal fun FluidMotion.companionOrigin(pivotMid: Float, menuMid: Float, menuSt
 internal fun fluidKick(amount: Float, pivotMidY: Float, menuTop: Float, menuHeight: Float) = ((pivotMidY-menuTop)/menuHeight).coerceIn(0f,1f).let { c -> (2*c-1)*amount*((menuHeight-60)/140).coerceIn(.5f,1f) }
 /** Z: the content zoom of a menu [menuHeight] tall. */
 internal fun FluidMotion.zoom(menuHeight: Float) = ((menuHeight-zoomFromPt)/zoomSpanPt).coerceIn(0f,1f).let { t -> (1-t)*zoomSmall+t*zoomLarge }
-/** The content law at progress [p] as (opacity, blur radius): a glass background cross-blurs, any other fades in by the knee. */
-internal fun FluidMotion.content(p: Float, glass: Boolean) = if(glass) (p to contentBlur*(1-p)) else ((p/opacityKnee).coerceIn(0f,1f) to 0f)
+/** The width in dp of the Gaussian that blurs a slot's content at its own progress [p]. */
+internal fun FluidMotion.crossBlur(p: Float) = contentBlur*(1-p.coerceIn(0f,1f))
 /** The queue: an action whose threshold (stored delay x [FluidMotion.scale]) is [thresholdMs] runs at the first timer firing at or after it. */
 internal fun FluidMotion.queueMs(thresholdMs: Float) = ceil(thresholdMs/quantumMs)*quantumMs
 /** The finish test: a channel ends when |(target - value) + velocity x 2 zeta / omega| <= [tolerance] squared. */

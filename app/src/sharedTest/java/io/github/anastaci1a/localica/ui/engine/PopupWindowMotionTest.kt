@@ -124,4 +124,20 @@ class PopupWindowMotionTest {
         motion.dispose()
     }
 
+    @Test fun aFluidFlightFadesBlursAndEnlargesItsContentByItsOwnTwoChannels() {
+        val fluid = (uiSpec(InterfaceSettings(), UiSpecData(popupMotion = FluidPopupMotion), ExpansionGeometryDomain(1000f, 4000f, 1f / 30)) as SpecResult.Accepted).spec
+        EngineHarness(spec = fluid).use { h ->
+            h.clock.configure(EngineContext(1f / 60, 1000f, MotionAccess.Standard), fluid); val motion = PopupWindowMotion(h.clock, fluid.expansion, "fluid", false, quiet = false, kind = PopupKind.Menu)
+            // At g: the menu's cross-blur, then the opacity of a glass trigger's face and of a plain icon.
+            for ((g, looks) in mapOf(-.0157f to listOf(4f, 1f, 1f), 0f to listOf(4f, 1f, 1f), .35f to listOf(2.6f, .65f, 1f), .5f to listOf(2f, .5f, .76923f), .85f to listOf(.6f, .15f, .23077f),
+                    1f to listOf(0f, 0f, 0f), 1.0289f to listOf(0f, 0f, 0f))) listOf(motion.crossBlur(g), motion.faceOpacity(g, false), motion.faceOpacity(g, true)).zip(looks).forEach { (v, e) -> assertEquals("g $g", e, v, 1e-5f) }
+            motion.show(true); motion.place(Rect(984f, 174f, 1116f, 306f), Rect(390f, 330f, 1140f, 1230f), 3f, corner = 75f); while (h.clock.activeCount > 0) h.advance(1.0 / 60)
+            assertTrue(motion.expansion.acknowledgeNativeGate(motion.expansion.nativeGeneration)); h.advance(1.0 / 60) // frame 1
+            for ((e, v) in listOf(1.0471f to motion.zoom(300f), 1.0553f to motion.zoom(238f), .359f to motion.lens())) assertEquals(e, v, 1e-3f)
+            // Past its rest the zoom channel is below 0: a content a little small, and no blur of a negative width.
+            assertEquals(.99247f, List(60) { h.advance(1.0 / 60); motion.zoom(238f).also { if (it < 1f) assertEquals(0f, motion.lens(), 0f) } }.min(), 1e-4f); motion.dispose()
+        }
+        // 1, 2, 4 and .16 dp at density 3; the last is no blur at all.
+        for ((sigma, radius) in mapOf(3f to 4.330f, 6f to 9.526f, 12f to 19.919f, .48f to 0f)) assertEquals(radius, blurRadius(sigma), 1e-3f); assertNull(blurEffect(0f))
+    }
 }
