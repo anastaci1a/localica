@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 14958
+budget = 15936
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -20,12 +20,12 @@ production = ["catalogue/build.gradle.kts", "catalogue/src/main/**"]
 tests = ["catalogue/src/test/**"]
 commands = []
 config = []
-deps = ["ui_spec"]
+deps = ["skin_android", "ui_renderer", "ui_spec"]
 public = []
-uses = ["name:Action", "name:Changed", "name:Element", "name:Event", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Pick", "name:Role", "name:Screen", "name:Slider", "name:Switch", "name:Switched", "name:Tapped", "name:Text", "name:problems"]
-budget = 1400
+uses = ["name:PlainSkin", "name:Renderer", "name:Action", "name:Changed", "name:Element", "name:Event", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Pick", "name:Role", "name:Screen", "name:Slider", "name:Switch", "name:Switched", "name:Tapped", "name:Text", "name:problems"]
+budget = 1393
 page = "docs/catalogue.md"
-stamp = "a4d54a0da3ae649b75c35775d7ef59922be6586ca7f674b27a0111d7af9bfbe3"
+stamp = "de25e4213ed9621d7a68742eaea7585c31b81a83c0a3b5b7e6cf1800378ac2d6"
 
 [components.ui_spec]
 role = "ui-spec"
@@ -55,7 +55,7 @@ public = ["name:Appearance", "name:Colors", "name:Context", "name:Flow", "name:K
 uses = ["name:GroupKind", "name:Role"]
 budget = 570
 page = "docs/ui_skin.md"
-stamp = "4c4275717417bab25fe12470af6b7cedcd935a8f42f9d8a716bf85725a09ebb7"
+stamp = "ea687cb1951123567918df362275d3c4edfe97cbd76512f3a2b4b6921880d990"
 
 [components.skin_android]
 role = "skin-android"
@@ -70,4 +70,19 @@ public = ["name:PlainSkin"]
 uses = ["name:Appearance", "name:Colors", "name:Context", "name:Kind", "name:Material", "name:Materials", "name:Motion", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:GroupKind", "name:Role"]
 budget = 553
 page = "docs/skin_android.md"
-stamp = "7a34ea0b8b61120f9f7e9e201c684a4bccbb48e73e779053f458d1afbb3a8028"
+stamp = "b7f6958a15a00f1d194aa7db279473d99ed4f6ff6947b50faf0bcfd4b93f4226"
+
+[components.ui_renderer]
+role = "ui-renderer"
+paths = ["ui_renderer/**"]
+production = ["ui_renderer/build.gradle.kts", "ui_renderer/src/main/**"]
+tests = ["ui_renderer/src/androidTest/**"]
+commands = []
+config = []
+names = ["Renderer"]
+deps = ["skin_android", "ui_skin", "ui_spec"]
+public = ["name:Renderer"]
+uses = ["name:PlainSkin", "name:Appearance", "name:Context", "name:Kind", "name:Lettering", "name:Skin", "name:Tone", "name:Action", "name:Element", "name:Event", "name:Group", "name:GroupKind", "name:Id", "name:Pick", "name:Screen", "name:Slider", "name:Switch", "name:Tapped", "name:Text"]
+budget = 846
+page = "docs/ui_renderer.md"
+stamp = "e457d36a287dcfc4bfd9d9862352ba8b0f5bf080c0d7174db1e867070ee28dae"

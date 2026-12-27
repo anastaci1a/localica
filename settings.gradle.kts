@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "localica"
 
-include(":catalogue", ":skin_android", ":ui_skin", ":ui_spec")
+include(":catalogue", ":skin_android", ":ui_renderer", ":ui_skin", ":ui_spec")

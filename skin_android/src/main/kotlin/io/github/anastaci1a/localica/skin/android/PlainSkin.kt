@@ -29,8 +29,8 @@ import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.TextStyles
 
-// Every value below is a public default of Material 3 1.4.0, or a number copied from the Material
-// name beside it. None is invented (P8.3). See docs/skin_android.md.
+// Every color, text style and number below is a public default of Material 3 1.4.0, or copied from
+// the Material name beside it. None is invented (P8.3). See docs/skin_android.md.
 
 private val light = lightColorScheme()
 private val dark = darkColorScheme()

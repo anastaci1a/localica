@@ -37,10 +37,8 @@ android {
 }
 
 dependencies {
-    implementation(project(":ui_spec"))
-    implementation(platform(libs.compose.bom))
+    implementation(project(":skin_android"))
+    implementation(project(":ui_renderer"))
     implementation(libs.androidx.activity)
-    implementation(libs.compose.foundation)
-    implementation(libs.compose.ui)
     testImplementation(libs.junit)
 }

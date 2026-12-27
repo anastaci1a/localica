@@ -52,8 +52,8 @@ class CatalogueTest {
         val answers =
             elements(used)
                 .filterIsInstance<Action>()
-                .associate { it.label to next(used, Tapped(it.id)) }
+                .associate { it.id.value to next(used, Tapped(it.id)) }
                 .filterValues { it != used }
-        assertEquals(mapOf("Reset" to State(), "Tap me" to used.copy(taps = 4)), answers)
+        assertEquals(mapOf("reset" to State(), "row.count" to used.copy(taps = 4)), answers)
     }
 }

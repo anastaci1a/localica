@@ -34,7 +34,13 @@ Run every check, and hand in only when all pass.
 ```sh
 node .hull/hull.mjs check --base origin/main
 npx --yes prettier@3.10.1 --check .
-./gradlew ktfmtCheck detekt lintDebug testDebugUnitTest assembleRelease
+./gradlew ktfmtCheck detekt lintDebug testDebugUnitTest assembleRelease assembleDebugAndroidTest
+```
+
+CI does not run the device tests. Run them on a phone or an emulator that `adb` sees, or report that you had none:
+
+```sh
+./gradlew :ui_renderer:connectedDebugAndroidTest
 ```
 
 `./gradlew ktfmtFormat` rewrites Kotlin files into the required format.

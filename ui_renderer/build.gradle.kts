@@ -1,0 +1,19 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.detekt)
+}
+
+android {
+    namespace = "io.github.anastaci1a.localica.ui.renderer"
+    testOptions { targetSdk = 36 }
+    defaultConfig { testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+}
+
+dependencies {
+    api(project(":ui_skin"))
+    androidTestImplementation(project(":skin_android"))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
+}

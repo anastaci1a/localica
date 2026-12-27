@@ -6,7 +6,7 @@ Localica is an offline music player for Android with playlists and multiple queu
 
 The app says what is on a screen. A skin decides how that looks, moves and responds. The UI system is the only part that knows both, so the same system can serve another app, and the same app can wear another skin.
 
-Everything here follows from eight [principles](docs/principles.md). The work is cut into milestones, and each one is something to hold and judge before the next begins. The demo app, [Localica Catalogue](docs/catalogue.md), installs and opens to a blank screen.
+Everything here follows from eight [principles](docs/principles.md). The work is cut into milestones, and each one is something to hold and judge before the next begins. The demo app, [Localica Catalogue](docs/catalogue.md), opens to a screen of rows that can be tapped, in light and dark.
 
 ## Usage
 
@@ -35,6 +35,7 @@ Each module has its own page under `docs/` that lists what the module offers.
 | -------------------------------------- | ---------------------------------------------- |
 | [`ui_spec`](docs/ui_spec.md)           | The language an app describes a screen in      |
 | [`ui_skin`](docs/ui_skin.md)           | What a skin gives, and the recipes that follow |
+| [`ui_renderer`](docs/ui_renderer.md)   | Shows a screen in a skin and reports the taps  |
 | [`skin_android`](docs/skin_android.md) | The plain Android skin, in light and dark      |
 | [`catalogue`](docs/catalogue.md)       | The demo app                                   |
 

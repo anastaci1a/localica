@@ -86,6 +86,7 @@ interface Motion {
 /** What the phone is set to. The renderer reads it; a screen never sees it. */
 data class Appearance(val tone: Tone)
 
+/** The phone's light or dark setting. See docs/ui_skin.md. */
 enum class Tone {
     Light,
     Dark,

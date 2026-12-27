@@ -1,0 +1,4 @@
+# Compose names a composable that shows something like a type, with a capital.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ["Composable"]

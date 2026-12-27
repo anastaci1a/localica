@@ -49,7 +49,7 @@ A skin gives six basics (P2.1 of the [principles](principles.md)). A recipe says
 | `SliderThumb`                | Anywhere | None                                          | `control` | `accent`                             | None                                | None                                                             |
 | Anything else                | Anywhere | None                                          | Rectangle | None                                 | `Line`                              | `body` in `text`, or in `destructive` if so                      |
 
-1. "On a bar" means that the surface is not `materials.content`.
+1. "On a bar" means that the surface is not `materials.content`. A skin therefore gives page and bar as two materials, even if they look alike.
 2. A subtitle and a detail are `caption` in `quiet`.
 3. Where `enabled` is false, words and thumbs are `disabled`, and `accent` as a fill becomes `fill`.
 4. A slider's track is two pieces: selected before the thumb, not selected after it.

@@ -4,20 +4,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import io.github.anastaci1a.localica.skin.android.PlainSkin
+import io.github.anastaci1a.localica.ui.renderer.Renderer
 
 class CatalogueActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val background = if (isSystemInDarkTheme()) Color.Black else Color.White
-            Box(Modifier.fillMaxSize().background(background))
+            var state by rememberSaveable { mutableStateOf(State()) }
+            Renderer(catalogue(state), PlainSkin) { state = next(state, it) }
         }
     }
 }

@@ -24,7 +24,7 @@ jobs:
           LOCALICA_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.LOCALICA_RELEASE_KEYSTORE_PASSWORD }}
           LOCALICA_RELEASE_KEY_ALIAS: ${{ secrets.LOCALICA_RELEASE_KEY_ALIAS }}
           LOCALICA_RELEASE_KEY_PASSWORD: ${{ secrets.LOCALICA_RELEASE_KEY_PASSWORD }}
-        run: ./gradlew ktfmtCheck detekt lintDebug testDebugUnitTest assembleRelease
+        run: ./gradlew ktfmtCheck detekt lintDebug testDebugUnitTest assembleRelease assembleDebugAndroidTest
       - uses: actions/upload-artifact@v6
         with:
           name: localica-catalogue

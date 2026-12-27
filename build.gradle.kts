@@ -1,4 +1,5 @@
 import com.android.build.api.dsl.CommonExtension
+import io.gitlab.arturbosch.detekt.extensions.DetektExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 plugins {
@@ -11,6 +12,13 @@ plugins {
 }
 
 subprojects {
+    pluginManager.withPlugin("io.gitlab.arturbosch.detekt") {
+        configure<DetektExtension> {
+            config.setFrom(rootProject.file("gradle/detekt.yml"))
+            buildUponDefaultConfig = true
+            source.setFrom("src")
+        }
+    }
     pluginManager.withPlugin("org.jetbrains.kotlin.android") {
         configure<KotlinAndroidProjectExtension> { jvmToolchain(17) }
         extensions.configure<CommonExtension<*, *, *, *, *, *>>("android") {
