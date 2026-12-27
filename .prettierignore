@@ -1,0 +1,3 @@
+# Copied unchanged from the Hull project, or written by it.
+.hull/
+.github/workflows/hull.yml

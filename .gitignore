@@ -1,0 +1,14 @@
+# Local tools and operating systems
+.idea/
+.gradle/
+.kotlin/
+local.properties
+.DS_Store
+
+# Build outputs
+**/build/
+*.apk
+*.aab
+
+# Structure check runtime
+.hull/node_modules/

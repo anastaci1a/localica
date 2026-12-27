@@ -1,0 +1,61 @@
+name: Hull
+
+on: [pull_request, push]
+permissions: { contents: read }
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22', package-manager-cache: false }
+      - name: Check structure and docs
+        env:
+          HULL_REVIEW_KEY: ${{ vars.HULL_REVIEW_KEY }}
+          HULL_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HULL_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          base="$HULL_BASE"
+          if [[ "$base" == 0000000000000000000000000000000000000000 ]]; then
+            base=$(git merge-base HEAD "refs/remotes/origin/$HULL_DEFAULT_BRANCH"); fi
+          npm install --prefix "$RUNNER_TEMP/hull" --no-save --package-lock=false --ignore-scripts marked@15.0.12 web-tree-sitter@0.27.2 yaml@2.8.2 prettier@3.10.1 @lumis-sh/wasm-javascript@0.26.6 @lumis-sh/wasm-kotlin@0.26.7 @lumis-sh/wasm-python@0.26.7 @lumis-sh/wasm-toml@0.26.4 @lumis-sh/wasm-gitignore@0.26.4
+          export NODE_PATH="$RUNNER_TEMP/hull/node_modules" HULL_SHFMT="$RUNNER_TEMP/hull/shfmt"
+          (
+            cd "$RUNNER_TEMP/hull"
+            curl --fail-early -fsSL https://codeload.github.com/nverno/tree-sitter-jq/tar.gz/1e139eba1fd3a9c34a36f0f0f47ed8b73c9b4636 -o jq.tgz \
+              https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-24/wasi-sdk-24.0-x86_64-linux.tar.gz -o sdk.tgz \
+              https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_linux_amd64 -o shfmt
+            sha256sum -c <<'SUMS'
+          b8fcdeda02eeafe88d14ba406ae1cc0bb5306c457340c356c928fb7edad1dc5a  jq.tgz
+          c6c38aab56e5de88adf6c1ebc9c3ae8da72f88ec2b656fb024eda8d4167a0bc5  sdk.tgz
+          SUMS
+            tar xzf jq.tgz
+            tar xzf sdk.tgz
+            mkdir -p "$NODE_PATH/tree-sitter-jq"
+            wasi-sdk-24.0-x86_64-linux/bin/clang --target=wasm32-wasi -Os -fPIC -nostdlib -shared -Wl,--no-entry,--export=tree_sitter_jq,--allow-undefined -o "$NODE_PATH/tree-sitter-jq/tree-sitter-jq.wasm" tree-sitter-jq-*/src/parser.c
+            rust=77a3747266f4d621d0757825e6b11edcbf991ca5
+            curl --fail-early -fsSL "https://codeload.github.com/tree-sitter/tree-sitter-rust/tar.gz/$rust" -o rust.tgz \
+              https://github.com/tree-sitter/tree-sitter/releases/download/v0.26.11/tree-sitter-linux-x64.gz -o cli.gz
+            sha256sum -c <<'RUST'
+          dee82ddfd01bfc3a8ed201cc03b56448107d3217a4b3a7a8fc7fa6bc32b2405b  rust.tgz
+          8dac3c89bb632eece700ea7a261ad963b251f2228c4aef3b58458ebea8dbe4eb  cli.gz
+          RUST
+            gzip -dc cli.gz >tree-sitter
+            chmod +x tree-sitter
+            tar xzf rust.tgz
+            (
+              cd "tree-sitter-rust-$rust"
+              sed -i 's/\[0-9a-fA-F\]+\\}/([0-9a-fA-F]_*){1,6}\\}/g' grammar.js
+              echo 'ad059f707b0f6dc4564d02a82bab48abca1839ed8d589b8dcb127e30fdef0ce1  grammar.js' | sha256sum -c -
+              ../tree-sitter generate --abi 15
+              dir="$NODE_PATH/tree-sitter-rust"
+              mkdir -p "$dir"
+              ../wasi-sdk-24.0-x86_64-linux/bin/clang --target=wasm32-wasi -Os -fPIC -nostdlib -shared -Wl,--no-entry,--export=tree_sitter_rust,--allow-undefined -Isrc -o "$dir/tree-sitter-rust.wasm" src/parser.c src/scanner.c
+              cp LICENSE "$dir/"
+            )
+            chmod +x shfmt
+          )
+          checker=.hull/hull.mjs
+          if [[ template/hull.yml -ef .github/workflows/hull.yml ]]; then checker=scorer/hull.mjs; fi
+          node "$checker" check --base "$base"

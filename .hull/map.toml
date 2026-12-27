@@ -1,0 +1,13 @@
+[components.project]
+role = "project"
+paths = [".editorconfig", ".github/**", ".gitignore", ".hull/**", ".prettierignore", "AGENTS.md", "CODING.md", "DOCUMENTATION.md", "LICENSE", "README.md", "docs/**"]
+production = [".hull/hull.mjs"]
+tests = []
+commands = []
+config = []
+deps = []
+public = []
+uses = []
+budget = 10484
+page = "README.md"
+stamp = "d91f905869a2db62f02279c66bd18d955a5459e2b26a80df1be05db54bac4aa6"

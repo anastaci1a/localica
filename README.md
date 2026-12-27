@@ -1,0 +1,38 @@
+# Localica
+
+Localica is an offline music player for Android with playlists and multiple queues. This repository rebuilds it from an empty tree on a UI system that knows nothing about music.
+
+## Purpose
+
+The app says what is on a screen. A skin decides how that looks, moves and responds. The UI system is the only part that knows both, so the same system can serve another app, and the same app can wear another skin.
+
+Everything here follows from eight [principles](docs/principles.md). The work is cut into milestones, and each one is something to hold and judge before the next begins. Nothing is installable yet.
+
+## Usage
+
+Read the four documents below before changing anything.
+
+| Document                                     | What it settles                                          |
+| -------------------------------------------- | -------------------------------------------------------- |
+| [Principles](docs/principles.md)             | The eight principles and the rules that follow from them |
+| [Coding specification](CODING.md)            | Structure, formatting, linting, comments and tests       |
+| [Documentation guidelines](DOCUMENTATION.md) | Where documentation lives and how it is written          |
+| [Contributor instructions](AGENTS.md)        | How a person or a coding agent works in this repository  |
+
+Every change must pass the structure check. With Node 22 and the packages named in the workflow installed, run it from the root:
+
+```sh
+node .hull/hull.mjs check --base origin/main
+```
+
+## Interface
+
+The repository has no commands or public names of its own yet. Each module adds its own page under `docs/` when it lands, and that page lists what the module offers.
+
+## Dependencies
+
+None. The structure check runs on the vendored scorer in `.hull/`, which is copied unchanged from the Hull project.
+
+## Outputs
+
+The structure check prints one receipt and passes or fails. The app itself arrives with the first milestones.
