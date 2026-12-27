@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +34,7 @@ import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.GroupKind
+import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
 
 /**
@@ -41,6 +44,8 @@ import io.github.anastaci1a.localica.ui.spec.Screen
 @Composable
 fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
     val appearance = Appearance(if (isSystemInDarkTheme()) Tone.Dark else Tone.Light)
+    val live = remember { mutableStateMapOf<Id, Float>() }
+    val stage = remember(skin, appearance, onEvent) { Stage(skin, appearance, live, onEvent) }
     val screens = generateSequence(screen) { it.inside }.toList()
     val shown = screens.last()
     val large = Lettering(skin.text.largeTitle, skin.colors.text)
@@ -63,7 +68,7 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
             BackToTop(list, skin)
             Bar(WindowInsetsSides.Top, skin, appearance, fade) {
                 Words(shown.title, small, appearance, fade.weight(1f).then(heads))
-                for (group in shown.header) Strip(group, floating, skin, appearance, onEvent)
+                for (group in shown.header) Strip(group, floating, stage)
             }
             LazyColumn(
                 Modifier.weight(1f),
@@ -79,7 +84,7 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
                     if (group.kind == GroupKind.Toolbar) {
                         item(group.id.value to group.kind) {
                             Box(Modifier.padding(horizontal = skin.spacing.edge)) {
-                                Strip(group, page, skin, appearance, onEvent)
+                                Strip(group, page, stage)
                             }
                         }
                     } else {
@@ -87,7 +92,7 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
                         // RendererTest.
                         items(group.elements.size, { group.elements[it].id.value }) {
                             val place = Context(group.kind, page)
-                            ElementView(group.elements[it], place, skin, appearance, onEvent)
+                            ElementView(group.elements[it], place, stage)
                         }
                     }
                 }
@@ -95,7 +100,7 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
         }
         Bar(WindowInsetsSides.Bottom, skin, appearance, Modifier) {
             for (group in screens.flatMap { it.navigation }) {
-                Strip(group, floating, skin, appearance, onEvent)
+                Strip(group, floating, stage)
             }
         }
     }

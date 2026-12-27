@@ -2,8 +2,11 @@ package io.github.anastaci1a.localica.skin.android
 
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Role
+import io.github.anastaci1a.localica.ui.spec.Sort
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,7 +20,11 @@ class PlainSkinTest {
             surfaces.flatMap { surface ->
                 Role.entries.flatMap { role ->
                     either.flatMap { enabled ->
-                        either.map { Context(container, surface, role, enabled, selected = it) }
+                        either.flatMap { selected ->
+                            Sort.entries.map {
+                                Context(container, surface, role, enabled, selected, it)
+                            }
+                        }
                     }
                 }
             }
@@ -31,7 +38,9 @@ class PlainSkinTest {
                 val name = "$kind in $context"
                 val recipe = PlainSkin.recipe(kind, context)
                 val title = recipe.parts?.title?.color
-                assertNotEquals(name, recipe.fill, title)
+                val bare = kind == Kind.SliderThumb && context.sort != Sort.Value
+                assertEquals(name, bare, recipe == Recipe())
+                if (!bare) assertNotEquals(name, recipe.fill, title)
                 if (!context.enabled) {
                     assertTrue(
                         name,

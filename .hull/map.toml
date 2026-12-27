@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 17027
+budget = 17742
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -22,10 +22,10 @@ commands = []
 config = []
 deps = ["skin_android", "ui_renderer", "ui_spec"]
 public = []
-uses = ["name:PlainSkin", "name:Renderer", "name:Action", "name:Changed", "name:Element", "name:Event", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Pick", "name:Role", "name:Screen", "name:Slider", "name:Switch", "name:Switched", "name:Tapped", "name:Text", "name:problems"]
-budget = 1393
+uses = ["name:PlainSkin", "name:Renderer", "name:Action", "name:Changed", "name:Element", "name:Event", "name:Following", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Live", "name:Pick", "name:Role", "name:Screen", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:Tapped", "name:Text", "name:problems"]
+budget = 1521
 page = "docs/catalogue.md"
-stamp = "de25e4213ed9621d7a68742eaea7585c31b81a83c0a3b5b7e6cf1800378ac2d6"
+stamp = "85a53950dae4d668f7ddd0c87255e18ba93c3287dbc39e9839aa6d474c3dc32a"
 
 [components.ui_spec]
 role = "ui-spec"
@@ -34,13 +34,13 @@ production = ["ui_spec/build.gradle.kts", "ui_spec/src/main/**"]
 tests = ["ui_spec/src/test/**"]
 commands = []
 config = []
-names = ["Action", "Changed", "Element", "Event", "Group", "GroupKind", "Icon", "Id", "Pick", "Role", "Screen", "Slider", "Switch", "Switched", "Tapped", "Text", "problems"]
+names = ["Action", "Changed", "Element", "Event", "Following", "Group", "GroupKind", "Icon", "Id", "Live", "Pick", "Role", "Screen", "Slider", "Sort", "Switch", "Switched", "Tapped", "Text", "problems"]
 deps = []
-public = ["name:Action", "name:Changed", "name:Element", "name:Event", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Pick", "name:Role", "name:Screen", "name:Slider", "name:Switch", "name:Switched", "name:Tapped", "name:Text", "name:problems"]
+public = ["name:Action", "name:Changed", "name:Element", "name:Event", "name:Following", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Live", "name:Pick", "name:Role", "name:Screen", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:Tapped", "name:Text", "name:problems"]
 uses = []
-budget = 957
+budget = 1027
 page = "docs/ui_spec.md"
-stamp = "fe383157b238526b6eceef2e5675fe2d3f17dcc4d2703a6a22664c2f68424c7c"
+stamp = "2a838e2a396aaf09811bcd30fd63d8bd51d2426a4673fa803ade4fcdeb682559"
 
 [components.ui_skin]
 role = "ui-skin"
@@ -52,10 +52,10 @@ config = []
 names = ["Appearance", "Colors", "Context", "Flow", "Kind", "Layout", "Lettering", "Material", "Materials", "Motion", "Recipe", "Shade", "Shapes", "Skin", "Spacing", "TextStyles", "Tone", "defaultRecipe"]
 deps = ["ui_spec"]
 public = ["name:Appearance", "name:Colors", "name:Context", "name:Flow", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Materials", "name:Motion", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:Tone", "name:defaultRecipe"]
-uses = ["name:GroupKind", "name:Role"]
-budget = 570
+uses = ["name:GroupKind", "name:Role", "name:Sort"]
+budget = 625
 page = "docs/ui_skin.md"
-stamp = "ea687cb1951123567918df362275d3c4edfe97cbd76512f3a2b4b6921880d990"
+stamp = "e66efb4509ea6fa763a875465c3ca4ce12faf17d71b214d4c3ad19dd89cda191"
 
 [components.skin_android]
 role = "skin-android"
@@ -67,10 +67,10 @@ config = []
 names = ["PlainSkin"]
 deps = ["ui_skin", "ui_spec"]
 public = ["name:PlainSkin"]
-uses = ["name:Appearance", "name:Colors", "name:Context", "name:Kind", "name:Material", "name:Materials", "name:Motion", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:GroupKind", "name:Role"]
-budget = 557
+uses = ["name:Appearance", "name:Colors", "name:Context", "name:Kind", "name:Material", "name:Materials", "name:Motion", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:GroupKind", "name:Role", "name:Sort"]
+budget = 598
 page = "docs/skin_android.md"
-stamp = "06cfd6ab0195c28b38728498a13f949753123820977dc70ebd1b8ffd6d87d5ad"
+stamp = "fca115e09d6379a5a888601698192e03debca3c51d7f0d3962eabc6e40dd2bca"
 
 [components.ui_renderer]
 role = "ui-renderer"
@@ -82,7 +82,7 @@ config = []
 names = ["Renderer"]
 deps = ["skin_android", "ui_skin", "ui_spec"]
 public = ["name:Renderer"]
-uses = ["name:PlainSkin", "name:Appearance", "name:Context", "name:Flow", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Recipe", "name:Skin", "name:Tone", "name:Action", "name:Changed", "name:Element", "name:Event", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Pick", "name:Screen", "name:Slider", "name:Switch", "name:Switched", "name:Tapped", "name:Text"]
-budget = 3837
+uses = ["name:PlainSkin", "name:Appearance", "name:Context", "name:Flow", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Recipe", "name:Shade", "name:Skin", "name:Tone", "name:Action", "name:Changed", "name:Element", "name:Event", "name:Following", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Live", "name:Pick", "name:Screen", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:Tapped", "name:Text"]
+budget = 4992
 page = "docs/ui_renderer.md"
-stamp = "82112ff424ccd5d979f6b21c3bd4f6f7e11b97189e6cdc0d90a54a41f1cdbbbd"
+stamp = "6a1db5bbe7e34953aef46a46604e0b59fd60d614bfc230709749195e78710a83"

@@ -24,20 +24,20 @@ A skin gives six basics (P2.1 of the [principles](principles.md)). A recipe says
 | `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements     |
 | `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                 |
 | `spacing`   | Every size and gap, also those of a switch and a slider                                                      |
-| `motion`    | How things travel                                                                                            |
+| `motion`    | How things travel, and how a fill goes to another color                                                      |
 
 `defaultRecipe` makes a recipe from the basics.
 
-| Contract line    | `defaultRecipe`                                                                                                                           |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say how a kind looks when the skin does not say it itself                                                                                 |
-| Given            | A `Skin`, a `Kind` and a `Context`                                                                                                        |
-| Can be           | One of the rows below                                                                                                                     |
-| Reports          | A `Recipe`                                                                                                                                |
-| Always true      | It answers for every kind in every context. Without `enabled` no color is `accent`. Nothing on a bar gets the `floating` material (P2.5)  |
-| Relies on        | Nothing                                                                                                                                   |
-| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 972 combinations |
-| How it is judged | By eye, in the plain skin                                                                                                                 |
+| Contract line    | `defaultRecipe`                                                                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say how a kind looks when the skin does not say it itself                                                                                                                                                     |
+| Given            | A `Skin`, a `Kind` and a `Context`                                                                                                                                                                            |
+| Can be           | One of the rows below                                                                                                                                                                                         |
+| Reports          | A `Recipe`                                                                                                                                                                                                    |
+| Always true      | It answers for every kind in every context, and only the thumb of a slider that is no plain value draws nothing. Without `enabled` no color is `accent`. Nothing on a bar gets the `floating` material (P2.5) |
+| Relies on        | Nothing                                                                                                                                                                                                       |
+| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 2916 combinations                                                                    |
+| How it is judged | By eye, in the plain skin                                                                                                                                                                                     |
 
 | Kind                         | Where    | Material                                      | Shape     | Fill                                 | Flow                                | Title                                                            |
 | ---------------------------- | -------- | --------------------------------------------- | --------- | ------------------------------------ | ----------------------------------- | ---------------------------------------------------------------- |
@@ -54,6 +54,16 @@ A skin gives six basics (P2.1 of the [principles](principles.md)). A recipe says
 3. Where `enabled` is false, words and thumbs are `disabled`, and `accent` as a fill becomes `fill`.
 4. A slider's track is drawn twice: whole and not selected, and selected over it up to the thumb.
 5. A thing answers a finger with the `touch` of its material, or of the context's surface if it has none.
+
+The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb look and answer:
+
+| Sort       | Track           | Thumb                 | `toFinger` of the track |
+| ---------- | --------------- | --------------------- | ----------------------- |
+| `Value`    | `spacing.track` | As in the table above | Yes                     |
+| `Level`    | `spacing.track` | None                  | No                      |
+| `Progress` | `spacing.line`  | None                  | Yes                     |
+
+With `toFinger` a tap sets the value there, and in a drag the thumb comes to the finger. Without it a tap does nothing, and the thumb moves by as much as the finger.
 
 ## Usage
 
@@ -78,30 +88,30 @@ val surface =
 
 ## Interface
 
-| Name            | What it is                                                                |
-| --------------- | ------------------------------------------------------------------------- |
-| `Skin`          | The six basics and `recipe`                                               |
-| `Materials`     | The three surfaces                                                        |
-| `Material`      | One surface: how it lies at `rest` and how it answers a `touch`           |
-| `Shade`         | One color in its light and its dark value                                 |
-| `Shapes`        | The outlines                                                              |
-| `TextStyles`    | The text styles, without a color                                          |
-| `Colors`        | The colors, named by what they are for                                    |
-| `Spacing`       | The sizes and gaps                                                        |
-| `Motion`        | How things travel                                                         |
-| `Appearance`    | What the phone is set to: its tone                                        |
-| `Tone`          | Light or dark                                                             |
-| `Kind`          | What a recipe is for: an element, or the track or thumb of one            |
-| `Context`       | The group and surface a thing is on, its role, `enabled` and `selected`   |
-| `Recipe`        | Material, shape, fill and the layout of the parts                         |
-| `Layout`        | How the parts are set out, and the lettering of the title and of the rest |
-| `Flow`          | Side by side, label above the control, or the icon alone                  |
-| `Lettering`     | A text style and a color. An icon takes the color of the title            |
-| `defaultRecipe` | The recipe that follows from the basics                                   |
+| Name            | What it is                                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
+| `Skin`          | The six basics and `recipe`                                                                                    |
+| `Materials`     | The three surfaces                                                                                             |
+| `Material`      | One surface: how it lies at `rest` and how it answers a `touch`                                                |
+| `Shade`         | One color in its light and its dark value                                                                      |
+| `Shapes`        | The outlines                                                                                                   |
+| `TextStyles`    | The text styles, without a color                                                                               |
+| `Colors`        | The colors, named by what they are for                                                                         |
+| `Spacing`       | The sizes and gaps                                                                                             |
+| `Motion`        | How things travel                                                                                              |
+| `Appearance`    | What the phone is set to: its tone                                                                             |
+| `Tone`          | Light or dark                                                                                                  |
+| `Kind`          | What a recipe is for: an element, or the track or thumb of one                                                 |
+| `Context`       | The group and surface a thing is on, its role, `enabled` and `selected`, and the sort of a slider              |
+| `Recipe`        | Material, shape, fill and the layout of the parts. For the track of a slider also its thickness and `toFinger` |
+| `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                      |
+| `Flow`          | Side by side, label above the control, or the icon alone                                                       |
+| `Lettering`     | A text style and a color. An icon takes the color of the title                                                 |
+| `defaultRecipe` | The recipe that follows from the basics                                                                        |
 
 ## Dependencies
 
-[`ui_spec`](ui_spec.md), for `GroupKind` and `Role`.
+[`ui_spec`](ui_spec.md), for `GroupKind`, `Role` and `Sort`.
 
 ## Outputs
 

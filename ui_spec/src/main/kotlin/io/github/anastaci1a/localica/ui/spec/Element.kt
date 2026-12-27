@@ -32,17 +32,49 @@ data class Switch(
 /** One of its group. The app unselects the rest. A tab is a pick in a tab bar. Reports [Tapped]. */
 data class Pick(override val id: Id, override val label: String, val selected: Boolean) : Element
 
-/** A value on a line, from 0 to 1, that a finger can drag. Reports [Changed]. */
+/**
+ * A value on a line, from 0 to 1, that a finger can move. [steps] is how many steps lead from 0 to
+ * 1, or 0 if it moves freely. Reports [Changed].
+ */
 data class Slider(
     override val id: Id,
     override val label: String,
     val value: Float,
+    val sort: Sort = Sort.Value,
+    val steps: Int = 0,
     val enabled: Boolean = true,
 ) : Element {
     init {
         require(value in 0f..1f) { "A slider's value lies between 0 and 1." }
     }
 }
+
+/** What the value of a slider is, not how it looks or answers. See docs/ui_spec.md. */
+enum class Sort {
+    Value,
+    Level,
+    Progress,
+}
+
+/**
+ * What follows from a slider or a switch, also while a finger moves it. A switch is then on the
+ * side its thumb is on. [of] only computes: it runs at every moment of a drag. See docs/ui_spec.md.
+ */
+class Live<out T> private constructor(val source: Id, val rest: Float, val of: (Float) -> T) {
+    constructor(slider: Slider, of: (Float) -> T) : this(slider.id, slider.value, of)
+
+    constructor(
+        switch: Switch,
+        of: (Boolean) -> T,
+    ) : this(switch.id, if (switch.selected) 1f else 0f, { of(it >= HALF) })
+
+    private companion object {
+        const val HALF = 0.5f
+    }
+}
+
+/** An element of which anything but its id may follow a slider or a switch. */
+class Following(val live: Live<Element>) : Element by live.of(live.rest)
 
 /** Words to read. Reports nothing. */
 data class Text(override val id: Id, override val label: String) : Element

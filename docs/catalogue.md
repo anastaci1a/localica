@@ -6,13 +6,13 @@ The demo app, shown on the phone as Localica Catalogue. It installs beside the o
 
 The catalogue is where the UI system is held and judged. Its screens are described in `Catalogue.kt` with the types of [`ui_spec`](ui_spec.md). The activity keeps the state and lets the [renderer](ui_renderer.md) show them in the [plain skin](skin_android.md).
 
-It has two tabs. Controls holds every plain control. Items is one list of 50,000 rows, to feel the scrolling and to measure it.
+It has two tabs. Controls holds every plain control, with a slider of each sort and one with steps. Beside each slider a text shows its value, also while it is dragged, and Sync is available only while Wi-Fi is on. Items is one list of 50,000 rows, to feel the scrolling and to measure it.
 
 | Contract line    | The described screens                                                                                                        |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Job              | `catalogue` describes the whole app, and `next` answers an event                                                             |
 | Given            | `catalogue` a `State`; `next` a `State` and an event                                                                         |
-| Can be           | Any `State`: the chosen tab, two switches, the volume from 0 to 1 and the count of taps                                      |
+| Can be           | Any `State`: the chosen tab, two switches, four sliders from 0 to 1 and the count of taps                                    |
 | Reports          | `next` returns the new `State`                                                                                               |
 | Always true      | No screen has a problem. A pick, switch or slider that reports is described as it reported. Reset returns to the first state |
 | Relies on        | [`problems`](ui_spec.md#purpose) for what a well-formed screen is                                                            |

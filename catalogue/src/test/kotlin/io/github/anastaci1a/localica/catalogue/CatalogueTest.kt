@@ -4,6 +4,7 @@ import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
+import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Switch
@@ -21,6 +22,7 @@ class CatalogueTest {
         generateSequence(catalogue(state)) { it.inside }
             .flatMap { it.header + it.content + it.navigation }
             .flatMap { it.elements }
+            .map { if (it is Following) it.live.of(it.live.rest) else it }
             .toList()
 
     @Test

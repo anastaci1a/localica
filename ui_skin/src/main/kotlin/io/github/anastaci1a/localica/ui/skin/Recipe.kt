@@ -3,8 +3,10 @@ package io.github.anastaci1a.localica.ui.skin
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Role
+import io.github.anastaci1a.localica.ui.spec.Sort
 
 /** What a recipe is for: the five elements, and the track and thumb of a switch and of a slider. */
 enum class Kind {
@@ -29,18 +31,23 @@ data class Context(
     val role: Role = Role.Normal,
     val enabled: Boolean = true,
     val selected: Boolean = false,
+    val sort: Sort = Sort.Value,
 )
 
 /**
  * How one kind looks in one context. A null [material] means it lies directly on its surface, and
- * [fill] is then a flat color in [shape]. Null [parts] means it has none, as a track or a thumb.
- * See docs/ui_skin.md.
+ * [fill] is then a flat color in [shape]. Null [parts] means it has none, as a track or a thumb. A
+ * recipe without any of them draws nothing. The last two are for the track of a slider: how thick
+ * it is, if not as the basics say, and whether its value goes [toFinger] or moves by as much. See
+ * docs/ui_skin.md.
  */
 data class Recipe(
     val material: Material? = null,
     val shape: Shape = RectangleShape,
     val fill: Shade? = null,
     val parts: Layout? = null,
+    val thickness: Dp? = null,
+    val toFinger: Boolean = false,
 )
 
 /** How the parts of an element are set out. An icon takes the color of [title]. */
@@ -78,10 +85,15 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
     val accentFill = if (context.enabled) colors.accent else colors.fill
     fun part(fill: Shade) = Recipe(shape = skin.shapes.control, fill = fill)
     return when (kind) {
-        Kind.SwitchTrack,
-        Kind.SliderTrack -> part(if (context.selected) accentFill else colors.fill)
+        Kind.SwitchTrack -> part(if (context.selected) accentFill else colors.fill)
+        Kind.SliderTrack ->
+            part(if (context.selected) accentFill else colors.fill)
+                .copy(
+                    thickness = skin.spacing.line.takeIf { context.sort == Sort.Progress },
+                    toFinger = context.sort != Sort.Level,
+                )
         Kind.SwitchThumb -> part(if (context.selected) colors.onAccent else colors.quiet)
-        Kind.SliderThumb -> part(colors.accent)
+        Kind.SliderThumb -> if (context.sort == Sort.Value) part(colors.accent) else Recipe()
         else -> elementRecipe(skin, kind, context, colors, accentFill)
     }
 }

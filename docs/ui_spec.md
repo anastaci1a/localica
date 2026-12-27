@@ -17,18 +17,39 @@ A screen is a value (P1.1 of the [principles](principles.md)). It has areas, an 
 | How it is proven | By the types. `Element` and `Event` are sealed, parts and areas are named fields, and a slider's constructor refuses other values                            |
 | How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else |
 
+A slider has a `Sort`, which says what its value is. How each sort looks and answers is up to the [skin](ui_skin.md#purpose).
+
+| `Sort`     | Its value is                    |
+| ---------- | ------------------------------- |
+| `Value`    | Any plain value, as in settings |
+| `Level`    | A level, such as a volume       |
+| `Progress` | A place in something that plays |
+
+A slider with `steps` is one of these with that many steps from 0 to 1, and not a sort of its own.
+
+| Contract line    | A live value: `Live` and `Following`                                                                                                                                          |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say what follows from a slider or a switch at every moment                                                                                                                    |
+| Given            | The slider or the switch as it is described, and a function of its value or its side                                                                                          |
+| Can be           | `Live`: anything that is computed. `Following`: an element, of which all but the id may follow                                                                                |
+| Reports          | Nothing. A backend does not hear a volume while it is dragged yet. That comes with the backend                                                                                |
+| Always true      | It follows from the finger's value, or from the described one when no finger has the control. A switch is on the side its thumb is on                                         |
+| Relies on        | The app: the function only computes, and what it gives is an ordinary element with the same id every time                                                                     |
+| How it is proven | [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): a text beside a slider, and a row that depends on a switch |
+| How it is judged | By eye: what follows, and the thumb, together                                                                                                                                 |
+
 `problems` finds what the types cannot rule out.
 
-| Contract line    | `problems`                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| Job              | Say what is wrong with a screen                                                                    |
-| Given            | A `Screen`                                                                                         |
-| Can be           | Empty, or a list of sentences                                                                      |
-| Reports          | One sentence for each fault                                                                        |
-| Always true      | An empty answer means that every rule below holds, on the screen and on those inside it            |
-| Relies on        | Nothing                                                                                            |
-| How it is proven | [`ProblemsTest`](../ui_spec/src/test/kotlin/io/github/anastaci1a/localica/ui/spec/ProblemsTest.kt) |
-| How it is judged | Not by eye                                                                                         |
+| Contract line    | `problems`                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| Job              | Say what is wrong with a screen                                                                             |
+| Given            | A `Screen`                                                                                                  |
+| Can be           | Empty, or a list of sentences                                                                               |
+| Reports          | One sentence for each fault                                                                                 |
+| Always true      | An empty answer means that every rule below holds, on the screen and on those inside it                     |
+| Relies on        | The app: an element that follows is what it is at rest. Only its id and its label are checked, not its kind |
+| How it is proven | [`ProblemsTest`](../ui_spec/src/test/kotlin/io/github/anastaci1a/localica/ui/spec/ProblemsTest.kt)          |
+| How it is judged | Not by eye                                                                                                  |
 
 1. An id is used once: by a screen, a group or an element.
 2. A label is not blank.
@@ -60,6 +81,13 @@ fun settings(wifi: Boolean) =
     )
 ```
 
+What depends on a control follows it while a finger moves it:
+
+```kotlin
+val wifi = Switch(Id("wifi"), "Wi-Fi", selected = true)
+val sync = Following(Live(wifi) { Switch(Id("sync"), "Sync", selected = false, enabled = it) })
+```
+
 A test of the app runs `problems` over each of its screens:
 
 ```kotlin
@@ -70,25 +98,28 @@ A group's elements may be any `List`. An app with many thousand things gives a l
 
 ## Interface
 
-| Name        | What it is                                                        |
-| ----------- | ----------------------------------------------------------------- |
-| `Id`        | The name of one thing                                             |
-| `Icon`      | A picture the app supplies, named by its drawable number          |
-| `Screen`    | A title, a header, content, navigation and the screen inside      |
-| `Group`     | Elements that belong together, with a kind                        |
-| `GroupKind` | List, toolbar or tab bar                                          |
-| `Element`   | One thing in a group: one of the five below                       |
-| `Action`    | Something to tap. Reports `Tapped`                                |
-| `Switch`    | On or off by itself. Reports `Switched`                           |
-| `Pick`      | One of its group. Reports `Tapped`                                |
-| `Slider`    | A value from 0 to 1. Reports `Changed`                            |
-| `Text`      | Words to read. Reports nothing                                    |
-| `Role`      | What an action means: normal, primary or destructive              |
-| `Event`     | What the app hears: one of the three below, with its element's id |
-| `Tapped`    | An action or a pick was tapped                                    |
-| `Switched`  | A switch was set to the other side                                |
-| `Changed`   | A slider was let go at another value                              |
-| `problems`  | The rules a screen breaks                                         |
+| Name        | What it is                                                            |
+| ----------- | --------------------------------------------------------------------- |
+| `Id`        | The name of one thing                                                 |
+| `Icon`      | A picture the app supplies, named by its drawable number              |
+| `Screen`    | A title, a header, content, navigation and the screen inside          |
+| `Group`     | Elements that belong together, with a kind                            |
+| `GroupKind` | List, toolbar or tab bar                                              |
+| `Element`   | One thing in a group: one of the six below                            |
+| `Action`    | Something to tap. Reports `Tapped`                                    |
+| `Switch`    | On or off by itself. Reports `Switched`                               |
+| `Pick`      | One of its group. Reports `Tapped`                                    |
+| `Slider`    | A value from 0 to 1, with a sort and perhaps steps. Reports `Changed` |
+| `Text`      | Words to read. Reports nothing                                        |
+| `Following` | An element that follows a slider or a switch                          |
+| `Live`      | What follows from a slider or a switch                                |
+| `Sort`      | What the value of a slider is: a plain value, a level or a progress   |
+| `Role`      | What an action means: normal, primary or destructive                  |
+| `Event`     | What the app hears: one of the three below, with its element's id     |
+| `Tapped`    | An action or a pick was tapped                                        |
+| `Switched`  | A switch was set to the other side                                    |
+| `Changed`   | A slider was set to another value                                     |
+| `problems`  | The rules a screen breaks                                             |
 
 ## Dependencies
 

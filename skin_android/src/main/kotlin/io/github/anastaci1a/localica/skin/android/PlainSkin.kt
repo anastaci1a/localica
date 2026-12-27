@@ -98,6 +98,7 @@ object PlainSkin : Skin {
             switch = DpSize(52.dp, 32.dp), // SwitchTokens.TrackWidth, TrackHeight
             thumb = 24.dp, // SwitchTokens.SelectedHandleWidth
             track = 16.dp, // SliderTokens.ActiveTrackHeight
+            line = 4.dp, // LinearProgressIndicatorTokens.Height
         )
 
     override val motion =

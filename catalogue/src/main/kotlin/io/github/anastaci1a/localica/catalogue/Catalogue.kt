@@ -4,14 +4,17 @@ import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
+import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Group
 import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
+import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Slider
+import io.github.anastaci1a.localica.ui.spec.Sort
 import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Switched
 import io.github.anastaci1a.localica.ui.spec.Tapped
@@ -24,7 +27,10 @@ data class State(
     val tab: Tab = Tab.Controls,
     val wifi: Boolean = true,
     val sync: Boolean = false,
+    val brightness: Float = 0.5f,
+    val steps: Float = 0.5f,
     val volume: Float = 0.5f,
+    val song: Float = 0f,
     val taps: Int = 0,
 ) : Serializable {
     private companion object {
@@ -98,23 +104,29 @@ private val buttons =
             ),
     )
 
-private fun switches(state: State) =
-    Group(
+private fun switches(state: State): Group {
+    val wifi = Switch(Id("wifi"), "Wi-Fi", selected = state.wifi)
+    return Group(
         id = Id("switches"),
         kind = GroupKind.List,
         title = "Switches",
         elements =
             listOf(
-                Switch(Id("wifi"), "Wi-Fi", selected = state.wifi),
-                Switch(
-                    id = Id("sync"),
-                    label = "Sync",
-                    selected = state.sync,
-                    subtitle = "Only while Wi-Fi is on",
-                    enabled = state.wifi,
+                wifi,
+                Following(
+                    Live(wifi) {
+                        Switch(
+                            id = Id("sync"),
+                            label = "Sync",
+                            selected = state.sync,
+                            subtitle = "Only while Wi-Fi is on",
+                            enabled = it,
+                        )
+                    }
                 ),
             ),
     )
+}
 
 private fun sliders(state: State) =
     Group(
@@ -123,10 +135,21 @@ private fun sliders(state: State) =
         title = "Sliders",
         elements =
             listOf(
-                Slider(Id("volume"), "Volume", value = state.volume),
-                Text(Id("volume.text"), "Volume: ${(state.volume * PERCENT).roundToInt()} percent"),
+                    Slider(Id("brightness"), "Brightness", state.brightness),
+                    Slider(Id("steps"), "With steps", state.steps, steps = 4),
+                    Slider(Id("volume"), "Volume", state.volume, Sort.Level),
+                    Slider(Id("song"), "Song", state.song, Sort.Progress),
+                )
+                .flatMap { listOf(it, percent(it)) } +
                 Slider(Id("volume.off"), "Switched off", value = 0.3f, enabled = false),
-            ),
+    )
+
+private fun percent(slider: Slider) =
+    Following(
+        Live(slider) {
+            val percent = (it * PERCENT).roundToInt()
+            Text(Id("${slider.id.value}.text"), "${slider.label}: $percent percent")
+        }
     )
 
 private fun rows(state: State) =
@@ -183,6 +206,14 @@ fun next(state: State, event: Event): State =
                 "sync" -> state.copy(sync = event.selected)
                 else -> state
             }
-        is Changed ->
-            if (event.source.value == "volume") state.copy(volume = event.value) else state
+        is Changed -> changed(state, event.source.value, event.value)
+    }
+
+private fun changed(state: State, slider: String, value: Float): State =
+    when (slider) {
+        "brightness" -> state.copy(brightness = value)
+        "steps" -> state.copy(steps = value)
+        "volume" -> state.copy(volume = value)
+        "song" -> state.copy(song = value)
+        else -> state
     }

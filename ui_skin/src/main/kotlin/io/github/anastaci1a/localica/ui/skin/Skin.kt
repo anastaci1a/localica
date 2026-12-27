@@ -76,6 +76,7 @@ data class Spacing(
     val switch: DpSize,
     val thumb: Dp,
     val track: Dp,
+    val line: Dp,
 )
 
 /** How things travel. Times belong to the skin (P2.4). */

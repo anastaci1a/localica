@@ -10,8 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -19,6 +21,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasProgressBarRangeInfo
@@ -31,8 +34,10 @@ import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -44,22 +49,32 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso.pressBack
 import io.github.anastaci1a.localica.skin.android.PlainSkin
+import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Material
+import io.github.anastaci1a.localica.ui.skin.Shade
+import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
+import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Group
 import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
+import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Slider
+import io.github.anastaci1a.localica.ui.spec.Sort
 import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Switched
 import io.github.anastaci1a.localica.ui.spec.Tapped
 import io.github.anastaci1a.localica.ui.spec.Text
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.withSign
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -72,21 +87,21 @@ class RendererTest {
 
     private val events = mutableStateListOf<Event>()
 
-    private val slider = Slider(Id("Slider"), "Slider", 0.5f)
+    private val slider = Slider(Id("Slider"), "Slider", 0.5f, Sort.Level)
 
     private var direction by mutableStateOf(LayoutDirection.Ltr)
 
-    private fun show(screen: () -> Screen) = compose.setContent {
+    private fun show(skin: Skin = PlainSkin, screen: () -> Screen) = compose.setContent {
         CompositionLocalProvider(LocalLayoutDirection provides direction) {
-            Renderer(screen(), PlainSkin) { events += it }
+            Renderer(screen(), skin) { events += it }
         }
     }
 
-    private fun page(element: Element) =
+    private fun page(vararg elements: Element) =
         Screen(
             Id("page"),
             "Page",
-            content = listOf(group(GroupKind.List, listOf(element) + texts(0..99))),
+            content = listOf(group(GroupKind.List, elements.asList() + texts(0..99))),
         )
 
     private fun group(kind: GroupKind, elements: List<Element>) =
@@ -128,6 +143,12 @@ class RendererTest {
         val changed = (events.single() as Changed).value
         assertEquals(value + 0.04f, changed, 0.03f)
         return changed
+    }
+
+    /** Draws once more. Before that, what a finger just changed has to reach Compose. */
+    private fun nextFrame() {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
     }
 
     private fun bounds(words: String) = compose.onNodeWithText(words).getUnclippedBoundsInRoot()
@@ -188,9 +209,15 @@ class RendererTest {
         fun page() = compose.onNode(hasScrollToIndexAction()).getUnclippedBoundsInRoot()
         val whole = page()
         val top = bounds("Row 0")
+        val next = compose.onAllNodes(hasText("Row", true)).fetchSemanticsNodes().size
         scrollTo(60)
         assertEquals(whole, page())
+        compose.mainClock.autoAdvance = false
         pressBack()
+        compose.mainClock.advanceTimeByFrame()
+        // From afar it travels one page: what follows the first page is already in view.
+        compose.onNodeWithText("Row $next").assertExists()
+        compose.mainClock.autoAdvance = true
         assertEquals(top, bounds("Row 0"))
         scrollTo(1)
         val near = bounds("Row 0")
@@ -319,6 +346,119 @@ class RendererTest {
         assertEquals(emptyList<Event>(), events.toList())
     }
 
+    /** Marks the thumb of a slider, and the track of a switch that is on, in place of a color. */
+    private object Marked : Skin by PlainSkin {
+        private val mark =
+            object : Material by PlainSkin.materials.content {
+                override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
+                    testTag("mark")
+            }
+
+        override fun recipe(kind: Kind, context: Context) =
+            PlainSkin.recipe(kind, context).let {
+                val marked =
+                    kind == Kind.SliderThumb || kind == Kind.SwitchTrack && context.selected
+                if (marked) it.copy(material = mark) else it
+            }
+    }
+
+    private fun thumb() =
+        compose.onNodeWithTag("mark", true).getUnclippedBoundsInRoot().let {
+            (it.left + it.right).value / 2
+        }
+
+    @Test
+    fun aValueGoesToTheFingerWithoutAJumpAndATextFollows() {
+        var shown by mutableStateOf(slider.copy(sort = Sort.Value))
+        show(Marked) {
+            page(
+                shown,
+                Following(Live(shown) { Text(Id("text"), "At ${(it * 100).roundToInt()}") }),
+            )
+        }
+        fun reads(value: Int) = compose.onNodeWithText("At $value").assertExists()
+        for (side in LayoutDirection.entries) {
+            direction = side
+            fun x(value: Float) = if (side == LayoutDirection.Rtl) 1 - value else value
+            for (sort in listOf(Sort.Value, Sort.Progress)) {
+                shown = slider.copy(sort = sort)
+                touch("Slider") { click(percentOffset(x(0.2f), 0.7f)) }
+                val tapped = (events.single() as Changed).value
+                assertEquals(0.17f, tapped, 0.03f)
+                reads(50)
+                events.clear()
+            }
+            shown = slider.copy(sort = Sort.Value)
+            compose.waitForIdle()
+            val before = thumb()
+            compose.mainClock.autoAdvance = false
+            touch("Slider") {
+                down(percentOffset(x(0.8f), 0.7f))
+                moveTo(percentOffset(x(0.7f), 0.7f))
+            }
+            nextFrame()
+            assertEquals(before, thumb(), 1f)
+            compose.mainClock.autoAdvance = true
+            val caught = thumb()
+            assertEquals(bounds("Slider").right.value * x(0.7f), caught, 0.5f)
+            // Once there, it is under the finger in every frame.
+            compose.mainClock.autoAdvance = false
+            touch("Slider") { moveBy(Offset(-20.dp.toPx(), 0f)) }
+            nextFrame()
+            assertEquals(caught - 20, thumb(), 0.5f)
+            compose.mainClock.autoAdvance = true
+            // What the app describes meanwhile waits until the finger is gone.
+            shown = shown.copy(value = 0f)
+            assertEquals(caught - 20, thumb(), 0.5f)
+            touch("Slider") { cancel() }
+            reads(0)
+            assertEquals(emptyList<Event>(), events.toList())
+        }
+    }
+
+    @Test
+    fun aSliderWithStepsReportsOnlySteps() {
+        var steps by mutableStateOf(slider.copy(value = 0f, sort = Sort.Value, steps = 4))
+        show(Marked) { page(steps) }
+        for ((at, step) in listOf(0.3f to 0.25f, 0.55f to 0.5f, 1f to 1f)) {
+            touch("Slider") {
+                down(percentOffset(0.1f, 0.7f))
+                moveTo(percentOffset(0.2f, 0.7f))
+                moveTo(percentOffset(at, 0.7f))
+                up()
+            }
+            assertEquals(listOf(Changed(steps.id, step)), events.toList())
+            events.clear()
+            steps = steps.copy(value = step)
+        }
+        touch("Slider") {
+            click(percentOffset(0.3f, 0.7f))
+            down(percentOffset(0.6f, 0.7f))
+            cancel()
+        }
+        assertEquals(listOf(Changed(steps.id, 0.25f)), events.toList())
+        events.clear()
+        val range = hasProgressBarRangeInfo(ProgressBarRangeInfo(1f, 0f..1f, 3))
+        compose.onNode(hasText("Slider") and range).assertExists()
+        // The thumb also travels while a finger takes it to another step at every frame.
+        steps = steps.copy(steps = 100)
+        val before = thumb()
+        compose.mainClock.autoAdvance = false
+        touch("Slider") {
+            down(center)
+            repeat(20) { moveBy(Offset(-5.dp.toPx(), 0f)) }
+        }
+        assertTrue(thumb() < before - 100)
+        touch("Slider") { moveTo(percentOffset(0.05f, 0.7f)) }
+        repeat(3) { nextFrame() }
+        // It keeps its speed when the finger lifts and the app takes the value.
+        val lifted = thumb()
+        touch("Slider") { up() }
+        steps = steps.copy(value = (events.single() as Changed).value)
+        repeat(2) { nextFrame() }
+        assertTrue(thumb() < lifted - 10)
+    }
+
     @Test
     fun aSliderThatLosesItsFingerReturnsAndReportsNothing() {
         var enabled by mutableStateOf(true)
@@ -373,14 +513,40 @@ class RendererTest {
         assertReported()
         compose.mainClock.autoAdvance = false
         on = true
-        // The thumb is still on its way when the finger catches it.
+        // Caught on its way, it is on the side its thumb is on.
         compose.mainClock.advanceTimeBy(32)
         drag(16, back = 16)
         compose.mainClock.autoAdvance = true
+        assertReported(false)
         drag(16)
         assertReported()
         drag(-16)
         assertReported(false)
+    }
+
+    @Test
+    fun whatDependsOnASwitchFollowsItsThumb() {
+        val switch = Switch(Id("Switch"), "Switch", true)
+        val sync = Following(Live(switch) { Action(Id("Sync"), "Sync", enabled = it) })
+        show(Marked) { page(switch, sync) }
+        fun on(it: Boolean) {
+            compose
+                .onNode(hasText("Sync") and if (it) isEnabled() else isNotEnabled())
+                .assertExists()
+            compose.onAllNodesWithTag("mark", true).assertCountEquals(if (it) 1 else 0)
+        }
+        touch("Switch") {
+            land()
+            pull(-16)
+        }
+        on(false)
+        touch("Switch") { move(16, 0) }
+        on(true)
+        touch("Switch") { move(-16, 0) }
+        on(false)
+        touch("Switch") { cancel() }
+        on(true)
+        assertEquals(emptyList<Event>(), events.toList())
     }
 
     @Test
