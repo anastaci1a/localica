@@ -1,0 +1,117 @@
+package io.github.anastaci1a.localica.ui.renderer
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
+import androidx.compose.foundation.lazy.grid.LazyGridPrefetchScope
+import androidx.compose.foundation.lazy.grid.LazyGridPrefetchStrategy
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.node.Ref
+import kotlinx.coroutines.flow.first
+
+/**
+ * The lines to build before the line [top] is the first in view: as many as are [seen] now, without
+ * those, and none after the line [end], the last of the page.
+ */
+internal fun ahead(top: Int, end: Int, seen: IntRange): List<Int> {
+    val more = seen.last - seen.first
+    val first = top.coerceIn(0, maxOf(end - more, 0))
+    return (first..first + more) - seen
+}
+
+/** [ahead] for the element [index]. It takes all lines to have as many columns as those in view. */
+private fun LazyGridLayoutInfo.ahead(index: Int): List<Int> {
+    val last = visibleItemsInfo.last()
+    val columns = visibleItemsInfo.maxOf { it.column } + 1
+    fun line(of: Int) = last.row + (of - last.index + last.column).floorDiv(columns)
+    return ahead(line(index), line(totalItemsCount - 1), visibleItemsInfo.first().row..last.row)
+}
+
+/**
+ * Lets a page come after its thumb. The page goes to the finger's place when the lines there are
+ * built, which Compose does in the time that frames leave. See docs/ui_renderer.md.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetchStrategy()) :
+    LazyGridPrefetchStrategy by own {
+    // Compose gives it to its callbacks alone.
+    private lateinit var builder: LazyGridPrefetchScope
+
+    /** Whether a finger has the thumb. */
+    var held by mutableStateOf(false)
+
+    /** Where the thumb was last placed, and how many pixels it can go. */
+    val thumb = Ref<LayoutCoordinates>()
+
+    var way = 0
+
+    /** Whether [at] lies in the box of a thumb that is seen. */
+    fun covers(at: Offset): Boolean =
+        thumb.value?.takeIf { it.isAttached }?.boundsInParent()?.contains(at) == true
+
+    /** Where the finger is. Not kept between 0 and 1: past an end the page waits for it. */
+    private var finger by mutableFloatStateOf(0f)
+
+    /** The last of these places that the page went to. */
+    private var page by mutableFloatStateOf(0f)
+
+    /** How far the thumb is ahead of the page. */
+    val lead: Float
+        get() = finger.coerceIn(0f, 1f) - page.coerceIn(0f, 1f)
+
+    /** A finger takes the thumb where it is, with the page at [place] and perhaps still behind. */
+    fun hold(place: Float) {
+        held = true
+        finger = place + lead
+        page = place
+    }
+
+    /** The finger has gone [step] pixels on. The thumb of a page that fits cannot go. */
+    fun pull(step: Float) {
+        if (way > 0) finger += step / way
+    }
+
+    override fun LazyGridPrefetchScope.onVisibleItemsUpdated(layoutInfo: LazyGridLayoutInfo) {
+        builder = this
+        with(own) { onVisibleItemsUpdated(layoutInfo) }
+    }
+
+    /** Takes [list] to the places of the finger, always to the newest. */
+    suspend fun follow(list: LazyGridState) {
+        // Both, or a drag to the place of the last one would not be seen.
+        snapshotFlow { finger to page }.collect { (to, at) -> if (to != at) go(list, to) }
+    }
+
+    private suspend fun go(list: LazyGridState, to: Float) {
+        val info = list.layoutInfo
+        fun goal() = list.layoutInfo.aim(to, to - page)
+        var left by mutableIntStateOf(0)
+        val lines =
+            goal()
+                ?.let { (index, _) -> info.ahead(index) }
+                .orEmpty()
+                .map { builder.scheduleLinePrefetch(it) { left-- } }
+                .filter { it.isNotEmpty() }
+        left += lines.size
+        // A line that is gone is never built, but then the page is laid out anew.
+        snapshotFlow { left == 0 || list.layoutInfo !== info || list.isScrollInProgress }
+            .first { it }
+        // Something else moves the page now, as Back.
+        if (list.isScrollInProgress) page = finger
+        else {
+            val goal = goal()
+            page = to
+            goal?.let { (index, offset) -> list.scrollToItem(index, offset) }
+        }
+        // Lets go of the lines that did not come into view.
+        lines.flatten().forEach { it.cancel() }
+    }
+}

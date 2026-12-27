@@ -1,23 +1,19 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -25,13 +21,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.lerp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.spec.GroupKind
+import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.withSign
 import kotlinx.coroutines.delay
 
 /**
@@ -72,24 +73,55 @@ internal fun way(place: Float, step: Float, above: Float, below: Float): Float? 
     (place * (above + below) - above).takeIf { it * step >= 0 }
 
 /**
- * Scrolls so that the thumb gets to [place]. It goes by whole lines and a part of one, so the cost
- * does not grow with the way.
+ * The element at the top when the thumb is at [place] after a [step] of the finger, and how far the
+ * page is into it, or null if that is against the finger. It goes by whole lines and a part of one,
+ * so the cost does not grow with the way.
  */
-private fun LazyGridState.pull(place: Float, step: Float) {
-    val info = layoutInfo
-    val (above, below) = info.hidden()
-    val first = info.visibleItemsInfo.first()
-    val line = info.visibleItemsInfo.count { it.row == first.row }
-    val lines = (way(place, step, above, below) ?: return) / line
-    when {
-        place <= 0f -> requestScrollToItem(0)
+internal fun LazyGridLayoutInfo.aim(place: Float, step: Float): Pair<Int, Int>? {
+    val (above, below) = hidden()
+    val first = visibleItemsInfo.first()
+    val line = visibleItemsInfo.count { it.row == first.row }
+    val lines = (way(place, step, above, below) ?: return null) / line
+    return when {
+        place <= 0f -> 0 to 0
         // Far into the last element, which may be taller than the window: RendererTest.
-        place >= 1f -> requestScrollToItem(info.totalItemsCount - 1, Int.MAX_VALUE / 2)
+        place >= 1f -> totalItemsCount - 1 to Int.MAX_VALUE / 2
         else ->
-            requestScrollToItem(
-                maxOf(first.index + lines.toInt() * line, 0),
-                (lines % 1 * first.size.height).roundToInt() - first.offset.y,
-            )
+            maxOf(first.index + lines.toInt() * line, 0) to
+                (lines % 1 * first.size.height).roundToInt() - first.offset.y
+    }
+}
+
+/**
+ * Takes a finger that lands in the box of the thumb of [trail]. A press that something below can
+ * use stays there until the finger goes along the bar. See docs/ui_renderer.md.
+ */
+private suspend fun PointerInputScope.grip(trail: Trail, list: LazyGridState) = awaitEachGesture {
+    // After what lies below, so a press that it can use is taken by now.
+    val down = awaitFirstDown(requireUnconsumed = false)
+    if (!trail.covers(down.position)) return@awaitEachGesture
+    fun hold() = list.layoutInfo.hidden().let { (above, below) -> trail.hold(place(above, below)) }
+    // A page that moves takes the press itself, and nothing in it can use it.
+    if (!down.isConsumed || list.isScrollInProgress) hold()
+    val slop = viewConfiguration.touchSlop
+    try {
+        do {
+            // Before what lies below, so a drag along the bar never gets there.
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.find { it.id == down.id } ?: down
+            val (x, y) = change.position - down.position
+            if (trail.held) trail.pull(change.positionChange().y)
+            // At the slop itself too, or the page would start there first.
+            else if (maxOf(abs(x), abs(y)) >= slop) {
+                if (abs(x) > abs(y)) break
+                hold()
+                trail.pull(y - slop.withSign(y))
+            }
+            // Those of every finger, or the page would jump to one that stays.
+            if (trail.held) event.changes.forEach { it.consume() }
+        } while (event.changes.any { it.pressed })
+    } finally {
+        trail.held = false
     }
 }
 
@@ -100,6 +132,7 @@ private fun LazyGridState.pull(place: Float, step: Float) {
 @Composable
 internal fun ScrollBar(
     list: LazyGridState,
+    trail: Trail,
     stage: Stage,
     room: PaddingValues,
     page: @Composable () -> Unit,
@@ -109,7 +142,8 @@ internal fun ScrollBar(
     var touched by remember { mutableStateOf(false) }
     val shown by animateFloatAsState(if (visible) 1f else 0f, motion.move())
     val tall = list.canScrollForward || list.canScrollBackward
-    val active = tall && (list.isScrollInProgress || touched && shown > 0f)
+    // The finger first, or each arrival of the page under it would compose the bar again.
+    val active = tall && (touched && shown > 0f || list.isScrollInProgress)
     LaunchedEffect(active) {
         if (!active) delay(motion.stay)
         visible = active
@@ -122,30 +156,22 @@ internal fun ScrollBar(
                 }
             }
         }
-    Box(watch) {
+    LaunchedEffect(trail) { trail.follow(list) }
+    Box(watch.pointerInput(trail) { grip(trail, list) }) {
         page()
         // A thumb that cannot be seen is not there, so it takes no finger either.
         if (shown > 0f) {
             val place = Modifier.align(Alignment.TopEnd).padding(room)
-            ScrollThumb(list, stage, place.graphicsLayer { alpha = shown })
+            ScrollThumb(list, trail, stage, place.graphicsLayer { alpha = shown })
         }
     }
 }
 
-/** The thumb. It lies in the empty edge of the page, where it covers no control. */
+/** The thumb. It lies in the outer edge of the box that a finger can take it by. */
 @Composable
-private fun ScrollThumb(list: LazyGridState, stage: Stage, modifier: Modifier) {
+private fun ScrollThumb(list: LazyGridState, trail: Trail, stage: Stage, modifier: Modifier) {
     val spacing = stage.skin.spacing
-    val finger = remember { MutableInteractionSource() }
-    val held by finger.collectIsDraggedAsState()
-    val grown by animateFloatAsState(if (held) 1f else 0f, stage.skin.motion.move())
-    var way by remember { mutableIntStateOf(0) }
-    // Not kept between 0 and 1, so past an end the page waits until the finger is back.
-    var place by remember { mutableFloatStateOf(0f) }
-    val drag = rememberDraggableState {
-        place += it / way
-        list.pull(place, it)
-    }
+    val grown by animateFloatAsState(if (trail.held) 1f else 0f, stage.skin.motion.move())
     Box(
         modifier
             .padding(vertical = spacing.gap)
@@ -159,26 +185,21 @@ private fun ScrollThumb(list: LazyGridState, stage: Stage, modifier: Modifier) {
                         spacing.scrollHeld.height.roundToPx(),
                     )
                 val box = thumb.measure(space.copy(minHeight = length, maxHeight = length))
-                way = space.maxHeight - length
+                trail.way = space.maxHeight - length
                 layout(box.width, space.maxHeight) {
-                    box.place(0, (place(above, below) * way).roundToInt())
+                    val place = (place(above, below) + trail.lead).coerceIn(0f, 1f)
+                    box.place(0, (place * trail.way).roundToInt())
                 }
             }
-            .draggable(
-                drag,
-                Orientation.Vertical,
-                interactionSource = finger,
-                startDragImmediately = true,
-                onDragStarted = {
-                    list.layoutInfo.hidden().let { (above, below) -> place = place(above, below) }
-                },
-            )
+            .onPlaced { trail.thumb.value = it }
+            .width(spacing.touch)
+            .wrapContentWidth(Alignment.End)
             .width(spacing.edge),
         Alignment.Center,
     ) {
         // A spring may go past its goal, but the thumb has no room for more.
         val size = lerp(spacing.scroll, spacing.scrollHeld, grown.coerceAtMost(1f))
-        val context = Context(GroupKind.List, stage.skin.materials.content, selected = held)
+        val context = Context(GroupKind.List, stage.skin.materials.content, selected = trail.held)
         val recipe = stage.skin.recipe(Kind.ScrollThumb, context).eased(stage)
         Box(
             Modifier.padding(vertical = (spacing.scrollHeld.height - size.height) / 2)

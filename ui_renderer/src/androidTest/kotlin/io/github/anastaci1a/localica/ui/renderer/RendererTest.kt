@@ -198,6 +198,20 @@ open class Shown {
             it(0f, way)
         }
 
+    /** The thumb of the scroll bar, where the skin is [Marked]. */
+    protected val bar = compose.onNodeWithTag("${Kind.ScrollThumb}", true)
+
+    protected fun barAt() = bar.getUnclippedBoundsInRoot().run { top + bottom }.value / 2
+
+    /**
+     * Waits for a page that comes after its thumb until it shows [text]. A line that is built ahead
+     * is found too, but it has no place yet.
+     */
+    protected fun waitFor(text: String) =
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().any { it.layoutInfo.isPlaced }
+        }
+
     protected fun lacks(text: String) = compose.onNodeWithText(text).assertDoesNotExist()
 
     protected fun touch(words: String, act: TouchInjectionScope.() -> Unit) {
@@ -304,7 +318,7 @@ class BarsTest : Shown() {
         val top = bounds("Row 0").top
         fun thumbAfter(way: Float): DpRect {
             scrollBy(way)
-            return compose.onNodeWithTag("${Kind.ScrollThumb}", true).getUnclippedBoundsInRoot()
+            return bar.getUnclippedBoundsInRoot()
         }
         val start = thumbAfter(-10000f)
         val end = thumbAfter(10000f)
@@ -367,12 +381,20 @@ class RendererTest : Shown() {
             }
         }
         var rows by mutableStateOf(Rows(0))
-        show {
+        show(Marked) {
             val list = Group(Id("list"), GroupKind.List, rows, columns = Live(slider) { 4 })
             Screen(Id("long"), "Long", content = listOf(list))
         }
         val places = listOf(0, rows.lastIndex, rows.size / 2)
-        for (place in places) scrollTo(place)
+        scrollTo(places.last())
+        scrollBy(1f)
+        bar.performTouchInput {
+            down(center)
+            move(0, 5000)
+            up()
+        }
+        waitFor("${rows.lastIndex}")
+        scrollTo(places.last())
         // The owner of an open menu is looked for nearby too, also when its place changes.
         touch("${places.last() + 5}") { click() }
         rows = Rows(1)
@@ -565,7 +587,7 @@ class RendererTest : Shown() {
     }
 
     @Test
-    fun theScrollThumbTakesThePageToBothEndsAndNoTapFromIt() {
+    fun theScrollThumbTakesThePageToBothEndsAndLeavesTheTapToTheRow() {
         var count by mutableStateOf(0)
         var columns by mutableStateOf(1)
         val rows =
@@ -586,54 +608,147 @@ class RendererTest : Shown() {
             tabs("One", Screen(Id("long"), "Long", content = listOf(list)))
         }
         val page = compose.onNode(hasScrollToIndexAction())
-        val thumb = compose.onNodeWithTag("${Kind.ScrollThumb}", true)
         page.performTouchInput { swipeUp(startY = centerY) }
-        thumb.assertDoesNotExist()
+        bar.assertDoesNotExist()
         for ((side, number) in LayoutDirection.entries.zip(listOf(4, 1))) {
             direction = side
             columns = number
             count = if (number == 1) 50_000 else 300
             page.performTouchInput { swipeUp(startY = centerY) }
+            val before = barAt()
             compose.mainClock.autoAdvance = false
-            thumb.performTouchInput { down(center) }
-            // A finger that rests on the thumb keeps it there.
+            // A finger that rests is the row's, until it moves along the bar.
+            val inward = if (side == LayoutDirection.Rtl) 1 else -1
+            bar.performTouchInput {
+                click()
+                down(center + Offset(inward * 36.dp.toPx(), 0f))
+            }
             compose.mainClock.advanceTimeBy(5000)
-            val before = thumb.getUnclippedBoundsInRoot()
-            thumb.performTouchInput { move(0, 5) }
+            bar.performTouchInput { moveBy(Offset(0f, viewConfiguration.touchSlop + 5.dp.toPx())) }
             nextFrame()
-            assertEquals(before.top.value + 5, thumb.getUnclippedBoundsInRoot().top.value, 1f)
+            assertEquals(before + 5, barAt(), 1f)
             compose.mainClock.autoAdvance = true
-            thumb.performTouchInput { move(0, 5000) }
+            // The page arrives there too, but for tiles of different heights.
+            bar.performTouchInput { move(0, 40) }
+            assertEquals(before + 45, barAt(), 10f)
+            bar.performTouchInput { move(0, 5000) }
+            waitFor("Row ${count - 1}")
             // Past the end the page waits for the finger, also when rows come there.
-            thumb.performTouchInput { move(0, -5) }
+            bar.performTouchInput { move(0, -5) }
             assertEquals(bounds("One").top, bounds("Row ${count - 1}").bottom)
             count *= 10
-            thumb.performTouchInput { move(0, -5) }
+            bar.performTouchInput { move(0, -5) }
             lacks("Row ${count - 1}")
-            thumb.performTouchInput { move(60, -10000) }
-            compose.onNodeWithText("Row 0").assertExists()
-            // Back past the point where it was caught, and on to the middle of the page.
-            thumb.performTouchInput { move(0, 5300) }
+            bar.performTouchInput { move(60, -10000) }
+            waitFor("Row 0")
             compose.mainClock.autoAdvance = false
-            thumb.performTouchInput {
-                up()
-                click()
-            }
-            assertEquals(emptyList<Event>(), events.toList())
-            // Beside the thumb, a finger is the row's. The bar waits until it is gone.
-            val aside = if (side == LayoutDirection.Rtl) 24.dp else (-24).dp
-            thumb.performTouchInput { down(center + Offset(aside.toPx(), 0f)) }
-            compose.mainClock.advanceTimeBy(5000)
-            thumb.assertExists()
-            thumb.performTouchInput { up() }
+            bar.performTouchInput { up() }
             assertEquals(1, events.size)
             events.clear()
             compose.mainClock.advanceTimeBy(1000)
-            thumb.assertExists()
+            bar.assertExists()
             compose.mainClock.advanceTimeBy(5000)
             compose.mainClock.autoAdvance = true
-            thumb.assertDoesNotExist()
+            bar.assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun theScrollThumbCatchesAPageThatMovesAndLeavesItTheRestOfTheEdge() {
+        val rows = group(GroupKind.List, actions(0..99))
+        show(Marked) { Screen(Id("page"), "Page", content = listOf(rows)) }
+        compose.mainClock.autoAdvance = false
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY) }
+        repeat(4) { nextFrame() }
+        val caught = barAt()
+        bar.performTouchInput {
+            down(center)
+            move(0, 5)
+        }
+        nextFrame()
+        assertEquals(caught + 5, barAt(), 1f)
+        bar.performTouchInput {
+            up()
+            down(center - Offset(44.dp.toPx(), 0f))
+            move(0, 60)
+        }
+        nextFrame()
+        assertTrue(barAt() < caught + 5)
+        bar.performTouchInput { up() }
+    }
+
+    @Test
+    fun aSliderBelowTheScrollThumbKeepsItsTapAndItsSidewaysDrag() {
+        // Each is at its end, which lies below the scroll thumb.
+        val sliders = List(60) { slider.copy(id = Id("$it"), value = 1f, sort = Sort.Value) }
+        show(Marked) {
+            Screen(Id("page"), "Page", content = listOf(group(GroupKind.List, sliders)))
+        }
+        for (side in LayoutDirection.entries) {
+            direction = side
+            scrollTo(30)
+            scrollBy(1f)
+            // How far from the thumb of the bar the nearest thumb of a slider is.
+            fun off() =
+                compose
+                    .onAllNodesWithTag("${Kind.SliderThumb}", true)
+                    .fetchSemanticsNodes()
+                    .map {
+                        it.boundsInRoot.center.y - bar.fetchSemanticsNode().boundsInRoot.center.y
+                    }
+                    .minBy(::abs)
+            scrollBy(off())
+            val before = barAt()
+            val inward = if (side == LayoutDirection.Rtl) 1 else -1
+            fun drag(x: Int, y: Int): Float {
+                bar.performTouchInput {
+                    down(center + Offset(inward * 32.dp.toPx(), off()))
+                    move(inward * x, y)
+                }
+                return barAt().also { compose.onRoot().performTouchInput { up() } }
+            }
+            assertEquals(before, drag(0, 0), 1f)
+            assertEquals(before, drag(40, 20), 1f)
+            assertEquals(2, events.filterIsInstance<Changed>().size)
+            events.clear()
+            assertTrue(drag(20, 60) > before + 30)
+            assertEquals(emptyList<Event>(), events.toList())
+        }
+    }
+
+    @Test
+    fun aScrollThumbOverWordsTakesTheFirstFingerAloneAndGoesFromRowsIntoTiles() {
+        val tiles = Group(Id("tiles"), GroupKind.List, texts(40..99), columns = Live(slider) { 3 })
+        var content by mutableStateOf(listOf(rows(0..39), tiles))
+        show(Marked) { Screen(Id("page"), "Page", content = content) }
+        scrollBy(1f)
+        val before = barAt()
+        compose.mainClock.autoAdvance = false
+        bar.performTouchInput {
+            down(center)
+            move(0, 5)
+        }
+        nextFrame()
+        assertEquals(before + 5, barAt(), 1f)
+        compose.onRoot().performTouchInput {
+            down(1, center)
+            move(0, -90, finger = 1)
+            up(0)
+        }
+        repeat(3) { compose.onRoot().performTouchInput { move(0, -5, finger = 1) } }
+        nextFrame()
+        assertEquals(before + 5, barAt(), 1f)
+        compose.mainClock.autoAdvance = true
+        bar.performTouchInput {
+            up(1)
+            down(center)
+            move(0, 5000)
+        }
+        waitFor("Row 99")
+        // The page fits its window now, and its thumb cannot go.
+        content = listOf(rows(0..0))
+        compose.onRoot().performTouchInput { up() }
+        waitFor("Row 0")
     }
 
     @Test
@@ -764,9 +879,13 @@ class RendererTest : Shown() {
             assertEquals(sides.map { Switched(Id("Switch"), it) }, events.toList())
             events.clear()
         }
+        touch("Switch") {
+            land()
+            up()
+        }
         drag(5)
         drag(16)
-        assertReported(true, true)
+        assertReported(true, true, true)
         drag(5, down = 90)
         drag(16, back = 16)
         // Pushed further towards the side it has, and again below when it is on.

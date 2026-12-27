@@ -151,7 +151,7 @@ internal fun Control(element: Element, context: Context, stage: Stage) {
                 .padding((spacing.switch.height - spacing.thumb) / 2)
     val touch =
         room.pointerInput(context.enabled, direction, spacing) {
-            if (context.enabled) sideways(direction, spacing.thumb) { finger }
+            if (context.enabled) sideways(direction, spacing.thumb, slides) { finger }
         }
     Box(touch, BiasAlignment(2 * thumb.place - 1, 0f)) {
         if (slides) Line(thumb, track, context, stage)

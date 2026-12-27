@@ -12,14 +12,17 @@ import kotlin.math.withSign
 
 /**
  * Takes a finger that moves further sideways than up or down, decided once, at the first sample
- * past the touch slop. It moves a [thumb] that wide. See docs/ui_renderer.md.
+ * past the touch slop. It moves a [thumb] that wide. If it is [alone] in its row, it keeps the
+ * press too, which the scroll bar would take. See docs/ui_renderer.md.
  */
 internal suspend fun PointerInputScope.sideways(
     direction: LayoutDirection,
     thumb: Dp,
+    alone: Boolean,
     finger: () -> Finger,
 ) = awaitEachGesture {
     val down = awaitFirstDown()
+    if (alone) down.consume()
     val slop = viewConfiguration.touchSlop
     val mirrored = direction == LayoutDirection.Rtl
     // The row goes on beside a control, so only up and down lead out of its touch area.

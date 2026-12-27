@@ -112,7 +112,9 @@ The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb l
 
 With `toFinger` a tap sets the value there, and in a drag the thumb comes to the finger. Without it a tap does nothing, and the thumb moves by as much as the finger.
 
-The thumb of a scroll bar has the size `spacing.scroll`, and `spacing.scrollHeld` while a finger holds it. These are the shortest lengths. Where more of the page is in view the thumb is longer, and grows by the same amount. The bar stays for `motion.stay` after the page has moved and the finger is gone.
+The thumb of a scroll bar has the size `spacing.scroll`, and `spacing.scrollHeld` while a finger holds it. These are the shortest lengths. Where more of the page is in view the thumb is longer, and grows by the same amount.
+
+A finger can take it in a box as high as the thumb and `spacing.touch` wide. The bar stays for `motion.stay` after the page has moved and the finger is gone.
 
 ## Usage
 
