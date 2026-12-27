@@ -8,10 +8,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.renderer.Renderer
 
 class CatalogueActivity : ComponentActivity() {
+    // Else Compose asks for a frame rate in every frame, which costs time in each. Its view reads
+    // this once, when it is made.
+    init {
+        @OptIn(ExperimentalComposeUiApi::class)
+        ComposeUiFlags.isAdaptiveRefreshRateEnabled = false
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

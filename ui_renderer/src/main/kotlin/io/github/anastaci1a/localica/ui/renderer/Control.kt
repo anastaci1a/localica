@@ -105,8 +105,9 @@ private fun finger(
             if (!held) thumb.start = thumb.place
             val free = if (toFinger) at else thumb.start + travel
             val value = stepped(free.coerceIn(0f, 1f), steps)
-            // Caught, or with steps, the thumb has a way to go. Else it moves with the finger.
-            if (held && steps == 0) live[element.id] = value else go(value)
+            // Caught, or at another step, the thumb has a way to go. Else it moves with the finger.
+            if (held && steps == 0) live[element.id] = value
+            else if (live[element.id] != value) go(value)
         },
         onEnd = { last, furthest, inside ->
             val event =

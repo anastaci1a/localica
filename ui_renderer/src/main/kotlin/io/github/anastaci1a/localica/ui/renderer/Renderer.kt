@@ -128,6 +128,9 @@ private fun clear(room: PaddingValues): BringIntoViewSpec {
 
 private fun Modifier.head(skin: Skin) = padding(skin.spacing.edge).semantics { heading() }
 
+/** Compose keeps seven elements of each type to use them again. So many types keep a window. */
+private const val TYPES = 3
+
 /**
  * The title and the groups of [screen] on [surface], as rows or as tiles, scrolled as [list] says:
  * the page, and each thing that opens. It leaves [room] around them, and [top] stands in for the
@@ -185,6 +188,7 @@ internal fun Page(
                     group.elements.size,
                     { group.elements[it].id.value },
                     { GridItemSpan(if (tile) 1 else maxLineSpan) },
+                    { it % TYPES },
                 ) {
                     ElementView(
                         group.elements[it],

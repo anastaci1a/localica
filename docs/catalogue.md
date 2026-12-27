@@ -34,16 +34,16 @@ Opens is for what opens. Its row "Delete this row" opens a dialog that asks firs
 | How it is proven | [`CatalogueTest`](../catalogue/src/test/kotlin/io/github/anastaci1a/localica/catalogue/CatalogueTest.kt)                                              |
 | How it is judged | By reading: the code says what is on a screen and nothing about its look                                                                              |
 
-| Contract line    | `CatalogueActivity`                                                                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Job              | Keep the `State` and show its screen, edge to edge                                                                                                           |
-| Given            | The events of the renderer                                                                                                                                   |
-| Can be           | Any `State`                                                                                                                                                  |
-| Reports          | Nothing                                                                                                                                                      |
-| Always true      | The screen shown is that of the `State`, and each event is answered at once (P3.2). A change between light and dark keeps the `State`                        |
-| Relies on        | Compose: `rememberSaveable` keeps a serializable value when the activity is made anew. The activity library: `enableEdgeToEdge` draws behind the system bars |
-| How it is proven | Not by a test                                                                                                                                                |
-| How it is judged | By hand on a phone: the count of taps, before and after a change of the setting                                                                              |
+| Contract line    | `CatalogueActivity`                                                                                                                                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Keep the `State` and show its screen, edge to edge                                                                                                                                                                                                          |
+| Given            | The events of the renderer                                                                                                                                                                                                                                  |
+| Can be           | Any `State`                                                                                                                                                                                                                                                 |
+| Reports          | Nothing                                                                                                                                                                                                                                                     |
+| Always true      | The screen shown is that of the `State`, and each event is answered at once (P3.2). A change between light and dark keeps the `State`. The system alone sets the frame rate, because asking for one costs time in every frame                               |
+| Relies on        | Compose: `rememberSaveable` keeps a serializable value when the activity is made anew. The activity library: `enableEdgeToEdge` draws behind the system bars. Compose: its view reads the experimental `isAdaptiveRefreshRateEnabled` once, when it is made |
+| How it is proven | Not by a test                                                                                                                                                                                                                                               |
+| How it is judged | By hand on a phone: the count of taps, before and after a change of the setting                                                                                                                                                                             |
 
 ## Usage
 

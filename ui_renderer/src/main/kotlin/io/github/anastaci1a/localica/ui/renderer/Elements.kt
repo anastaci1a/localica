@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -24,8 +24,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -174,9 +174,9 @@ private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: S
     val subtitle = action?.subtitle ?: (element as? Switch)?.subtitle
     icon?.let {
         Image(
-            painterResource(it.resource),
+            stage.icons.getOrPut(it) { painterResource(it.resource) },
             contentDescription = if (alone) element.label else null,
-            Modifier.size(skin.spacing.icon),
+            Modifier.requiredSize(skin.spacing.icon),
             colorFilter = ColorFilter.tint(layout.title.color.at(appearance.tone)),
         )
     }
@@ -196,10 +196,12 @@ internal fun Recipe.eased(stage: Stage): Recipe {
     return copy(fill = Shade(color, color))
 }
 
-/** The surface of [recipe]: its material, or its flat fill if it has none. */
+/** The surface of [recipe]: its material, or its flat fill if it has none, or none at all. */
 internal fun Modifier.surface(recipe: Recipe, appearance: Appearance): Modifier =
     recipe.material?.run { rest(recipe.shape, recipe.fill, appearance) }
-        ?: clip(recipe.shape).background(recipe.fill?.at(appearance.tone) ?: Color.Transparent)
+        ?: recipe.fill?.let { clip(recipe.shape).background(it.at(appearance.tone)) }
+        // A clip is a layer, and in a rectangle a touch keeps inside without one.
+        ?: if (recipe.shape == RectangleShape) this else clip(recipe.shape)
 
 /** [words] in the color of the phone's tone. */
 @Composable

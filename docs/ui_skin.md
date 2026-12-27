@@ -100,6 +100,7 @@ In the second way the part goes up with `goal` until its movement starts, so tha
 4. A slider's track is drawn twice: whole and not selected, and selected over it up to the thumb.
 5. A scroll thumb is selected while a finger holds it.
 6. A thing answers a finger with the `touch` of its material, or of the context's surface if it has none.
+7. A rectangle with neither material nor fill is not clipped. There the `touch` keeps inside by itself.
 
 The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb look and answer:
 
