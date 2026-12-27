@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
@@ -107,9 +109,11 @@ internal fun ElementView(
     val box =
         modifier
             .surface(recipe, appearance)
+            .onPlaced { stage.places[element.id] = it }
             .answers(element, touch, stage.onEvent)
             .heightIn(skin.spacing.touch)
             .padding(skin.spacing.edge, skin.spacing.gap)
+    DisposableEffect(element.id) { onDispose { stage.places -= element.id } }
     if (parts.flow == Flow.Stack) {
         Column(box, Arrangement.Center) {
             Parts(element, parts, Modifier, stage)

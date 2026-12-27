@@ -2,6 +2,7 @@ package io.github.anastaci1a.localica.catalogue
 
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
+import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
@@ -32,6 +33,8 @@ data class State(
     val song: Float = 0f,
     val columns: Float = 0f,
     val taps: Int = 0,
+    val asks: Boolean = false,
+    val deleted: Boolean = false,
 ) : Serializable {
     private companion object {
         private const val serialVersionUID = 1L
@@ -41,6 +44,7 @@ data class State(
 enum class Tab {
     Controls,
     Items,
+    Opens,
 }
 
 /** The whole app: a tab bar, and the screen of the chosen tab inside. */
@@ -57,6 +61,7 @@ fun catalogue(state: State): Screen =
                         listOf(
                             Pick(Id("tab.controls"), "Controls", state.tab == Tab.Controls),
                             Pick(Id("tab.items"), "Items", state.tab == Tab.Items),
+                            Pick(Id("tab.opens"), "Opens", state.tab == Tab.Opens),
                         ),
                 )
             ),
@@ -64,6 +69,7 @@ fun catalogue(state: State): Screen =
             when (state.tab) {
                 Tab.Controls -> controls(state)
                 Tab.Items -> items(state)
+                Tab.Opens -> opens(state)
             },
     )
 
@@ -220,14 +226,7 @@ private object LongList : AbstractList<Element>() {
 /** What the catalogue remembers after [event]. Pure: no clock, no Android. */
 fun next(state: State, event: Event): State =
     when (event) {
-        is Tapped ->
-            when (event.source.value) {
-                "tab.controls" -> state.copy(tab = Tab.Controls)
-                "tab.items" -> state.copy(tab = Tab.Items)
-                "reset" -> State()
-                "row.count" -> state.copy(taps = state.taps + 1)
-                else -> state
-            }
+        is Tapped -> tapped(state, event.source.value)
         is Switched ->
             when (event.source.value) {
                 "wifi" -> state.copy(wifi = event.selected)
@@ -235,6 +234,21 @@ fun next(state: State, event: Event): State =
                 else -> state
             }
         is Changed -> changed(state, event.source.value, event.value)
+        is Dismissed -> state.copy(asks = false)
+    }
+
+private fun tapped(state: State, id: String): State =
+    when (id) {
+        "tab.controls" -> state.copy(tab = Tab.Controls)
+        "tab.items" -> state.copy(tab = Tab.Items)
+        "tab.opens" -> state.copy(tab = Tab.Opens)
+        "reset" -> State()
+        "row.count" -> state.copy(taps = state.taps + 1)
+        "open.delete" -> state.copy(asks = true)
+        "delete.cancel" -> state.copy(asks = false)
+        "delete.confirm" -> state.copy(asks = false, deleted = true)
+        "open.restore" -> state.copy(deleted = false)
+        else -> state
     }
 
 private fun changed(state: State, slider: String, value: Float): State =

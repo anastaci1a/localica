@@ -10,7 +10,7 @@ A screen is a value (P1.1 of the [principles](principles.md)). It has areas, an 
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Job              | Say what is on a screen and what each thing is called                                                                                                        |
 | Given            | Ids, words, icons and values from the app                                                                                                                    |
-| Can be           | A screen with a header and content, or one with a tab bar and the chosen tab's screen inside                                                                 |
+| Can be           | A screen with a header and content, or one with a tab bar and the chosen tab's screen inside. The one that shows may open a dialog                           |
 | Reports          | An `Event` when a finger is done, none while it moves (P3.3)                                                                                                 |
 | Always true      | It names no look. A slider's value lies between 0 and 1. A part appears at most once, and only on a kind that has it                                         |
 | Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, and each event is answered                                              |
@@ -20,6 +20,21 @@ A screen is a value (P1.1 of the [principles](principles.md)). It has areas, an 
 A list may have `columns`: how many of its elements are side by side. At 1 they are rows, above that they are tiles. The number is live, so the page follows while a finger moves the slider that sets it. A toolbar and a tab bar ignore it.
 
 The number is a setting of the person, not a design of the screen, so it names no look (P1.1). How wide a tile is follows from the window. No type prevents a fixed number: it would be a fault of the app, like a look in words.
+
+A screen says with `opens` what lies open over it. How that comes and goes is up to the [renderer](ui_renderer.md#purpose).
+
+| Contract line    | What a screen opens: `Presentation`                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say which screen lies over this one, and where it came from                                                               |
+| Given            | The screen it `shows` and perhaps the id of its `source`                                                                  |
+| Can be           | A dialog                                                                                                                  |
+| Reports          | `Dismissed` with the id of the opened screen when it is asked to close: by a tap beside it, by Back or by a screen reader |
+| Always true      | It is open for as long as it is described, and nothing else closes it (P3.1). A screen opens one thing at most            |
+| Relies on        | The app: it answers `Dismissed`. If not, the dialog stays and Back does nothing else                                      |
+| How it is proven | By the types and by the rules of `problems` below                                                                         |
+| How it is judged | By reading a screen                                                                                                       |
+
+A source that is not in view is no fault, and `problems` does not check it. The dialog then comes from the middle of its own place.
 
 A slider has a `Sort`, which says what its value is. How each sort looks and answers is up to the [skin](ui_skin.md#purpose).
 
@@ -50,7 +65,7 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 | Given            | A `Screen`                                                                                                  |
 | Can be           | Empty, or a list of sentences                                                                               |
 | Reports          | One sentence for each fault                                                                                 |
-| Always true      | An empty answer means that every rule below holds, on the screen and on those inside it                     |
+| Always true      | An empty answer means that every rule below holds, on the screen, on those inside it and on the opened one  |
 | Relies on        | The app: an element that follows is what it is at rest. Only its id and its label are checked, not its kind |
 | How it is proven | [`ProblemsTest`](../ui_spec/src/test/kotlin/io/github/anastaci1a/localica/ui/spec/ProblemsTest.kt)          |
 | How it is judged | Not by eye                                                                                                  |
@@ -65,6 +80,9 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 8. A screen has a tab bar exactly when it has a screen inside.
 9. A screen with a screen inside has no header and no content, because they would not be shown.
 10. Only one list of a screen has columns.
+11. A screen with a screen inside opens nothing. The one inside does.
+12. An opened screen holds only content: no header, no navigation and no screen inside.
+13. An opened screen opens nothing.
 
 ## Usage
 
@@ -93,6 +111,13 @@ val wifi = Switch(Id("wifi"), "Wi-Fi", selected = true)
 val sync = Following(Live(wifi) { Switch(Id("sync"), "Sync", selected = false, enabled = it) })
 ```
 
+A dialog is open while the state says so, and `Dismissed` changes the state:
+
+```kotlin
+val question = Screen(Id("question"), "Forget this network?")
+val opens = Presentation(question, source = Id("wifi"))
+```
+
 A test of the app runs `problems` over each of its screens:
 
 ```kotlin
@@ -103,28 +128,30 @@ A group's elements may be any `List`. An app with many thousand things gives a l
 
 ## Interface
 
-| Name        | What it is                                                            |
-| ----------- | --------------------------------------------------------------------- |
-| `Id`        | The name of one thing                                                 |
-| `Icon`      | A picture the app supplies, named by its drawable number              |
-| `Screen`    | A title, a header, content, navigation and the screen inside          |
-| `Group`     | Elements that belong together, with a kind and perhaps columns        |
-| `GroupKind` | List, toolbar or tab bar                                              |
-| `Element`   | One thing in a group: one of the six below                            |
-| `Action`    | Something to tap. Reports `Tapped`                                    |
-| `Switch`    | On or off by itself. Reports `Switched`                               |
-| `Pick`      | One of its group. Reports `Tapped`                                    |
-| `Slider`    | A value from 0 to 1, with a sort and perhaps steps. Reports `Changed` |
-| `Text`      | Words to read. Reports nothing                                        |
-| `Following` | An element that follows a slider or a switch                          |
-| `Live`      | What follows from a slider or a switch                                |
-| `Sort`      | What the value of a slider is: a plain value, a level or a progress   |
-| `Role`      | What an action means: normal, primary or destructive                  |
-| `Event`     | What the app hears: one of the three below, with its element's id     |
-| `Tapped`    | An action or a pick was tapped                                        |
-| `Switched`  | A switch was set to the other side                                    |
-| `Changed`   | A slider was set to another value                                     |
-| `problems`  | The rules a screen breaks                                             |
+| Name           | What it is                                                                                    |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `Id`           | The name of one thing                                                                         |
+| `Icon`         | A picture the app supplies, named by its drawable number                                      |
+| `Screen`       | A title, a header, content, navigation, the screen inside and what it opens                   |
+| `Presentation` | What a screen opens: the opened screen and its source                                         |
+| `Group`        | Elements that belong together, with a kind and perhaps columns                                |
+| `GroupKind`    | List, toolbar or tab bar                                                                      |
+| `Element`      | One thing in a group: one of the six below                                                    |
+| `Action`       | Something to tap. Reports `Tapped`                                                            |
+| `Switch`       | On or off by itself. Reports `Switched`                                                       |
+| `Pick`         | One of its group. Reports `Tapped`                                                            |
+| `Slider`       | A value from 0 to 1, with a sort and perhaps steps. Reports `Changed`                         |
+| `Text`         | Words to read. Reports nothing                                                                |
+| `Following`    | An element that follows a slider or a switch                                                  |
+| `Live`         | What follows from a slider or a switch                                                        |
+| `Sort`         | What the value of a slider is: a plain value, a level or a progress                           |
+| `Role`         | What an action means: normal, primary or destructive                                          |
+| `Event`        | What the app hears: one of the four below, with the id of its element or of the opened screen |
+| `Tapped`       | An action or a pick was tapped                                                                |
+| `Switched`     | A switch was set to the other side                                                            |
+| `Changed`      | A slider was set to another value                                                             |
+| `Dismissed`    | An opened screen was asked to close                                                           |
+| `problems`     | The rules a screen breaks                                                                     |
 
 ## Dependencies
 

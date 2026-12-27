@@ -26,15 +26,31 @@ interface Skin {
     fun recipe(kind: Kind, context: Context): Recipe = defaultRecipe(this, kind, context)
 }
 
-/** The surfaces: the page, what floats over it, and what lies on something floating. */
-data class Materials(val content: Material, val floating: Material, val onFloating: Material)
+/**
+ * The surfaces: the page, what floats over it, what lies on something floating, and the [veil] that
+ * dims what a dialog covers.
+ */
+data class Materials(
+    val content: Material,
+    val floating: Material,
+    val onFloating: Material,
+    val veil: Material,
+)
 
 /**
  * One surface. [rest] draws it in [shape], in [fill] or in its own color when that is null. [touch]
- * is how it answers a finger (P2.2). See docs/ui_skin.md.
+ * is how it answers a finger. [appear] draws something that opens and closes, the whole [way]
+ * between its two places, and ends in [rest] (P2.2). See docs/ui_skin.md.
  */
 interface Material {
     fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier
+
+    /**
+     * A skin that replaces this makes no new shape or clip for a frame, lets a touch in only inside
+     * the box of the moment, and calls [Way.onRest] when the thing stands.
+     */
+    fun Modifier.appear(shape: Shape, appearance: Appearance, motion: Motion, way: Way): Modifier =
+        grow(shape, motion, way, Modifier.rest(shape, null, appearance))
 
     fun touch(appearance: Appearance): Indication
 }
@@ -44,8 +60,10 @@ data class Shade(val light: Color, val dark: Color) {
     fun at(tone: Tone): Color = if (tone == Tone.Dark) dark else light
 }
 
-/** The outline of a control and of its parts, and of the bars at the top and bottom. */
-data class Shapes(val control: Shape, val bar: Shape)
+/**
+ * The outline of a control and of its parts, of the bars at the top and bottom, and of a dialog.
+ */
+data class Shapes(val control: Shape, val bar: Shape, val dialog: Shape)
 
 /** The text styles, named by what they are for. A style carries no color. */
 data class TextStyles(
@@ -68,7 +86,10 @@ data class Colors(
     val disabled: Shade,
 )
 
-/** Every size and gap a skin has. No recipe and no screen holds another one. */
+/**
+ * Every size and gap a skin has. No recipe and no screen holds another one. A [dialog] is that wide
+ * where the window allows it.
+ */
 data class Spacing(
     val edge: Dp,
     val gap: Dp,
@@ -80,6 +101,7 @@ data class Spacing(
     val line: Dp,
     val scroll: DpSize,
     val scrollHeld: DpSize,
+    val dialog: Dp,
 )
 
 /** How things travel, and how long a scroll bar stays. Times belong to the skin (P2.4). */

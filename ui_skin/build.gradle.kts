@@ -10,4 +10,5 @@ dependencies {
     api(project(":ui_spec"))
     api(platform(libs.compose.bom))
     api(libs.compose.foundation)
+    testImplementation(libs.junit)
 }

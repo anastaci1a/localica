@@ -2,9 +2,11 @@ package io.github.anastaci1a.localica.catalogue
 
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
+import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
+import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Switch
@@ -18,8 +20,13 @@ import org.junit.Test
 class CatalogueTest {
     private val used = State(sync = true, volume = 0.2f, taps = 3)
 
+    private val opens = State(Tab.Opens)
+    private val every =
+        Tab.entries.map { used.copy(tab = it) } +
+            listOf(opens.copy(asks = true), opens.copy(deleted = true))
+
     private fun elements(state: State): List<Element> =
-        generateSequence(catalogue(state)) { it.inside }
+        generateSequence(catalogue(state)) { it.inside ?: it.opens?.shows }
             .flatMap { it.header + it.content + it.navigation }
             .flatMap { it.elements }
             .map { if (it is Following) it.live.of(it.live.rest) else it }
@@ -27,13 +34,12 @@ class CatalogueTest {
 
     @Test
     fun noScreenHasAProblem() {
-        for (tab in Tab.entries) assertEquals(emptyList<String>(), problems(catalogue(State(tab))))
+        for (state in every) assertEquals(emptyList<String>(), problems(catalogue(state)))
     }
 
     @Test
     fun theDescriptionFollowsEachEvent() {
-        val states = Tab.entries.map { used.copy(tab = it) }
-        for ((state, element) in states.flatMap { state -> elements(state).map { state to it } }) {
+        for ((state, element) in every.flatMap { state -> elements(state).map { state to it } }) {
             fun check(event: Event, described: Element) =
                 assertTrue("$event", described in elements(next(state, event)))
             when (element) {
@@ -57,5 +63,16 @@ class CatalogueTest {
                 .associate { it.id.value to next(used, Tapped(it.id)) }
                 .filterValues { it != used }
         assertEquals(mapOf("reset" to State(), "row.count" to used.copy(taps = 4)), answers)
+    }
+
+    @Test
+    fun whatOpensClosesAgain() {
+        fun State.after(tap: String) = next(this, Tapped(Id(tap)))
+        val asked = opens.after("open.delete")
+        assertEquals(opens, asked.after("delete.cancel"))
+        assertEquals(opens, next(asked, Dismissed(Id("dialog.delete"))))
+        val deleted = asked.after("delete.confirm")
+        assertEquals(opens.copy(deleted = true), deleted)
+        assertEquals(opens, deleted.after("open.restore"))
     }
 }

@@ -17,16 +17,22 @@ import kotlinx.coroutines.launch
 internal fun collapse(first: Int, offset: Int, title: Int): Float =
     if (first > 0) 1f else (offset.toFloat() / maxOf(title, 1)).coerceAtMost(1f)
 
-/** Lets Back scroll [list] to the top while it is not there (P3.5). See docs/ui_renderer.md. */
+/**
+ * The one place that answers Back (P3.5): it [closes] the innermost open thing, else scrolls [list]
+ * to the top while it is not there, else leaves Back to the system. See docs/ui_renderer.md.
+ */
 @Composable
-internal fun BackToTop(list: LazyGridState, skin: Skin) {
+internal fun Back(list: LazyGridState, skin: Skin, closes: (() -> Unit)?) {
     val scope = rememberCoroutineScope()
-    BackHandler(list.canScrollBackward) {
-        scope.launch {
-            // From further than one page the rest is cut, so the cost does not grow with the list.
-            val distance = -list.scrollBy(-list.layoutInfo.viewportSize.height.toFloat())
-            list.scrollToItem(0, distance.roundToInt())
-            list.animateScrollBy(-distance, skin.motion.move())
-        }
+    BackHandler(closes != null || list.canScrollBackward) {
+        if (closes != null) closes()
+        else
+            scope.launch {
+                // From further than one page the rest is cut, so the cost does not grow with the
+                // list.
+                val distance = -list.scrollBy(-list.layoutInfo.viewportSize.height.toFloat())
+                list.scrollToItem(0, distance.roundToInt())
+                list.animateScrollBy(-distance, skin.motion.move())
+            }
     }
 }

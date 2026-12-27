@@ -6,10 +6,9 @@ package io.github.anastaci1a.localica.ui.spec
  * rules.
  */
 fun problems(screen: Screen): List<String> = buildList {
-    fun rule(holds: Boolean, problem: String) {
-        if (!holds) add(problem)
-    }
-    val screens = generateSequence(screen, Screen::inside).toList()
+    val pages = generateSequence(screen, Screen::inside).toList()
+    val opened = generateSequence(pages.last().opens) { it.shows.opens }.map { it.shows }.toList()
+    val screens = pages + opened
     val groups = screens.flatMap { it.header + it.content + it.navigation }
     val elements = groups.flatMap { it.elements }
     val ids = screens.map { it.id } + groups.map { it.id } + elements.map { it.id }
@@ -37,32 +36,54 @@ fun problems(screen: Screen): List<String> = buildList {
                 )
         }
     }
-    for (each in screens) {
+    for (each in pages.dropLast(1)) {
         val name = each.id.value
-        val tabBars = each.navigation.count { it.kind == GroupKind.TabBar }
-        rule(
-            each.header.all { it.kind == GroupKind.Toolbar },
-            "The header of $name holds more than toolbars.",
-        )
-        rule(
-            each.content.none { it.kind == GroupKind.TabBar },
-            "The content of $name holds a tab bar.",
-        )
-        rule(
-            each.navigation.size == tabBars && tabBars <= 1,
-            "The navigation of $name holds more than a single tab bar.",
-        )
-        rule(
-            each.content.count { it.columns != null } <= 1,
-            "The screen $name has columns in more than a single list.",
-        )
-        rule(
-            (tabBars > 0) == (each.inside != null),
-            "The screen $name has a tab bar or a screen inside, but not both.",
-        )
-        rule(
-            each.inside == null || (each.header + each.content).isEmpty(),
-            "The screen $name has a header or content beside the screen inside it.",
-        )
+        rule(each.opens == null, "The screen $name opens something beside the screen inside it.")
     }
+    for (each in opened) opened(each)
+    for (each in screens) areas(each)
+}
+
+private fun MutableList<String>.rule(holds: Boolean, problem: String) {
+    if (!holds) add(problem)
+}
+
+/** The rules for a screen that lies open over another. */
+private fun MutableList<String>.opened(each: Screen) {
+    val name = each.id.value
+    rule(
+        each.header.isEmpty() && each.navigation.isEmpty() && each.inside == null,
+        "The opened screen $name holds more than content.",
+    )
+    rule(each.opens == null, "The opened screen $name opens something.")
+}
+
+/** The rules for what each area of a screen holds. */
+private fun MutableList<String>.areas(each: Screen) {
+    val name = each.id.value
+    val tabBars = each.navigation.count { it.kind == GroupKind.TabBar }
+    rule(
+        each.header.all { it.kind == GroupKind.Toolbar },
+        "The header of $name holds more than toolbars.",
+    )
+    rule(
+        each.content.none { it.kind == GroupKind.TabBar },
+        "The content of $name holds a tab bar.",
+    )
+    rule(
+        each.navigation.size == tabBars && tabBars <= 1,
+        "The navigation of $name holds more than a single tab bar.",
+    )
+    rule(
+        each.content.count { it.columns != null } <= 1,
+        "The screen $name has columns in more than a single list.",
+    )
+    rule(
+        (tabBars > 0) == (each.inside != null),
+        "The screen $name has a tab bar or a screen inside, but not both.",
+    )
+    rule(
+        each.inside == null || (each.header + each.content).isEmpty(),
+        "The screen $name has a header or content beside the screen inside it.",
+    )
 }

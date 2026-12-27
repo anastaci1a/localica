@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -30,13 +31,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Lettering
+import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
+import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Id
@@ -50,14 +55,20 @@ import io.github.anastaci1a.localica.ui.spec.Screen
 fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
     val appearance = Appearance(if (isSystemInDarkTheme()) Tone.Dark else Tone.Light)
     val live = remember { mutableStateMapOf<Id, Float>() }
-    val stage = remember(skin, appearance, onEvent) { Stage(skin, appearance, live, onEvent) }
+    val spots = remember { mutableMapOf<Id, LayoutCoordinates>() }
+    val stage =
+        remember(skin, appearance, onEvent) { Stage(skin, appearance, live, spots, onEvent) }
     val screens = generateSequence(screen) { it.inside }.toList()
     val shown = screens.last()
     val small = Lettering(skin.text.title, skin.colors.text)
     val page = skin.materials.content
     val floating = skin.materials.floating
     val places = rememberSaveableStateHolder()
-    Column(with(page) { Modifier.fillMaxSize().rest(RectangleShape, null, appearance) }) {
+    val opens = shown.opens
+    val closes = opens?.shows?.id?.let { { onEvent(Dismissed(it)) } }
+    // What a dialog covers is not read.
+    val read = if (opens == null) Modifier else Modifier.clearAndSetSemantics {}
+    Column(with(page) { read.fillMaxSize().rest(RectangleShape, null, appearance) }) {
         // Compose keeps the scroll place of a screen that is not shown: RendererTest.
         places.SaveableStateProvider(shown.id.value) {
             val list = rememberLazyGridState()
@@ -67,12 +78,15 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
                 val offset = list.firstVisibleItemScrollOffset
                 alpha = collapse(list.firstVisibleItemIndex, offset, title)
             }
-            BackToTop(list, skin)
+            Back(list, skin, closes)
             Bar(WindowInsetsSides.Top, skin, appearance, fade) {
                 Words(shown.title, small, appearance, fade.weight(1f).head(skin))
                 for (group in shown.header) Strip(group, floating, stage)
             }
-            ScrollBar(list, stage, Modifier.weight(1f)) { Page(shown, list, stage) }
+            ScrollBar(list, stage, Modifier.weight(1f)) {
+                val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                Page(shown, list, stage, page, sides.asPaddingValues(), Modifier.fillMaxSize())
+            }
         }
         Bar(WindowInsetsSides.Bottom, skin, appearance, Modifier) {
             for (group in screens.flatMap { it.navigation }) {
@@ -80,16 +94,27 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
             }
         }
     }
+    Opening(opens?.run { shows to source }, stage)
 }
 
 private fun Modifier.head(skin: Skin) = padding(skin.spacing.edge).semantics { heading() }
 
-/** The title and the groups of [screen], as rows or as tiles, scrolled as [list] says. */
+/**
+ * The title and the groups of [screen] on [surface], as rows or as tiles, scrolled as [list] says:
+ * the page, and each thing that opens. It leaves [room] around them.
+ */
 @Composable
-private fun Page(screen: Screen, list: LazyGridState, stage: Stage) {
+internal fun Page(
+    screen: Screen,
+    list: LazyGridState,
+    stage: Stage,
+    surface: Material,
+    room: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
     val skin = stage.skin
-    val page = skin.materials.content
-    val large = Lettering(skin.text.largeTitle, skin.colors.text)
+    val style = if (surface == skin.materials.content) skin.text.largeTitle else skin.text.title
+    val title = Lettering(style, skin.colors.text)
     val heading = Lettering(skin.text.heading, skin.colors.quiet)
     // Derived, so a finger on a slider lays the page out only when it changes the number.
     val columns by
@@ -101,25 +126,24 @@ private fun Page(screen: Screen, list: LazyGridState, stage: Stage) {
     fun <T> move() = skin.motion.move<T>()
     LazyVerticalGrid(
         GridCells.Fixed(columns),
-        Modifier.fillMaxSize(),
+        modifier,
         list,
-        contentPadding =
-            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues(),
+        contentPadding = room,
     ) {
         fun line(key: Any, content: @Composable (Modifier) -> Unit) =
             item(key, { GridItemSpan(maxLineSpan) }) {
                 content(Modifier.animateItem(move(), move(), move()))
             }
-        line(screen.id.value) { Words(screen.title, large, stage.appearance, it.head(skin)) }
+        line(screen.id.value) { Words(screen.title, title, stage.appearance, it.head(skin)) }
         for (group in screen.content) {
-            group.title?.let { title ->
+            group.title?.let { words ->
                 line(group.id.value) {
-                    Words(title, heading, stage.appearance, it.head(skin))
+                    Words(words, heading, stage.appearance, it.head(skin))
                 }
             }
             if (group.kind == GroupKind.Toolbar) {
                 line(group.id.value to group.kind) {
-                    Box(it.padding(horizontal = skin.spacing.edge)) { Strip(group, page, stage) }
+                    Box(it.padding(horizontal = skin.spacing.edge)) { Strip(group, surface, stage) }
                 }
             } else {
                 val tile = columns > 1 && group.columns != null
@@ -132,7 +156,7 @@ private fun Page(screen: Screen, list: LazyGridState, stage: Stage) {
                 ) {
                     ElementView(
                         group.elements[it],
-                        Context(group.kind, page, tile = tile),
+                        Context(group.kind, surface, tile = tile),
                         stage,
                         Modifier.animateItem(move(), move(), move()),
                     )

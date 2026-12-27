@@ -8,9 +8,11 @@ The app says what is on a screen. A skin decides how that looks, moves and respo
 
 Everything here follows from eight [principles](docs/principles.md). The work is cut into milestones, and each one is something to hold and judge before the next begins.
 
-The demo app, [Localica Catalogue](docs/catalogue.md), shows its controls in two tabs, in light and dark. Buttons, rows, switches and sliders answer a tap; only the volume does not. Switches and sliders follow a finger, and what depends on them follows at once.
+The demo app, [Localica Catalogue](docs/catalogue.md), has three tabs, in light and dark. Buttons, rows, switches and sliders answer a tap; only the volume does not. Switches and sliders follow a finger, and what depends on them follows at once.
 
 A slider turns the long list from rows into tiles and back while it is dragged. The header collapses while a page scrolls, and Back brings it back. A scroll bar shows where the page is, and a finger on its thumb takes the page anywhere.
+
+A dialog grows out of the row that opens it and shrinks back into it. It can be turned round at any moment on its way.
 
 ## Usage
 

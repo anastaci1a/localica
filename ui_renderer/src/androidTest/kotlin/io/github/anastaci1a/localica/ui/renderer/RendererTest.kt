@@ -42,10 +42,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso.pressBack
@@ -54,10 +57,13 @@ import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
+import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
+import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
@@ -67,6 +73,7 @@ import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Pick
+import io.github.anastaci1a.localica.ui.spec.Presentation
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Sort
@@ -83,6 +90,45 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+private fun page(vararg elements: Element) =
+    Screen(
+        Id("page"),
+        "Page",
+        content = listOf(group(GroupKind.List, elements.asList() + texts(0..99))),
+    )
+
+private fun group(kind: GroupKind, elements: List<Element>) =
+    Group(Id("$kind"), kind, elements, "$kind title")
+
+private fun buttons(names: List<String>) =
+    group(GroupKind.Toolbar, names.map { Action(Id(it), it) })
+
+private fun texts(places: IntRange) = places.map { Text(Id("$it"), "Row $it") }
+
+private fun rows(places: IntRange) = group(GroupKind.List, texts(places))
+
+private fun tabs(chosen: String, inside: Screen): Screen {
+    val picks = listOf("One", "The second tab").map { Pick(Id(it), it, it == chosen) }
+    val bar = group(GroupKind.TabBar, picks)
+    return Screen(Id("tabs"), "Tabs", navigation = listOf(bar), inside = inside)
+}
+
+private fun dialog(rows: Int = 1): Presentation {
+    val content = listOf(group(GroupKind.List, texts(100..99 + rows)), buttons(listOf("OK")))
+    val shows = Screen(Id("Dialog"), "Dialog", content = content)
+    return Presentation(shows, Id("Row 1"))
+}
+
+/** Puts a finger on the control, near its end. */
+private fun TouchInjectionScope.land() = down(percentOffset(1f, 0.7f) - Offset(24.dp.toPx(), 0f))
+
+/** Moves a finger sideways past the touch slop, and then by [x] dp. */
+private fun TouchInjectionScope.pull(x: Int) =
+    moveBy(Offset(x.dp.toPx() + viewConfiguration.touchSlop.withSign(x), 0f))
+
+private fun TouchInjectionScope.move(x: Int, y: Int, finger: Int = 0) =
+    moveBy(finger, Offset(x.dp.toPx(), y.dp.toPx()))
+
 class RendererTest {
     @get:Rule val compose = createComposeRule()
 
@@ -98,46 +144,12 @@ class RendererTest {
         }
     }
 
-    private fun page(vararg elements: Element) =
-        Screen(
-            Id("page"),
-            "Page",
-            content = listOf(group(GroupKind.List, elements.asList() + texts(0..99))),
-        )
-
-    private fun group(kind: GroupKind, elements: List<Element>) =
-        Group(Id("$kind"), kind, elements, "$kind title")
-
-    private fun buttons(names: List<String>) =
-        group(GroupKind.Toolbar, names.map { Action(Id(it), it) })
-
-    private fun texts(places: IntRange) = places.map { Text(Id("$it"), "Row $it") }
-
-    private fun rows(places: IntRange) = group(GroupKind.List, texts(places))
-
-    private fun tabs(chosen: String, inside: Screen): Screen {
-        val picks = listOf("One", "The second tab").map { Pick(Id(it), it, it == chosen) }
-        val bar = group(GroupKind.TabBar, picks)
-        return Screen(Id("tabs"), "Tabs", navigation = listOf(bar), inside = inside)
-    }
-
     private fun scrollTo(place: Int) =
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(place)
 
     private fun touch(words: String, act: TouchInjectionScope.() -> Unit) {
         compose.onNodeWithText(words).performTouchInput(act)
     }
-
-    /** Puts a finger on the control, near its end. */
-    private fun TouchInjectionScope.land() =
-        down(percentOffset(1f, 0.7f) - Offset(24.dp.toPx(), 0f))
-
-    /** Moves a finger sideways past the touch slop, and then by [x] dp. */
-    private fun TouchInjectionScope.pull(x: Int) =
-        moveBy(Offset(x.dp.toPx() + viewConfiguration.touchSlop.withSign(x), 0f))
-
-    private fun TouchInjectionScope.move(x: Int, y: Int, finger: Int = 0) =
-        moveBy(finger, Offset(x.dp.toPx(), y.dp.toPx()))
 
     /** What the one event says, after a drag of 18 dp raised a slider from [value]. */
     private fun raised(value: Float): Float {
@@ -692,5 +704,141 @@ class RendererTest {
             val layout = buildList { node.config[read].action?.invoke(this) }.single()
             assertFalse("${layout.layoutInput.text}", layout.didOverflowHeight)
         }
+    }
+
+    private var open by mutableStateOf<Presentation?>(null)
+
+    private var places by mutableStateOf(0..59)
+
+    private class Tagged(val own: Material, val tag: String) : Material by own {
+        override fun Modifier.appear(
+            shape: Shape,
+            appearance: Appearance,
+            motion: Motion,
+            way: Way,
+        ) = with(own) { this@appear.appear(shape, appearance, motion, way) }.testTag(tag)
+    }
+
+    /** Marks what opens and its veil, so that they are found while they close and are not read. */
+    private object Found : Skin by PlainSkin {
+        override val materials =
+            PlainSkin.materials.run {
+                copy(floating = Tagged(floating, "thing"), veil = Tagged(veil, "veil"))
+            }
+    }
+
+    private fun showOpen() =
+        show(Found) {
+            val rows = places.map { Action(Id("Row $it"), "Row $it") }
+            val list = Group(Id("page list"), GroupKind.List, rows)
+            Screen(Id("page"), "Page", content = listOf(list), opens = open)
+        }
+
+    private fun describe(next: Presentation?, frames: Int = 1) {
+        compose.mainClock.autoAdvance = false
+        open = next
+        repeat(frames) { nextFrame() }
+    }
+
+    private fun thing() = compose.onNodeWithTag("thing").getUnclippedBoundsInRoot()
+
+    private fun tap(at: DpRect.() -> DpOffset) {
+        val place = thing().at()
+        compose.onRoot().performTouchInput { click(Offset(place.x.toPx(), place.y.toPx())) }
+    }
+
+    private fun heard(vararg expected: Event) {
+        assertEquals(expected.asList(), events.toList())
+        events.clear()
+    }
+
+    @Test
+    fun aDialogTravelsFromItsSourceAndTurnsRoundWhereItIs() {
+        showOpen()
+        val steps = mutableListOf<Float>()
+        val veils = mutableSetOf<Int>()
+        val source = bounds("Row 1").top.value
+        fun step(next: Presentation?) {
+            describe(next)
+            steps += abs(thing().top.value - source)
+            veils += compose.onNodeWithTag("veil").fetchSemanticsNode().id
+        }
+        step(dialog())
+        assertEquals(0f, steps.single(), 20f)
+        repeat(5) { step(open) }
+        // The new travel starts one frame later, with the speed the old one had.
+        repeat(2) { step(null) }
+        assertEquals("$steps", steps.sorted(), steps)
+        assertEquals("$steps", 3, steps.drop(5).distinct().size)
+        repeat(3) { step(null) }
+        repeat(2) { step(dialog()) }
+        assertEquals("$steps", steps.drop(8).sortedDescending(), steps.drop(8))
+        assertEquals("$steps", 3, steps.drop(10).distinct().size)
+        // The veil is the same one all along, so it turns round where it is too.
+        assertEquals(1, veils.size)
+    }
+
+    @Test
+    fun aDialogClosesIntoItsSourceAndIntoItsOwnMiddleWhenThatIsGone() {
+        showOpen()
+        val (above, source) = listOf("Row 0", "Row 1").map { bounds(it).top.value }
+        // The source is scrolled away, then a row comes above it, then it goes.
+        for ((rows, first) in listOf(places to 20, -1..59 to 0, 2..59 to 0)) {
+            // By way of 30, so that another row takes over the layout of the source.
+            for (place in listOf(30, first)) scrollTo(place)
+            describe(dialog(), 60)
+            val middle = thing().run { top + bottom }.value / 2
+            places = rows
+            describe(null)
+            var last = 0f
+            while (compose.onAllNodesWithTag("thing").fetchSemanticsNodes().any()) {
+                last = thing().top.value
+                nextFrame()
+            }
+            assertEquals(if (rows.first < 0) source + source - above else middle, last, 5f)
+        }
+    }
+
+    @Test
+    fun whatLiesBehindTakesNoTouchAndAClosingThingPassesNoneOn() {
+        showOpen()
+        val before = bounds("Row 1")
+        describe(dialog(), 4)
+        // It is laid out there, and its box has not reached it yet.
+        tap { DpOffset(right - 24.dp, bottom - 8.dp) }
+        heard(Dismissed(Id("Dialog")))
+        describe(open, 60)
+        compose.onRoot().performTouchInput { swipeUp() }
+        compose.onNodeWithText("OK").performTouchInput { down(center) }
+        describe(null, 2)
+        compose.onNodeWithText("OK").assertDoesNotExist()
+        compose.onRoot().performTouchInput { up() }
+        tap { DpOffset(left + 24.dp, top + 8.dp) }
+        heard()
+        assertEquals(before, bounds("Row 1"))
+        val beside = places.first { bounds("Row $it").top > thing().bottom }
+        compose.onNodeWithText("Row $beside").performClick()
+        heard(Tapped(Id("Row $beside")))
+    }
+
+    @Test
+    fun anOpenThingIsAPaneAndBackClosesItFirst() {
+        showOpen()
+        describe(dialog())
+        compose.onNodeWithText("Row 1").assertDoesNotExist()
+        val pane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Dialog")
+        compose.onNode(pane).performSemanticsAction(SemanticsActions.Dismiss)
+        heard(Dismissed(Id("Dialog")))
+        pressBack()
+        heard(Dismissed(Id("Dialog")))
+    }
+
+    @Test
+    fun everyActionIsReachedWhenTheDialogIsTallerThanItsRoom() {
+        open = dialog(rows = 40)
+        showOpen()
+        compose.onNodeWithTag("thing").performScrollToNode(hasText("OK"))
+        compose.onNodeWithText("OK").performClick()
+        heard(Tapped(Id("OK")))
     }
 }

@@ -2,3 +2,8 @@
 naming:
   FunctionNaming:
     ignoreAnnotated: ["Composable"]
+
+# The rule guards calls with many unnamed arguments. A parameter with a default is written by name.
+complexity:
+  LongParameterList:
+    ignoreDefaultParameters: true

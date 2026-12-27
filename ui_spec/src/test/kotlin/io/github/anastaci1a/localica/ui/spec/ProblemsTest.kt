@@ -99,6 +99,27 @@ class ProblemsTest {
     }
 
     @Test
+    fun whatOpens() {
+        fun over(shows: Screen) = Screen(Id("outer"), "Outer", opens = Presentation(shows))
+        val dialog = Screen(Id("dialog"), "Dialog", content = listOf(toolbar))
+        count(0, over(dialog))
+        count(1, over(over(dialog).let { Screen(Id("first"), "First", opens = it.opens) }))
+        count(1, over(Screen(Id("dialog"), "Dialog", listOf(toolbar))))
+        count(1, over(Screen(Id("dialog"), "Dialog", navigation = listOf(tabs), inside = inner)))
+        count(1, over(Screen(Id("outer"), "Outer")))
+        count(
+            1,
+            Screen(
+                Id("outer"),
+                "Outer",
+                navigation = listOf(tabs),
+                inside = inner,
+                opens = over(Screen(Id("dialog"), "Dialog")).opens,
+            ),
+        )
+    }
+
+    @Test
     fun faultsInside() {
         val list = group(GroupKind.List, pick(" ", true))
         val inside = Screen(Id("inner"), "Inner", header = listOf(list))

@@ -17,14 +17,35 @@ A skin gives six basics (P2.1 of the [principles](principles.md)). A recipe says
 | How it is proven | By the types: a skin without a basic, a `Shade` without a dark value and a composable function in a skin do not fit the contract     |
 | How it is judged | By eye on a phone                                                                                                                    |
 
-| Basic       | Holds                                                                                                        |
-| ----------- | ------------------------------------------------------------------------------------------------------------ |
-| `materials` | `content` for the page, `floating` for bars and for buttons on the page, `onFloating` for what lies on a bar |
-| `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom                              |
-| `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements     |
-| `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                 |
-| `spacing`   | Every size and gap, also those of a switch, a slider and a scroll bar                                        |
-| `motion`    | How things travel, how a fill goes to another color, and how long a scroll bar stays                         |
+| Basic       | Holds                                                                                                                                                                        |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `materials` | `content` for the page, `floating` for bars, dialogs and buttons on the page, `onFloating` for what lies on a bar or a dialog, `veil` for what dims the page behind a dialog |
+| `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom, `dialog` for a dialog                                                                       |
+| `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                     |
+| `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                 |
+| `spacing`   | Every size and gap, also those of a switch, a slider and a scroll bar, and the widest a dialog gets                                                                          |
+| `motion`    | How things travel, how a fill goes to another color, and how long a scroll bar stays                                                                                         |
+
+What opens has two places: its own, where it is laid out once, and the one it comes from. A `Way` says where the other place is and which of the two it should be at. The material draws everything between them with `appear`.
+
+| Contract line    | `Material.appear`                                                                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Draw a thing on its way between its other place and its own, and at rest                                                                                                                                                                                      |
+| Given            | Its outline, the phone's tone, the skin's `motion` and a `Way`                                                                                                                                                                                                |
+| Can be           | At either place or anywhere between, and turned round at any moment by another goal                                                                                                                                                                           |
+| Reports          | `onRest` with the goal, each time the thing comes to rest                                                                                                                                                                                                     |
+| Always true      | It is first shown at its first goal. A turn starts from where the thing is, with the speed it has (P5.1). A touch gets in only inside the box of the moment (P6.3). At its own place the thing looks as at `rest`. No frame makes a new shape or clip         |
+| Relies on        | Compose: `animateTo` keeps the speed of the travel it ends. A layer is drawn anew when a state it read changes, without layout. One that clips takes a touch only inside its outline                                                                          |
+| How it is proven | [`WayTest`](../ui_skin/src/test/kotlin/io/github/anastaci1a/localica/ui/skin/WayTest.kt): the box. [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the other place, the turn and the touch |
+| How it is judged | By eye: the cut, the fade and the movement, in light and dark                                                                                                                                                                                                 |
+
+The default moves the corner of the box and fades. It cuts the content, in the thing's outline, to the size of the box, but never larger than the thing itself. It never scales the content (P5.3). Without another place the box comes from the middle of its own.
+
+A skin's own `appear` never makes a new shape or clip per frame. It keeps one shape for each thing, which changes its size, and clips at rest too.
+
+The reason is in Compose: for a new shape or clip it reads the semantics while it sets the layer. Another layer can then run in between, and the thing takes that one's place and size for a frame.
+
+The skin decides the whole way, the outline, the widest size and the veil. The renderer decides where a thing rests, when the goal changes and who gets a touch beside it.
 
 `defaultRecipe` makes a recipe from the basics.
 
@@ -49,7 +70,7 @@ A skin gives six basics (P2.1 of the [principles](principles.md)). A recipe says
 | `ScrollThumb`                | Anywhere | None                                          | `control`                       | `text` if selected, else `quiet`     | None                                    | None                                                             |
 | Anything else                | Anywhere | None                                          | Rectangle, `control` for a tile | None                                 | `Line`, `Stack` for a slider and a tile | `body` in `text`, or in `destructive` if so                      |
 
-1. "On a bar" means that the surface is not `materials.content`. A skin therefore gives page and bar as two materials, even if they look alike.
+1. "On a bar" means on any surface but `materials.content`, so also in a dialog. A skin therefore gives page and bar as two materials, even if they look alike.
 2. A subtitle and a detail are `caption` in `quiet`.
 3. Where `enabled` is false, words and thumbs are `disabled`, and `accent` as a fill becomes `fill`.
 4. A slider's track is drawn twice: whole and not selected, and selected over it up to the thumb.
@@ -94,8 +115,9 @@ val surface =
 | Name            | What it is                                                                                                              |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `Skin`          | The six basics and `recipe`                                                                                             |
-| `Materials`     | The three surfaces                                                                                                      |
-| `Material`      | One surface: how it lies at `rest` and how it answers a `touch`                                                         |
+| `Materials`     | The three surfaces and the veil                                                                                         |
+| `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                   |
+| `Way`           | The way between two places: the `other` one, the `goal` and `onRest`                                                    |
 | `Shade`         | One color in its light and its dark value                                                                               |
 | `Shapes`        | The outlines                                                                                                            |
 | `TextStyles`    | The text styles, without a color                                                                                        |

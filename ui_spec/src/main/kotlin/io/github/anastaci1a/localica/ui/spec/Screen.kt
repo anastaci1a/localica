@@ -9,7 +9,7 @@ package io.github.anastaci1a.localica.ui.spec
 /**
  * One screen: its name and what each of its areas holds. A screen with a tab bar in its navigation
  * shows the chosen tab's screen [inside], and holds nothing else. Its own title is then not shown.
- * See docs/ui_spec.md.
+ * What it [opens] lies over it for as long as it is described (P3.1). See docs/ui_spec.md.
  */
 class Screen(
     val id: Id,
@@ -18,7 +18,15 @@ class Screen(
     val content: List<Group> = emptyList(),
     val navigation: List<Group> = emptyList(),
     val inside: Screen? = null,
+    val opens: Presentation? = null,
 )
+
+/**
+ * A screen that lies open over the screen that names it. It grows from the element called [source]
+ * and shrinks back into it; without one it appears where it rests (P7.1). A tap beside it and Back
+ * report [Dismissed] with the id of [shows], and the app decides. See docs/ui_spec.md.
+ */
+class Presentation(val shows: Screen, val source: Id? = null)
 
 /**
  * Elements that belong together. The kind decides how they look (P1.3). [elements] is asked for its

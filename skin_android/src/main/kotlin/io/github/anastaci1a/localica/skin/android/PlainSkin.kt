@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -60,12 +61,15 @@ object PlainSkin : Skin {
             content = Flat(shade { it.surface }),
             floating = Flat(shade { it.surfaceContainer }),
             onFloating = Flat(null),
+            // ScrimTokens.ContainerColor, ContainerOpacity
+            veil = Flat(shade { it.scrim.copy(alpha = 0.32f) }),
         )
 
     override val shapes =
         Shapes(
             control = RoundedCornerShape(24.dp), // half of touch
             bar = RectangleShape,
+            dialog = ShapeDefaults.ExtraLarge, // DialogTokens.ContainerShape
         )
 
     override val text =
@@ -102,6 +106,7 @@ object PlainSkin : Skin {
             line = 4.dp, // LinearProgressIndicatorTokens.Height
             scroll = DpSize(4.dp, 48.dp), // DragHandleTokens.Width, Height
             scrollHeld = DpSize(12.dp, 52.dp), // DragHandleTokens.PressedWidth, PressedHeight
+            dialog = 560.dp, // DialogMaxWidth in AlertDialog.kt
         )
 
     override val motion =
