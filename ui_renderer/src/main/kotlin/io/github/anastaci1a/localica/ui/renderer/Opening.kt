@@ -25,22 +25,86 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.spec.Dismissed
+import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Presentation
 import io.github.anastaci1a.localica.ui.spec.PresentationKind
+import kotlin.math.roundToInt
+
+/** The closed end of a travel: the [box] of its [source], and whether it still [follows] it. */
+internal data class Origin(val source: Id?, val box: Rect?, val follows: Boolean)
+
+/**
+ * The closed end one frame after [last], which is null before the first frame of a travel. It
+ * follows [source] while that is [seen]. A source that leaves or is replaced during a travel leaves
+ * the end where it was, and none is taken up again before the travel ends, so the end never jumps
+ * (P5.1).
+ */
+internal fun origin(last: Origin?, source: Id?, seen: Rect?): Origin =
+    when {
+        last == null -> Origin(source, seen, seen != null)
+        last.follows && last.source == source && seen != null -> last.copy(box = seen)
+        else -> last.copy(follows = false)
+    }
+
+/** The whole box of the element [id], or null when nothing of it is in view. */
+private fun Stage.seen(id: Id?): Rect? =
+    places[id]?.takeIf { it.isAttached && !it.boundsInWindow().isEmpty }.whole()
+
+/**
+ * What a menu keeps to along one axis: its start edge or, if it [ends] there, its end edge at [at].
+ */
+internal data class Edge(val at: Float, val ends: Boolean) {
+    /** Where a menu of [size] starts, as near as the [room] allows. */
+    fun start(size: Int, room: Int): Float =
+        (if (ends) at - size else at).coerceIn(0f, maxOf(room - size, 0).toFloat())
+}
+
+/** The first of these that a menu of [size] can keep to in the [room], or else the first. */
+internal fun List<Edge>.fit(size: Int, room: Int): Edge =
+    find { it.start(size, room) == if (it.ends) it.at - size else it.at } ?: first()
+
+/**
+ * Rests a menu beside its [owner], inside the room it is given: its start edge on the owner's, else
+ * its end edge; below the owner, else above. What it keeps to is chosen once and held in [spot], so
+ * neither another size nor a page that scrolls makes it jump (P5).
+ */
+private fun Modifier.beside(spot: Ref<Pair<Edge, Edge>>, owner: () -> Rect?): Modifier =
+    layout { measurable, constraints ->
+        val menu = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val (wide, tall) = constraints.run { maxWidth to maxHeight }
+        fun choose(room: LayoutCoordinates): Pair<Edge, Edge> {
+            val by = (owner() ?: Rect.Zero).translate(-room.positionInWindow())
+            val sides = listOf(Edge(by.left, false), Edge(by.right, true))
+            val across = if (layoutDirection == LayoutDirection.Ltr) sides else sides.reversed()
+            val down = listOf(Edge(by.bottom, false), Edge(by.top, true))
+            return across.fit(menu.width, wide) to down.fit(menu.height, tall)
+        }
+        layout(wide, tall) {
+            val (x, y) = spot.value ?: coordinates?.let(::choose) ?: return@layout
+            spot.value = x to y
+            val left = x.start(menu.width, wide)
+            menu.place(left.roundToInt(), y.start(menu.height, tall).roundToInt())
+        }
+    }
 
 /** Takes every touch inside a thing, and lets none do anything while it is [closing] (P6.3). */
 private fun Modifier.dead(closing: Boolean): Modifier =
@@ -92,12 +156,13 @@ private fun rests(
 /**
  * The one way anything opens and closes (P7.1). It shows the screen that is [wanted], coming from
  * its source, and keeps showing it while it closes, until [onClosed]. A [menu] rests beside its
- * source, shows no title and dims nothing. See docs/opening.md.
+ * source, shows no title and dims nothing. What is [covered] is not read. See docs/opening.md.
  */
 @Composable
 internal fun Opening(
     wanted: Presentation?,
     stage: Stage,
+    covered: Boolean,
     menu: Boolean = false,
     onClosed: () -> Unit = {},
 ) {
@@ -136,8 +201,6 @@ internal fun Opening(
         with(skin.materials.floating) {
             Modifier.fillMaxSize().then(place).appear(shape, stage.appearance, skin.motion, way)
         }
-    // Only the innermost thing is read.
-    val covered = shown.opens != null || !menu && stage.menu.value != null
     Page(
         shown,
         key(shown.id.value) { rememberLazyGridState() },

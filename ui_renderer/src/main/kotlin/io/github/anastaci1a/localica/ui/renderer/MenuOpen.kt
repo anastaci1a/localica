@@ -7,13 +7,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.node.Ref
-import androidx.compose.ui.unit.LayoutDirection
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.ElementList
@@ -23,7 +16,6 @@ import io.github.anastaci1a.localica.ui.spec.Presentation
 import io.github.anastaci1a.localica.ui.spec.PresentationKind
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Tapped
-import kotlin.math.roundToInt
 
 /**
  * The menu the renderer holds open: its [owner], at a [place] of a [group], and the item whose
@@ -85,68 +77,21 @@ internal fun MenuOpen.after(event: Event): Pair<MenuOpen?, Event?> {
 
 /**
  * The open [menu], and those that still close. Each owner has its own [Opening], so the menu of one
- * never goes over to another.
+ * never goes over to another. [onEvent] is told what its rows report.
  */
 @Composable
-internal fun Menus(menu: MenuOpen?, stage: Stage) {
+internal fun Menus(menu: MenuOpen?, stage: Stage, onEvent: (Event) -> Unit) {
+    val rows = remember(stage, onEvent) { stage.copy(onEvent = onEvent) }
     var owners by remember { mutableStateOf(emptyList<Id>()) }
     // The open one is the last, so it lies over the others.
     val shown = menu?.owner?.id?.let { owners - it + it } ?: owners
     SideEffect { owners = shown }
-    val items =
-        remember(stage) {
-            stage.copy(
-                onEvent = { event ->
-                    stage.menu.value?.after(event)?.let { (next, heard) ->
-                        stage.menu.value = next
-                        heard?.let(stage.onEvent)
-                    }
-                }
-            )
-        }
     for (owner in shown) {
         key(owner) {
             val open = menu?.takeIf { it.owner.id == owner }?.screen()
             // Small, as a dialog is (P4.4).
             val wanted = open?.let { Presentation(PresentationKind.Dialog, it, owner) }
-            Opening(wanted, items, menu = true) { owners -= owner }
+            Opening(wanted, rows, covered = false, menu = true) { owners -= owner }
         }
     }
 }
-
-/**
- * What a menu keeps to along one axis: its start edge or, if it [ends] there, its end edge at [at].
- */
-internal data class Edge(val at: Float, val ends: Boolean) {
-    /** Where a menu of [size] starts, as near as the [room] allows. */
-    fun start(size: Int, room: Int): Float =
-        (if (ends) at - size else at).coerceIn(0f, maxOf(room - size, 0).toFloat())
-}
-
-/** The first of these that a menu of [size] can keep to in the [room], or else the first. */
-internal fun List<Edge>.fit(size: Int, room: Int): Edge =
-    find { it.start(size, room) == if (it.ends) it.at - size else it.at } ?: first()
-
-/**
- * Rests a menu beside its [owner], inside the room it is given: its start edge on the owner's, else
- * its end edge; below the owner, else above. What it keeps to is chosen once and held in [spot], so
- * neither another size nor a page that scrolls makes it jump (P5).
- */
-internal fun Modifier.beside(spot: Ref<Pair<Edge, Edge>>, owner: () -> Rect?): Modifier =
-    layout { measurable, constraints ->
-        val menu = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-        val (wide, tall) = constraints.run { maxWidth to maxHeight }
-        fun choose(room: LayoutCoordinates): Pair<Edge, Edge> {
-            val by = (owner() ?: Rect.Zero).translate(-room.positionInWindow())
-            val sides = listOf(Edge(by.left, false), Edge(by.right, true))
-            val across = if (layoutDirection == LayoutDirection.Ltr) sides else sides.reversed()
-            val down = listOf(Edge(by.bottom, false), Edge(by.top, true))
-            return across.fit(menu.width, wide) to down.fit(menu.height, tall)
-        }
-        layout(wide, tall) {
-            val (x, y) = spot.value ?: coordinates?.let(::choose) ?: return@layout
-            spot.value = x to y
-            val left = x.start(menu.width, wide)
-            menu.place(left.roundToInt(), y.start(menu.height, tall).roundToInt())
-        }
-    }

@@ -6,7 +6,7 @@ Shows a screen in a skin and reports what a finger did. It is the only part that
 
 `Renderer` fills the window with one scrolling page, and lays a header bar and a tab bar over it. The page is the screen's title, then each group's title and elements. If a screen has a screen inside, that one is shown, with the tab bar of the screen around it.
 
-A sheet, a dialog or a menu lies over all this. How they come, answer and go is on the page about [what opens](opening.md).
+A sheet, a dialog or a menu lies over all this. How they come, answer and go is on the page about [what opens](opening.md). What the renderer is made of is on the page about its [parts](parts.md).
 
 Both bars are always there and reach under the system's bars. The page passes under them, and its first and last row still end clear of them. A touch on a bar never reaches the page. A row that is focused with a keyboard comes to rest clear of the bars.
 

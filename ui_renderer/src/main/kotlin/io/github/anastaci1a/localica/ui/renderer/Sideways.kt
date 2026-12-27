@@ -7,7 +7,6 @@ import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.math.withSign
 
 /**
@@ -62,6 +61,14 @@ internal suspend fun PointerInputScope.sideways(
     }
 }
 
-/** The step nearest to [value], if [steps] lead from 0 to 1, or [value] itself without steps. */
-internal fun stepped(value: Float, steps: Int): Float =
-    if (steps == 0) value else (value * steps).roundToInt() / steps.toFloat()
+/**
+ * What a finger does. [onTap] gets the place of one that lifts before it has moved. [onTravel] gets
+ * how far it has come towards the end side, from 0, and its place. [onEnd] gets the last travel, or
+ * null if it was taken away, the furthest one in either direction, and whether it lifted inside.
+ * All are shares of the way of the thumb, counted from the start side.
+ */
+internal class Finger(
+    val onTap: (at: Float) -> Unit,
+    val onTravel: (travel: Float, at: Float) -> Unit,
+    val onEnd: (last: Float?, furthest: Float, inside: Boolean) -> Unit,
+)

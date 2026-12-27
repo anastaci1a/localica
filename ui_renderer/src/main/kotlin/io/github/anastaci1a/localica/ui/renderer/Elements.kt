@@ -1,35 +1,39 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Indication
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -40,22 +44,103 @@ import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Layout
 import io.github.anastaci1a.localica.ui.skin.Lettering
 import io.github.anastaci1a.localica.ui.skin.Material
-import io.github.anastaci1a.localica.ui.skin.Recipe
-import io.github.anastaci1a.localica.ui.skin.Shade
+import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.Action
-import io.github.anastaci1a.localica.ui.spec.Changed
 import io.github.anastaci1a.localica.ui.spec.Element
+import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Group
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Pick
+import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Switched
 import io.github.anastaci1a.localica.ui.spec.TabBar
 import io.github.anastaci1a.localica.ui.spec.Tapped
 import io.github.anastaci1a.localica.ui.spec.Text
+import io.github.anastaci1a.localica.ui.spec.Toolbar
+
+private fun Modifier.head(skin: Skin) = padding(skin.spacing.edge).semantics { heading() }
+
+/** Compose keeps seven elements of each type to use them again. So many types keep a window. */
+private const val TYPES = 3
+
+/**
+ * The title and the groups of [screen] on [surface], as rows or as tiles, scrolled as [list] says:
+ * the page, and each thing that opens. It leaves [room] around them, and [top] stands in for the
+ * title.
+ */
+@Composable
+internal fun Page(
+    screen: Screen,
+    list: LazyGridState,
+    stage: Stage,
+    surface: Material,
+    room: PaddingValues,
+    modifier: Modifier = Modifier,
+    top: (@Composable () -> Unit)? = null,
+) {
+    val skin = stage.skin
+    val title = Lettering(skin.text.title, skin.colors.text)
+    val heading = Lettering(skin.text.heading, skin.colors.quiet)
+    // Derived, so a finger on a slider lays the page out only when it changes the number.
+    val columns by
+        remember(screen) {
+            derivedStateOf {
+                screen.content
+                    .firstNotNullOfOrNull { (it as? ElementList)?.columns }
+                    ?.now(stage.live) ?: 1
+            }
+        }
+    fun <T> move() = skin.motion.move<T>()
+    LazyVerticalGrid(
+        GridCells.Fixed(columns),
+        modifier,
+        list,
+        contentPadding = room,
+    ) {
+        fun line(key: Any, content: @Composable (Modifier) -> Unit) =
+            item(key, { GridItemSpan(maxLineSpan) }) {
+                content(Modifier.animateItem(move(), move(), move()))
+            }
+        // Not the id alone, which in a submenu is also that of its first row.
+        line(screen.id.value to null) {
+            if (top != null) top() else Words(screen.title, title, stage.appearance, it.head(skin))
+        }
+        for (group in screen.content) {
+            group.title?.let { words ->
+                line(group.id.value) {
+                    Words(words, heading, stage.appearance, it.head(skin))
+                }
+            }
+            if (group is Toolbar) {
+                line(group.id.value to GroupKind.Toolbar) {
+                    Box(it.padding(horizontal = skin.spacing.edge)) { Strip(group, surface, stage) }
+                }
+            } else {
+                val tile = columns > 1 && (group as? ElementList)?.columns != null
+                // Compose asks for the keys a few hundred places around what is in view:
+                // RendererTest.
+                items(
+                    group.elements.size,
+                    { group.elements[it].id.value },
+                    { GridItemSpan(if (tile) 1 else maxLineSpan) },
+                    { it % TYPES },
+                ) {
+                    ElementView(
+                        group,
+                        it,
+                        Context(GroupKind.List, surface, tile = tile),
+                        stage,
+                        Modifier.animateItem(move(), move(), move()),
+                    )
+                }
+            }
+        }
+    }
+}
 
 /**
  * A toolbar or a tab bar on [surface]. What does not fit continues on the next line, and tabs share
@@ -83,7 +168,7 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
  * its parts and its control.
  */
 @Composable
-internal fun ElementView(
+private fun ElementView(
     group: Group,
     at: Int,
     place: Context,
@@ -114,9 +199,7 @@ internal fun ElementView(
         modifier
             .surface(recipe, appearance)
             .onPlaced { stage.places[element.id] = it }
-            .answers(element, touch, stage.onEvent) {
-                stage.menu.value = MenuOpen(it, group.id, at)
-            }
+            .answers(element, touch, stage.onEvent) { stage.opens(it, group.id, at) }
             .heightIn(skin.spacing.touch)
             .padding(skin.spacing.edge, skin.spacing.gap)
     DisposableEffect(element.id) { onDispose { stage.places -= element.id } }
@@ -169,10 +252,6 @@ private fun Modifier.answers(
         else -> this
     }
 
-/** What a slider reports when it is set to [place]: nothing if it is described there. */
-internal fun Slider.setTo(place: Float): Event? =
-    Changed(id, stepped(place.coerceIn(0f, 1f), steps)).takeIf { it.value != value }
-
 /** What [element] shows inside its surface: its icon and its words. [modifier] is for the words. */
 @Composable
 private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: Stage) {
@@ -198,24 +277,9 @@ private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: S
     action?.detail?.let { Words(it, layout.quiet, appearance) }
 }
 
-/** This recipe with a fill that goes to its color in the skin's movement. */
-@Composable
-internal fun Recipe.eased(stage: Stage): Recipe {
-    val goal = fill?.at(stage.appearance.tone) ?: return this
-    val color by animateColorAsState(goal, stage.skin.motion.move())
-    return copy(fill = Shade(color, color))
-}
-
-/** The surface of [recipe]: its material, or its flat fill if it has none, or none at all. */
-internal fun Modifier.surface(recipe: Recipe, appearance: Appearance): Modifier =
-    recipe.material?.run { rest(recipe.shape, recipe.fill, appearance) }
-        ?: recipe.fill?.let { clip(recipe.shape).background(it.at(appearance.tone)) }
-        // A clip is a layer, and in a rectangle a touch keeps inside without one.
-        ?: if (recipe.shape == RectangleShape) this else clip(recipe.shape)
-
 /** [words] in the color of the phone's tone. */
 @Composable
-internal fun Words(
+private fun Words(
     words: String,
     lettering: Lettering,
     appearance: Appearance,

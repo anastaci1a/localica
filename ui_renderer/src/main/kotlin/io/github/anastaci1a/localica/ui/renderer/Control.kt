@@ -27,12 +27,15 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Recipe
+import io.github.anastaci1a.localica.ui.spec.Changed
 import io.github.anastaci1a.localica.ui.spec.Element
+import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Switched
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -74,18 +77,6 @@ private class Thumb(private val id: Id, private val live: MutableMap<Id, Float>,
         }
     }
 }
-
-/**
- * What a finger does. [onTap] gets the place of one that lifts before it has moved. [onTravel] gets
- * how far it has come towards the end side, from 0, and its place. [onEnd] gets the last travel, or
- * null if it was taken away, the furthest one in either direction, and whether it lifted inside.
- * All are shares of the way of the thumb, counted from the start side.
- */
-internal class Finger(
-    val onTap: (at: Float) -> Unit,
-    val onTravel: (travel: Float, at: Float) -> Unit,
-    val onEnd: (last: Float?, furthest: Float, inside: Boolean) -> Unit,
-)
 
 /** Lets a finger move [thumb], and reports what it left. [go] sends the thumb to another value. */
 private fun finger(
@@ -173,3 +164,11 @@ private fun Line(thumb: Thumb, track: Recipe, context: Context, stage: Stage) {
         Box(Modifier.surface(filled, stage.appearance).fillMaxHeight().fillMaxWidth(thumb.place))
     }
 }
+
+/** What a slider reports when it is set to [place]: nothing if it is described there. */
+internal fun Slider.setTo(place: Float): Event? =
+    Changed(id, stepped(place.coerceIn(0f, 1f), steps)).takeIf { it.value != value }
+
+/** The step nearest to [value], if [steps] lead from 0 to 1, or [value] itself without steps. */
+internal fun stepped(value: Float, steps: Int): Float =
+    if (steps == 0) value else (value * steps).roundToInt() / steps.toFloat()

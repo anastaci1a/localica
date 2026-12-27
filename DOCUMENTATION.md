@@ -10,6 +10,7 @@ This page settles where documentation lives and how it is written. The structure
 | `docs/principles.md` | The principles and the rules that follow from them              |
 | `docs/<owner>.md`    | One page per owner: its contracts and what it offers            |
 | `docs/opening.md`    | What opens over a page, as a part of the renderer               |
+| `docs/parts.md`      | The parts of the renderer and what each uses                    |
 | `CODING.md`          | How code is structured, formatted, linted, commented and tested |
 | `DOCUMENTATION.md`   | This page                                                       |
 | `AGENTS.md`          | How a person or a coding agent works here                       |

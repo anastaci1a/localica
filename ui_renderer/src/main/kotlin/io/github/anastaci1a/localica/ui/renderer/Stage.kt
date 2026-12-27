@@ -1,10 +1,21 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import androidx.compose.runtime.MutableState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.Recipe
+import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
@@ -15,15 +26,15 @@ import io.github.anastaci1a.localica.ui.spec.Live
 /**
  * What everything on the screen is given. [live] holds the value of each control that a finger has,
  * and only as long as it has it (P3.3). [places] holds where each element in view lies, for what
- * opens from it, and [menu] the open menu, which the description does not show (P3.1).
+ * opens from it. [opens] is told the action whose menu a tap asks for, with its group and place.
  */
 internal data class Stage(
     val skin: Skin,
     val appearance: Appearance,
     val live: MutableMap<Id, Float>,
     val places: MutableMap<Id, LayoutCoordinates>,
-    val menu: MutableState<MenuOpen?>,
     val onEvent: (Event) -> Unit,
+    val opens: (Action, Id, Int) -> Unit,
 ) {
     /** One painter for each icon file, because each keeps the picture it drew, in one size. */
     val icons = mutableMapOf<Icon, Painter>()
@@ -35,3 +46,22 @@ internal fun <T> Live<T>.now(live: Map<Id, Float>): T = of(live[source] ?: rest)
 /** This element, or what it is now if it follows a control. */
 internal fun Element.now(live: Map<Id, Float>): Element =
     if (this is Following) this.live.now(live) else this
+
+/** The whole box in the window of what lies there, also of the part that is cut off. */
+internal fun LayoutCoordinates?.whole(): Rect? =
+    this?.takeIf { it.isAttached }?.boundsInWindow(clipBounds = false)
+
+/** This recipe with a fill that goes to its color in the skin's movement. */
+@Composable
+internal fun Recipe.eased(stage: Stage): Recipe {
+    val goal = fill?.at(stage.appearance.tone) ?: return this
+    val color by animateColorAsState(goal, stage.skin.motion.move())
+    return copy(fill = Shade(color, color))
+}
+
+/** The surface of [recipe]: its material, or its flat fill if it has none, or none at all. */
+internal fun Modifier.surface(recipe: Recipe, appearance: Appearance): Modifier =
+    recipe.material?.run { rest(recipe.shape, recipe.fill, appearance) }
+        ?: recipe.fill?.let { clip(recipe.shape).background(it.at(appearance.tone)) }
+        // A clip is a layer, and in a rectangle a touch keeps inside without one.
+        ?: if (recipe.shape == RectangleShape) this else clip(recipe.shape)

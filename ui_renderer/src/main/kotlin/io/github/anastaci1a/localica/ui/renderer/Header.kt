@@ -1,23 +1,26 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.node.Ref
@@ -27,11 +30,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.LayoutDirection
+import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.spec.Screen
-import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 
 /**
  * How far the header has collapsed, from 0 to 1, when the page starts with its item [first],
@@ -100,21 +102,29 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
 }
 
 /**
- * The one place that answers Back (P3.5): it [closes] the innermost open thing, else scrolls [list]
- * to the top while it is not there, else leaves Back to the system. See docs/ui_renderer.md.
+ * What floats at one [side] of the window, over the page, which gets no touch through it (P6.5).
+ * Its surface reaches under the system's bar, and [modifier] is for the surface alone.
  */
 @Composable
-internal fun Back(list: LazyGridState, skin: Skin, closes: (() -> Unit)?) {
-    val scope = rememberCoroutineScope()
-    BackHandler(closes != null || list.canScrollBackward) {
-        if (closes != null) closes()
-        else
-            scope.launch {
-                // From further than one page the rest is cut, so the cost does not grow with the
-                // list.
-                val distance = -list.scrollBy(-list.layoutInfo.viewportSize.height.toFloat())
-                list.scrollToItem(0, distance.roundToInt())
-                list.animateScrollBy(-distance, skin.motion.move())
+internal fun Bar(
+    side: WindowInsetsSides,
+    skin: Skin,
+    appearance: Appearance,
+    modifier: Modifier,
+    content: @Composable FlowRowScope.() -> Unit,
+) {
+    val insets = WindowInsets.safeDrawing.only(side + WindowInsetsSides.Horizontal)
+    Box(Modifier.pointerInput(Unit) {}) {
+        Box(
+            with(skin.materials.floating) {
+                Modifier.matchParentSize().then(modifier).rest(skin.shapes.bar, null, appearance)
             }
+        )
+        FlowRow(
+            Modifier.fillMaxWidth().windowInsetsPadding(insets),
+            Arrangement.End,
+            itemVerticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
     }
 }
