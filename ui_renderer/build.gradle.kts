@@ -14,6 +14,7 @@ android {
 dependencies {
     api(project(":ui_skin"))
     androidTestImplementation(project(":skin_android"))
+    androidTestImplementation(libs.androidx.espresso)
     androidTestImplementation(libs.compose.ui.test.junit4)
-    debugImplementation(libs.compose.ui.test.manifest)
+    androidTestImplementation(libs.compose.ui.test.manifest)
 }

@@ -6,7 +6,7 @@ Localica is an offline music player for Android with playlists and multiple queu
 
 The app says what is on a screen. A skin decides how that looks, moves and responds. The UI system is the only part that knows both, so the same system can serve another app, and the same app can wear another skin.
 
-Everything here follows from eight [principles](docs/principles.md). The work is cut into milestones, and each one is something to hold and judge before the next begins. The demo app, [Localica Catalogue](docs/catalogue.md), opens to a screen of rows that can be tapped, in light and dark.
+Everything here follows from eight [principles](docs/principles.md). The work is cut into milestones, and each one is something to hold and judge before the next begins. The demo app, [Localica Catalogue](docs/catalogue.md), shows its controls in two tabs, in light and dark. Buttons, rows and switches answer a tap, and sliders are still only words.
 
 ## Usage
 
