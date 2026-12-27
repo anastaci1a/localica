@@ -75,16 +75,16 @@ In the second way the part goes up with `goal` until its movement starts, so tha
 
 `defaultRecipe` makes a recipe from the basics.
 
-| Contract line    | `defaultRecipe`                                                                                                                                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say how a kind looks when the skin does not say it itself                                                                                                                                                     |
-| Given            | A `Skin`, a `Kind` and a `Context`                                                                                                                                                                            |
-| Can be           | One of the rows below                                                                                                                                                                                         |
-| Reports          | A `Recipe`                                                                                                                                                                                                    |
-| Always true      | It answers for every kind in every context, and only the thumb of a slider that is no plain value draws nothing. Without `enabled` no color is `accent`. Nothing on a bar gets the `floating` material (P2.5) |
-| Relies on        | Nothing                                                                                                                                                                                                       |
-| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 6480 combinations                                                                    |
-| How it is judged | By eye, in the plain skin                                                                                                                                                                                     |
+| Contract line    | `defaultRecipe`                                                                                                                                                                                                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say how a kind looks when the skin does not say it itself                                                                                                                                                                                                                                                   |
+| Given            | A `Skin`, a `Kind` and a `Context`                                                                                                                                                                                                                                                                          |
+| Can be           | One of the rows below                                                                                                                                                                                                                                                                                       |
+| Reports          | A `Recipe`                                                                                                                                                                                                                                                                                                  |
+| Always true      | It answers for every kind in every context, and only the thumb of a slider that is no plain value draws nothing. Every kind and every group is named in it, so a new one does not compile until it has a look. Without `enabled` no color is `accent`. Nothing on a bar gets the `floating` material (P2.5) |
+| Relies on        | Nothing                                                                                                                                                                                                                                                                                                     |
+| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 7128 combinations                                                                                                                                                                  |
+| How it is judged | By eye, in the plain skin                                                                                                                                                                                                                                                                                   |
 
 | Kind                         | Where    | Material                                      | Shape                           | Fill                                 | Flow                                    | Title                                                            |
 | ---------------------------- | -------- | --------------------------------------------- | ------------------------------- | ------------------------------------ | --------------------------------------- | ---------------------------------------------------------------- |
@@ -94,6 +94,7 @@ In the second way the part goes up with `goal` until its movement starts, so tha
 | `SwitchThumb`                | Anywhere | None                                          | `control`                       | `onAccent` if selected, else `quiet` | None                                    | None                                                             |
 | `SliderThumb`                | Anywhere | None                                          | `control`                       | `accent`                             | None                                    | None                                                             |
 | `ScrollThumb`                | Anywhere | None                                          | `control`                       | `text` if selected, else `quiet`     | None                                    | None                                                             |
+| `Bar`                        | Anywhere | `floating`                                    | `bar`                           | None                                 | None                                    | None                                                             |
 | Anything else                | Anywhere | None                                          | Rectangle, `control` for a tile | None                                 | `Line`, `Stack` for a slider and a tile | `body` in `text`, or in `destructive` if so                      |
 
 1. "On a bar" means on any surface but `materials.content`, so also on what opens. A skin therefore gives page and bar as two materials, even if they look alike.
@@ -102,7 +103,8 @@ In the second way the part goes up with `goal` until its movement starts, so tha
 4. A slider's track is drawn twice: whole and not selected, and selected inside it up to the thumb. The whole one crops the other.
 5. A scroll thumb is selected while a finger holds it.
 6. A thing answers a finger with the `touch` of its material, or of the context's surface if it has none.
-7. A rectangle with neither material nor fill is not clipped. There the `touch` keeps inside by itself.
+7. What the types forbid, such as a switch in a toolbar, is drawn as its group is.
+8. A rectangle with neither material nor fill is not clipped. There the `touch` keeps inside by itself.
 
 The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb look:
 
@@ -139,28 +141,28 @@ val surface =
 
 ## Interface
 
-| Name            | What it is                                                                                                              |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `Skin`          | The six basics, `recipe` and `travel`                                                                                   |
-| `Materials`     | The three surfaces and the veil                                                                                         |
-| `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                   |
-| `Way`           | The way between two places: the `other` one, the `goal` and `onRest`                                                    |
-| `Shade`         | One color in its light and its dark value                                                                               |
-| `Shapes`        | The outlines                                                                                                            |
-| `TextStyles`    | The text styles, without a color                                                                                        |
-| `Colors`        | The colors, named by what they are for                                                                                  |
-| `Spacing`       | The sizes and gaps                                                                                                      |
-| `Motion`        | How things travel, and how long a scroll bar stays                                                                      |
-| `Appearance`    | What the phone is set to: its tone                                                                                      |
-| `Tone`          | Light or dark                                                                                                           |
-| `Kind`          | What a recipe is for: an element, the track or thumb of one, or the thumb of a scroll bar                               |
-| `GroupKind`     | List, toolbar or tab bar                                                                                                |
-| `Context`       | The group and surface a thing is on, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile |
-| `Recipe`        | Material, shape, fill and the layout of the parts. For the track of a slider also its thickness                         |
-| `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                               |
-| `Flow`          | Side by side, one below the other, or the icon alone                                                                    |
-| `Lettering`     | A text style and a color. An icon takes the color of the title                                                          |
-| `defaultRecipe` | The recipe that follows from the basics                                                                                 |
+| Name            | What it is                                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Skin`          | The six basics, `recipe` and `travel`                                                                                                             |
+| `Materials`     | The three surfaces and the veil                                                                                                                   |
+| `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                                             |
+| `Way`           | The way between two places: the `other` one, the `goal` and `onRest`                                                                              |
+| `Shade`         | One color in its light and its dark value                                                                                                         |
+| `Shapes`        | The outlines                                                                                                                                      |
+| `TextStyles`    | The text styles, without a color                                                                                                                  |
+| `Colors`        | The colors, named by what they are for                                                                                                            |
+| `Spacing`       | The sizes and gaps                                                                                                                                |
+| `Motion`        | How things travel, and how long a scroll bar stays                                                                                                |
+| `Appearance`    | What the phone is set to: its tone                                                                                                                |
+| `Tone`          | Light or dark                                                                                                                                     |
+| `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, or a bar at the top or bottom                             |
+| `GroupKind`     | List, toolbar or tab bar                                                                                                                          |
+| `Context`       | The group and surface a thing is on, or the group a bar holds, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile |
+| `Recipe`        | Material, shape, fill and the layout of the parts                                                                                                 |
+| `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                                                         |
+| `Flow`          | Side by side, one below the other, or the icon alone                                                                                              |
+| `Lettering`     | A text style and a color. An icon takes the color of the title                                                                                    |
+| `defaultRecipe` | The recipe that follows from the basics                                                                                                           |
 
 ## Dependencies
 

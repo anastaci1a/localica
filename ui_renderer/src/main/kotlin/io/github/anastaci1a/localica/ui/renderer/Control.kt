@@ -112,7 +112,7 @@ private fun Line(place: Float, track: Recipe, context: Context, stage: Stage) {
     val filled = stage.skin.recipe(Kind.SliderTrack, context.copy(selected = true))
     Box(
         Modifier.padding(horizontal = spacing.thumb / 2)
-            .height(track.thickness ?: spacing.track)
+            .height(if (context.sort == Sort.Progress) spacing.line else spacing.track)
             .surface(track, stage.appearance)
             .fillMaxWidth()
     ) {

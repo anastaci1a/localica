@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.spec.Dismissed
@@ -65,7 +66,6 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
     val screens = generateSequence(screen) { it.navigation?.inside }.toList()
     val shown = screens.last()
     val page = skin.materials.content
-    val floating = skin.materials.floating
     val places = rememberSaveableStateHolder()
     val sheet = shown.opens?.takeIf { it.kind == PresentationKind.Sheet }
     val dialog = (sheet?.shows ?: shown).opens
@@ -100,8 +100,8 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
             }
             Header(shown, list, stage)
         }
-        Bar(WindowInsetsSides.Bottom, skin, appearance, Modifier) {
-            for (tabs in screens.mapNotNull { it.navigation }) Strip(tabs, floating, stage)
+        Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, stage, Modifier) { floor ->
+            for (tabs in screens.mapNotNull { it.navigation }) Strip(tabs, floor, stage)
         }
     }
     Opening(sheet, stage, covered = menu != null || dialog != null)

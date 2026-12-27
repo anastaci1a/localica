@@ -3,12 +3,12 @@ package io.github.anastaci1a.localica.ui.skin
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
 import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Sort
 
 /**
- * What a recipe is for: the five elements, and the parts of a switch, a slider and a scroll bar.
+ * What a recipe is for: the five elements, the parts of a switch, a slider and a scroll bar, and a
+ * bar.
  */
 enum class Kind {
     Action,
@@ -21,6 +21,7 @@ enum class Kind {
     SliderTrack,
     SliderThumb,
     ScrollThumb,
+    Bar,
 }
 
 /** The group a thing is in, as the app describes it. See docs/ui_skin.md. */
@@ -32,7 +33,8 @@ enum class GroupKind {
 
 /**
  * Where the thing is and what state it is in. A recipe may depend on nothing else, so a skin cannot
- * treat one element differently from its like (P1.2). See docs/ui_skin.md.
+ * treat one element differently from its like (P1.2). A bar is asked with the group it holds. See
+ * docs/ui_skin.md.
  */
 data class Context(
     val container: GroupKind,
@@ -47,15 +49,14 @@ data class Context(
 /**
  * How one kind looks in one context. A null [material] means it lies directly on its surface, and
  * [fill] is then a flat color in [shape]. Null [parts] means it has none, as a track or a thumb. A
- * recipe without any of them draws nothing. The last one is for the track of a slider: how thick it
- * is, if not as the basics say. See docs/ui_skin.md.
+ * recipe without any of them draws nothing. No field is for one kind alone: a value that only one
+ * kind needs has its name in the basics. See docs/ui_skin.md.
  */
 data class Recipe(
     val material: Material? = null,
     val shape: Shape = RectangleShape,
     val fill: Shade? = null,
     val parts: Layout? = null,
-    val thickness: Dp? = null,
 )
 
 /** How the parts of an element are set out. An icon takes the color of [title]. */
@@ -75,8 +76,9 @@ enum class Flow {
 data class Lettering(val style: TextStyle, val color: Shade)
 
 /**
- * The recipe every skin has unless it gives its own, built from the six basics of [skin] alone. It
- * answers for every kind in every context. See docs/ui_skin.md.
+ * The recipe every skin has unless it gives its own, built from the six basics of [skin] alone.
+ * Every kind and every group is named here and below: a new one does not compile until it has a
+ * look. See docs/ui_skin.md.
  */
 fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
     val off = skin.colors.disabled
@@ -94,18 +96,22 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
     fun part(on: Shade, off: Shade) =
         Recipe(shape = skin.shapes.control, fill = if (context.selected) on else off)
     return when (kind) {
-        Kind.SwitchTrack -> part(accentFill, colors.fill)
-        Kind.SliderTrack ->
-            part(accentFill, colors.fill)
-                .copy(thickness = skin.spacing.line.takeIf { context.sort == Sort.Progress })
+        Kind.Bar -> Recipe(skin.materials.floating, skin.shapes.bar)
+        Kind.SwitchTrack,
+        Kind.SliderTrack -> part(accentFill, colors.fill)
         Kind.SwitchThumb -> part(colors.onAccent, colors.quiet)
         Kind.ScrollThumb -> part(colors.text, colors.quiet)
         Kind.SliderThumb ->
             if (context.sort == Sort.Value) part(colors.accent, colors.accent) else Recipe()
-        else -> elementRecipe(skin, kind, context, colors, accentFill)
+        Kind.Action,
+        Kind.Switch,
+        Kind.Pick,
+        Kind.Slider,
+        Kind.Text -> elementRecipe(skin, kind, context, colors, accentFill)
     }
 }
 
+/** An element looks as its group does, which holds one kind alone unless it is a list. */
 private fun elementRecipe(
     skin: Skin,
     kind: Kind,
@@ -116,8 +122,8 @@ private fun elementRecipe(
     val color = if (context.role == Role.Destructive) colors.destructive else colors.text
     fun parts(flow: Flow, title: TextStyle, color: Shade) =
         Layout(flow, Lettering(title, color), Lettering(skin.text.caption, colors.quiet))
-    return when (kind to context.container) {
-        Kind.Action to GroupKind.Toolbar -> {
+    return when (context.container) {
+        GroupKind.Toolbar -> {
             val onPage = context.surface == skin.materials.content
             val primary = context.role == Role.Primary
             Recipe(
@@ -132,7 +138,7 @@ private fun elementRecipe(
                     ),
             )
         }
-        Kind.Pick to GroupKind.TabBar ->
+        GroupKind.TabBar ->
             Recipe(
                 shape = skin.shapes.control,
                 parts =
@@ -142,7 +148,7 @@ private fun elementRecipe(
                         if (context.selected) colors.accent else colors.quiet,
                     ),
             )
-        else ->
+        GroupKind.List ->
             Recipe(
                 shape = if (context.tile) skin.shapes.control else RectangleShape,
                 parts =

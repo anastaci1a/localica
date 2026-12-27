@@ -40,7 +40,7 @@ An `Action` may have a `menu`: a list of actions. A tap on it then opens the men
 
 An item may have a menu of its own, a submenu. The [renderer](opening.md#a-menu) decides where a menu lies and how it changes.
 
-A slider has a `Sort`, which says what its value is. How each sort looks is up to the [skin](ui_skin.md#purpose), and how it answers a finger is the same in [every skin](ui_renderer.md#purpose).
+A slider has a `Sort`, which says what its value is. How it answers a finger, and that only `Progress` has a thin track, is the same in [every skin](ui_renderer.md#purpose). The [skin](ui_skin.md#purpose) gives both thicknesses and the rest of the look.
 
 | `Sort`     | Its value is                    |
 | ---------- | ------------------------------- |

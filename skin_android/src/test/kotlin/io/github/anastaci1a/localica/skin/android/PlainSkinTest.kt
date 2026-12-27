@@ -42,14 +42,14 @@ class PlainSkinTest {
                 val title = recipe.parts?.title?.color
                 val bare = kind == Kind.SliderThumb && context.sort != Sort.Value
                 assertEquals(name, bare, recipe == Recipe())
-                if (!bare) assertNotEquals(name, recipe.fill, title)
+                if (!bare && kind != Kind.Bar) assertNotEquals(name, recipe.fill, title)
                 if (!context.enabled) {
                     assertTrue(
                         name,
                         off.containsAll(listOf(recipe.fill, title, recipe.parts?.quiet?.color)),
                     )
                 }
-                if (context.surface != materials.content) {
+                if (context.surface != materials.content && kind != Kind.Bar) {
                     assertNotEquals(name, materials.floating, recipe.material)
                 }
             }

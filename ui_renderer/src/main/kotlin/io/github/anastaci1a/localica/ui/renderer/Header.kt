@@ -30,8 +30,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.LayoutDirection
-import io.github.anastaci1a.localica.ui.skin.Appearance
-import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.GroupKind
+import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.spec.Screen
 
@@ -86,7 +88,7 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
             Modifier.onPlaced { bar.value = it }
                 .travel(Way(behind, goal))
                 .travel(Way({ null }, goal))
-        Bar(WindowInsetsSides.Top, skin, stage.appearance, surface) {
+        Bar(WindowInsetsSides.Top, GroupKind.Toolbar, stage, surface) { floor ->
             BasicText(
                 shown.title,
                 // As wide as its words, and narrow enough to fit the page when it is large.
@@ -104,35 +106,34 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
                 ),
                 maxLines = 1,
             )
-            for (group in shown.header) Strip(group, materials.floating, stage)
+            for (group in shown.header) Strip(group, floor, stage)
         }
     }
 }
 
 /**
  * What floats at one [side] of the window, over the page, which gets no touch through it (P6.5).
- * Its surface reaches under the system's bar, and [modifier] is for the surface alone.
+ * Its surface reaches under the system's bar, and [modifier] is for the surface alone. The
+ * [content] is told what it lies on.
  */
 @Composable
 internal fun Bar(
     side: WindowInsetsSides,
-    skin: Skin,
-    appearance: Appearance,
+    group: GroupKind,
+    stage: Stage,
     modifier: Modifier,
-    content: @Composable FlowRowScope.() -> Unit,
+    content: @Composable FlowRowScope.(Material) -> Unit,
 ) {
+    val page = stage.skin.materials.content
+    val recipe = stage.skin.recipe(Kind.Bar, Context(group, page))
     val insets = WindowInsets.safeDrawing.only(side + WindowInsetsSides.Horizontal)
     Box(Modifier.pointerInput(Unit) {}) {
-        Box(
-            with(skin.materials.floating) {
-                Modifier.matchParentSize().then(modifier).rest(skin.shapes.bar, null, appearance)
-            }
-        )
+        Box(Modifier.matchParentSize().then(modifier).surface(recipe, stage.appearance))
         FlowRow(
             Modifier.fillMaxWidth().windowInsetsPadding(insets),
             Arrangement.End,
             itemVerticalAlignment = Alignment.CenterVertically,
-            content = content,
+            content = { content(recipe.material ?: page) },
         )
     }
 }

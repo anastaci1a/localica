@@ -169,12 +169,11 @@ private object Marked : Skin by PlainSkin {
             testTag(name)
     }
 
-    override val materials = PlainSkin.materials.copy(floating = Mark("bar"))
-
     override fun recipe(kind: Kind, context: Context) =
         PlainSkin.recipe(kind, context).let {
             val marked =
                 context.tile ||
+                    kind == Kind.Bar ||
                     kind == Kind.SliderThumb ||
                     kind == Kind.ScrollThumb ||
                     kind == Kind.SwitchTrack && context.selected
@@ -270,7 +269,7 @@ class BarsTest : Shown() {
         }
         val title = compose.onNode(hasText("A title", true) and isHeading())
         val heading = compose.onNodeWithText("List title")
-        val surface = compose.onAllNodesWithTag("bar", true).onFirst()
+        val surface = compose.onAllNodesWithTag("${Kind.Bar}", true).onFirst()
         fun boxes() = listOf(heading, title, surface).map { it.fetchSemanticsNode().boundsInRoot }
         val space = with(compose.density) { PlainSkin.spacing.edge.toPx() }
         for (side in LayoutDirection.entries) {
