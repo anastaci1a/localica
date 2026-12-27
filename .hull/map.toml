@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 16707
+budget = 17027
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -83,6 +83,6 @@ names = ["Renderer"]
 deps = ["skin_android", "ui_skin", "ui_spec"]
 public = ["name:Renderer"]
 uses = ["name:PlainSkin", "name:Appearance", "name:Context", "name:Flow", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Recipe", "name:Skin", "name:Tone", "name:Action", "name:Changed", "name:Element", "name:Event", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Pick", "name:Screen", "name:Slider", "name:Switch", "name:Switched", "name:Tapped", "name:Text"]
-budget = 3415
+budget = 3837
 page = "docs/ui_renderer.md"
-stamp = "a50991e3c51916d8f4edcb16770069db73606213f6785dd1eb1d3ee4c8875091"
+stamp = "82112ff424ccd5d979f6b21c3bd4f6f7e11b97189e6cdc0d90a54a41f1cdbbbd"

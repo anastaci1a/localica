@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,6 +31,8 @@ import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -39,6 +42,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso.pressBack
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
@@ -167,11 +171,39 @@ class RendererTest {
         scrollTo(60)
         val before = bounds("Row 60")
         compose.onNodeWithText("The second tab").performClick()
-        compose.onNodeWithText("In The second tab").assertExists()
+        compose.onAllNodesWithText("In The second tab").assertCountEquals(2)
         compose.onNodeWithText("One").performClick()
         assertEquals(before, bounds("Row 60"))
         scrollTo(101)
         assertTrue(bounds("Row 99").bottom <= bounds("One").top)
+    }
+
+    @Test
+    fun backScrollsToTheTopBeforeItLeavesTheScreen() {
+        var left = 0
+        compose.setContent {
+            BackHandler { left++ }
+            Renderer(Screen(Id("list"), "List", content = listOf(rows(0..99))), PlainSkin) {}
+        }
+        fun page() = compose.onNode(hasScrollToIndexAction()).getUnclippedBoundsInRoot()
+        val whole = page()
+        val top = bounds("Row 0")
+        scrollTo(60)
+        assertEquals(whole, page())
+        pressBack()
+        assertEquals(top, bounds("Row 0"))
+        scrollTo(1)
+        val near = bounds("Row 0")
+        compose.mainClock.autoAdvance = false
+        pressBack()
+        // The travel starts from where the page is.
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(near, bounds("Row 0"))
+        compose.mainClock.autoAdvance = true
+        assertEquals(top, bounds("Row 0"))
+        assertEquals(0, left)
+        pressBack()
+        assertEquals(1, left)
     }
 
     @Test
@@ -210,7 +242,7 @@ class RendererTest {
         val others = listOf(Switched(Id("Wi-Fi"), false), Changed(slider.id, 1f))
         assertEquals(others, events - taps)
         for (title in listOf("Page", "Toolbar title", "List title")) {
-            compose.onNode(hasText(title) and isHeading()).assertExists()
+            compose.onAllNodes(hasText(title) and isHeading()).onFirst().assertExists()
         }
         // Only Reset, an icon alone, is described. An icon beside words is not read.
         compose
@@ -248,6 +280,20 @@ class RendererTest {
             value = raised(value)
             events.clear()
         }
+        fun raise() =
+            touch("Slider") {
+                land()
+                pull(-18)
+                up()
+            }
+        compose.mainClock.autoAdvance = false
+        value = 1f
+        // Caught on its way it has a new value to report. At its end it has none.
+        compose.mainClock.advanceTimeBy(32)
+        raise()
+        compose.mainClock.autoAdvance = true
+        raise()
+        assertEquals(1, events.size)
     }
 
     @Test
