@@ -57,8 +57,8 @@ internal fun Modifier.carry(way: Way): Modifier = layout { measurable, constrain
             } else {
                 val now = box(other, own, way.goal())
                 transformOrigin = TransformOrigin(0f, 0f)
-                scaleX = now.height / own.height
-                scaleY = scaleX
+                scaleX = now.width / own.width
+                scaleY = now.height / own.height
                 translationX = now.left - own.left
                 translationY = now.top - own.top
             }

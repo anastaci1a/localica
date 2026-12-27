@@ -76,8 +76,16 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
         val room = bar.value.whole()?.let { it.height - above }
         docked.value.whole()?.let { own -> room?.let { large(own, grown, own.top + it, right) } }
     }
+    val edge = with(LocalDensity.current) { skin.spacing.edge.toPx() }
+    // Behind the large title and what is above it.
+    val behind = {
+        page()?.let { title -> bar.value.whole()?.copy(bottom = title.bottom + edge) }
+    }
     with(skin) {
-        val surface = Modifier.onPlaced { bar.value = it }.travel(Way({ null }, goal))
+        val surface =
+            Modifier.onPlaced { bar.value = it }
+                .travel(Way(behind, goal))
+                .travel(Way({ null }, goal))
         Bar(WindowInsetsSides.Top, skin, stage.appearance, surface) {
             BasicText(
                 shown.title,

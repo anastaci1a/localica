@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import android.view.ViewConfiguration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
@@ -131,6 +132,10 @@ private fun tabs(chosen: String, inside: Screen): Screen {
 
 private val slider = Slider(Id("Slider"), "Slider", 0.5f, Sort.Level)
 
+/** Each is at its end, which lies below the scroll thumb. */
+private val sliders =
+    page(*Array(60) { slider.copy(id = Id("a$it"), value = 1f, sort = Sort.Value) })
+
 private fun opened(
     kind: PresentationKind = PresentationKind.Dialog,
     rows: Int = 0,
@@ -157,12 +162,14 @@ private fun TouchInjectionScope.pull(x: Int) =
 private fun TouchInjectionScope.move(x: Int, y: Int, finger: Int = 0) =
     moveBy(finger, Offset(x.dp.toPx(), y.dp.toPx()))
 
-/** Marks a tile, a thumb that is dragged, and the track of a switch that is on. */
+/** Marks a tile, a thumb that is dragged, the track of a switch that is on, and a bar. */
 private object Marked : Skin by PlainSkin {
     private class Mark(private val name: String) : Material by PlainSkin.materials.content {
         override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
             testTag(name)
     }
+
+    override val materials = PlainSkin.materials.copy(floating = Mark("bar"))
 
     override fun recipe(kind: Kind, context: Context) =
         PlainSkin.recipe(kind, context).let {
@@ -218,6 +225,12 @@ open class Shown {
         compose.onNodeWithText(words).performTouchInput(act)
     }
 
+    /** Lets a finger rest until the time for a tap is over. */
+    protected fun rest() {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(ViewConfiguration.getTapTimeout() + 1L)
+    }
+
     /** Draws once more. Before that, what a finger just changed has to reach Compose. */
     protected fun nextFrame() {
         compose.waitForIdle()
@@ -245,11 +258,11 @@ class BarsTest : Shown() {
     }
 
     @Test
-    fun theOneTitleMovesWithThePageAndDocksInTheBar() {
+    fun theOneTitleAndItsSurfaceMoveWithThePageAndDockInTheBar() {
         // A long title beside no button, then a short one beside a few lines of them, right to
         // left.
         val right = { direction == LayoutDirection.Rtl }
-        show {
+        show(Marked) {
             val header =
                 buttons(if (right()) List(3) { "A wide button, number $it" } else emptyList())
             val title = if (right()) "A title" else "A title that is wider than the window"
@@ -257,11 +270,14 @@ class BarsTest : Shown() {
         }
         val title = compose.onNode(hasText("A title", true) and isHeading())
         val heading = compose.onNodeWithText("List title")
-        fun boxes() = listOf(heading, title).map { it.fetchSemanticsNode().boundsInRoot }
+        val surface = compose.onAllNodesWithTag("bar", true).onFirst()
+        fun boxes() = listOf(heading, title, surface).map { it.fetchSemanticsNode().boundsInRoot }
+        val space = with(compose.density) { PlainSkin.spacing.edge.toPx() }
         for (side in LayoutDirection.entries) {
             direction = side
             scrollTo(0)
-            val (first, large) = boxes()
+            val (first, large, behind) = boxes()
+            assertEquals(large.bottom + space, behind.bottom, 1f)
             val node = title.fetchSemanticsNode()
             assertEquals(1, node.words().lineCount)
             assertTrue(large.right < first.right + 1)
@@ -275,9 +291,12 @@ class BarsTest : Shown() {
                     boxes()
                 }
             compose.mainClock.autoAdvance = true
-            val docked = steps.last().last()
+            val (_, docked, bar) = steps.last()
+            assertTrue(bar.bottom < behind.bottom)
             assertTrue(docked.height < large.height)
-            for ((page, title) in steps) {
+            for ((page, title, surface) in steps) {
+                assertEquals(bar, surface.copy(bottom = bar.bottom))
+                assertTrue(surface.bottom > maxOf(title.bottom + space, bar.bottom) - 1)
                 assertEquals(maxOf(large.top + page.top - first.top, docked.top), title.top, 1f)
                 if (right()) assertEquals(page.right, title.right, 1f)
                 else assertEquals(page.left, title.left, 1f)
@@ -427,7 +446,7 @@ class RendererTest : Shown() {
         val content =
             listOf(
                 toolbar(listOf(save, Action(Id("Off"), "Off", enabled = false))),
-                list(listOf(Switch(Id("Wi-Fi"), "Wi-Fi", selected = true), slider)),
+                list(listOf(Switch(Id("Wi-Fi"), "Wi-Fi", selected = true), slider.copy(steps = 4))),
             )
         show { tabs("One", Screen(Id("page"), "Page", listOf(header), content)) }
         fun tap(words: String, role: Role, state: SemanticsMatcher) {
@@ -441,7 +460,7 @@ class RendererTest : Shown() {
         tap("Wi-Fi", Role.Switch, isOn())
         tap("One", Role.Tab, isSelected())
         tap("The second tab", Role.Tab, isNotSelected())
-        val range = hasProgressBarRangeInfo(ProgressBarRangeInfo(slider.value, 0f..1f))
+        val range = hasProgressBarRangeInfo(ProgressBarRangeInfo(slider.value, 0f..1f, 3))
         compose.onNode(hasText("Slider") and range).performSemanticsAction(
             SemanticsActions.SetProgress
         ) {
@@ -490,20 +509,44 @@ class RendererTest : Shown() {
             value = raised(value)
             events.clear()
         }
-        fun raise() =
-            touch("Slider") {
-                land()
-                pull(-18)
+    }
+
+    @Test
+    fun aFingerThatRestsTakesAControlAndReportsOnceWhenItLifts() {
+        val switch = Switch(Id("Switch"), "Switch", false)
+        var shown by mutableStateOf<Element>(slider)
+        show { page(shown, Following(Live(slider) { Text(Id("text"), "At $it") })) }
+        for (element in listOf(slider, slider.copy(sort = Sort.Value, steps = 4), switch)) {
+            shown = element
+            val before = bounds("Row 0")
+            touch(element.label) { land() }
+            rest()
+            val value = if (element in listOf(slider, switch)) 0.5f else 1f
+            compose.onNodeWithText("At $value").assertExists()
+            touch(element.label) { move(0, -90) }
+            assertEquals(before, bounds("Row 0"))
+            touch(element.label) {
+                move(0, 90)
                 up()
             }
+        }
+        assertEquals(listOf(Changed(slider.id, 1f), Switched(switch.id, true)), events.toList())
+    }
+
+    @Test
+    fun aFingerThatStopsThePageTakesNoSlider() {
+        show { sliders }
         compose.mainClock.autoAdvance = false
-        value = 1f
-        // Caught on its way it has a new value to report. At its end it has none.
-        compose.mainClock.advanceTimeBy(32)
-        raise()
-        compose.mainClock.autoAdvance = true
-        raise()
-        assertEquals(1, events.size)
+        compose.onRoot().performTouchInput { swipeUp(startY = centerY) }
+        repeat(4) { nextFrame() }
+        val row = compose.onAllNodesWithText("Slider")[4]
+        // It stops the page first, and then finds it at rest.
+        for (count in 0..1) {
+            row.performTouchInput { down(center) }
+            rest()
+            row.performTouchInput { up() }
+            assertEquals(count, events.size)
+        }
     }
 
     @Test
@@ -520,8 +563,9 @@ class RendererTest : Shown() {
             val before = bounds("Row 0")
             touch(element.label) {
                 land()
-                move(if (element == slider) 60 else 5, -90)
-                move(200, 0)
+                // As far as the page needs to start, and hardly less sideways.
+                viewConfiguration.touchSlop.let { moveBy(Offset(it - 1, -it)) }
+                move(200, -90)
             }
             assertTrue(bounds("Row 0").top < before.top)
             touch(element.label) { up() }
@@ -535,7 +579,7 @@ class RendererTest : Shown() {
         }
 
     @Test
-    fun aValueGoesToTheFingerWithoutAJumpAndATextFollows() {
+    fun aValueIsAtTheFingerAndATextFollows() {
         var shown by mutableStateOf(slider.copy(sort = Sort.Value))
         show(Marked) {
             page(
@@ -548,38 +592,33 @@ class RendererTest : Shown() {
             direction = side
             fun x(value: Float) = if (side == LayoutDirection.Rtl) 1 - value else value
             for (sort in listOf(Sort.Value, Sort.Progress)) {
-                shown = slider.copy(sort = sort)
-                touch("Slider") { click(percentOffset(x(0.2f), 0.7f)) }
-                val tapped = (events.single() as Changed).value
-                assertEquals(0.17f, tapped, 0.03f)
+                shown = slider.copy(sort = sort, steps = 4)
+                touch("Slider") {
+                    click(percentOffset(x(0.2f), 0.7f))
+                    down(percentOffset(0.9f, 0.7f))
+                    cancel()
+                }
+                assertEquals(listOf(Changed(slider.id, 0.25f)), events.toList())
                 reads(50)
                 events.clear()
             }
             shown = slider.copy(sort = Sort.Value)
             compose.waitForIdle()
-            val before = thumb()
             compose.mainClock.autoAdvance = false
-            touch("Slider") {
-                down(percentOffset(x(0.8f), 0.7f))
-                moveTo(percentOffset(x(0.7f), 0.7f))
+            touch("Slider") { down(percentOffset(x(0.8f), 0.7f)) }
+            rest()
+            for (at in listOf(0.8f, 0.6f)) {
+                touch("Slider") { moveTo(percentOffset(x(at), 0.7f)) }
+                nextFrame()
+                assertEquals(bounds("Slider").right.value * x(at), thumb(), 0.5f)
             }
-            nextFrame()
-            assertEquals(before, thumb(), 1f)
-            compose.mainClock.autoAdvance = true
-            val caught = thumb()
-            assertEquals(bounds("Slider").right.value * x(0.7f), caught, 0.5f)
-            // Once there, it is under the finger in every frame.
-            compose.mainClock.autoAdvance = false
-            touch("Slider") { moveBy(Offset(-20.dp.toPx(), 0f)) }
-            nextFrame()
-            assertEquals(caught - 20, thumb(), 0.5f)
             compose.mainClock.autoAdvance = true
             // What the app describes meanwhile waits until the finger is gone.
+            val held = thumb()
             shown = shown.copy(value = 0f)
-            assertEquals(caught - 20, thumb(), 0.5f)
+            assertEquals(held, thumb(), 0.5f)
             touch("Slider") { cancel() }
             reads(0)
-            assertEquals(emptyList<Event>(), events.toList())
         }
     }
 
@@ -676,11 +715,7 @@ class RendererTest : Shown() {
 
     @Test
     fun aSliderBelowTheScrollThumbKeepsItsTapAndItsSidewaysDrag() {
-        // Each is at its end, which lies below the scroll thumb.
-        val sliders = List(60) { slider.copy(id = Id("$it"), value = 1f, sort = Sort.Value) }
-        show(Marked) {
-            Screen(Id("page"), "Page", content = listOf(list(sliders)))
-        }
+        show(Marked) { sliders }
         for (side in LayoutDirection.entries) {
             direction = side
             scrollTo(30)
@@ -746,49 +781,6 @@ class RendererTest : Shown() {
         content = listOf(rows(0..0))
         compose.onRoot().performTouchInput { up() }
         waitFor("Row 0")
-    }
-
-    @Test
-    fun aSliderWithStepsReportsOnlySteps() {
-        var steps by mutableStateOf(slider.copy(value = 0f, sort = Sort.Value, steps = 4))
-        show(Marked) { page(steps) }
-        for ((at, step) in listOf(0.3f to 0.25f, 0.55f to 0.5f, 1f to 1f)) {
-            touch("Slider") {
-                down(percentOffset(0.1f, 0.7f))
-                moveTo(percentOffset(0.2f, 0.7f))
-                moveTo(percentOffset(at, 0.7f))
-                up()
-            }
-            assertEquals(listOf(Changed(steps.id, step)), events.toList())
-            events.clear()
-            steps = steps.copy(value = step)
-        }
-        touch("Slider") {
-            click(percentOffset(0.3f, 0.7f))
-            down(percentOffset(0.6f, 0.7f))
-            cancel()
-        }
-        assertEquals(listOf(Changed(steps.id, 0.25f)), events.toList())
-        events.clear()
-        val range = hasProgressBarRangeInfo(ProgressBarRangeInfo(1f, 0f..1f, 3))
-        compose.onNode(hasText("Slider") and range).assertExists()
-        // The thumb also travels while a finger takes it to another step at every frame.
-        steps = steps.copy(steps = 100)
-        val before = thumb()
-        compose.mainClock.autoAdvance = false
-        touch("Slider") {
-            down(center)
-            repeat(20) { moveBy(Offset(-5.dp.toPx(), 0f)) }
-        }
-        assertTrue(thumb() < before - 100)
-        touch("Slider") { moveTo(percentOffset(0.05f, 0.7f)) }
-        repeat(3) { nextFrame() }
-        // It keeps its speed when the finger lifts and the app takes the value.
-        val lifted = thumb()
-        touch("Slider") { up() }
-        steps = steps.copy(value = (events.single() as Changed).value)
-        repeat(2) { nextFrame() }
-        assertTrue(thumb() < lifted - 10)
     }
 
     @Test

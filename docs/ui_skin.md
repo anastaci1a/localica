@@ -60,9 +60,11 @@ The skin decides the whole way, the outline, the widest size and the veil. The r
 | How it is proven | [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the title is in step with the page in every frame |
 | How it is judged | By eye: the title's way, and its sharpness                                                                                                                           |
 
-The default moves the part and scales it by its height. A part without another place fades: that is the surface of the bar.
+The default moves the part and scales it to the box of the moment. A part without another place fades by the same share.
 
-The room of the large title is as high as the bar. If `largeTitle` is higher than `title` by more than `spacing.edge`, the title lies over the first row.
+The surface of the bar goes two ways at once: from behind the large title to its docked place, and one without another place. So by default it fades in as it shrinks, and nothing shows while the page is at its top. Round corners of `shapes.bar` are stretched on the way.
+
+The room of the large title is as high as the bar. If `largeTitle` is higher than `title` by more than `spacing.edge`, the title lies over the first row. The surface reaches `spacing.edge` further, so on its way it lies over the top of that row.
 
 A skin that replaces `travel` decides the whole way, for the title and for the surface of the bar. The renderer stays as it is. Two ways to drive it:
 
@@ -97,20 +99,18 @@ In the second way the part goes up with `goal` until its movement starts, so tha
 1. "On a bar" means on any surface but `materials.content`, so also on what opens. A skin therefore gives page and bar as two materials, even if they look alike.
 2. A subtitle and a detail are `caption` in `quiet`.
 3. Where `enabled` is false, words and thumbs are `disabled`, and `accent` as a fill becomes `fill`.
-4. A slider's track is drawn twice: whole and not selected, and selected over it up to the thumb.
+4. A slider's track is drawn twice: whole and not selected, and selected inside it up to the thumb. The whole one crops the other.
 5. A scroll thumb is selected while a finger holds it.
 6. A thing answers a finger with the `touch` of its material, or of the context's surface if it has none.
 7. A rectangle with neither material nor fill is not clipped. There the `touch` keeps inside by itself.
 
-The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb look and answer:
+The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb look:
 
-| Sort       | Track           | Thumb                 | `toFinger` of the track |
-| ---------- | --------------- | --------------------- | ----------------------- |
-| `Value`    | `spacing.track` | As in the table above | Yes                     |
-| `Level`    | `spacing.track` | None                  | No                      |
-| `Progress` | `spacing.line`  | None                  | Yes                     |
-
-With `toFinger` a tap sets the value there, and in a drag the thumb comes to the finger. Without it a tap does nothing, and the thumb moves by as much as the finger.
+| Sort       | Track           | Thumb                 |
+| ---------- | --------------- | --------------------- |
+| `Value`    | `spacing.track` | As in the table above |
+| `Level`    | `spacing.track` | None                  |
+| `Progress` | `spacing.line`  | None                  |
 
 The thumb of a scroll bar has the size `spacing.scroll`, and `spacing.scrollHeld` while a finger holds it. These are the shortest lengths. Where more of the page is in view the thumb is longer, and grows by the same amount.
 
@@ -156,7 +156,7 @@ val surface =
 | `Kind`          | What a recipe is for: an element, the track or thumb of one, or the thumb of a scroll bar                               |
 | `GroupKind`     | List, toolbar or tab bar                                                                                                |
 | `Context`       | The group and surface a thing is on, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile |
-| `Recipe`        | Material, shape, fill and the layout of the parts. For the track of a slider also its thickness and `toFinger`          |
+| `Recipe`        | Material, shape, fill and the layout of the parts. For the track of a slider also its thickness                         |
 | `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                               |
 | `Flow`          | Side by side, one below the other, or the icon alone                                                                    |
 | `Lettering`     | A text style and a color. An icon takes the color of the title                                                          |

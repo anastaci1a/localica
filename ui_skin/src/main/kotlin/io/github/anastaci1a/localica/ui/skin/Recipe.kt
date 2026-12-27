@@ -47,9 +47,8 @@ data class Context(
 /**
  * How one kind looks in one context. A null [material] means it lies directly on its surface, and
  * [fill] is then a flat color in [shape]. Null [parts] means it has none, as a track or a thumb. A
- * recipe without any of them draws nothing. The last two are for the track of a slider: how thick
- * it is, if not as the basics say, and whether its value goes [toFinger] or moves by as much. See
- * docs/ui_skin.md.
+ * recipe without any of them draws nothing. The last one is for the track of a slider: how thick it
+ * is, if not as the basics say. See docs/ui_skin.md.
  */
 data class Recipe(
     val material: Material? = null,
@@ -57,7 +56,6 @@ data class Recipe(
     val fill: Shade? = null,
     val parts: Layout? = null,
     val thickness: Dp? = null,
-    val toFinger: Boolean = false,
 )
 
 /** How the parts of an element are set out. An icon takes the color of [title]. */
@@ -99,10 +97,7 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
         Kind.SwitchTrack -> part(accentFill, colors.fill)
         Kind.SliderTrack ->
             part(accentFill, colors.fill)
-                .copy(
-                    thickness = skin.spacing.line.takeIf { context.sort == Sort.Progress },
-                    toFinger = context.sort != Sort.Level,
-                )
+                .copy(thickness = skin.spacing.line.takeIf { context.sort == Sort.Progress })
         Kind.SwitchThumb -> part(colors.onAccent, colors.quiet)
         Kind.ScrollThumb -> part(colors.text, colors.quiet)
         Kind.SliderThumb ->
