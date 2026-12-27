@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "localica"
 
-include(":catalogue")
+include(":catalogue", ":ui_spec")

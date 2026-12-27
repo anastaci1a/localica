@@ -3,6 +3,7 @@ agp = "8.13.2"
 kotlin = "2.1.21"
 compose = "2026.03.01"
 activity = "1.10.1"
+junit = "4.13.2"
 detekt = "1.23.8"
 ktfmt = "0.64"
 
@@ -11,10 +12,12 @@ androidx-activity = { module = "androidx.activity:activity-compose", version.ref
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-ui = { module = "androidx.compose.ui:ui" }
+junit = { module = "junit:junit", version.ref = "junit" }
 ktfmt = { module = "com.facebook:ktfmt", version.ref = "ktfmt" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }

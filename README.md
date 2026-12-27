@@ -29,11 +29,16 @@ node .hull/hull.mjs check --base origin/main
 
 ## Interface
 
-Each module has its own page under `docs/` that lists what the module offers. The first is [the catalogue](docs/catalogue.md).
+Each module has its own page under `docs/` that lists what the module offers.
+
+| Module                           | What it is                                |
+| -------------------------------- | ----------------------------------------- |
+| [`ui_spec`](docs/ui_spec.md)     | The language an app describes a screen in |
+| [`catalogue`](docs/catalogue.md) | The demo app                              |
 
 ## Dependencies
 
-None between owners. The structure check runs on the vendored scorer in `.hull/`, which is copied unchanged from the Hull project. Build versions are pinned in `gradle/libs.versions.toml`.
+`catalogue` depends on `ui_spec`. The structure check runs on the vendored scorer in `.hull/`, which is copied unchanged from the Hull project. Build versions are pinned in `gradle/libs.versions.toml`.
 
 ## Outputs
 

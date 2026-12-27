@@ -4,7 +4,20 @@ The demo app, shown on the phone as Localica Catalogue. It installs beside the o
 
 ## Purpose
 
-The catalogue is where the UI system will be held and judged. It has no UI system, controls, theme or screens yet.
+The catalogue is where the UI system will be held and judged. Its screens are described in `Catalogue.kt` with the types of [`ui_spec`](ui_spec.md). The activity does not show them yet.
+
+It has two tabs. Controls holds every plain control. Items is one list of 50,000 rows, to feel the scrolling and to measure it.
+
+| Contract line    | The described screens                                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Job              | `catalogue` describes the whole app, and `next` answers an event                                                             |
+| Given            | `catalogue` a `State`; `next` a `State` and an event                                                                         |
+| Can be           | Any `State`: the chosen tab, two switches, the volume and the count of taps                                                  |
+| Reports          | `next` returns the new `State`                                                                                               |
+| Always true      | No screen has a problem. A pick, switch or slider that reports is described as it reported. Reset returns to the first state |
+| Relies on        | [`problems`](ui_spec.md#purpose) for what a well-formed screen is                                                            |
+| How it is proven | [`CatalogueTest`](../catalogue/src/test/kotlin/io/github/anastaci1a/localica/catalogue/CatalogueTest.kt)                     |
+| How it is judged | By reading: the code says what is on a screen and nothing about its look                                                     |
 
 | Contract line    | `CatalogueActivity`                                                          |
 | ---------------- | ---------------------------------------------------------------------------- |
@@ -44,7 +57,7 @@ The catalogue offers no commands and no public names to other owners. Its applic
 
 ## Dependencies
 
-None.
+[`ui_spec`](ui_spec.md), for the types its screens are written in.
 
 ## Outputs
 

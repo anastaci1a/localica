@@ -1,0 +1,99 @@
+# Screen description
+
+The language in which an app says what is on a screen. It is plain Kotlin data, knows nothing about Compose or music, and has no field for a size, a color, a material or a movement.
+
+## Purpose
+
+A screen is a value (P1.1 of the [principles](principles.md)). It has areas, an area has groups, and a group has elements. The group decides how its elements look, so an `Action` is a button in a toolbar and a row in a list.
+
+| Contract line    | The description                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Job              | Say what is on a screen and what each thing is called                                                                                                        |
+| Given            | Ids, words, icons and values from the app                                                                                                                    |
+| Can be           | A screen with a header and content, or one with a tab bar and the chosen tab's screen inside                                                                 |
+| Reports          | An `Event` when a finger is done, none while it moves (P3.3)                                                                                                 |
+| Always true      | It names no look. A slider's value lies between 0 and 1. A part appears at most once, and only on a kind that has it                                         |
+| Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, and each event is answered                                              |
+| How it is proven | By the types. `Element` and `Event` are sealed, parts and areas are named fields, and a slider's constructor refuses other values                            |
+| How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else |
+
+`problems` finds what the types cannot rule out.
+
+| Contract line    | `problems`                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| Job              | Say what is wrong with a screen                                                                    |
+| Given            | A `Screen`                                                                                         |
+| Can be           | Empty, or a list of sentences                                                                      |
+| Reports          | One sentence for each fault                                                                        |
+| Always true      | An empty answer means that every rule below holds, on the screen and on those inside it            |
+| Relies on        | Nothing                                                                                            |
+| How it is proven | [`ProblemsTest`](../ui_spec/src/test/kotlin/io/github/anastaci1a/localica/ui/spec/ProblemsTest.kt) |
+| How it is judged | Not by eye                                                                                         |
+
+1. An id is used once: by a screen, a group or an element.
+2. A label is not blank.
+3. A toolbar holds only actions.
+4. A tab bar holds only picks, and exactly one is selected.
+5. A list holds no pick.
+6. The header holds only toolbars.
+7. The navigation holds nothing or one tab bar, and the content holds no tab bar.
+8. A screen has a tab bar exactly when it has a screen inside.
+9. A screen with a screen inside has no header and no content, because they would not be shown.
+
+## Usage
+
+An app builds a screen from its state and answers each event with a new state.
+
+```kotlin
+fun settings(wifi: Boolean) =
+    Screen(
+        id = Id("settings"),
+        title = "Settings",
+        content =
+            listOf(
+                Group(
+                    id = Id("network"),
+                    kind = GroupKind.List,
+                    elements = listOf(Switch(Id("wifi"), "Wi-Fi", selected = wifi)),
+                )
+            ),
+    )
+```
+
+A test of the app runs `problems` over each of its screens:
+
+```kotlin
+assertEquals(emptyList<String>(), problems(settings(wifi = true)))
+```
+
+A group's elements may be any `List`. An app with many thousand things gives a list that builds an element when it is asked for one. `problems` reads every element, so it belongs in a test.
+
+## Interface
+
+| Name        | What it is                                                        |
+| ----------- | ----------------------------------------------------------------- |
+| `Id`        | The name of one thing                                             |
+| `Icon`      | A picture the app supplies, named by its drawable number          |
+| `Screen`    | A title, a header, content, navigation and the screen inside      |
+| `Group`     | Elements that belong together, with a kind                        |
+| `GroupKind` | List, toolbar or tab bar                                          |
+| `Element`   | One thing in a group: one of the five below                       |
+| `Action`    | Something to tap. Reports `Tapped`                                |
+| `Switch`    | On or off by itself. Reports `Switched`                           |
+| `Pick`      | One of its group. Reports `Tapped`                                |
+| `Slider`    | A value from 0 to 1. Reports `Changed`                            |
+| `Text`      | Words to read. Reports nothing                                    |
+| `Role`      | What an action means: normal, primary or destructive              |
+| `Event`     | What the app hears: one of the three below, with its element's id |
+| `Tapped`    | An action or a pick was tapped                                    |
+| `Switched`  | A switch was set to the other side                                |
+| `Changed`   | A slider was let go at another value                              |
+| `problems`  | The rules a screen breaks                                         |
+
+## Dependencies
+
+None.
+
+## Outputs
+
+A Kotlin library without Android. It writes and reports nothing by itself.

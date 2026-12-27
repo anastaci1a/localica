@@ -54,8 +54,10 @@ android {
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 
 dependencies {
+    implementation(project(":ui_spec"))
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.activity)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
+    testImplementation(libs.junit)
 }
