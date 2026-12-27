@@ -1,0 +1,42 @@
+# Plain Android skin
+
+The skin that looks like a plain Android app, in light and dark. It gives the six basics of the [skin contract](ui_skin.md) and no recipe, so everything else follows from the default ones.
+
+## Purpose
+
+`PlainSkin` shows the UI system without a look of its own. Its surfaces are flat, and its values are Material's.
+
+| Contract line    | `PlainSkin`                                                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Give the six basics from Material 3                                                                                                             |
+| Given            | The tone of the phone                                                                                                                           |
+| Can be           | Light or dark                                                                                                                                   |
+| Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                              |
+| Always true      | Each value is a public default of Material 3 1.4.0 or a number copied from the Material name beside it. None is invented (P8.3)                 |
+| Relies on        | Material: its ripple can be made outside composition, and is black in both tones unless it is given a color. The skin gives it the text's color |
+| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt) runs every recipe it can give    |
+| How it is judged | By eye on a phone: both tones, the text styles, the pressed look and the movement                                                               |
+
+## Usage
+
+The skin is one value, handed to whatever draws a screen:
+
+```kotlin
+val skin: Skin = PlainSkin
+val page = with(skin.materials.content) { Modifier.rest(RectangleShape, null, Appearance(Tone.Light)) }
+```
+
+## Interface
+
+| Name        | What it is                                |
+| ----------- | ----------------------------------------- |
+| `PlainSkin` | The plain skin, a `Skin` without a recipe |
+
+## Dependencies
+
+- [`ui_skin`](ui_skin.md), for the contract it fulfils.
+- [`ui_spec`](ui_spec.md), for the group kinds and roles its test goes through.
+
+## Outputs
+
+An Android library. It hands on `ui_skin` and draws nothing by itself.

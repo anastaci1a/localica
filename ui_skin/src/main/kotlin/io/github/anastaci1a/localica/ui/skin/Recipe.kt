@@ -1,0 +1,129 @@
+package io.github.anastaci1a.localica.ui.skin
+
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.TextStyle
+import io.github.anastaci1a.localica.ui.spec.GroupKind
+import io.github.anastaci1a.localica.ui.spec.Role
+
+/** What a recipe is for: the five elements, and the track and thumb of a switch and of a slider. */
+enum class Kind {
+    Action,
+    Switch,
+    Pick,
+    Slider,
+    Text,
+    SwitchTrack,
+    SwitchThumb,
+    SliderTrack,
+    SliderThumb,
+}
+
+/**
+ * Where the thing is and what state it is in. A recipe may depend on nothing else, so a skin cannot
+ * treat one element differently from its like (P1.2). See docs/ui_skin.md.
+ */
+data class Context(
+    val container: GroupKind,
+    val surface: Material,
+    val role: Role = Role.Normal,
+    val enabled: Boolean = true,
+    val selected: Boolean = false,
+)
+
+/**
+ * How one kind looks in one context. A null [material] means it lies directly on its surface, and
+ * [fill] is then a flat color in [shape]. Null [parts] means it has none, as a track or a thumb.
+ * See docs/ui_skin.md.
+ */
+data class Recipe(
+    val material: Material? = null,
+    val shape: Shape = RectangleShape,
+    val fill: Shade? = null,
+    val parts: Layout? = null,
+)
+
+/** How the parts of an element are set out. An icon takes the color of [title]. */
+data class Layout(val flow: Flow, val title: Lettering, val quiet: Lettering)
+
+/**
+ * Side by side, as in a row or a button; the label above the control, as in a slider; or the icon
+ * alone, as in a header, where the label shows only if there is no icon.
+ */
+enum class Flow {
+    Line,
+    Stack,
+    Icon,
+}
+
+/** Words in one style and one color. */
+data class Lettering(val style: TextStyle, val color: Shade)
+
+/**
+ * The recipe every skin has unless it gives its own, built from the six basics of [skin] alone. It
+ * answers for every kind in every context. See docs/ui_skin.md.
+ */
+fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
+    val off = skin.colors.disabled
+    val colors =
+        if (context.enabled) skin.colors
+        else
+            skin.colors.copy(
+                text = off,
+                quiet = off,
+                accent = off,
+                onAccent = off,
+                destructive = off,
+            )
+    val accentFill = if (context.enabled) colors.accent else colors.fill
+    fun part(fill: Shade) = Recipe(shape = skin.shapes.control, fill = fill)
+    return when (kind) {
+        Kind.SwitchTrack,
+        Kind.SliderTrack -> part(if (context.selected) accentFill else colors.fill)
+        Kind.SwitchThumb -> part(if (context.selected) colors.onAccent else colors.quiet)
+        Kind.SliderThumb -> part(colors.accent)
+        else -> elementRecipe(skin, kind, context, colors, accentFill)
+    }
+}
+
+private fun elementRecipe(
+    skin: Skin,
+    kind: Kind,
+    context: Context,
+    colors: Colors,
+    accentFill: Shade,
+): Recipe {
+    val color = if (context.role == Role.Destructive) colors.destructive else colors.text
+    fun parts(flow: Flow, title: TextStyle, color: Shade) =
+        Layout(flow, Lettering(title, color), Lettering(skin.text.caption, colors.quiet))
+    return when (kind to context.container) {
+        Kind.Action to GroupKind.Toolbar -> {
+            val onPage = context.surface == skin.materials.content
+            val primary = context.role == Role.Primary
+            Recipe(
+                material = if (onPage) skin.materials.floating else skin.materials.onFloating,
+                shape = skin.shapes.control,
+                fill = if (primary) accentFill else null,
+                parts =
+                    parts(
+                        if (onPage) Flow.Line else Flow.Icon,
+                        skin.text.label,
+                        if (primary) colors.onAccent else color,
+                    ),
+            )
+        }
+        Kind.Pick to GroupKind.TabBar ->
+            Recipe(
+                shape = skin.shapes.control,
+                parts =
+                    parts(
+                        Flow.Line,
+                        skin.text.label,
+                        if (context.selected) colors.accent else colors.quiet,
+                    ),
+            )
+        Kind.Slider to GroupKind.List ->
+            Recipe(parts = parts(Flow.Stack, skin.text.body, colors.text))
+        else -> Recipe(parts = parts(Flow.Line, skin.text.body, color))
+    }
+}

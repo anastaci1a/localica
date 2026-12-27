@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -11,10 +9,8 @@ val releaseKeystore = System.getenv("LOCALICA_RELEASE_KEYSTORE")?.takeIf { it.is
 
 android {
     namespace = "io.github.anastaci1a.localica.catalogue"
-    compileSdk = 36
     defaultConfig {
         applicationId = "io.github.anastaci1a.localica.catalogue"
-        minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
@@ -37,21 +33,8 @@ android {
                 signingConfigs.getByName(if (releaseKeystore == null) "debug" else "release")
         }
     }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
     buildFeatures { compose = true }
-    lint {
-        warningsAsErrors = true
-        disable += "AndroidGradlePluginVersion"
-        disable += "GradleDependency"
-        disable += "NewerVersionAvailable"
-        disable += "OldTargetApi"
-    }
 }
-
-kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 
 dependencies {
     implementation(project(":ui_spec"))

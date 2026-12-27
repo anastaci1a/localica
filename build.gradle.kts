@@ -1,9 +1,33 @@
+import com.android.build.api.dsl.CommonExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
+
 plugins {
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.android) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.detekt) apply false
+}
+
+subprojects {
+    pluginManager.withPlugin("org.jetbrains.kotlin.android") {
+        configure<KotlinAndroidProjectExtension> { jvmToolchain(17) }
+        extensions.configure<CommonExtension<*, *, *, *, *, *>>("android") {
+            compileSdk = 36
+            defaultConfig { minSdk = 26 }
+            lint {
+                warningsAsErrors = true
+                disable +=
+                    setOf(
+                        "AndroidGradlePluginVersion",
+                        "GradleDependency",
+                        "NewerVersionAvailable",
+                        "OldTargetApi",
+                    )
+            }
+        }
+    }
 }
 
 val ktfmt: Configuration by configurations.creating {

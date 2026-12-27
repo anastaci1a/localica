@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 13518
+budget = 14958
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -23,9 +23,9 @@ config = []
 deps = ["ui_spec"]
 public = []
 uses = ["name:Action", "name:Changed", "name:Element", "name:Event", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Pick", "name:Role", "name:Screen", "name:Slider", "name:Switch", "name:Switched", "name:Tapped", "name:Text", "name:problems"]
-budget = 1438
+budget = 1400
 page = "docs/catalogue.md"
-stamp = "6ac29e1cf1f7ec2811fa5ac187b306f44b1225691bbea6757e867e1828365047"
+stamp = "a4d54a0da3ae649b75c35775d7ef59922be6586ca7f674b27a0111d7af9bfbe3"
 
 [components.ui_spec]
 role = "ui-spec"
@@ -38,6 +38,36 @@ names = ["Action", "Changed", "Element", "Event", "Group", "GroupKind", "Icon", 
 deps = []
 public = ["name:Action", "name:Changed", "name:Element", "name:Event", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Pick", "name:Role", "name:Screen", "name:Slider", "name:Switch", "name:Switched", "name:Tapped", "name:Text", "name:problems"]
 uses = []
-budget = 918
+budget = 957
 page = "docs/ui_spec.md"
 stamp = "fe383157b238526b6eceef2e5675fe2d3f17dcc4d2703a6a22664c2f68424c7c"
+
+[components.ui_skin]
+role = "ui-skin"
+paths = ["ui_skin/**"]
+production = ["ui_skin/build.gradle.kts", "ui_skin/src/main/**"]
+tests = []
+commands = []
+config = []
+names = ["Appearance", "Colors", "Context", "Flow", "Kind", "Layout", "Lettering", "Material", "Materials", "Motion", "Recipe", "Shade", "Shapes", "Skin", "Spacing", "TextStyles", "Tone", "defaultRecipe"]
+deps = ["ui_spec"]
+public = ["name:Appearance", "name:Colors", "name:Context", "name:Flow", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Materials", "name:Motion", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:Tone", "name:defaultRecipe"]
+uses = ["name:GroupKind", "name:Role"]
+budget = 570
+page = "docs/ui_skin.md"
+stamp = "4c4275717417bab25fe12470af6b7cedcd935a8f42f9d8a716bf85725a09ebb7"
+
+[components.skin_android]
+role = "skin-android"
+paths = ["skin_android/**"]
+production = ["skin_android/build.gradle.kts", "skin_android/src/main/**"]
+tests = ["skin_android/src/test/**"]
+commands = []
+config = []
+names = ["PlainSkin"]
+deps = ["ui_skin", "ui_spec"]
+public = ["name:PlainSkin"]
+uses = ["name:Appearance", "name:Colors", "name:Context", "name:Kind", "name:Material", "name:Materials", "name:Motion", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:GroupKind", "name:Role"]
+budget = 553
+page = "docs/skin_android.md"
+stamp = "7a34ea0b8b61120f9f7e9e201c684a4bccbb48e73e779053f458d1afbb3a8028"

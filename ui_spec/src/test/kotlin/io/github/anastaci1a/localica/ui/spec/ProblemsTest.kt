@@ -36,8 +36,10 @@ class ProblemsTest {
     @Test fun wellFormed() = count(0, outer(navigation = listOf(tabs), inside = inner))
 
     @Test
-    fun idUsedTwice() =
+    fun idUsedTwice() {
         count(1, outer(navigation = listOf(tabs), inside = Screen(Id("on"), "Inner")))
+        count(1, outer(content = group(GroupKind.List, Text(Id("List"), "Text"))))
+    }
 
     @Test fun blankLabel() = count(1, outer(content = group(GroupKind.List, Text(Id("text"), " "))))
 
@@ -81,5 +83,12 @@ class ProblemsTest {
         val inside = Screen(Id("inner"), "Inner")
         count(1, outer(header = toolbar, navigation = listOf(tabs), inside = inside))
         count(1, outer(content = list, navigation = listOf(tabs), inside = inside))
+    }
+
+    @Test
+    fun faultsInside() {
+        val list = group(GroupKind.List, pick(" ", true))
+        val inside = Screen(Id("inner"), "Inner", header = listOf(list))
+        count(3, outer(navigation = listOf(tabs), inside = inside))
     }
 }

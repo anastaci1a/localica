@@ -31,14 +31,16 @@ node .hull/hull.mjs check --base origin/main
 
 Each module has its own page under `docs/` that lists what the module offers.
 
-| Module                           | What it is                                |
-| -------------------------------- | ----------------------------------------- |
-| [`ui_spec`](docs/ui_spec.md)     | The language an app describes a screen in |
-| [`catalogue`](docs/catalogue.md) | The demo app                              |
+| Module                                 | What it is                                     |
+| -------------------------------------- | ---------------------------------------------- |
+| [`ui_spec`](docs/ui_spec.md)           | The language an app describes a screen in      |
+| [`ui_skin`](docs/ui_skin.md)           | What a skin gives, and the recipes that follow |
+| [`skin_android`](docs/skin_android.md) | The plain Android skin, in light and dark      |
+| [`catalogue`](docs/catalogue.md)       | The demo app                                   |
 
 ## Dependencies
 
-`catalogue` depends on `ui_spec`. The structure check runs on the vendored scorer in `.hull/`, which is copied unchanged from the Hull project. Build versions are pinned in `gradle/libs.versions.toml`.
+The structure check runs on the vendored scorer in `.hull/`, which is copied unchanged from the Hull project. Build versions are pinned in `gradle/libs.versions.toml`.
 
 ## Outputs
 
