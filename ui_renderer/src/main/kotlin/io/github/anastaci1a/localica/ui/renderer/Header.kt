@@ -3,19 +3,101 @@ package io.github.anastaci1a.localica.ui.renderer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.node.Ref
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.unit.LayoutDirection
 import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.Way
+import io.github.anastaci1a.localica.ui.spec.Screen
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
  * How far the header has collapsed, from 0 to 1, when the page starts with its item [first],
- * scrolled by [offset]. The large title is item 0 and [title] high, or 0 before the first layout.
+ * scrolled by [offset]. The room of the large title is item 0 and [room] high, or 0 before the
+ * first layout.
  */
-internal fun collapse(first: Int, offset: Int, title: Int): Float =
-    if (first > 0) 1f else (offset.toFloat() / maxOf(title, 1)).coerceAtMost(1f)
+internal fun collapse(first: Int, offset: Int, room: Int): Float =
+    if (first > 0) 1f else (offset.toFloat() / maxOf(room, 1)).coerceAtMost(1f)
+
+/**
+ * The large place of the title that is docked at [docked]: [grown] times as large, with its top at
+ * [top] and its start edge where the docked one has it, which is the [right] edge where the phone
+ * reads from the right.
+ */
+internal fun large(docked: Rect, grown: Float, top: Float, right: Boolean): Rect {
+    val size = docked.size * grown
+    return Rect(Offset(if (right) docked.right - size.width else docked.left, top), size)
+}
+
+/**
+ * The bar at the top, with the one title of [shown]. The title is laid out docked, on one line. The
+ * skin carries it to its large place in the room at the top of the page, and back as [list] is
+ * scrolled; the surface of the bar comes with it (P2.2).
+ */
+@Composable
+internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
+    val skin = stage.skin
+    val grown = skin.text.largeTitle.fontSize.value / skin.text.title.fontSize.value
+    val bar = remember { Ref<LayoutCoordinates>() }
+    val docked = remember { Ref<LayoutCoordinates>() }
+    val above = WindowInsets.safeDrawing.getTop(LocalDensity.current)
+    val right = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // Read by the skin in a layer, so a scroll draws the header again and composes nothing.
+    val goal = {
+        val room = list.layoutInfo.visibleItemsInfo.firstOrNull()?.size?.height ?: 0
+        collapse(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset, room)
+    }
+    // The large place while the page is at its top. The goal alone carries the title up with it.
+    val page = {
+        val room = bar.value.whole()?.let { it.height - above }
+        docked.value.whole()?.let { own -> room?.let { large(own, grown, own.top + it, right) } }
+    }
+    with(skin) {
+        val surface = Modifier.onPlaced { bar.value = it }.travel(Way({ null }, goal))
+        Bar(WindowInsetsSides.Top, skin, stage.appearance, surface) {
+            BasicText(
+                shown.title,
+                // As wide as its words, and narrow enough to fit the page when it is large.
+                Modifier.weight(1f)
+                    .padding(spacing.edge)
+                    .wrapContentWidth(Alignment.Start)
+                    .fillMaxWidth(1 / grown)
+                    .wrapContentWidth(Alignment.Start)
+                    .onPlaced { docked.value = it }
+                    .travel(Way(page, goal))
+                    .semantics { heading() },
+                text.title.copy(
+                    color = colors.text.at(stage.appearance.tone),
+                    textMotion = TextMotion.Animated,
+                ),
+                maxLines = 1,
+            )
+            for (group in shown.header) Strip(group, materials.floating, stage)
+        }
+    }
+}
 
 /**
  * The one place that answers Back (P3.5): it [closes] the innermost open thing, else scrolls [list]

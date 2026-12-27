@@ -11,10 +11,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Constraints
@@ -41,6 +43,27 @@ internal fun box(other: Rect?, own: Rect, open: Float): Rect =
 /** The default of [Material.appear]: [rest], cut to the box of the moment and faded. */
 internal fun Modifier.grow(shape: Shape, motion: Motion, way: Way, rest: Modifier): Modifier =
     then(Grow(shape, motion, way)).then(rest)
+
+/** The default of [Skin.travel]: moved and scaled by a layer, or faded without another place. */
+internal fun Modifier.carry(way: Way): Modifier = layout { measurable, constraints ->
+    val part = measurable.measure(constraints)
+    layout(part.width, part.height) {
+        val own = coordinates?.boundsInWindow(clipBounds = false)
+        part.placeWithLayer(0, 0) {
+            val other = way.other()
+            if (own == null || other == null) {
+                alpha = way.goal()
+            } else {
+                val now = box(other, own, way.goal())
+                transformOrigin = TransformOrigin(0f, 0f)
+                scaleX = now.height / own.height
+                scaleY = scaleX
+                translationX = now.left - own.left
+                translationY = now.top - own.top
+            }
+        }
+    }
+}
 
 private data class Grow(val shape: Shape, val motion: Motion, val way: Way) :
     ModifierNodeElement<GrowNode>() {

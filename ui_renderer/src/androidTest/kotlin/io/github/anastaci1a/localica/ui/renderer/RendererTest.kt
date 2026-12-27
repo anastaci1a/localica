@@ -11,12 +11,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.TouchInjectionScope
@@ -45,6 +49,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
@@ -107,6 +112,8 @@ private fun texts(places: IntRange) = places.map { Text(Id("$it"), "Row $it") }
 
 private fun rows(places: IntRange) = group(GroupKind.List, texts(places))
 
+private fun actions(places: IntRange) = places.map { Action(Id("Row $it"), "Row $it") }
+
 private fun tabs(chosen: String, inside: Screen): Screen {
     val picks = listOf("One", "The second tab").map { Pick(Id(it), it, it == chosen) }
     val bar = group(GroupKind.TabBar, picks)
@@ -119,6 +126,11 @@ private fun dialog(rows: Int = 1): Presentation {
     return Presentation(shows, Id("Row 1"))
 }
 
+private fun SemanticsNode.words() = buildList {
+    config[SemanticsActions.GetTextLayoutResult].action?.invoke(this)
+}
+    .single()
+
 /** Puts a finger on the control, near its end. */
 private fun TouchInjectionScope.land() = down(percentOffset(1f, 0.7f) - Offset(24.dp.toPx(), 0f))
 
@@ -129,74 +141,61 @@ private fun TouchInjectionScope.pull(x: Int) =
 private fun TouchInjectionScope.move(x: Int, y: Int, finger: Int = 0) =
     moveBy(finger, Offset(x.dp.toPx(), y.dp.toPx()))
 
-class RendererTest {
+/** Marks a tile, a thumb that is dragged, and the track of a switch that is on. */
+private object Marked : Skin by PlainSkin {
+    private class Mark(private val name: String) : Material by PlainSkin.materials.content {
+        override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
+            testTag(name)
+    }
+
+    override fun recipe(kind: Kind, context: Context) =
+        PlainSkin.recipe(kind, context).let {
+            val marked =
+                context.tile ||
+                    kind == Kind.SliderThumb ||
+                    kind == Kind.ScrollThumb ||
+                    kind == Kind.SwitchTrack && context.selected
+            if (marked) it.copy(material = Mark("$kind")) else it
+        }
+}
+
+/** A renderer on the screen, what it reported, and the ways to look at it and touch it. */
+open class Shown {
     @get:Rule val compose = createComposeRule()
 
-    private val events = mutableStateListOf<Event>()
+    protected val events = mutableStateListOf<Event>()
 
-    private val slider = Slider(Id("Slider"), "Slider", 0.5f, Sort.Level)
+    protected var direction by mutableStateOf(LayoutDirection.Ltr)
 
-    private var direction by mutableStateOf(LayoutDirection.Ltr)
-
-    private fun show(skin: Skin = PlainSkin, screen: () -> Screen) = compose.setContent {
+    protected fun show(skin: Skin = PlainSkin, screen: () -> Screen) = compose.setContent {
         CompositionLocalProvider(LocalLayoutDirection provides direction) {
             Renderer(screen(), skin) { events += it }
         }
     }
 
-    private fun scrollTo(place: Int) =
+    protected fun scrollTo(place: Int) =
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(place)
 
-    private fun touch(words: String, act: TouchInjectionScope.() -> Unit) {
+    /** Lets the page travel by [way] pixels. */
+    protected fun scrollBy(way: Float) =
+        compose.onNode(hasScrollToIndexAction()).performSemanticsAction(SemanticsActions.ScrollBy) {
+            it(0f, way)
+        }
+
+    protected fun touch(words: String, act: TouchInjectionScope.() -> Unit) {
         compose.onNodeWithText(words).performTouchInput(act)
     }
 
-    /** What the one event says, after a drag of 18 dp raised a slider from [value]. */
-    private fun raised(value: Float): Float {
-        val changed = (events.single() as Changed).value
-        assertEquals(value + 0.04f, changed, 0.03f)
-        return changed
-    }
-
     /** Draws once more. Before that, what a finger just changed has to reach Compose. */
-    private fun nextFrame() {
+    protected fun nextFrame() {
         compose.waitForIdle()
         compose.mainClock.advanceTimeByFrame()
     }
 
-    private fun bounds(words: String) = compose.onNodeWithText(words).getUnclippedBoundsInRoot()
+    protected fun bounds(words: String) = compose.onNodeWithText(words).getUnclippedBoundsInRoot()
+}
 
-    @Test
-    fun aLongListIsAskedOnlyForPlacesNearby() {
-        val asked = mutableSetOf<Int>()
-        val elements =
-            object : AbstractList<Element>() {
-                override val size = 50_000
-
-                override fun get(index: Int): Element {
-                    asked += index
-                    return Text(Id("$index"), "$index")
-                }
-            }
-        val list = Group(Id("list"), GroupKind.List, elements, columns = Live(slider) { 4 })
-        show { Screen(Id("long"), "Long", content = listOf(list)) }
-        val places = listOf(0, elements.size / 2, elements.lastIndex)
-        for (place in places) scrollTo(place)
-        assertTrue("$asked", asked.containsAll(places))
-        val far = asked.filter { place -> places.none { abs(it - place) <= 500 } }
-        assertEquals(emptyList<Int>(), far)
-    }
-
-    @Test
-    fun aRowStaysWhereItIsWhenRowsComeAboveIt() {
-        var first by mutableStateOf(0)
-        show { Screen(Id("list"), "List", content = listOf(rows(first..99))) }
-        scrollTo(60)
-        val before = bounds("Row 60")
-        first = -5
-        assertEquals(before, bounds("Row 60"))
-    }
-
+class BarsTest : Shown() {
     @Test
     fun aTabKeepsItsPlaceAndEndsAboveTheBar() {
         show {
@@ -206,11 +205,93 @@ class RendererTest {
         scrollTo(60)
         val before = bounds("Row 60")
         compose.onNodeWithText("The second tab").performClick()
-        compose.onAllNodesWithText("In The second tab").assertCountEquals(2)
+        compose.onAllNodesWithText("In The second tab").assertCountEquals(1)
         compose.onNodeWithText("One").performClick()
         assertEquals(before, bounds("Row 60"))
         scrollTo(101)
         assertTrue(bounds("Row 99").bottom <= bounds("One").top)
+    }
+
+    @Test
+    fun theOneTitleMovesWithThePageAndDocksInTheBar() {
+        // A long title beside no button, then a short one beside a few lines of them, right to
+        // left.
+        val right = { direction == LayoutDirection.Rtl }
+        show {
+            val header =
+                buttons(if (right()) List(3) { "A wide button, number $it" } else emptyList())
+            val title = if (right()) "A title" else "A title that is wider than the window"
+            Screen(Id("page"), title, listOf(header), listOf(rows(0..99)))
+        }
+        val title = compose.onNode(hasText("A title", true) and isHeading())
+        val heading = compose.onNodeWithText("List title")
+        fun boxes() = listOf(heading, title).map { it.fetchSemanticsNode().boundsInRoot }
+        for (side in LayoutDirection.entries) {
+            direction = side
+            scrollTo(0)
+            val (first, large) = boxes()
+            val node = title.fetchSemanticsNode()
+            assertEquals(1, node.words().lineCount)
+            assertTrue(large.right < first.right + 1)
+            // The words fill their box, or they would not stand at its start.
+            if (right()) assertEquals(node.size.width.toFloat(), node.words().getLineRight(0), 1f)
+            compose.mainClock.autoAdvance = false
+            scrollBy(large.top)
+            val steps =
+                List(60) {
+                    nextFrame()
+                    boxes()
+                }
+            compose.mainClock.autoAdvance = true
+            val docked = steps.last().last()
+            assertTrue(docked.height < large.height)
+            for ((page, title) in steps) {
+                assertEquals(maxOf(large.top + page.top - first.top, docked.top), title.top, 1f)
+                if (right()) assertEquals(page.right, title.right, 1f)
+                else assertEquals(page.left, title.left, 1f)
+            }
+        }
+    }
+
+    @Test
+    fun thePagePassesUnderTheBarsWhichKeepTheirTouchesAndHideNoFocusedRow() {
+        lateinit var input: InputModeManager
+        val rows = group(GroupKind.List, actions(0..99))
+        compose.setContent {
+            input = LocalInputModeManager.current
+            Renderer(tabs("One", Screen(Id("page"), "Page", content = listOf(rows))), PlainSkin) {
+                events += it
+            }
+        }
+        compose.runOnUiThread { input.requestInputMode(InputMode.Keyboard) }
+        scrollTo(50)
+        val top = bounds("Row 48").top
+        assertTrue(bounds("Row 47").top < bounds("Page").bottom)
+        touch("Page") { click() }
+        // Between two tabs.
+        touch("The second tab") { click(centerLeft - Offset(4.dp.toPx(), 0f)) }
+        assertEquals(emptyList<Event>(), events.toList())
+        compose.onNodeWithText("Row 47").requestFocus()
+        assertEquals(top, bounds("Row 47").top)
+        val low = (48..99).first { bounds("Row $it").bottom > bounds("One").top }
+        compose.onNodeWithText("Row $low").requestFocus()
+        assertEquals(bounds("One").top.value, bounds("Row $low").bottom.value, 1f)
+    }
+
+    @Test
+    fun theScrollThumbRunsBetweenTheBarsAndEndsWithThePage() {
+        val rows = group(GroupKind.List, actions(0..29))
+        show(Marked) { tabs("One", Screen(Id("page"), "Page", content = listOf(rows))) }
+        scrollTo(2)
+        val top = bounds("Row 0").top
+        fun thumbAfter(way: Float): DpRect {
+            scrollBy(way)
+            return compose.onNodeWithTag("${Kind.ScrollThumb}", true).getUnclippedBoundsInRoot()
+        }
+        val start = thumbAfter(-10000f)
+        val end = thumbAfter(10000f)
+        assertEquals((start.top - top).value, (bounds("One").top - end.bottom).value, 1f)
+        assertTrue(thumbAfter(-20f).bottom < end.bottom)
     }
 
     @Test
@@ -245,6 +326,48 @@ class RendererTest {
         assertEquals(0, left)
         pressBack()
         assertEquals(1, left)
+    }
+}
+
+class RendererTest : Shown() {
+    private val slider = Slider(Id("Slider"), "Slider", 0.5f, Sort.Level)
+
+    /** What the one event says, after a drag of 18 dp raised a slider from [value]. */
+    private fun raised(value: Float): Float {
+        val changed = (events.single() as Changed).value
+        assertEquals(value + 0.04f, changed, 0.03f)
+        return changed
+    }
+
+    @Test
+    fun aLongListIsAskedOnlyForPlacesNearby() {
+        val asked = mutableSetOf<Int>()
+        val elements =
+            object : AbstractList<Element>() {
+                override val size = 50_000
+
+                override fun get(index: Int): Element {
+                    asked += index
+                    return Text(Id("$index"), "$index")
+                }
+            }
+        val list = Group(Id("list"), GroupKind.List, elements, columns = Live(slider) { 4 })
+        show { Screen(Id("long"), "Long", content = listOf(list)) }
+        val places = listOf(0, elements.size / 2, elements.lastIndex)
+        for (place in places) scrollTo(place)
+        assertTrue("$asked", asked.containsAll(places))
+        val far = asked.filter { place -> places.none { abs(it - place) <= 500 } }
+        assertEquals(emptyList<Int>(), far)
+    }
+
+    @Test
+    fun aRowStaysWhereItIsWhenRowsComeAboveIt() {
+        var first by mutableStateOf(0)
+        show { Screen(Id("list"), "List", content = listOf(rows(first..99))) }
+        scrollTo(60)
+        val before = bounds("Row 60")
+        first = -5
+        assertEquals(before, bounds("Row 60"))
     }
 
     @Test
@@ -360,24 +483,6 @@ class RendererTest {
         assertEquals(emptyList<Event>(), events.toList())
     }
 
-    /** Marks a tile, a thumb that is dragged, and the track of a switch that is on. */
-    private object Marked : Skin by PlainSkin {
-        private class Mark(private val name: String) : Material by PlainSkin.materials.content {
-            override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
-                testTag(name)
-        }
-
-        override fun recipe(kind: Kind, context: Context) =
-            PlainSkin.recipe(kind, context).let {
-                val marked =
-                    context.tile ||
-                        kind == Kind.SliderThumb ||
-                        kind == Kind.ScrollThumb ||
-                        kind == Kind.SwitchTrack && context.selected
-                if (marked) it.copy(material = Mark("$kind")) else it
-            }
-    }
-
     private fun thumb() =
         compose.onNodeWithTag("${Kind.SliderThumb}", true).getUnclippedBoundsInRoot().let {
             (it.left + it.right).value / 2
@@ -451,17 +556,17 @@ class RendererTest {
             }
         show(Marked) {
             val list = Group(Id("list"), GroupKind.List, rows, columns = Live(slider) { columns })
-            Screen(Id("long"), "Long", content = listOf(list))
+            tabs("One", Screen(Id("long"), "Long", content = listOf(list)))
         }
         val page = compose.onNode(hasScrollToIndexAction())
         val thumb = compose.onNodeWithTag("${Kind.ScrollThumb}", true)
-        page.performTouchInput { swipeUp() }
+        page.performTouchInput { swipeUp(startY = centerY) }
         thumb.assertDoesNotExist()
         for ((side, number) in LayoutDirection.entries.zip(listOf(4, 1))) {
             direction = side
             columns = number
             count = if (number == 1) 50_000 else 300
-            page.performTouchInput { swipeUp() }
+            page.performTouchInput { swipeUp(startY = centerY) }
             compose.mainClock.autoAdvance = false
             thumb.performTouchInput { down(center) }
             // A finger that rests on the thumb keeps it there.
@@ -474,7 +579,7 @@ class RendererTest {
             thumb.performTouchInput { move(0, 5000) }
             // Past the end the page waits for the finger, also when rows come there.
             thumb.performTouchInput { move(0, -5) }
-            assertEquals(page.getUnclippedBoundsInRoot().bottom, bounds("Row ${count - 1}").bottom)
+            assertEquals(bounds("One").top, bounds("Row ${count - 1}").bottom)
             count *= 10
             thumb.performTouchInput { move(0, -5) }
             compose.onNodeWithText("Row ${count - 1}").assertDoesNotExist()
@@ -698,10 +803,9 @@ class RendererTest {
         }
         val places = names.map(::bounds)
         assertTrue("$places", places.distinctBy { it.top }.size > 1)
-        val read = SemanticsActions.GetTextLayoutResult
-        val words = compose.onAllNodes(SemanticsMatcher.keyIsDefined(read), true)
-        for (node in words.fetchSemanticsNodes()) {
-            val layout = buildList { node.config[read].action?.invoke(this) }.single()
+        val read = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+        for (node in compose.onAllNodes(read, true).fetchSemanticsNodes()) {
+            val layout = node.words()
             assertFalse("${layout.layoutInput.text}", layout.didOverflowHeight)
         }
     }
@@ -729,8 +833,7 @@ class RendererTest {
 
     private fun showOpen() =
         show(Found) {
-            val rows = places.map { Action(Id("Row $it"), "Row $it") }
-            val list = Group(Id("page list"), GroupKind.List, rows)
+            val list = Group(Id("page list"), GroupKind.List, actions(places))
             Screen(Id("page"), "Page", content = listOf(list), opens = open)
         }
 
@@ -808,7 +911,8 @@ class RendererTest {
         tap { DpOffset(right - 24.dp, bottom - 8.dp) }
         heard(Dismissed(Id("Dialog")))
         describe(open, 60)
-        compose.onRoot().performTouchInput { swipeUp() }
+        // From below the dialog, but above the bar, which would keep the finger.
+        compose.onRoot().performTouchInput { swipeUp(startY = bottom * 0.9f) }
         compose.onNodeWithText("OK").performTouchInput { down(center) }
         describe(null, 2)
         compose.onNodeWithText("OK").assertDoesNotExist()

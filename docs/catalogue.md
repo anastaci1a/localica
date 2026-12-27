@@ -10,6 +10,8 @@ It has three tabs. Controls holds every plain control, with a slider of each sor
 
 Items is one list of 50,000 rows, to feel the scrolling and to measure it. The slider above the list has steps. It sets one to four columns, also while it is dragged.
 
+On every tab the title lies large at the top of the page. As the page is scrolled it moves up with it, gets smaller and comes to rest in the bar.
+
 Opens is for what opens. Its row "Delete this row" opens a dialog that asks first:
 
 | Try                                | What to see                                                                              |

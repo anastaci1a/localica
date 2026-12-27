@@ -28,6 +28,8 @@ A skin gives six basics (P2.1 of the [principles](principles.md)). A recipe says
 
 What opens has two places: its own, where it is laid out once, and the one it comes from. A `Way` says where the other place is and which of the two it should be at. The material draws everything between them with `appear`.
 
+A part of the header has two places too, large and docked, and no material. The skin carries it with `travel`.
+
 | Contract line    | `Material.appear`                                                                                                                                                                                                                                             |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Job              | Draw a thing on its way between its other place and its own, and at rest                                                                                                                                                                                      |
@@ -46,6 +48,28 @@ A skin's own `appear` never makes a new shape or clip per frame. It keeps one sh
 The reason is in Compose: for a new shape or clip it reads the semantics while it sets the layer. Another layer can then run in between, and the thing takes that one's place and size for a frame.
 
 The skin decides the whole way, the outline, the widest size and the veil. The renderer decides where a thing rests, when the goal changes and who gets a touch beside it.
+
+| Contract line    | `Skin.travel`                                                                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Carry a part of the header between its large place and its docked one                                                                                                |
+| Given            | A `Way`: `other` is the large place while the page is at its top, `goal` how much of the title's room has passed                                                     |
+| Can be           | Anywhere between the two                                                                                                                                             |
+| Reports          | Nothing. Nobody listens to `onRest` here                                                                                                                             |
+| Always true      | The part is laid out once, docked. By default it is where the goal says in that frame, and at goal 1 as it was laid out                                              |
+| Relies on        | Compose: a layer is drawn anew when a state it read changes, without layout                                                                                          |
+| How it is proven | [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the title is in step with the page in every frame |
+| How it is judged | By eye: the title's way, and its sharpness                                                                                                                           |
+
+The default moves the part and scales it by its height. A part without another place fades: that is the surface of the bar.
+
+The room of the large title is as high as the bar. If `largeTitle` is higher than `title` by more than `spacing.edge`, the title lies over the first row.
+
+A skin that replaces `travel` decides the whole way, for the title and for the surface of the bar. The renderer stays as it is. Two ways to drive it:
+
+- By the scrolling, as the default does: read `goal` in the layer, and draw any way between the two boxes.
+- By its own time: watch `goal` in a modifier node, as the default of `appear` does, and start a movement when it passes a place of the page.
+
+In the second way the part goes up with `goal` until its movement starts, so that it lies in the page.
 
 `defaultRecipe` makes a recipe from the basics.
 
@@ -114,7 +138,7 @@ val surface =
 
 | Name            | What it is                                                                                                              |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `Skin`          | The six basics and `recipe`                                                                                             |
+| `Skin`          | The six basics, `recipe` and `travel`                                                                                   |
 | `Materials`     | The three surfaces and the veil                                                                                         |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                   |
 | `Way`           | The way between two places: the `other` one, the `goal` and `onRest`                                                    |

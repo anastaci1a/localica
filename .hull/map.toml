@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 20456
+budget = 21150
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -53,9 +53,9 @@ names = ["Appearance", "Colors", "Context", "Flow", "Kind", "Layout", "Lettering
 deps = ["ui_spec"]
 public = ["name:Appearance", "name:Colors", "name:Context", "name:Flow", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Materials", "name:Motion", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:Tone", "name:Way", "name:defaultRecipe"]
 uses = ["name:GroupKind", "name:Role", "name:Sort"]
-budget = 1169
+budget = 1288
 page = "docs/ui_skin.md"
-stamp = "10c62db0cf93fbb4c799f49faba62a13d4af2c501abbfc2174290675a64f2636"
+stamp = "8c62e705552aee39f91f2d2aa8688d1ad7c1797993bbddf954c8a16693bb2e35"
 
 [components.skin_android]
 role = "skin-android"
@@ -83,6 +83,6 @@ names = ["Renderer"]
 deps = ["skin_android", "ui_skin", "ui_spec"]
 public = ["name:Renderer"]
 uses = ["name:PlainSkin", "name:Appearance", "name:Context", "name:Flow", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Motion", "name:Recipe", "name:Shade", "name:Skin", "name:Tone", "name:Way", "name:Action", "name:Changed", "name:Dismissed", "name:Element", "name:Event", "name:Following", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Live", "name:Pick", "name:Presentation", "name:Screen", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:Tapped", "name:Text"]
-budget = 8033
+budget = 9011
 page = "docs/ui_renderer.md"
-stamp = "f5f75e2a89e961fcffdd63fa718499e30c68c090a04a98b6283e0044422afa24"
+stamp = "2fb656abe9f65d003d037cdff4cef74c539478316e666affff60de243f14fc52"

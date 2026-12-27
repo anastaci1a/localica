@@ -24,6 +24,12 @@ interface Skin {
 
     /** How [kind] looks in [context]. A skin replaces this only where the default is not enough. */
     fun recipe(kind: Kind, context: Context): Recipe = defaultRecipe(this, kind, context)
+
+    /**
+     * Carries a part of the header between its docked place, where it is laid out, and its large
+     * one. A skin replaces this to move the part its own way (P2.2). See docs/ui_skin.md.
+     */
+    fun Modifier.travel(way: Way): Modifier = carry(way)
 }
 
 /**

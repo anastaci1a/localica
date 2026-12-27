@@ -10,7 +10,7 @@ Everything here follows from eight [principles](docs/principles.md). The work is
 
 The demo app, [Localica Catalogue](docs/catalogue.md), has three tabs, in light and dark. Buttons, rows, switches and sliders answer a tap; only the volume does not. Switches and sliders follow a finger, and what depends on them follows at once.
 
-A slider turns the long list from rows into tiles and back while it is dragged. The header collapses while a page scrolls, and Back brings it back. A scroll bar shows where the page is, and a finger on its thumb takes the page anywhere.
+A slider turns the long list from rows into tiles and back while it is dragged. A page passes under the bars, and its title moves up with it, gets smaller and docks in the bar. Back brings it down again. A scroll bar shows where the page is, and a finger on its thumb takes the page anywhere.
 
 A dialog grows out of the row that opens it and shrinks back into it. It can be turned round at any moment on its way.
 

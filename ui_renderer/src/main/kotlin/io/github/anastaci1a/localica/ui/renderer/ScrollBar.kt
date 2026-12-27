@@ -7,14 +7,10 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
@@ -52,7 +48,9 @@ internal fun above(edge: Int, first: Int, spans: List<IntRange>): Float =
 private fun LazyGridLayoutInfo.hidden(): Pair<Float, Float> {
     val spans = visibleItemsInfo.map { it.offset.y..it.offset.y + it.size.height }
     val first = visibleItemsInfo.firstOrNull()?.index ?: 0
-    return above(0, first, spans) to totalItemsCount - above(viewportEndOffset, first, spans)
+    // The page ends where the room below it begins, not at the edge of the window.
+    val end = viewportEndOffset - afterContentPadding
+    return above(0, first, spans) to totalItemsCount - above(end, first, spans)
 }
 
 /** Where the thumb is on its way, from 0 to 1. It is at an end exactly when the page is. */
@@ -103,7 +101,7 @@ private fun LazyGridState.pull(place: Float, step: Float) {
 internal fun ScrollBar(
     list: LazyGridState,
     stage: Stage,
-    modifier: Modifier,
+    room: PaddingValues,
     page: @Composable () -> Unit,
 ) {
     val motion = stage.skin.motion
@@ -117,7 +115,7 @@ internal fun ScrollBar(
         visible = active
     }
     val watch =
-        modifier.pointerInput(Unit) {
+        Modifier.pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
                     touched = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
@@ -128,8 +126,7 @@ internal fun ScrollBar(
         page()
         // A thumb that cannot be seen is not there, so it takes no finger either.
         if (shown > 0f) {
-            val side = WindowInsets.safeDrawing.only(WindowInsetsSides.End)
-            val place = Modifier.align(Alignment.TopEnd).windowInsetsPadding(side)
+            val place = Modifier.align(Alignment.TopEnd).padding(room)
             ScrollThumb(list, stage, place.graphicsLayer { alpha = shown })
         }
     }
