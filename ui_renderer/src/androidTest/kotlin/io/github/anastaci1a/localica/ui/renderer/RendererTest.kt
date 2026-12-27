@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
@@ -64,11 +65,14 @@ import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Motion
+import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Way
+import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
+import io.github.anastaci1a.localica.ui.spec.Dialog
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.ElementList
@@ -79,8 +83,8 @@ import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Presentation
-import io.github.anastaci1a.localica.ui.spec.PresentationKind
 import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Sheet
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Sort
 import io.github.anastaci1a.localica.ui.spec.Switch
@@ -137,14 +141,15 @@ private val sliders =
     page(*Array(60) { slider.copy(id = Id("a$it"), value = 1f, sort = Sort.Value) })
 
 private fun opened(
-    kind: PresentationKind = PresentationKind.Dialog,
+    kind: Kind = Kind.Sheet,
     rows: Int = 0,
     name: String = "$kind",
     opens: Presentation? = null,
 ): Presentation {
     val ends = toolbar(listOf(action("OK"), owner("Menu")))
     val content = listOf(list(texts(100..99 + rows) + slider), ends)
-    return Presentation(kind, Screen(Id(name), name, content = content, opens = opens), Id("Row 1"))
+    val shows = Screen(Id(name), name, content = content, opens = opens)
+    return if (kind == Kind.Sheet) Sheet(shows, Id("Row 1")) else Dialog(shows)
 }
 
 private fun SemanticsNode.words() = buildList {
@@ -189,11 +194,12 @@ open class Shown {
 
     protected var direction by mutableStateOf(LayoutDirection.Ltr)
 
-    protected fun show(skin: Skin = PlainSkin, screen: () -> Screen) = compose.setContent {
-        CompositionLocalProvider(LocalLayoutDirection provides direction) {
-            Renderer(screen(), skin) { events += it }
+    protected fun show(skin: () -> Skin = { PlainSkin }, screen: () -> Screen) =
+        compose.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                Renderer(screen(), skin()) { events += it }
+            }
         }
-    }
 
     protected fun scrollTo(place: Int) =
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(place)
@@ -261,7 +267,7 @@ class BarsTest : Shown() {
         // A long title beside no button, then a short one beside a few lines of them, right to
         // left.
         val right = { direction == LayoutDirection.Rtl }
-        show(Marked) {
+        show({ Marked }) {
             val header =
                 buttons(if (right()) List(3) { "A wide button, number $it" } else emptyList())
             val title = if (right()) "A title" else "A title that is wider than the window"
@@ -331,7 +337,7 @@ class BarsTest : Shown() {
     @Test
     fun theScrollThumbRunsBetweenTheBarsAndEndsWithThePage() {
         val rows = list(actions(0..29))
-        show(Marked) { tabs("One", Screen(Id("page"), "Page", content = listOf(rows))) }
+        show({ Marked }) { tabs("One", Screen(Id("page"), "Page", content = listOf(rows))) }
         scrollTo(2)
         val top = bounds("Row 0").top
         fun thumbAfter(way: Float): DpRect {
@@ -399,7 +405,7 @@ class RendererTest : Shown() {
             }
         }
         var rows by mutableStateOf(Rows(0))
-        show(Marked) {
+        show({ Marked }) {
             val list = ElementList(Id("list"), rows, columns = Live(slider) { 4 })
             Screen(Id("long"), "Long", content = listOf(list))
         }
@@ -580,7 +586,7 @@ class RendererTest : Shown() {
     @Test
     fun aValueIsAtTheFingerAndATextFollows() {
         var shown by mutableStateOf(slider.copy(sort = Sort.Value))
-        show(Marked) {
+        show({ Marked }) {
             page(
                 shown,
                 Following(Live(shown) { Text(Id("text"), "At ${(it * 100).roundToInt()}") }),
@@ -638,7 +644,7 @@ class RendererTest : Shown() {
                         subtitle = "word ".repeat(2000).takeIf { index == count - 1 },
                     )
             }
-        show(Marked) {
+        show({ Marked }) {
             val list = ElementList(Id("list"), rows, columns = Live(slider) { columns })
             tabs("One", Screen(Id("long"), "Long", content = listOf(list)))
         }
@@ -691,7 +697,7 @@ class RendererTest : Shown() {
     @Test
     fun theScrollThumbCatchesAPageThatMovesAndLeavesItTheRestOfTheEdge() {
         val rows = list(actions(0..99))
-        show(Marked) { Screen(Id("page"), "Page", content = listOf(rows)) }
+        show({ Marked }) { Screen(Id("page"), "Page", content = listOf(rows)) }
         compose.mainClock.autoAdvance = false
         compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY) }
         repeat(4) { nextFrame() }
@@ -714,7 +720,7 @@ class RendererTest : Shown() {
 
     @Test
     fun aSliderBelowTheScrollThumbKeepsItsTapAndItsSidewaysDrag() {
-        show(Marked) { sliders }
+        show({ Marked }) { sliders }
         for (side in LayoutDirection.entries) {
             direction = side
             scrollTo(30)
@@ -751,7 +757,7 @@ class RendererTest : Shown() {
     fun aScrollThumbOverWordsTakesTheFirstFingerAloneAndGoesFromRowsIntoTiles() {
         val tiles = ElementList(Id("tiles"), texts(40..99), columns = Live(slider) { 3 })
         var content by mutableStateOf(listOf(rows(0..39), tiles))
-        show(Marked) { Screen(Id("page"), "Page", content = content) }
+        show({ Marked }) { Screen(Id("page"), "Page", content = content) }
         scrollBy(1f)
         val before = barAt()
         compose.mainClock.autoAdvance = false
@@ -785,7 +791,7 @@ class RendererTest : Shown() {
     @Test
     fun rowsBecomeTilesUnderTheFingerAndTravel() {
         var shown by mutableStateOf(slider.copy(value = 0f, sort = Sort.Value, steps = 2))
-        show(Marked) {
+        show({ Marked }) {
             Screen(
                 Id("page"),
                 "Page",
@@ -895,7 +901,7 @@ class RendererTest : Shown() {
     fun whatDependsOnASwitchFollowsItsThumb() {
         val switch = Switch(Id("Switch"), "Switch", true)
         val sync = Following(Live(switch) { Action(Id("Sync"), "Sync", enabled = it) })
-        show(Marked) { page(switch, sync) }
+        show({ Marked }) { page(switch, sync) }
         fun on(it: Boolean) {
             compose
                 .onNode(hasText("Sync") and if (it) isEnabled() else isNotEnabled())
@@ -949,6 +955,8 @@ class OpensTest : Shown() {
 
     private var places by mutableStateOf(0..59)
 
+    private var skin by mutableStateOf(Found(Place.Beside))
+
     private class Tagged(val own: Material, val tag: String) : Material by own {
         override fun Modifier.appear(
             shape: Shape,
@@ -959,15 +967,18 @@ class OpensTest : Shown() {
     }
 
     /** Marks what opens and its veil, so that they are found while they close and are not read. */
-    private object Found : Skin by PlainSkin {
+    private class Found(override val menu: Place) : Skin by PlainSkin {
         override val materials =
             PlainSkin.materials.run {
-                copy(floating = Tagged(floating, "thing"), veil = Tagged(veil, "veil"))
+                copy(opened = Tagged(opened, "thing"), veil = Tagged(veil, "veil"))
             }
+
+        // That of the plain skin reads its own materials, not these.
+        override fun recipe(kind: Kind, context: Context) = defaultRecipe(this, kind, context)
     }
 
     private fun showOpen() =
-        show(Found) {
+        show({ skin }) {
             val at = Live(slider) { action("Row 0").copy(detail = "At ${(it * 100).roundToInt()}") }
             val rows = places.map {
                 when (it) {
@@ -1000,7 +1011,7 @@ class OpensTest : Shown() {
     }
 
     @Test
-    fun aDialogTravelsFromItsSourceAndTurnsRoundWhereItIs() {
+    fun aSheetTravelsFromItsSourceAndTurnsRoundWhereItIs() {
         showOpen()
         val steps = mutableListOf<Float>()
         val veils = mutableSetOf<Int>()
@@ -1026,7 +1037,7 @@ class OpensTest : Shown() {
     }
 
     @Test
-    fun aDialogClosesIntoItsSourceAndIntoItsOwnMiddleWhenThatIsGone() {
+    fun aSheetClosesIntoItsSourceAndIntoItsOwnMiddleWhenThatIsGone() {
         showOpen()
         val (above, source) = listOf("Row 0", "Row 1").map { bounds(it).top.value }
         // The source is scrolled away, then a row comes above it, then it goes.
@@ -1050,10 +1061,10 @@ class OpensTest : Shown() {
     fun whatLiesBehindTakesNoTouchAndAClosingThingPassesNoneOn() {
         showOpen()
         val before = bounds("Row 1")
-        for (kind in PresentationKind.entries) {
+        for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
             describe(opened(kind), 4)
             // It is laid out there, and its box has not reached it yet.
-            tap { DpOffset(right - 24.dp, bottom - 8.dp) }
+            tap { DpOffset(left + 24.dp, bottom - 8.dp) }
             heard(Dismissed(Id("$kind")))
             describe(open, 60)
             // From above it, but below the bar, which would keep the finger.
@@ -1082,9 +1093,8 @@ class OpensTest : Shown() {
     @Test
     fun anOpenThingIsAPaneAndBackClosesItFirst() {
         showOpen()
-        val sheet = PresentationKind.Sheet
         for ((next, name) in
-            listOf(opened(sheet, opens = opened()) to "Dialog", opened(sheet) to "Sheet")) {
+            listOf(opened(opens = opened(Kind.Dialog)) to "Dialog", opened() to "Sheet")) {
             describe(next)
             lacks("Row 1")
             // What a thing covers is not read either, so there is one button.
@@ -1106,7 +1116,7 @@ class OpensTest : Shown() {
         showOpen()
         // A tab ends at the system's bar.
         val end = bounds("One").bottom
-        for (kind in PresentationKind.entries) {
+        for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
             open = opened(kind, 40)
             compose.onNodeWithTag("thing").performScrollToNode(hasText("OK"))
             assertTrue(bounds("OK").bottom <= end)
@@ -1122,7 +1132,7 @@ class OpensTest : Shown() {
             assertTrue(thing().top > before)
             // The dialog keeps away from the edge of the window, and the sheet does not.
             val window = compose.onRoot().getUnclippedBoundsInRoot()
-            assertEquals(kind == PresentationKind.Sheet, thing().bottom == window.bottom)
+            assertEquals(kind == Kind.Sheet, thing().bottom == window.bottom)
         }
     }
 
@@ -1146,10 +1156,12 @@ class OpensTest : Shown() {
     }
 
     @Test
-    fun aMenuRestsBesideItsOwnerInsideTheWindow() {
+    fun aMenuRestsInsideTheWindowWhereTheSkinSays() {
         showOpen()
         val (_, _, right) = compose.onRoot().getUnclippedBoundsInRoot()
         val low = (2..59).first { bounds("Row $it").bottom > bounds("One").top } - 1
+        // A tab ends at the system's bar.
+        val end = bounds("One").bottom
         for (side in LayoutDirection.entries) {
             direction = side
             for (name in listOf("Bar", "Row 2", "Row $low")) {
@@ -1162,7 +1174,17 @@ class OpensTest : Shown() {
                 val left = (side == LayoutDirection.Ltr) != (name == "Bar")
                 val gap = if (left) box.left else right - box.right
                 assertEquals(PlainSkin.spacing.edge.value, gap.value, 1f)
+                skin = Found(Place.Over)
+                val over = thing()
+                assertTrue("$name $over", over.left <= by.left && over.right >= by.right)
+                assertTrue("$name $over", over.top <= by.top && over.bottom >= by.bottom)
+                assertTrue("$name $over", over.top == by.top || over.bottom == by.bottom)
+                skin = Found(Place.Fixed(BiasAlignment(0f, 1f)))
+                val fixed = thing()
+                assertEquals(fixed.left.value, (right - fixed.right).value, 1f)
+                assertEquals(PlainSkin.spacing.edge.value, (end - fixed.bottom).value, 1f)
                 pressBack()
+                skin = Found(Place.Beside)
             }
         }
     }
@@ -1210,5 +1232,19 @@ class OpensTest : Shown() {
         tap { DpOffset(left, top - 8.dp) }
         heard()
         assertTrue(bounds("Row 6").top < low)
+    }
+
+    @Test
+    fun aMenuOverItsRowKeepsItsSizeWhenTheRowLeavesTheView() {
+        showOpen()
+        skin = Found(Place.Over)
+        val low = bounds("Row 6").top
+        compose.onRoot().performTouchInput { down(1, Offset(centerX, low.toPx())) }
+        touch("Row 2") { click() }
+        val wide = thing().right
+        compose.onRoot().performTouchInput { repeat(60) { move(0, -8, finger = 1) } }
+        // A submenu is measured anew.
+        touch("More") { click() }
+        assertEquals(wide, thing().right)
     }
 }

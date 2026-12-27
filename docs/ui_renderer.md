@@ -158,15 +158,15 @@ When a finger lets go of a switch, the furthest it went from where it was taken 
 | Less than half of the thumb's way    | That was a tap: it changes, unless the finger left the touch area of the track up or down |
 | Half of the way or more              | It is on the side its thumb is on                                                         |
 
-Every element looks as the [recipe](ui_skin.md#purpose) of its kind says for its group and the surface it lies on. A bar does too, for the group it holds. These have none:
+Every element looks as the [recipe](ui_skin.md#purpose) of its kind says for its group and the surface it lies on. A bar does too, for the group it holds, and so does what opens. These have none:
 
-| Thing                            | Drawn with                                                                                     |
-| -------------------------------- | ---------------------------------------------------------------------------------------------- |
-| The page                         | `materials.content`                                                                            |
-| The title in the header          | `text.title` in `colors.text`, scaled to the size of `text.largeTitle` in its large place      |
-| What opens                       | `materials.floating` in the shape of its kind. Under a sheet or a dialog lies `materials.veil` |
-| The title of a sheet or a dialog | `text.title` in `colors.text`                                                                  |
-| A group's title                  | `text.heading` in `colors.quiet`                                                               |
+| Thing                                        | Drawn with                                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| The page                                     | `materials.content`                                                                       |
+| The title in the header                      | `text.title` in `colors.text`, scaled to the size of `text.largeTitle` in its large place |
+| What dims the page under a sheet or a dialog | `materials.veil`                                                                          |
+| The title of a sheet or a dialog             | `text.title` in `colors.text`                                                             |
+| A group's title                              | `text.heading` in `colors.quiet`                                                          |
 
 ## Usage
 

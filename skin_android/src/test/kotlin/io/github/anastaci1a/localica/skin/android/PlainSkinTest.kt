@@ -13,7 +13,9 @@ import org.junit.Test
 
 class PlainSkinTest {
     private val materials = PlainSkin.materials
-    private val surfaces = listOf(materials.content, materials.floating, materials.onFloating)
+    private val surfaces =
+        listOf(materials.content, materials.floating, materials.opened, materials.onFloating)
+    private val opens = listOf(Kind.Menu, Kind.Sheet, Kind.Dialog)
     private val either = listOf(true, false)
     private val contexts =
         GroupKind.entries.flatMap { container ->
@@ -42,7 +44,7 @@ class PlainSkinTest {
                 val title = recipe.parts?.title?.color
                 val bare = kind == Kind.SliderThumb && context.sort != Sort.Value
                 assertEquals(name, bare, recipe == Recipe())
-                if (!bare && kind != Kind.Bar) assertNotEquals(name, recipe.fill, title)
+                if (!bare && kind !in opens + Kind.Bar) assertNotEquals(name, recipe.fill, title)
                 if (!context.enabled) {
                     assertTrue(
                         name,
@@ -52,6 +54,7 @@ class PlainSkinTest {
                 if (context.surface != materials.content && kind != Kind.Bar) {
                     assertNotEquals(name, materials.floating, recipe.material)
                 }
+                assertEquals(name, kind in opens, recipe.material == materials.opened)
             }
         }
     }

@@ -70,17 +70,17 @@ class ProblemsTest {
 
     @Test
     fun whatOpens() {
-        fun over(shows: Screen, kind: PresentationKind = PresentationKind.Dialog) =
-            Screen(Id("outer"), "Outer", opens = Presentation(kind, shows))
+        fun over(shows: Screen, opens: (Screen) -> Presentation = ::Dialog) =
+            Screen(Id("outer"), "Outer", opens = opens(shows))
+        val sheet = { shows: Screen -> Sheet(shows) }
         val dialog = Screen(Id("dialog"), "Dialog", content = listOf(toolbar))
         for ((first, second, faults) in
             listOf(
-                Triple(PresentationKind.Sheet, PresentationKind.Dialog, 0),
-                Triple(PresentationKind.Sheet, PresentationKind.Sheet, 1),
-                Triple(PresentationKind.Dialog, PresentationKind.Dialog, 1),
+                Triple(sheet, Dialog(dialog), 0),
+                Triple(sheet, Sheet(dialog), 1),
+                Triple(::Dialog, Dialog(dialog), 1),
             )) {
-            val opens = Presentation(second, dialog)
-            count(faults, over(Screen(Id("first"), "First", opens = opens), first))
+            count(faults, over(Screen(Id("first"), "First", opens = second), first))
         }
         count(1, over(Screen(Id("dialog"), "Dialog", listOf(toolbar))))
         count(1, over(Screen(Id("dialog"), "Dialog", navigation = tabs())))
@@ -93,15 +93,10 @@ class ProblemsTest {
     fun menus() {
         fun item(id: String, vararg menu: Action) = Action(Id(id), id, menu = menu.asList())
         fun rows(vararg menu: Action) = list(item("owner", *menu))
-        fun over(kind: PresentationKind, content: Group) =
-            Screen(
-                Id("outer"),
-                "Outer",
-                opens = Presentation(kind, Screen(Id("over"), "Over", content = listOf(content))),
-            )
         val deep = rows(item("item"), item("more", item("deep")))
-        count(0, over(PresentationKind.Sheet, deep))
-        count(1, over(PresentationKind.Dialog, deep))
+        val over = Screen(Id("over"), "Over", content = listOf(deep))
+        count(0, Screen(Id("outer"), "Outer", opens = Sheet(over)))
+        count(1, Screen(Id("outer"), "Outer", opens = Dialog(over)))
         count(1, outer(content = rows(item("more", item("deep", item("deeper"))))))
         count(2, outer(content = rows(item("owner", item("owner"), item(" ")))))
     }

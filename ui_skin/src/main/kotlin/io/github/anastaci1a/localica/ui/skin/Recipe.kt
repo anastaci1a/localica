@@ -7,8 +7,8 @@ import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Sort
 
 /**
- * What a recipe is for: the five elements, the parts of a switch, a slider and a scroll bar, and a
- * bar.
+ * What a recipe is for: the five elements, the parts of a switch, a slider and a scroll bar, and
+ * the surfaces of a bar and of what opens.
  */
 enum class Kind {
     Action,
@@ -22,6 +22,9 @@ enum class Kind {
     SliderThumb,
     ScrollThumb,
     Bar,
+    Menu,
+    Sheet,
+    Dialog,
 }
 
 /** The group a thing is in, as the app describes it. See docs/ui_skin.md. */
@@ -33,8 +36,8 @@ enum class GroupKind {
 
 /**
  * Where the thing is and what state it is in. A recipe may depend on nothing else, so a skin cannot
- * treat one element differently from its like (P1.2). A bar is asked with the group it holds. See
- * docs/ui_skin.md.
+ * treat one element differently from its like (P1.2). A bar is asked with the group it holds, and a
+ * thing that opens with the surface it lies over. See docs/ui_skin.md.
  */
 data class Context(
     val container: GroupKind,
@@ -82,8 +85,8 @@ data class Lettering(val style: TextStyle, val color: Shade)
  */
 fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
     val off = skin.colors.disabled
-    val colors =
-        if (context.enabled) skin.colors
+    val (colors, accentFill) =
+        if (context.enabled) skin.colors to skin.colors.accent
         else
             skin.colors.copy(
                 text = off,
@@ -91,12 +94,14 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
                 accent = off,
                 onAccent = off,
                 destructive = off,
-            )
-    val accentFill = if (context.enabled) colors.accent else colors.fill
+            ) to skin.colors.fill
     fun part(on: Shade, off: Shade) =
         Recipe(shape = skin.shapes.control, fill = if (context.selected) on else off)
     return when (kind) {
         Kind.Bar -> Recipe(skin.materials.floating, skin.shapes.bar)
+        Kind.Menu -> Recipe(skin.materials.opened, skin.shapes.menu)
+        Kind.Sheet -> Recipe(skin.materials.opened, skin.shapes.sheet)
+        Kind.Dialog -> Recipe(skin.materials.opened, skin.shapes.dialog)
         Kind.SwitchTrack,
         Kind.SliderTrack -> part(accentFill, colors.fill)
         Kind.SwitchThumb -> part(colors.onAccent, colors.quiet)

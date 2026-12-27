@@ -15,6 +15,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.ripple
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -27,12 +28,12 @@ import io.github.anastaci1a.localica.ui.skin.Colors
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Materials
 import io.github.anastaci1a.localica.ui.skin.Motion
+import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Shapes
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.TextStyles
-import io.github.anastaci1a.localica.ui.skin.Way
 import kotlin.time.Duration.Companion.milliseconds
 
 // Every color, text style and number below is a public default of Material 3 1.4.0, or taken from
@@ -64,26 +65,16 @@ private class Flat(private val own: Shade?, private val outline: Shade? = null) 
 }
 
 /**
- * What floats. A bar and a button are flat. A thing that opens can lie on another of the same
- * color, so it has an outline.
+ * The plain skin: flat surfaces and Material's own values. It gives the basics and the places, and
+ * no recipe.
  */
-private class Floating(own: Shade) : Material by Flat(own) {
-    private val outlined = Flat(own, outline = shade { it.outline })
-
-    override fun Modifier.appear(
-        shape: Shape,
-        appearance: Appearance,
-        motion: Motion,
-        way: Way,
-    ): Modifier = with(outlined) { this@appear.appear(shape, appearance, motion, way) }
-}
-
-/** The plain skin: flat surfaces and Material's own values. It gives six basics and no recipe. */
 object PlainSkin : Skin {
     override val materials =
         Materials(
             content = Flat(shade { it.surface }),
-            floating = Floating(shade { it.surfaceContainer }),
+            floating = Flat(shade { it.surfaceContainer }),
+            // It can lie on another of the same color, so it has an outline.
+            opened = Flat(shade { it.surfaceContainer }, outline = shade { it.outline }),
             onFloating = Flat(null),
             // ScrimTokens.ContainerColor, ContainerOpacity
             veil = Flat(shade { it.scrim.copy(alpha = 0.32f) }),
@@ -150,4 +141,9 @@ object PlainSkin : Skin {
             override fun <T> move(): FiniteAnimationSpec<T> =
                 spring(dampingRatio = 0.9f, stiffness = 700f)
         }
+
+    // Where DropdownMenu, ModalBottomSheet and AlertDialog lie.
+    override val menu = Place.Beside
+    override val sheet = Place.Fixed(BiasAlignment(0f, 1f))
+    override val dialog = Place.Fixed(BiasAlignment(0f, 0f))
 }

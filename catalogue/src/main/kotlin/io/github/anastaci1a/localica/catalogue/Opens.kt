@@ -1,13 +1,13 @@
 package io.github.anastaci1a.localica.catalogue
 
 import io.github.anastaci1a.localica.ui.spec.Action
+import io.github.anastaci1a.localica.ui.spec.Dialog
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
-import io.github.anastaci1a.localica.ui.spec.Presentation
-import io.github.anastaci1a.localica.ui.spec.PresentationKind
 import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Sheet
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Sort
 import io.github.anastaci1a.localica.ui.spec.Switch
@@ -44,7 +44,7 @@ fun opens(state: State): Screen =
                     elements =
                         listOf(
                             Action(Id("open.sheet"), "Open a sheet"),
-                            // The dialog grows from this row, and the row is gone when it closes.
+                            // The row is gone when the dialog closes.
                             if (state.deleted) {
                                 Action(Id("open.restore"), "Bring the row back")
                             } else {
@@ -68,10 +68,8 @@ fun opens(state: State): Screen =
             ),
         opens =
             when {
-                state.sheet ->
-                    Presentation(PresentationKind.Sheet, sheet(state), source = Id("open.sheet"))
-                state.asks ->
-                    Presentation(PresentationKind.Dialog, deleteRow, source = Id("open.delete"))
+                state.sheet -> Sheet(sheet(state), source = Id("open.sheet"))
+                state.asks -> Dialog(deleteRow)
                 else -> null
             },
     )
@@ -133,7 +131,7 @@ private fun sheet(state: State) =
             ),
         opens =
             if (state.asks) {
-                Presentation(PresentationKind.Dialog, closeSheet, source = Id("sheet.ask"))
+                Dialog(closeSheet)
             } else {
                 null
             },

@@ -1,12 +1,12 @@
 # Plain Android skin
 
-The skin that looks like a plain Android app, in light and dark. It gives the six basics of the [skin contract](ui_skin.md) and no recipe, so everything else follows from the default ones.
+The skin that looks like a plain Android app, in light and dark. It gives the six basics and three places of the [skin contract](ui_skin.md) and no recipe, so everything else follows from the default ones.
 
 ## Purpose
 
 `PlainSkin` shows the UI system without a look of its own. Its surfaces are flat, its values are Material's, and what opens and the title of the header take the default way. Material has no scroll bar for Android, so the thumb has the sizes of its drag handle, and the bar stays as long as a tooltip.
 
-What opens has the color of the bars, and a menu can lie on a sheet or on a bar. An outline tells them apart, in both tones: a sheet, a dialog and a menu each have one, a bar and a button none.
+What opens is `opened`: the color of the bars with an outline, in both tones. A menu can lie on a sheet or on a bar, and the outline tells them apart. A bar and a button have none.
 
 It has the color `outline` and the width of the line around Material's text field. Material's container colors are too close to each other to show an edge, and its shadow does not show in dark.
 
@@ -14,7 +14,7 @@ The outline belongs to the thing at rest. On the way the thing is cut to its box
 
 | Contract line    | `PlainSkin`                                                                                                                                                                                                                                                                          |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Job              | Give the six basics from Material 3                                                                                                                                                                                                                                                  |
+| Job              | Give the six basics and three places from Material 3                                                                                                                                                                                                                                 |
 | Given            | The tone of the phone                                                                                                                                                                                                                                                                |
 | Can be           | Light or dark                                                                                                                                                                                                                                                                        |
 | Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                                                                                                                                   |

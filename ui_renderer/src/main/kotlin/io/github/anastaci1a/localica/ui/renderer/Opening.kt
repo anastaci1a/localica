@@ -23,11 +23,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -40,14 +38,48 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrain
+import androidx.compose.ui.unit.roundToIntRect
+import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.GroupKind
+import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Material
+import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Way
+import io.github.anastaci1a.localica.ui.spec.Dialog
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Id
-import io.github.anastaci1a.localica.ui.spec.Presentation
-import io.github.anastaci1a.localica.ui.spec.PresentationKind
+import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Sheet
 import kotlin.math.roundToInt
+
+/**
+ * A screen that is open over the surface [under] it, the element it opened from, and its look in
+ * [skin]. It keeps them while it closes, when what it lay on may be gone.
+ */
+internal class Opened(
+    val kind: Kind,
+    val shows: Screen,
+    val source: Id?,
+    under: Material,
+    skin: Skin,
+) {
+    val recipe = skin.recipe(kind, Context(GroupKind.List, under))
+
+    /** What lies on it lies on this. */
+    val surface = recipe.material ?: under
+}
+
+/** What this screen opens over the surface [under] it. */
+internal fun Screen.opened(under: Material, skin: Skin): Opened? =
+    when (val it = opens) {
+        is Sheet -> Opened(Kind.Sheet, it.shows, it.source, under, skin)
+        is Dialog -> Opened(Kind.Dialog, it.shows, null, under, skin)
+        null -> null
+    }
 
 /** The closed end of a travel: the [box] of its [source], and whether it still [follows] it. */
 internal data class Origin(val source: Id?, val box: Rect?, val follows: Boolean)
@@ -82,27 +114,37 @@ internal data class Edge(val at: Float, val ends: Boolean) {
 internal fun List<Edge>.fit(size: Int, room: Int): Edge =
     find { it.start(size, room) == if (it.ends) it.at - size else it.at } ?: first()
 
+/** What a menu keeps to on both axes, and the size it is at [least]. */
+private class Spot(val x: Edge, val y: Edge, val least: IntSize)
+
 /**
- * Rests a menu beside its [owner], inside the room it is given: its start edge on the owner's, else
- * its end edge; below the owner, else above. What it keeps to is chosen once and held in [spot], so
- * neither another size nor a page that scrolls makes it jump (P5).
+ * Rests a menu at its [owner], inside the room it is given: its start edge on the owner's, else its
+ * end edge. It lies below the owner, else above, or [over] its whole box. What it keeps to is
+ * chosen once and held in [spot], so neither another size nor a page that scrolls makes it jump
+ * (P5).
  */
-private fun Modifier.beside(spot: Ref<Pair<Edge, Edge>>, owner: () -> Rect?): Modifier =
+private fun Modifier.at(spot: Ref<Spot>, over: Boolean, owner: () -> Rect?): Modifier =
     layout { measurable, constraints ->
-        val menu = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val box = owner() ?: Rect.Zero
+        val free = constraints.copy(minWidth = 0, minHeight = 0)
+        val least =
+            spot.value?.least
+                ?: if (over) free.constrain(box.roundToIntRect().size) else IntSize.Zero
+        val menu = measurable.measure(free.copy(minWidth = least.width, minHeight = least.height))
         val (wide, tall) = constraints.run { maxWidth to maxHeight }
-        fun choose(room: LayoutCoordinates): Pair<Edge, Edge> {
-            val by = (owner() ?: Rect.Zero).translate(-room.positionInWindow())
+        fun choose(room: LayoutCoordinates): Spot {
+            val by = box.translate(-room.positionInWindow())
             val sides = listOf(Edge(by.left, false), Edge(by.right, true))
             val across = if (layoutDirection == LayoutDirection.Ltr) sides else sides.reversed()
-            val down = listOf(Edge(by.bottom, false), Edge(by.top, true))
-            return across.fit(menu.width, wide) to down.fit(menu.height, tall)
+            val (below, above) = if (over) by.top to by.bottom else by.bottom to by.top
+            val down = listOf(Edge(below, false), Edge(above, true))
+            return Spot(across.fit(menu.width, wide), down.fit(menu.height, tall), least)
         }
         layout(wide, tall) {
-            val (x, y) = spot.value ?: coordinates?.let(::choose) ?: return@layout
-            spot.value = x to y
-            val left = x.start(menu.width, wide)
-            menu.place(left.roundToInt(), y.start(menu.height, tall).roundToInt())
+            val at = spot.value ?: coordinates?.let(::choose) ?: return@layout
+            spot.value = at
+            val left = at.x.start(menu.width, wide)
+            menu.place(left.roundToInt(), at.y.start(menu.height, tall).roundToInt())
         }
     }
 
@@ -130,45 +172,55 @@ private fun Modifier.read(title: String, beside: (() -> Unit)?): Modifier =
         }
 
 /**
- * What tells the things that open apart: the outline, the width, and where in the window it rests,
- * which is [menu] for a menu.
+ * Where in the window a thing of this [kind] rests, as [skin] chose, and how wide it is. It keeps
+ * away from the edges of the safe area, but not from its source when it lies over that. A sheet at
+ * the bottom reaches the edge of the window. [owner] is the box of its source.
  */
 @Composable
-private fun rests(
-    kind: PresentationKind,
-    menu: Modifier?,
+private fun Modifier.rests(
+    kind: Kind,
     skin: Skin,
-): Pair<Shape, Modifier> {
-    val safe = Modifier.safeDrawingPadding().padding(skin.spacing.edge)
-    return when {
-        menu != null -> skin.shapes.menu to safe.then(menu).width(skin.spacing.menu)
-        kind == PresentationKind.Dialog ->
-            skin.shapes.dialog to safe.wrapContentSize().width(skin.spacing.dialog)
-        else -> {
-            val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-            val room = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
-            val bottom = room.wrapContentSize(Alignment.BottomCenter)
-            skin.shapes.sheet to bottom.width(skin.spacing.sheet)
+    spot: Ref<Spot>,
+    owner: () -> Rect?,
+): Modifier {
+    val spacing = skin.spacing
+    val (place, width) =
+        when (kind) {
+            Kind.Menu -> skin.menu to spacing.menu
+            Kind.Sheet -> skin.sheet to spacing.sheet
+            else -> skin.dialog to spacing.dialog
         }
-    }
+    val safe = safeDrawingPadding()
+    val rests =
+        when (place) {
+            Place.Beside -> safe.padding(spacing.edge).at(spot, over = false, owner)
+            Place.Over -> safe.at(spot, over = true, owner)
+            is Place.Fixed -> {
+                val low = kind == Kind.Sheet && place.spot.verticalBias == 1f
+                val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                val edge = windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
+                (if (low) edge else safe.padding(spacing.edge)).wrapContentSize(place.spot)
+            }
+        }
+    return rests.width(width)
 }
 
 /**
  * The one way anything opens and closes (P7.1). It shows the screen that is [wanted], coming from
- * its source, and keeps showing it while it closes, until [onClosed]. A [menu] rests beside its
- * source, shows no title and dims nothing. What is [covered] is not read. See docs/opening.md.
+ * its source, and keeps showing it while it closes, until [onClosed]. It looks and rests as the
+ * skin says for its kind. A menu shows no title and dims nothing. What is [covered] is not read.
+ * See docs/opening.md.
  */
 @Composable
 internal fun Opening(
-    wanted: Presentation?,
+    wanted: Opened?,
     stage: Stage,
     covered: Boolean,
-    menu: Boolean = false,
     onClosed: () -> Unit = {},
 ) {
     var kept by remember { mutableStateOf(wanted) }
     // What is described from the start is shown at rest. A menu never is.
-    var open by remember { mutableStateOf(wanted != null && !menu) }
+    var open by remember { mutableStateOf(wanted != null && wanted.kind != Kind.Menu) }
     // After the frame that first shows it, so a new thing is first shown closed and then travels.
     SideEffect {
         if (wanted != null) kept = wanted
@@ -177,10 +229,11 @@ internal fun Opening(
     val opened = wanted ?: kept ?: return
     val shown = opened.shows
     val from = opened.source
+    val menu = opened.kind == Kind.Menu
     val skin = stage.skin
     val goal = { if (open) 1f else 0f }
     val closed = remember { Ref<Origin>() }
-    val spot = remember { Ref<Pair<Edge, Edge>>() }
+    val spot = remember(skin.menu) { Ref<Spot>() }
     val way =
         Way(
             other = { origin(closed.value, from, stage.seen(from)).also { closed.value = it }.box },
@@ -195,20 +248,19 @@ internal fun Opening(
         )
     val beside = wanted?.let { { stage.onEvent(Dismissed(shown.id)) } }
     Veil(!menu, stage, goal, beside)
-    val (shape, place) =
-        rests(opened.kind, Modifier.beside(spot) { stage.seen(from) }.takeIf { menu }, skin)
-    val surface =
-        with(skin.materials.floating) {
-            Modifier.fillMaxSize().then(place).appear(shape, stage.appearance, skin.motion, way)
+    val box =
+        with(opened.surface) {
+            Modifier.fillMaxSize()
+                .rests(opened.kind, skin, spot) { stage.seen(from) }
+                .appear(opened.recipe.shape, stage.appearance, skin.motion, way)
         }
     Page(
         shown,
         key(shown.id.value) { rememberLazyGridState() },
         stage,
-        skin.materials.floating,
+        opened.surface,
         PaddingValues(vertical = skin.spacing.gap),
-        surface
-            .dead(wanted == null)
+        box.dead(wanted == null)
             .read(shown.title, beside.takeUnless { covered })
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
         if (menu) ({}) else null,

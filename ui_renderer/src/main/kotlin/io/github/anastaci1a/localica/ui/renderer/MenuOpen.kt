@@ -7,13 +7,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Id
-import io.github.anastaci1a.localica.ui.spec.Presentation
-import io.github.anastaci1a.localica.ui.spec.PresentationKind
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Tapped
 
@@ -77,10 +77,10 @@ internal fun MenuOpen.after(event: Event): Pair<MenuOpen?, Event?> {
 
 /**
  * The open [menu], and those that still close. Each owner has its own [Opening], so the menu of one
- * never goes over to another. [onEvent] is told what its rows report.
+ * never goes over to another. It lies on [under], and [onEvent] is told what its rows report.
  */
 @Composable
-internal fun Menus(menu: MenuOpen?, stage: Stage, onEvent: (Event) -> Unit) {
+internal fun Menus(menu: MenuOpen?, under: Material, stage: Stage, onEvent: (Event) -> Unit) {
     val rows = remember(stage, onEvent) { stage.copy(onEvent = onEvent) }
     var owners by remember { mutableStateOf(emptyList<Id>()) }
     // The open one is the last, so it lies over the others.
@@ -89,9 +89,8 @@ internal fun Menus(menu: MenuOpen?, stage: Stage, onEvent: (Event) -> Unit) {
     for (owner in shown) {
         key(owner) {
             val open = menu?.takeIf { it.owner.id == owner }?.screen()
-            // Small, as a dialog is (P4.4).
-            val wanted = open?.let { Presentation(PresentationKind.Dialog, it, owner) }
-            Opening(wanted, rows, covered = false, menu = true) { owners -= owner }
+            val wanted = open?.let { Opened(Kind.Menu, it, owner, under, stage.skin) }
+            Opening(wanted, rows, covered = false) { owners -= owner }
         }
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -36,6 +37,19 @@ class Way(
     val goal: () -> Float,
     val onRest: (Float) -> Unit = {},
 )
+
+/**
+ * Where a thing that opens rests. Only what has a source can rest [Beside] it or [Over] its whole
+ * box. The skin chooses, and the renderer works the place out. See docs/ui_skin.md.
+ */
+sealed interface Place {
+    data object Beside : Place
+
+    data object Over : Place
+
+    /** At one [spot] of the window, whatever it comes from. */
+    data class Fixed(val spot: BiasAlignment) : Place
+}
 
 /** The box at this moment. Without another place it comes from the middle of its own (P5.3). */
 internal fun box(other: Rect?, own: Rect, open: Float): Rect =

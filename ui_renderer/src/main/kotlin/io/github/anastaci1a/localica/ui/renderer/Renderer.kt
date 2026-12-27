@@ -35,12 +35,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.GroupKind
+import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Id
-import io.github.anastaci1a.localica.ui.spec.PresentationKind
 import io.github.anastaci1a.localica.ui.spec.Screen
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -67,14 +67,14 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
     val shown = screens.last()
     val page = skin.materials.content
     val places = rememberSaveableStateHolder()
-    val sheet = shown.opens?.takeIf { it.kind == PresentationKind.Sheet }
-    val dialog = (sheet?.shows ?: shown).opens
-    val innermost = (dialog ?: sheet)?.shows
-    val open = menu?.under(innermost ?: shown, live)
+    val sheet = shown.opened(page, skin)?.takeIf { it.kind == Kind.Sheet }
+    val dialog = (sheet?.shows ?: shown).opened(sheet?.surface ?: page, skin)
+    val innermost = dialog ?: sheet
+    val open = menu?.under(innermost?.shows ?: shown, live)
     SideEffect { menu = open }
     val closes =
         if (open != null) ({ menu = menu?.up() })
-        else innermost?.let { { onEvent(Dismissed(it.id)) } }
+        else innermost?.let { { onEvent(Dismissed(it.shows.id)) } }
     // What something covers is not read.
     val read = if (closes == null) Modifier else Modifier.clearAndSetSemantics {}
     Framed(with(page) { read.fillMaxSize().rest(RectangleShape, null, appearance) }) { room ->
@@ -105,7 +105,7 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
         }
     }
     Opening(sheet, stage, covered = menu != null || dialog != null)
-    Menus(open, stage) { event ->
+    Menus(open, innermost?.surface ?: page, stage) { event ->
         menu?.after(event)?.let { (next, heard) ->
             menu = next
             heard?.let(onEvent)

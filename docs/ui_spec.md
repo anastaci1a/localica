@@ -25,16 +25,16 @@ A screen says with `opens` what lies open over it. How that comes and goes is up
 
 | Contract line    | What a screen opens: `Presentation`                                                                                                                         |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say which screen lies over this one, and where it came from                                                                                                 |
-| Given            | Its `kind`, the screen it `shows` and perhaps the id of its `source`                                                                                        |
-| Can be           | A sheet at the bottom edge, or a dialog in the middle                                                                                                       |
+| Job              | Say which screen lies over this one, and perhaps where it came from                                                                                         |
+| Given            | The screen it `shows`, and for a sheet perhaps the id of its `source`                                                                                       |
+| Can be           | A `Sheet` or a `Dialog`. Where each rests is the skin's choice                                                                                              |
 | Reports          | `Dismissed` with the id of the opened screen when it is asked to close: by a tap beside it, by Back or by a screen reader                                   |
 | Always true      | It is open for as long as it is described, and nothing else closes it (P3.1). A screen opens one thing at most, and what a screen opens goes with it (P3.4) |
 | Relies on        | The app: it answers `Dismissed`. If not, the thing stays and Back does nothing else                                                                         |
 | How it is proven | By the types and by the rules of `problems` below                                                                                                           |
 | How it is judged | By reading a screen                                                                                                                                         |
 
-A source that is not in view is no fault, and `problems` does not check it. The thing then comes from the middle of its own place.
+A source that is not in view is no fault, and `problems` does not check it. The sheet then comes from the middle of its own place.
 
 An `Action` may have a `menu`: a list of actions. A tap on it then opens the menu, and the app hears only the item that was chosen. It cannot open the menu or see that it is open (P3.1).
 
@@ -116,7 +116,7 @@ A dialog is open while the state says so, and `Dismissed` changes the state:
 
 ```kotlin
 val question = Screen(Id("question"), "Forget this network?")
-val opens = Presentation(PresentationKind.Dialog, question, source = Id("wifi"))
+val opens = Dialog(question)
 ```
 
 An action with a menu needs no state. `Tapped` names the chosen item:
@@ -136,33 +136,34 @@ A group's elements may be any `List`. An app with many thousand things gives a l
 
 ## Interface
 
-| Name               | What it is                                                                                    |
-| ------------------ | --------------------------------------------------------------------------------------------- |
-| `Id`               | The name of one thing                                                                         |
-| `Icon`             | A picture the app supplies, named by its drawable number                                      |
-| `Screen`           | A title, a header of toolbars, content, perhaps a tab bar as navigation, and what it opens    |
-| `Presentation`     | What a screen opens: its kind, the opened screen and its source                               |
-| `PresentationKind` | Sheet or dialog                                                                               |
-| `Group`            | Elements that belong together: one of the three below                                         |
-| `ElementList`      | Any elements but picks, perhaps with columns                                                  |
-| `Toolbar`          | Actions, in the header or the content                                                         |
-| `TabBar`           | Picks, and the screen of the chosen one inside                                                |
-| `Element`          | One thing in a group: one of the six below                                                    |
-| `Action`           | Something to tap, perhaps with a menu. Reports `Tapped`                                       |
-| `Switch`           | On or off by itself. Reports `Switched`                                                       |
-| `Pick`             | One of its group. Reports `Tapped`                                                            |
-| `Slider`           | A value from 0 to 1, with a sort and perhaps steps. Reports `Changed`                         |
-| `Text`             | Words to read. Reports nothing                                                                |
-| `Following`        | An element that follows a slider or a switch                                                  |
-| `Live`             | What follows from a slider or a switch                                                        |
-| `Sort`             | What the value of a slider is: a plain value, a level or a progress                           |
-| `Role`             | What an action means: normal, primary or destructive                                          |
-| `Event`            | What the app hears: one of the four below, with the id of its element or of the opened screen |
-| `Tapped`           | An action, an item of a menu or a pick was tapped                                             |
-| `Switched`         | A switch was set to the other side                                                            |
-| `Changed`          | A slider was set to another value                                                             |
-| `Dismissed`        | An opened screen was asked to close                                                           |
-| `problems`         | The rules a screen breaks                                                                     |
+| Name           | What it is                                                                                    |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `Id`           | The name of one thing                                                                         |
+| `Icon`         | A picture the app supplies, named by its drawable number                                      |
+| `Screen`       | A title, a header of toolbars, content, perhaps a tab bar as navigation, and what it opens    |
+| `Presentation` | What a screen opens                                                                           |
+| `Sheet`        | An opened screen, and perhaps its source                                                      |
+| `Dialog`       | An opened screen without a source                                                             |
+| `Group`        | Elements that belong together: one of the three below                                         |
+| `ElementList`  | Any elements but picks, perhaps with columns                                                  |
+| `Toolbar`      | Actions, in the header or the content                                                         |
+| `TabBar`       | Picks, and the screen of the chosen one inside                                                |
+| `Element`      | One thing in a group: one of the six below                                                    |
+| `Action`       | Something to tap, perhaps with a menu. Reports `Tapped`                                       |
+| `Switch`       | On or off by itself. Reports `Switched`                                                       |
+| `Pick`         | One of its group. Reports `Tapped`                                                            |
+| `Slider`       | A value from 0 to 1, with a sort and perhaps steps. Reports `Changed`                         |
+| `Text`         | Words to read. Reports nothing                                                                |
+| `Following`    | An element that follows a slider or a switch                                                  |
+| `Live`         | What follows from a slider or a switch                                                        |
+| `Sort`         | What the value of a slider is: a plain value, a level or a progress                           |
+| `Role`         | What an action means: normal, primary or destructive                                          |
+| `Event`        | What the app hears: one of the four below, with the id of its element or of the opened screen |
+| `Tapped`       | An action, an item of a menu or a pick was tapped                                             |
+| `Switched`     | A switch was set to the other side                                                            |
+| `Changed`      | A slider was set to another value                                                             |
+| `Dismissed`    | An opened screen was asked to close                                                           |
+| `problems`     | The rules a screen breaks                                                                     |
 
 ## Dependencies
 

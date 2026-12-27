@@ -12,7 +12,8 @@ import kotlin.time.Duration
 
 /**
  * How everything looks and moves. A skin gives six basics, and a recipe for every kind follows from
- * them (P2.1). It holds no state and has no composable function (P2.3). See docs/ui_skin.md.
+ * them (P2.1). It also says once for the whole app where a [menu], a [sheet] and a [dialog] rest.
+ * It holds no state and has no composable function (P2.3). See docs/ui_skin.md.
  */
 interface Skin {
     val materials: Materials
@@ -21,6 +22,9 @@ interface Skin {
     val colors: Colors
     val spacing: Spacing
     val motion: Motion
+    val menu: Place
+    val sheet: Place.Fixed
+    val dialog: Place.Fixed
 
     /** How [kind] looks in [context]. A skin replaces this only where the default is not enough. */
     fun recipe(kind: Kind, context: Context): Recipe = defaultRecipe(this, kind, context)
@@ -33,12 +37,13 @@ interface Skin {
 }
 
 /**
- * The surfaces: the page, what floats over it, what lies on something floating, and the [veil] that
- * dims what a sheet or a dialog covers.
+ * The surfaces: the page, what floats over it, what has [opened] over it, what lies on either, and
+ * the [veil] that dims what a sheet or a dialog covers.
  */
 data class Materials(
     val content: Material,
     val floating: Material,
+    val opened: Material,
     val onFloating: Material,
     val veil: Material,
 )

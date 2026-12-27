@@ -21,19 +21,19 @@ class Screen(
 )
 
 /**
- * A screen that lies open over the screen that names it. It grows from the element called [source]
- * and shrinks back into it; without one it appears where it rests (P7.1). A tap beside it and Back
- * report [Dismissed] with the id of [shows], and the app decides. See docs/ui_spec.md.
+ * A screen that lies open over the screen that names it. A tap beside it and Back report
+ * [Dismissed] with the id of [shows], and the app decides. See docs/ui_spec.md.
  */
-class Presentation(val kind: PresentationKind, val shows: Screen, val source: Id? = null)
+sealed class Presentation(val shows: Screen)
 
 /**
- * How an opened screen lies over the one below: large at the bottom edge, or small in the middle.
+ * A large one. It grows from the element called [source] and shrinks back into it; without one it
+ * appears where it rests (P7.1).
  */
-enum class PresentationKind {
-    Sheet,
-    Dialog,
-}
+class Sheet(shows: Screen, val source: Id? = null) : Presentation(shows)
+
+/** A small one. It continues nothing, so it has no source and appears where it rests (P4.4). */
+class Dialog(shows: Screen) : Presentation(shows)
 
 /**
  * Elements that belong together. The case decides how they look (P1.3) and what they can be. See

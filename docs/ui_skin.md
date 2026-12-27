@@ -4,27 +4,27 @@ What a skin gives, and how the look of every kind of thing follows from it. A sk
 
 ## Purpose
 
-A skin gives six basics (P2.1 of the [principles](principles.md)). A recipe says how one kind looks in one context, and is made from the basics. A skin that gives no recipe of its own gets the default one.
+A skin gives six basics and three places (P2.1 of the [principles](principles.md)). A recipe says how one kind looks in one context, and is made from the basics. A skin that gives no recipe of its own gets the default one.
 
-| Contract line    | `Skin`                                                                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Job              | Say how everything looks, answers a finger and moves                                                                                 |
-| Given            | A `Kind` and a `Context` for a recipe, an `Appearance` for a surface                                                                 |
-| Can be           | Any six basics, with or without recipes of its own                                                                                   |
-| Reports          | A `Recipe`, a Compose `Modifier` for a surface at rest, an `Indication` for a touch and a spec for movement                          |
-| Always true      | No basic is missing. A color has a light and a dark value (P1.6). A recipe never sees an id, so no single element is adjusted (P1.2) |
-| Relies on        | The skin: it holds no mutable field (P2.3), which the types do not prevent. Compose: a `Modifier` gets its size from layout          |
-| How it is proven | By the types: a skin without a basic, a `Shade` without a dark value and a composable function in a skin do not fit the contract     |
-| How it is judged | By eye on a phone                                                                                                                    |
+| Contract line    | `Skin`                                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say how everything looks, answers a finger and moves                                                                                              |
+| Given            | A `Kind` and a `Context` for a recipe, an `Appearance` for a surface                                                                              |
+| Can be           | Any six basics and three places, with or without recipes of its own                                                                               |
+| Reports          | A `Recipe`, a Compose `Modifier` for a surface at rest, an `Indication` for a touch and a spec for movement                                       |
+| Always true      | No basic and no place is missing. A color has a light and a dark value (P1.6). A recipe never sees an id, so no single element is adjusted (P1.2) |
+| Relies on        | The skin: it holds no mutable field (P2.3), which the types do not prevent. Compose: a `Modifier` gets its size from layout                       |
+| How it is proven | By the types: a skin without a basic or a place, a `Shade` without a dark value and a composable function in a skin do not fit the contract       |
+| How it is judged | By eye on a phone                                                                                                                                 |
 
-| Basic       | Holds                                                                                                                                                                                                           |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `materials` | `content` for the page, `floating` for bars, sheets, dialogs, menus and buttons on the page, `onFloating` for what lies on any of these but a button, `veil` for what dims what lies behind a sheet or a dialog |
-| `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom, `sheet`, `dialog` and `menu` for what opens                                                                                    |
-| `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                        |
-| `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                    |
-| `spacing`   | Every size and gap, also those of a switch, a slider and a scroll bar, and the widest a sheet, a dialog and a menu get                                                                                          |
-| `motion`    | How things travel, how a fill goes to another color, and how long a scroll bar stays                                                                                                                            |
+| Basic       | Holds                                                                                                                                                                                                                               |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `materials` | `content` for the page, `floating` for bars and for buttons on the page, `opened` for sheets, dialogs and menus, `onFloating` for what lies on any of these but a button, `veil` for what dims what lies behind a sheet or a dialog |
+| `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom, `sheet`, `dialog` and `menu` for what opens                                                                                                        |
+| `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                                            |
+| `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                        |
+| `spacing`   | Every size and gap, also those of a switch, a slider and a scroll bar, and the widest a sheet, a dialog and a menu get                                                                                                              |
+| `motion`    | How things travel, how a fill goes to another color, and how long a scroll bar stays                                                                                                                                                |
 
 What opens has two places: its own, where it is laid out once, and the one it comes from. A `Way` says where the other place is and which of the two it should be at. The material draws everything between them with `appear`.
 
@@ -47,7 +47,7 @@ A skin's own `appear` never makes a new shape or clip per frame. It keeps one sh
 
 The reason is in Compose: for a new shape or clip it reads the semantics while it sets the layer. Another layer can then run in between, and the thing takes that one's place and size for a frame.
 
-The skin decides the whole way, the outline, the widest size and the veil. The renderer decides where a thing rests, when the goal changes and who gets a touch beside it.
+The skin decides the whole way, the outline, the widest size, the veil and the place. The renderer works the place out, and decides when the goal changes and who gets a touch beside it.
 
 | Contract line    | `Skin.travel`                                                                                                                                                        |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -83,7 +83,7 @@ In the second way the part goes up with `goal` until its movement starts, so tha
 | Reports          | A `Recipe`                                                                                                                                                                                                                                                                                                  |
 | Always true      | It answers for every kind in every context, and only the thumb of a slider that is no plain value draws nothing. Every kind and every group is named in it, so a new one does not compile until it has a look. Without `enabled` no color is `accent`. Nothing on a bar gets the `floating` material (P2.5) |
 | Relies on        | Nothing                                                                                                                                                                                                                                                                                                     |
-| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 7128 combinations                                                                                                                                                                  |
+| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 12096 combinations                                                                                                                                                                 |
 | How it is judged | By eye, in the plain skin                                                                                                                                                                                                                                                                                   |
 
 | Kind                         | Where    | Material                                      | Shape                           | Fill                                 | Flow                                    | Title                                                            |
@@ -95,6 +95,7 @@ In the second way the part goes up with `goal` until its movement starts, so tha
 | `SliderThumb`                | Anywhere | None                                          | `control`                       | `accent`                             | None                                    | None                                                             |
 | `ScrollThumb`                | Anywhere | None                                          | `control`                       | `text` if selected, else `quiet`     | None                                    | None                                                             |
 | `Bar`                        | Anywhere | `floating`                                    | `bar`                           | None                                 | None                                    | None                                                             |
+| `Menu`, `Sheet`, `Dialog`    | Anywhere | `opened`                                      | `menu`, `sheet`, `dialog`       | None                                 | None                                    | None                                                             |
 | Anything else                | Anywhere | None                                          | Rectangle, `control` for a tile | None                                 | `Line`, `Stack` for a slider and a tile | `body` in `text`, or in `destructive` if so                      |
 
 1. "On a bar" means on any surface but `materials.content`, so also on what opens. A skin therefore gives page and bar as two materials, even if they look alike.
@@ -120,7 +121,7 @@ A finger can take it in a box as high as the thumb and `spacing.touch` wide. The
 
 ## Usage
 
-A skin that is content with the default recipes gives only the basics, as [`skin_android`](skin_android.md) does. A skin replaces a recipe where the default is not enough:
+A skin that is content with the default recipes gives only the basics and the places, as [`skin_android`](skin_android.md) does. A skin replaces a recipe where the default is not enough:
 
 ```kotlin
 class SquareThumbs(plain: Skin) : Skin by plain {
@@ -130,6 +131,8 @@ class SquareThumbs(plain: Skin) : Skin by plain {
     }
 }
 ```
+
+`Skin by plain` hands on the recipes that `plain` makes from its own basics. A skin that gives other basics therefore asks `defaultRecipe` with itself, as here.
 
 What draws a thing asks for its recipe and lets the material draw the surface:
 
@@ -143,10 +146,11 @@ val surface =
 
 | Name            | What it is                                                                                                                                        |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Skin`          | The six basics, `recipe` and `travel`                                                                                                             |
-| `Materials`     | The three surfaces and the veil                                                                                                                   |
+| `Skin`          | The six basics, the places `menu`, `sheet` and `dialog`, `recipe` and `travel`                                                                    |
+| `Materials`     | The four surfaces and the veil                                                                                                                    |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                                             |
 | `Way`           | The way between two places: the `other` one, the `goal` and `onRest`                                                                              |
+| `Place`         | Where a thing that opens rests: `Beside` its source, `Over` the whole box of it, or `Fixed` at a spot of the window                               |
 | `Shade`         | One color in its light and its dark value                                                                                                         |
 | `Shapes`        | The outlines                                                                                                                                      |
 | `TextStyles`    | The text styles, without a color                                                                                                                  |
@@ -155,7 +159,7 @@ val surface =
 | `Motion`        | How things travel, and how long a scroll bar stays                                                                                                |
 | `Appearance`    | What the phone is set to: its tone                                                                                                                |
 | `Tone`          | Light or dark                                                                                                                                     |
-| `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, or a bar at the top or bottom                             |
+| `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, a bar at the top or bottom, or a thing that opens         |
 | `GroupKind`     | List, toolbar or tab bar                                                                                                                          |
 | `Context`       | The group and surface a thing is on, or the group a bar holds, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile |
 | `Recipe`        | Material, shape, fill and the layout of the parts                                                                                                 |

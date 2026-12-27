@@ -47,14 +47,14 @@ private fun MutableList<String>.rule(holds: Boolean, problem: String) {
 private fun MutableList<String>.opened(each: Presentation) {
     val shows = each.shows
     val name = shows.id.value
-    val next = shows.opens?.kind
-    val sheet = each.kind == PresentationKind.Sheet
+    val next = shows.opens
+    val sheet = each is Sheet
     rule(
         shows.header.isEmpty() && shows.navigation == null,
         "The opened screen $name holds more than content.",
     )
     rule(
-        next == null || (sheet && next == PresentationKind.Dialog),
+        next == null || (sheet && next is Dialog),
         "The opened screen $name opens something, which only a sheet may, and only a dialog.",
     )
     rule(

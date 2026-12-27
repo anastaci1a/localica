@@ -21,11 +21,11 @@ Opens is for what opens. "Open a sheet" opens a sheet with the Wi-Fi switch and 
 | Done, a tap beside it, Back                         | It shrinks back into its row                                                              |
 | Close with a question                               | A dialog opens over the sheet. Back closes the dialog first and then the sheet            |
 | Close, in that dialog                               | The sheet closes and takes the dialog along                                               |
-| Delete this row                                     | A dialog grows out of the row to the middle of the window, and the page dims              |
-| Cancel, a tap beside it, Back                       | It shrinks back into the row                                                              |
+| Delete this row                                     | A dialog grows from its own middle, and the page dims                                     |
+| Cancel, a tap beside it, Back                       | It shrinks back into its own middle                                                       |
 | A tap beside it while it grows                      | It turns round where it is, with its speed                                                |
 | A tap on the row while it shrinks                   | It opens again from where it is                                                           |
-| Delete                                              | The row goes, and the dialog shrinks into its own middle. "Bring the row back" undoes it  |
+| Delete                                              | The dialog closes and the row is gone. "Bring the row back" undoes it                     |
 | A button, a row high on the page, a row low on it   | A menu opens beside it, below if there is room and else above, always inside the window   |
 | More                                                | The items change in the same box. Its first row and Back lead up one step                 |
 | An item                                             | The menu closes, and a text under "Delete this row" names the item                        |
