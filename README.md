@@ -19,7 +19,7 @@ Read the four documents below before changing anything.
 | [Documentation guidelines](DOCUMENTATION.md) | Where documentation lives and how it is written          |
 | [Contributor instructions](AGENTS.md)        | How a person or a coding agent works in this repository  |
 
-Every change must pass the structure check. With Node 22 and the packages named in the workflow installed, run it from the root:
+Every change must pass the structure check. With Node 22 and the packages named in the structure workflow installed, run it from the root:
 
 ```sh
 node .hull/hull.mjs check --base origin/main
