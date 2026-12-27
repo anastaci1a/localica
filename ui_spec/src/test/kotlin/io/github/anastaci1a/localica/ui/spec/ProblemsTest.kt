@@ -73,6 +73,19 @@ class ProblemsTest {
     }
 
     @Test
+    fun columnsInMoreThanASingleList() {
+        fun tiled(id: String) =
+            Group(
+                Id(id),
+                GroupKind.List,
+                emptyList(),
+                columns = Live(Slider(Id("s"), "S", 0f)) { 2 },
+            )
+        count(0, outer(content = tiled("one")))
+        count(1, Screen(Id("both"), "Both", content = listOf(tiled("one"), tiled("two"))))
+    }
+
+    @Test
     fun tabBarOrScreenInsideAlone() {
         count(1, outer(navigation = listOf(tabs)))
         count(1, outer(inside = inner))

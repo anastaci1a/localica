@@ -32,6 +32,7 @@ data class Context(
     val enabled: Boolean = true,
     val selected: Boolean = false,
     val sort: Sort = Sort.Value,
+    val tile: Boolean = false,
 )
 
 /**
@@ -54,7 +55,7 @@ data class Recipe(
 data class Layout(val flow: Flow, val title: Lettering, val quiet: Lettering)
 
 /**
- * Side by side, as in a row or a button; the label above the control, as in a slider; or the icon
+ * Side by side, as in a row or a button; one below the other, as in a slider or a tile; or the icon
  * alone, as in a header, where the label shows only if there is no icon.
  */
 enum class Flow {
@@ -134,8 +135,15 @@ private fun elementRecipe(
                         if (context.selected) colors.accent else colors.quiet,
                     ),
             )
-        Kind.Slider to GroupKind.List ->
-            Recipe(parts = parts(Flow.Stack, skin.text.body, colors.text))
-        else -> Recipe(parts = parts(Flow.Line, skin.text.body, color))
+        else ->
+            Recipe(
+                shape = if (context.tile) skin.shapes.control else RectangleShape,
+                parts =
+                    parts(
+                        if (context.tile || kind == Kind.Slider) Flow.Stack else Flow.Line,
+                        skin.text.body,
+                        color,
+                    ),
+            )
     }
 }

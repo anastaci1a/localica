@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -79,7 +78,12 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
  * control.
  */
 @Composable
-internal fun ElementView(described: Element, place: Context, stage: Stage) {
+internal fun ElementView(
+    described: Element,
+    place: Context,
+    stage: Stage,
+    modifier: Modifier = Modifier,
+) {
     val skin = stage.skin
     val appearance = stage.appearance
     val element = if (described is Following) described.live.now(stage.live) else described
@@ -101,13 +105,14 @@ internal fun ElementView(described: Element, place: Context, stage: Stage) {
     val parts = recipe.parts ?: return
     val touch = (recipe.material ?: place.surface).touch(appearance)
     val box =
-        Modifier.surface(recipe, appearance)
+        modifier
+            .surface(recipe, appearance)
             .answers(element, touch, stage.onEvent)
             .heightIn(skin.spacing.touch)
             .padding(skin.spacing.edge, skin.spacing.gap)
     if (parts.flow == Flow.Stack) {
-        Column(box) {
-            Words(element.label, parts.title, appearance)
+        Column(box, Arrangement.Center) {
+            Parts(element, parts, Modifier, stage)
             Control(element, context, stage)
         }
     } else {
@@ -116,7 +121,8 @@ internal fun ElementView(described: Element, place: Context, stage: Stage) {
             Arrangement.spacedBy(skin.spacing.gap, Alignment.CenterHorizontally),
             Alignment.CenterVertically,
         ) {
-            Parts(element, parts, context, stage)
+            val rest = Modifier.weight(1f, fill = context.container == GroupKind.List)
+            Parts(element, parts, rest, stage)
             Control(element, context, stage)
         }
     }
@@ -153,9 +159,9 @@ private fun Modifier.answers(
 internal fun Slider.setTo(place: Float): Event? =
     Changed(id, stepped(place.coerceIn(0f, 1f), steps)).takeIf { it.value != value }
 
-/** What [element] shows inside its surface: its icon and its words. */
+/** What [element] shows inside its surface: its icon and its words. [modifier] is for the words. */
 @Composable
-private fun RowScope.Parts(element: Element, layout: Layout, context: Context, stage: Stage) {
+private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: Stage) {
     val skin = stage.skin
     val appearance = stage.appearance
     val action = element as? Action
@@ -171,7 +177,7 @@ private fun RowScope.Parts(element: Element, layout: Layout, context: Context, s
         )
     }
     if (alone) return
-    Column(Modifier.weight(1f, fill = context.container == GroupKind.List)) {
+    Column(modifier) {
         Words(element.label, layout.title, appearance)
         subtitle?.let { Words(it, layout.quiet, appearance) }
     }

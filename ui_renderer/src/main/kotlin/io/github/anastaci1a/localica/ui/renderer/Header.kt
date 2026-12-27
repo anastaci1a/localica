@@ -3,7 +3,7 @@ package io.github.anastaci1a.localica.ui.renderer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.anastaci1a.localica.ui.skin.Skin
@@ -19,7 +19,7 @@ internal fun collapse(first: Int, offset: Int, title: Int): Float =
 
 /** Lets Back scroll [list] to the top while it is not there (P3.5). See docs/ui_renderer.md. */
 @Composable
-internal fun BackToTop(list: LazyListState, skin: Skin) {
+internal fun BackToTop(list: LazyGridState, skin: Skin) {
     val scope = rememberCoroutineScope()
     BackHandler(list.canScrollBackward) {
         scope.launch {

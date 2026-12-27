@@ -36,18 +36,17 @@ A skin gives six basics (P2.1 of the [principles](principles.md)). A recipe says
 | Reports          | A `Recipe`                                                                                                                                                                                                    |
 | Always true      | It answers for every kind in every context, and only the thumb of a slider that is no plain value draws nothing. Without `enabled` no color is `accent`. Nothing on a bar gets the `floating` material (P2.5) |
 | Relies on        | Nothing                                                                                                                                                                                                       |
-| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 2916 combinations                                                                    |
+| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 5832 combinations                                                                    |
 | How it is judged | By eye, in the plain skin                                                                                                                                                                                     |
 
-| Kind                         | Where    | Material                                      | Shape     | Fill                                 | Flow                                | Title                                                            |
-| ---------------------------- | -------- | --------------------------------------------- | --------- | ------------------------------------ | ----------------------------------- | ---------------------------------------------------------------- |
-| `Action`                     | Toolbar  | `floating` on the page, `onFloating` on a bar | `control` | `accent` if primary                  | `Line` on the page, `Icon` on a bar | `label`; `onAccent` if primary, `destructive` if so, else `text` |
-| `Pick`                       | Tab bar  | None                                          | `control` | None                                 | `Line`                              | `label`; `accent` if selected, else `quiet`                      |
-| `Slider`                     | List     | None                                          | Rectangle | None                                 | `Stack`                             | `body` in `text`                                                 |
-| `SwitchTrack`, `SliderTrack` | Anywhere | None                                          | `control` | `accent` if selected, else `fill`    | None                                | None                                                             |
-| `SwitchThumb`                | Anywhere | None                                          | `control` | `onAccent` if selected, else `quiet` | None                                | None                                                             |
-| `SliderThumb`                | Anywhere | None                                          | `control` | `accent`                             | None                                | None                                                             |
-| Anything else                | Anywhere | None                                          | Rectangle | None                                 | `Line`                              | `body` in `text`, or in `destructive` if so                      |
+| Kind                         | Where    | Material                                      | Shape                           | Fill                                 | Flow                                    | Title                                                            |
+| ---------------------------- | -------- | --------------------------------------------- | ------------------------------- | ------------------------------------ | --------------------------------------- | ---------------------------------------------------------------- |
+| `Action`                     | Toolbar  | `floating` on the page, `onFloating` on a bar | `control`                       | `accent` if primary                  | `Line` on the page, `Icon` on a bar     | `label`; `onAccent` if primary, `destructive` if so, else `text` |
+| `Pick`                       | Tab bar  | None                                          | `control`                       | None                                 | `Line`                                  | `label`; `accent` if selected, else `quiet`                      |
+| `SwitchTrack`, `SliderTrack` | Anywhere | None                                          | `control`                       | `accent` if selected, else `fill`    | None                                    | None                                                             |
+| `SwitchThumb`                | Anywhere | None                                          | `control`                       | `onAccent` if selected, else `quiet` | None                                    | None                                                             |
+| `SliderThumb`                | Anywhere | None                                          | `control`                       | `accent`                             | None                                    | None                                                             |
+| Anything else                | Anywhere | None                                          | Rectangle, `control` for a tile | None                                 | `Line`, `Stack` for a slider and a tile | `body` in `text`, or in `destructive` if so                      |
 
 1. "On a bar" means that the surface is not `materials.content`. A skin therefore gives page and bar as two materials, even if they look alike.
 2. A subtitle and a detail are `caption` in `quiet`.
@@ -88,26 +87,26 @@ val surface =
 
 ## Interface
 
-| Name            | What it is                                                                                                     |
-| --------------- | -------------------------------------------------------------------------------------------------------------- |
-| `Skin`          | The six basics and `recipe`                                                                                    |
-| `Materials`     | The three surfaces                                                                                             |
-| `Material`      | One surface: how it lies at `rest` and how it answers a `touch`                                                |
-| `Shade`         | One color in its light and its dark value                                                                      |
-| `Shapes`        | The outlines                                                                                                   |
-| `TextStyles`    | The text styles, without a color                                                                               |
-| `Colors`        | The colors, named by what they are for                                                                         |
-| `Spacing`       | The sizes and gaps                                                                                             |
-| `Motion`        | How things travel                                                                                              |
-| `Appearance`    | What the phone is set to: its tone                                                                             |
-| `Tone`          | Light or dark                                                                                                  |
-| `Kind`          | What a recipe is for: an element, or the track or thumb of one                                                 |
-| `Context`       | The group and surface a thing is on, its role, `enabled` and `selected`, and the sort of a slider              |
-| `Recipe`        | Material, shape, fill and the layout of the parts. For the track of a slider also its thickness and `toFinger` |
-| `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                      |
-| `Flow`          | Side by side, label above the control, or the icon alone                                                       |
-| `Lettering`     | A text style and a color. An icon takes the color of the title                                                 |
-| `defaultRecipe` | The recipe that follows from the basics                                                                        |
+| Name            | What it is                                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `Skin`          | The six basics and `recipe`                                                                                             |
+| `Materials`     | The three surfaces                                                                                                      |
+| `Material`      | One surface: how it lies at `rest` and how it answers a `touch`                                                         |
+| `Shade`         | One color in its light and its dark value                                                                               |
+| `Shapes`        | The outlines                                                                                                            |
+| `TextStyles`    | The text styles, without a color                                                                                        |
+| `Colors`        | The colors, named by what they are for                                                                                  |
+| `Spacing`       | The sizes and gaps                                                                                                      |
+| `Motion`        | How things travel                                                                                                       |
+| `Appearance`    | What the phone is set to: its tone                                                                                      |
+| `Tone`          | Light or dark                                                                                                           |
+| `Kind`          | What a recipe is for: an element, or the track or thumb of one                                                          |
+| `Context`       | The group and surface a thing is on, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile |
+| `Recipe`        | Material, shape, fill and the layout of the parts. For the track of a slider also its thickness and `toFinger`          |
+| `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                               |
+| `Flow`          | Side by side, one below the other, or the icon alone                                                                    |
+| `Lettering`     | A text style and a color. An icon takes the color of the title                                                          |
+| `defaultRecipe` | The recipe that follows from the basics                                                                                 |
 
 ## Dependencies
 

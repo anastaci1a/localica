@@ -53,6 +53,10 @@ fun problems(screen: Screen): List<String> = buildList {
             "The navigation of $name holds more than a single tab bar.",
         )
         rule(
+            each.content.count { it.columns != null } <= 1,
+            "The screen $name has columns in more than a single list.",
+        )
+        rule(
             (tabBars > 0) == (each.inside != null),
             "The screen $name has a tab bar or a screen inside, but not both.",
         )

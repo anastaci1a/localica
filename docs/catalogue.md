@@ -6,7 +6,9 @@ The demo app, shown on the phone as Localica Catalogue. It installs beside the o
 
 The catalogue is where the UI system is held and judged. Its screens are described in `Catalogue.kt` with the types of [`ui_spec`](ui_spec.md). The activity keeps the state and lets the [renderer](ui_renderer.md) show them in the [plain skin](skin_android.md).
 
-It has two tabs. Controls holds every plain control, with a slider of each sort and one with steps. Beside each slider a text shows its value, also while it is dragged, and Sync is available only while Wi-Fi is on. Items is one list of 50,000 rows, to feel the scrolling and to measure it.
+It has two tabs. Controls holds every plain control, with a slider of each sort. Beside each slider a text shows its value, also while it is dragged, and Sync is available only while Wi-Fi is on.
+
+Items is one list of 50,000 rows, to feel the scrolling and to measure it. The slider above the list has steps. It sets one to four columns, also while it is dragged.
 
 | Contract line    | The described screens                                                                                                        |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |

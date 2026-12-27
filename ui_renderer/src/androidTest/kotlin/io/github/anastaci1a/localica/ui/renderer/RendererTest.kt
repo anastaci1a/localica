@@ -165,7 +165,8 @@ class RendererTest {
                     return Text(Id("$index"), "$index")
                 }
             }
-        show { Screen(Id("long"), "Long", content = listOf(group(GroupKind.List, elements))) }
+        val list = Group(Id("list"), GroupKind.List, elements, columns = Live(slider) { 4 })
+        show { Screen(Id("long"), "Long", content = listOf(list)) }
         val places = listOf(0, elements.size / 2, elements.lastIndex)
         for (place in places) scrollTo(place)
         assertTrue("$asked", asked.containsAll(places))
@@ -346,7 +347,7 @@ class RendererTest {
         assertEquals(emptyList<Event>(), events.toList())
     }
 
-    /** Marks the thumb of a slider, and the track of a switch that is on, in place of a color. */
+    /** Marks a tile, the thumb of a slider, and the track of a switch that is on. */
     private object Marked : Skin by PlainSkin {
         private val mark =
             object : Material by PlainSkin.materials.content {
@@ -357,7 +358,9 @@ class RendererTest {
         override fun recipe(kind: Kind, context: Context) =
             PlainSkin.recipe(kind, context).let {
                 val marked =
-                    kind == Kind.SliderThumb || kind == Kind.SwitchTrack && context.selected
+                    context.tile ||
+                        kind == Kind.SliderThumb ||
+                        kind == Kind.SwitchTrack && context.selected
                 if (marked) it.copy(material = mark) else it
             }
     }
@@ -457,6 +460,47 @@ class RendererTest {
         steps = steps.copy(value = (events.single() as Changed).value)
         repeat(2) { nextFrame() }
         assertTrue(thumb() < lifted - 10)
+    }
+
+    @Test
+    fun rowsBecomeTilesUnderTheFingerAndTravel() {
+        var shown by mutableStateOf(slider.copy(value = 0f, sort = Sort.Value, steps = 2))
+        show(Marked) {
+            Screen(
+                Id("page"),
+                "Page",
+                content =
+                    listOf(
+                        group(GroupKind.List, listOf(shown)),
+                        Group(
+                            Id("tiles"),
+                            GroupKind.List,
+                            texts(0..299),
+                            columns = Live(shown) { 1 + (it * 2).roundToInt() },
+                        ),
+                    ),
+            )
+        }
+        fun place(row: Int) = bounds("Row $row").let { it.left to it.top }
+        val before = place(5)
+        compose.mainClock.autoAdvance = false
+        touch("Slider") {
+            down(percentOffset(0.1f, 0.7f))
+            moveTo(percentOffset(1f, 0.7f))
+        }
+        nextFrame()
+        assertEquals(before, place(5))
+        compose.mainClock.autoAdvance = true
+        assertEquals(place(2).first to place(3).second, place(5))
+        assertTrue(bounds("List title").right > place(2).first)
+        compose.onAllNodesWithTag("mark", true)[1].assertExists()
+        touch("Slider") { cancel() }
+        assertEquals(before, place(5))
+        // Far down the list, a change from outside keeps what was at the top in the first line.
+        scrollTo(61)
+        val top = place(58).second
+        shown = shown.copy(value = 1f)
+        assertEquals(top, place(57).second)
     }
 
     @Test

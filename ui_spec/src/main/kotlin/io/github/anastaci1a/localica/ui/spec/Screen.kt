@@ -22,7 +22,8 @@ class Screen(
 
 /**
  * Elements that belong together. The kind decides how they look (P1.3). [elements] is asked for its
- * size and for one element at a time, by place, so it may be any list, however long. See
+ * size and for one element at a time, by place, so it may be any list, however long. A list with
+ * [columns] shows them as tiles, so many side by side, and as rows while that is 1. See
  * docs/ui_spec.md.
  */
 class Group(
@@ -30,6 +31,7 @@ class Group(
     val kind: GroupKind,
     val elements: List<Element>,
     val title: String? = null,
+    val columns: Live<Int>? = null,
 )
 
 /** What a group is. See docs/ui_spec.md. */

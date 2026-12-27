@@ -17,6 +17,10 @@ A screen is a value (P1.1 of the [principles](principles.md)). It has areas, an 
 | How it is proven | By the types. `Element` and `Event` are sealed, parts and areas are named fields, and a slider's constructor refuses other values                            |
 | How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else |
 
+A list may have `columns`: how many of its elements are side by side. At 1 they are rows, above that they are tiles. The number is live, so the page follows while a finger moves the slider that sets it. A toolbar and a tab bar ignore it.
+
+The number is a setting of the person, not a design of the screen, so it names no look (P1.1). How wide a tile is follows from the window. No type prevents a fixed number: it would be a fault of the app, like a look in words.
+
 A slider has a `Sort`, which says what its value is. How each sort looks and answers is up to the [skin](ui_skin.md#purpose).
 
 | `Sort`     | Its value is                    |
@@ -60,6 +64,7 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 7. The navigation holds nothing or one tab bar, and the content holds no tab bar.
 8. A screen has a tab bar exactly when it has a screen inside.
 9. A screen with a screen inside has no header and no content, because they would not be shown.
+10. Only one list of a screen has columns.
 
 ## Usage
 
@@ -103,7 +108,7 @@ A group's elements may be any `List`. An app with many thousand things gives a l
 | `Id`        | The name of one thing                                                 |
 | `Icon`      | A picture the app supplies, named by its drawable number              |
 | `Screen`    | A title, a header, content, navigation and the screen inside          |
-| `Group`     | Elements that belong together, with a kind                            |
+| `Group`     | Elements that belong together, with a kind and perhaps columns        |
 | `GroupKind` | List, toolbar or tab bar                                              |
 | `Element`   | One thing in a group: one of the six below                            |
 | `Action`    | Something to tap. Reports `Tapped`                                    |

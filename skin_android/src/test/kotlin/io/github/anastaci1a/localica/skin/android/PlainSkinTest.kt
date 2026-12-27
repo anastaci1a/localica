@@ -21,8 +21,10 @@ class PlainSkinTest {
                 Role.entries.flatMap { role ->
                     either.flatMap { enabled ->
                         either.flatMap { selected ->
-                            Sort.entries.map {
-                                Context(container, surface, role, enabled, selected, it)
+                            Sort.entries.flatMap { sort ->
+                                either.map {
+                                    Context(container, surface, role, enabled, selected, sort, it)
+                                }
                             }
                         }
                     }

@@ -28,9 +28,9 @@ data class State(
     val wifi: Boolean = true,
     val sync: Boolean = false,
     val brightness: Float = 0.5f,
-    val steps: Float = 0.5f,
     val volume: Float = 0.5f,
     val song: Float = 0f,
+    val columns: Float = 0f,
     val taps: Int = 0,
 ) : Serializable {
     private companion object {
@@ -63,7 +63,7 @@ fun catalogue(state: State): Screen =
         inside =
             when (state.tab) {
                 Tab.Controls -> controls(state)
-                Tab.Items -> items
+                Tab.Items -> items(state)
             },
     )
 
@@ -136,7 +136,6 @@ private fun sliders(state: State) =
         elements =
             listOf(
                     Slider(Id("brightness"), "Brightness", state.brightness),
-                    Slider(Id("steps"), "With steps", state.steps, steps = 4),
                     Slider(Id("volume"), "Volume", state.volume, Sort.Level),
                     Slider(Id("song"), "Song", state.song, Sort.Progress),
                 )
@@ -174,19 +173,48 @@ private fun rows(state: State) =
 
 private const val ITEMS = 50_000
 
-/** One long list, for the scroll and the frame time. A row is built when it is asked for. */
-private val items =
-    Screen(
+private const val STEPS = 3
+
+/** One long list, for the scroll and the frame time. An item is built when it is asked for. */
+private fun items(state: State): Screen {
+    val columns = Slider(Id("columns"), "Columns", state.columns, steps = STEPS)
+    fun count(value: Float) = 1 + (value * STEPS).roundToInt()
+    return Screen(
         id = Id("items"),
         title = "Items",
-        content = listOf(Group(Id("items.all"), GroupKind.List, LongList)),
+        content =
+            listOf(
+                Group(
+                    id = Id("items.columns"),
+                    kind = GroupKind.List,
+                    elements =
+                        listOf(
+                            columns,
+                            Following(
+                                Live(columns) { Text(Id("columns.text"), "Columns: ${count(it)}") }
+                            ),
+                        ),
+                ),
+                Group(
+                    Id("items.all"),
+                    GroupKind.List,
+                    LongList,
+                    columns = Live(columns, ::count),
+                ),
+            ),
     )
+}
 
 private object LongList : AbstractList<Element>() {
     override val size = ITEMS
 
     override fun get(index: Int) =
-        Action(Id("item.$index"), "Item ${index + 1}", subtitle = "A second line")
+        Action(
+            id = Id("item.$index"),
+            label = "Item ${index + 1}",
+            icon = Icon(R.drawable.star),
+            subtitle = "A second line",
+        )
 }
 
 /** What the catalogue remembers after [event]. Pure: no clock, no Android. */
@@ -212,8 +240,8 @@ fun next(state: State, event: Event): State =
 private fun changed(state: State, slider: String, value: Float): State =
     when (slider) {
         "brightness" -> state.copy(brightness = value)
-        "steps" -> state.copy(steps = value)
         "volume" -> state.copy(volume = value)
         "song" -> state.copy(song = value)
+        "columns" -> state.copy(columns = value)
         else -> state
     }
