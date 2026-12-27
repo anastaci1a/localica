@@ -1,0 +1,32 @@
+name: Android
+
+on: [pull_request, push]
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Restore the release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LOCALICA_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            echo "LOCALICA_RELEASE_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          fi
+      - name: Check and build
+        env:
+          LOCALICA_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.LOCALICA_RELEASE_KEYSTORE_PASSWORD }}
+          LOCALICA_RELEASE_KEY_ALIAS: ${{ secrets.LOCALICA_RELEASE_KEY_ALIAS }}
+          LOCALICA_RELEASE_KEY_PASSWORD: ${{ secrets.LOCALICA_RELEASE_KEY_PASSWORD }}
+        run: ./gradlew ktfmtCheck detekt lintDebug testDebugUnitTest assembleRelease
+      - uses: actions/upload-artifact@v6
+        with:
+          name: localica-catalogue
+          path: catalogue/build/outputs/apk/release/catalogue-release.apk
+          if-no-files-found: error

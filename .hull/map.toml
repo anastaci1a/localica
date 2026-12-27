@@ -1,6 +1,7 @@
 [components.project]
 role = "project"
-paths = [".editorconfig", ".github/**", ".gitignore", ".hull/**", ".prettierignore", "AGENTS.md", "CODING.md", "DOCUMENTATION.md", "LICENSE", "README.md", "docs/**"]
+paths = [".editorconfig", ".github/**", ".gitignore", ".hull/**", ".prettierignore", "AGENTS.md", "CODING.md", "DOCUMENTATION.md", "LICENSE", "README.md", "docs/**", "build.gradle.kts", "gradle.properties", "gradle/**", "gradlew", "gradlew.bat", "settings.gradle.kts"]
+nonhandwritten = ["gradle/wrapper/gradle-wrapper.jar"]
 production = [".hull/hull.mjs"]
 tests = []
 commands = []
@@ -8,6 +9,20 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 10484
+budget = 12476
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
+
+[components.catalogue]
+role = "catalogue"
+paths = ["catalogue/**"]
+production = ["catalogue/build.gradle.kts", "catalogue/src/main/**"]
+tests = []
+commands = []
+config = []
+deps = []
+public = []
+uses = []
+budget = 448
+page = "docs/catalogue.md"
+stamp = "85653a5628c7a87461b3ac89a469e919657a53280281256cf717c585ee677296"

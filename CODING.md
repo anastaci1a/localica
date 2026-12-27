@@ -30,13 +30,14 @@ Formatting is never discussed in review. A formatter decides, and the check fail
 | Markdown, YAML, JSON | Prettier        | Defaults, prose is not rewrapped                       |
 | Everything           | `.editorconfig` | UTF-8, line feeds, a final newline, no trailing spaces |
 
-The Markdown check runs from the first commit. The Kotlin check lands with the first Kotlin file, in the same change, with its version pinned in the build.
+The ktfmt and Prettier checks run in CI. The ktfmt version is pinned in `gradle/libs.versions.toml`.
 
 ## Linting
 
 1. Kotlin is linted with detekt and with Android Lint. Both run with warnings as errors.
 2. A finding is fixed, or the rule changes for everyone with a reason. There are no baselines, no suppressions and no ignored findings.
 3. A rule of this page that a tool can check becomes a lint rule, so the rule cannot drift from its check.
+4. Android Lint's four checks for newer releases are off for every module: versions are pinned, and a release elsewhere must not fail an unchanged tree.
 
 ## Comments
 

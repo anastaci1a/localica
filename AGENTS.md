@@ -34,8 +34,9 @@ Run every check, and hand in only when all pass.
 ```sh
 node .hull/hull.mjs check --base origin/main
 npx --yes prettier@3.10.1 --check .
+./gradlew ktfmtCheck detekt lintDebug testDebugUnitTest assembleRelease
 ```
 
-Kotlin formatting, linting and tests are added to this list with the first Kotlin file.
+`./gradlew ktfmtFormat` rewrites Kotlin files into the required format.
 
 Report what you changed, what you removed, which owners grew or shrank in tokens, and anything you left open.

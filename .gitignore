@@ -10,5 +10,9 @@ local.properties
 *.apk
 *.aab
 
+# Signing keys
+*.jks
+*.keystore
+
 # Structure check runtime
 .hull/node_modules/

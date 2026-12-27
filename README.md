@@ -6,7 +6,7 @@ Localica is an offline music player for Android with playlists and multiple queu
 
 The app says what is on a screen. A skin decides how that looks, moves and responds. The UI system is the only part that knows both, so the same system can serve another app, and the same app can wear another skin.
 
-Everything here follows from eight [principles](docs/principles.md). The work is cut into milestones, and each one is something to hold and judge before the next begins. Nothing is installable yet.
+Everything here follows from eight [principles](docs/principles.md). The work is cut into milestones, and each one is something to hold and judge before the next begins. The demo app, [Localica Catalogue](docs/catalogue.md), installs and opens to a blank screen.
 
 ## Usage
 
@@ -25,14 +25,16 @@ Every change must pass the structure check. With Node 22 and the packages named 
 node .hull/hull.mjs check --base origin/main
 ```
 
+[AGENTS.md](AGENTS.md) lists every check a change must pass.
+
 ## Interface
 
-The repository has no commands or public names of its own yet. Each module adds its own page under `docs/` when it lands, and that page lists what the module offers.
+Each module has its own page under `docs/` that lists what the module offers. The first is [the catalogue](docs/catalogue.md).
 
 ## Dependencies
 
-None. The structure check runs on the vendored scorer in `.hull/`, which is copied unchanged from the Hull project.
+None between owners. The structure check runs on the vendored scorer in `.hull/`, which is copied unchanged from the Hull project. Build versions are pinned in `gradle/libs.versions.toml`.
 
 ## Outputs
 
-The structure check prints one receipt and passes or fails. The app itself arrives with the first milestones.
+The structure check prints one receipt and passes or fails. The build produces the [catalogue APK](docs/catalogue.md#outputs).
