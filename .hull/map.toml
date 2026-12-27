@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 16276
+budget = 16707
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -68,21 +68,21 @@ names = ["PlainSkin"]
 deps = ["ui_skin", "ui_spec"]
 public = ["name:PlainSkin"]
 uses = ["name:Appearance", "name:Colors", "name:Context", "name:Kind", "name:Material", "name:Materials", "name:Motion", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:GroupKind", "name:Role"]
-budget = 553
+budget = 557
 page = "docs/skin_android.md"
-stamp = "b7f6958a15a00f1d194aa7db279473d99ed4f6ff6947b50faf0bcfd4b93f4226"
+stamp = "06cfd6ab0195c28b38728498a13f949753123820977dc70ebd1b8ffd6d87d5ad"
 
 [components.ui_renderer]
 role = "ui-renderer"
 paths = ["ui_renderer/**"]
 production = ["ui_renderer/build.gradle.kts", "ui_renderer/src/main/**"]
-tests = ["ui_renderer/src/androidTest/**"]
+tests = ["ui_renderer/src/androidTest/**", "ui_renderer/src/test/**"]
 commands = []
 config = []
 names = ["Renderer"]
 deps = ["skin_android", "ui_skin", "ui_spec"]
 public = ["name:Renderer"]
-uses = ["name:PlainSkin", "name:Appearance", "name:Context", "name:Flow", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Recipe", "name:Skin", "name:Tone", "name:Action", "name:Element", "name:Event", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Pick", "name:Screen", "name:Slider", "name:Switch", "name:Switched", "name:Tapped", "name:Text"]
-budget = 2164
+uses = ["name:PlainSkin", "name:Appearance", "name:Context", "name:Flow", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Recipe", "name:Skin", "name:Tone", "name:Action", "name:Changed", "name:Element", "name:Event", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Pick", "name:Screen", "name:Slider", "name:Switch", "name:Switched", "name:Tapped", "name:Text"]
+budget = 3415
 page = "docs/ui_renderer.md"
-stamp = "384ed81d48c7c5afbf2e0327fc8f05cc61f30327a7feb78d8cbcfd05ef766085"
+stamp = "a50991e3c51916d8f4edcb16770069db73606213f6785dd1eb1d3ee4c8875091"

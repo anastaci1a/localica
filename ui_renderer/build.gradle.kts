@@ -13,6 +13,7 @@ android {
 
 dependencies {
     api(project(":ui_skin"))
+    testImplementation(libs.junit)
     androidTestImplementation(project(":skin_android"))
     androidTestImplementation(libs.androidx.espresso)
     androidTestImplementation(libs.compose.ui.test.junit4)

@@ -6,7 +6,7 @@ Localica is an offline music player for Android with playlists and multiple queu
 
 The app says what is on a screen. A skin decides how that looks, moves and responds. The UI system is the only part that knows both, so the same system can serve another app, and the same app can wear another skin.
 
-Everything here follows from eight [principles](docs/principles.md). The work is cut into milestones, and each one is something to hold and judge before the next begins. The demo app, [Localica Catalogue](docs/catalogue.md), shows its controls in two tabs, in light and dark. Buttons, rows and switches answer a tap, and sliders are still only words.
+Everything here follows from eight [principles](docs/principles.md). The work is cut into milestones, and each one is something to hold and judge before the next begins. The demo app, [Localica Catalogue](docs/catalogue.md), shows its controls in two tabs, in light and dark. Buttons, rows and switches answer a tap, and switches and sliders follow a finger.
 
 ## Usage
 
@@ -31,13 +31,13 @@ node .hull/hull.mjs check --base origin/main
 
 Each module has its own page under `docs/` that lists what the module offers.
 
-| Module                                 | What it is                                     |
-| -------------------------------------- | ---------------------------------------------- |
-| [`ui_spec`](docs/ui_spec.md)           | The language an app describes a screen in      |
-| [`ui_skin`](docs/ui_skin.md)           | What a skin gives, and the recipes that follow |
-| [`ui_renderer`](docs/ui_renderer.md)   | Shows a screen in a skin and reports the taps  |
-| [`skin_android`](docs/skin_android.md) | The plain Android skin, in light and dark      |
-| [`catalogue`](docs/catalogue.md)       | The demo app                                   |
+| Module                                 | What it is                                             |
+| -------------------------------------- | ------------------------------------------------------ |
+| [`ui_spec`](docs/ui_spec.md)           | The language an app describes a screen in              |
+| [`ui_skin`](docs/ui_skin.md)           | What a skin gives, and the recipes that follow         |
+| [`ui_renderer`](docs/ui_renderer.md)   | Shows a screen in a skin and reports what a finger did |
+| [`skin_android`](docs/skin_android.md) | The plain Android skin, in light and dark              |
+| [`catalogue`](docs/catalogue.md)       | The demo app                                           |
 
 ## Dependencies
 

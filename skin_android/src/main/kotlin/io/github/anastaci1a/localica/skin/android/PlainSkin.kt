@@ -4,7 +4,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Typography
@@ -29,8 +29,8 @@ import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.TextStyles
 
-// Every color, text style and number below is a public default of Material 3 1.4.0, or copied from
-// the Material name beside it. None is invented (P8.3). See docs/skin_android.md.
+// Every color, text style and number below is a public default of Material 3 1.4.0, or taken from
+// the name beside it. None is invented (P8.3). See docs/skin_android.md.
 
 private val light = lightColorScheme()
 private val dark = darkColorScheme()
@@ -61,7 +61,11 @@ object PlainSkin : Skin {
             onFloating = Flat(null),
         )
 
-    override val shapes = Shapes(control = CircleShape, bar = RectangleShape)
+    override val shapes =
+        Shapes(
+            control = RoundedCornerShape(24.dp), // half of touch
+            bar = RectangleShape,
+        )
 
     override val text =
         TextStyles(

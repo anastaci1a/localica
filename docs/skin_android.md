@@ -6,16 +6,16 @@ The skin that looks like a plain Android app, in light and dark. It gives the si
 
 `PlainSkin` shows the UI system without a look of its own. Its surfaces are flat, and its values are Material's.
 
-| Contract line    | `PlainSkin`                                                                                                                                                                      |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Give the six basics from Material 3                                                                                                                                              |
-| Given            | The tone of the phone                                                                                                                                                            |
-| Can be           | Light or dark                                                                                                                                                                    |
-| Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                               |
-| Always true      | Each color, text style and number is a public default of Material 3 1.4.0 or copied from the Material name beside it. The two shapes are Compose's. No number is invented (P8.3) |
-| Relies on        | Material: its ripple can be made outside composition, and is black in both tones unless it is given a color. The skin gives it the text's color                                  |
-| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt) runs every recipe it can give                                     |
-| How it is judged | By eye on a phone: both tones, the text styles, the pressed look and the movement                                                                                                |
+| Contract line    | `PlainSkin`                                                                                                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Give the six basics from Material 3                                                                                                                                                                                                                                 |
+| Given            | The tone of the phone                                                                                                                                                                                                                                               |
+| Can be           | Light or dark                                                                                                                                                                                                                                                       |
+| Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                                                                                                                  |
+| Always true      | Each color, text style and number is a public default of Material 3 1.4.0 or copied from the Material name beside it. The two shapes are Compose's, and a control's corner is half of `touch`, so a tall button keeps its words whole. No number is invented (P8.3) |
+| Relies on        | Material: its ripple can be made outside composition, and is black in both tones unless it is given a color. The skin gives it the text's color                                                                                                                     |
+| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt) runs every recipe it can give                                                                                                                        |
+| How it is judged | By eye on a phone: both tones, the text styles, the pressed look and the movement                                                                                                                                                                                   |
 
 ## Usage
 
