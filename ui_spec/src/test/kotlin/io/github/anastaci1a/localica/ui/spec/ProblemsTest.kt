@@ -4,80 +4,56 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ProblemsTest {
-    private val toolbar = group(GroupKind.Toolbar, Action(Id("action"), "Action"))
-    private val list = group(GroupKind.List, Text(Id("text"), "Text"))
-    private val tabs = group(GroupKind.TabBar, pick("on", true), pick("off", false))
+    private val toolbar = Toolbar(Id("toolbar"), listOf(Action(Id("action"), "Action")))
+    private val list = list(Text(Id("text"), "Text"))
     private val inner =
         Screen(Id("inner"), "Inner", header = listOf(toolbar), content = listOf(list))
 
     private fun pick(id: String, selected: Boolean) = Pick(Id(id), id, selected)
 
-    private fun group(kind: GroupKind, vararg elements: Element) =
-        Group(Id(kind.name), kind, elements.asList())
+    private fun list(vararg elements: Element) = ElementList(Id("list"), elements.asList())
+
+    private fun tabs(
+        inside: Screen = inner,
+        picks: List<Pick> = listOf(pick("on", true), pick("off", false)),
+    ) = TabBar(Id("tabs"), picks, inside)
 
     private fun outer(
-        header: Group? = null,
+        header: Toolbar? = null,
         content: Group? = null,
-        navigation: List<Group> = emptyList(),
-        inside: Screen? = null,
-    ) =
-        Screen(
-            Id("outer"),
-            "Outer",
-            listOfNotNull(header),
-            listOfNotNull(content),
-            navigation,
-            inside,
-        )
+        navigation: TabBar? = null,
+    ) = Screen(Id("outer"), "Outer", listOfNotNull(header), listOfNotNull(content), navigation)
 
     private fun count(expected: Int, screen: Screen) =
         assertEquals(problems(screen).toString(), expected, problems(screen).size)
 
-    @Test fun wellFormed() = count(0, outer(navigation = listOf(tabs), inside = inner))
+    @Test fun wellFormed() = count(0, outer(navigation = tabs()))
 
     @Test
     fun idUsedTwice() {
-        count(1, outer(navigation = listOf(tabs), inside = Screen(Id("on"), "Inner")))
-        count(1, outer(content = group(GroupKind.List, Text(Id("List"), "Text"))))
+        count(1, outer(navigation = tabs(Screen(Id("on"), "Inner"))))
+        count(1, outer(content = list(Text(Id("list"), "Text"))))
     }
 
-    @Test fun blankLabel() = count(1, outer(content = group(GroupKind.List, Text(Id("text"), " "))))
-
-    @Test
-    fun toolbarWithoutAction() =
-        count(1, outer(content = group(GroupKind.Toolbar, Text(Id("text"), "Text"))))
+    @Test fun blankLabel() = count(1, outer(content = list(Text(Id("text"), " "))))
 
     @Test
     fun tabBarWithoutOneSelectedPick() {
-        val text = Text(Id("words"), "Words")
-        for (elements in
-            listOf(
-                arrayOf(pick("on", true), text),
-                arrayOf(pick("off", false)),
-                arrayOf(pick("on", true), pick("too", true)),
-            )) {
-            count(1, outer(navigation = listOf(group(GroupKind.TabBar, *elements)), inside = inner))
+        for (picks in
+            listOf(listOf(pick("off", false)), listOf(pick("on", true), pick("too", true)))) {
+            count(1, outer(navigation = tabs(picks = picks)))
         }
     }
 
-    @Test fun pickInList() = count(1, outer(content = group(GroupKind.List, pick("on", true))))
+    @Test fun pickInList() = count(1, outer(content = list(pick("on", true))))
 
-    @Test fun listInHeader() = count(1, outer(header = list))
-
-    @Test
-    fun tabBarOutOfPlace() {
-        val second = Group(Id("second"), GroupKind.TabBar, listOf(pick("more", true)))
-        count(1, outer(content = tabs))
-        count(1, outer(navigation = listOf(list)))
-        count(1, outer(navigation = listOf(tabs, second), inside = inner))
-    }
+    @Test fun tabBarInContent() = count(1, outer(content = tabs()))
 
     @Test
     fun columnsInMoreThanASingleList() {
         fun tiled(id: String) =
-            Group(
+            ElementList(
                 Id(id),
-                GroupKind.List,
                 emptyList(),
                 columns = Live(Slider(Id("s"), "S", 0f)) { 2 },
             )
@@ -86,16 +62,10 @@ class ProblemsTest {
     }
 
     @Test
-    fun tabBarOrScreenInsideAlone() {
-        count(1, outer(navigation = listOf(tabs)))
-        count(1, outer(inside = inner))
-    }
-
-    @Test
-    fun contentBesideScreenInside() {
+    fun contentBesideTabBar() {
         val inside = Screen(Id("inner"), "Inner")
-        count(1, outer(header = toolbar, navigation = listOf(tabs), inside = inside))
-        count(1, outer(content = list, navigation = listOf(tabs), inside = inside))
+        count(1, outer(header = toolbar, navigation = tabs(inside)))
+        count(1, outer(content = list, navigation = tabs(inside)))
     }
 
     @Test
@@ -113,24 +83,16 @@ class ProblemsTest {
             count(faults, over(Screen(Id("first"), "First", opens = opens), first))
         }
         count(1, over(Screen(Id("dialog"), "Dialog", listOf(toolbar))))
-        count(1, over(Screen(Id("dialog"), "Dialog", navigation = listOf(tabs), inside = inner)))
+        count(1, over(Screen(Id("dialog"), "Dialog", navigation = tabs())))
         count(1, over(Screen(Id("outer"), "Outer")))
-        count(
-            1,
-            Screen(
-                Id("outer"),
-                "Outer",
-                navigation = listOf(tabs),
-                inside = inner,
-                opens = over(Screen(Id("dialog"), "Dialog")).opens,
-            ),
-        )
+        val opens = over(Screen(Id("dialog"), "Dialog")).opens
+        count(1, Screen(Id("outer"), "Outer", navigation = tabs(), opens = opens))
     }
 
     @Test
     fun menus() {
         fun item(id: String, vararg menu: Action) = Action(Id(id), id, menu = menu.asList())
-        fun rows(vararg menu: Action) = group(GroupKind.List, item("owner", *menu))
+        fun rows(vararg menu: Action) = list(item("owner", *menu))
         fun over(kind: PresentationKind, content: Group) =
             Screen(
                 Id("outer"),
@@ -146,8 +108,7 @@ class ProblemsTest {
 
     @Test
     fun faultsInside() {
-        val list = group(GroupKind.List, pick(" ", true))
-        val inside = Screen(Id("inner"), "Inner", header = listOf(list))
-        count(3, outer(navigation = listOf(tabs), inside = inside))
+        val inside = Screen(Id("inner"), "Inner", content = listOf(list(pick(" ", true))))
+        count(2, outer(navigation = tabs(inside)))
     }
 }

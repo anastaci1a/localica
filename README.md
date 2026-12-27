@@ -6,13 +6,16 @@ Localica is an offline music player for Android with playlists and multiple queu
 
 The app says what is on a screen. A skin decides how that looks, moves and responds. The UI system is the only part that knows both, so the same system can serve another app, and the same app can wear another skin.
 
-Everything here follows from eight [principles](docs/principles.md). The work is cut into milestones, and each one is something to hold and judge before the next begins.
+Everything here follows from eight [principles](docs/principles.md). The demo app, [Localica Catalogue](docs/catalogue.md), shows plain controls, a long list and what opens over a page, in light and dark.
 
-The demo app, [Localica Catalogue](docs/catalogue.md), has three tabs, in light and dark. Buttons, rows, switches and sliders answer a tap; only the volume does not. Switches and sliders follow a finger, and what depends on them follows at once.
+The work is cut into milestones, and each one is something to hold and judge before the next begins:
 
-A slider turns the long list from rows into tiles and back while it is dragged. A page passes under the bars, and its title moves up with it, gets smaller and docks in the bar. Back brings it down again. A scroll bar shows where the page is, and a finger on its thumb takes the page anywhere.
-
-A sheet and a dialog grow out of the row that opens them and shrink back into it. Each can be turned round at any moment on its way, and a dialog can lie over the sheet. A menu opens beside its row or button in the same way.
+1. The catalogue with plain controls.
+2. Things that open, and Back.
+3. The glass skin, which can be switched to while the app runs.
+4. Holding, reordering, selection, the focused view and pinching.
+5. Localica's screens on made-up data.
+6. The real library and player, then Last.fm.
 
 ## Usage
 

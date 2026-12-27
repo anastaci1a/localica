@@ -16,9 +16,8 @@ import androidx.compose.ui.node.Ref
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Dismissed
+import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
-import io.github.anastaci1a.localica.ui.spec.Group
-import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Presentation
 import io.github.anastaci1a.localica.ui.spec.PresentationKind
@@ -69,7 +68,7 @@ internal fun MenuOpen.screen(): Screen {
     return Screen(
         shown.id,
         shown.label,
-        content = listOf(Group(shown.id, GroupKind.List, rows)),
+        content = listOf(ElementList(shown.id, rows)),
     )
 }
 

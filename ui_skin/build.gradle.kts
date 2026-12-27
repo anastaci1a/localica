@@ -9,6 +9,6 @@ android { namespace = "io.github.anastaci1a.localica.ui.skin" }
 dependencies {
     api(project(":ui_spec"))
     api(platform(libs.compose.bom))
-    api(libs.compose.foundation)
+    implementation(libs.compose.foundation)
     testImplementation(libs.junit)
 }

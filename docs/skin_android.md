@@ -41,7 +41,7 @@ val page = with(skin.materials.content) { Modifier.rest(RectangleShape, null, Ap
 ## Dependencies
 
 - [`ui_skin`](ui_skin.md), for the contract it fulfils.
-- [`ui_spec`](ui_spec.md), for the group kinds, roles and sorts its test goes through.
+- [`ui_spec`](ui_spec.md), for the roles and sorts its test goes through.
 
 ## Outputs
 

@@ -14,6 +14,7 @@ android {
 dependencies {
     api(project(":ui_skin"))
     implementation(libs.androidx.activity)
+    implementation(libs.compose.foundation)
     testImplementation(libs.junit)
     androidTestImplementation(project(":skin_android"))
     androidTestImplementation(libs.androidx.espresso)

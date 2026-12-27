@@ -70,10 +70,9 @@ import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
+import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
-import io.github.anastaci1a.localica.ui.spec.Group
-import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
@@ -85,8 +84,10 @@ import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Sort
 import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Switched
+import io.github.anastaci1a.localica.ui.spec.TabBar
 import io.github.anastaci1a.localica.ui.spec.Tapped
 import io.github.anastaci1a.localica.ui.spec.Text
+import io.github.anastaci1a.localica.ui.spec.Toolbar
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.withSign
@@ -100,19 +101,20 @@ private fun page(vararg elements: Element) =
     Screen(
         Id("page"),
         "Page",
-        content = listOf(group(GroupKind.List, elements.asList() + texts(0..99))),
+        content = listOf(list(elements.asList() + texts(0..99))),
     )
 
-private fun group(kind: GroupKind, elements: List<Element>) =
-    Group(Id("$kind"), kind, elements, "$kind title")
+private fun list(elements: List<Element>) = ElementList(Id("List"), elements, "List title")
+
+private fun toolbar(actions: List<Action>) = Toolbar(Id("Toolbar"), actions, "Toolbar title")
 
 private fun action(name: String) = Action(Id(name), name)
 
-private fun buttons(names: List<String>) = group(GroupKind.Toolbar, names.map(::action))
+private fun buttons(names: List<String>) = toolbar(names.map(::action))
 
 private fun texts(places: IntRange) = places.map { Text(Id("$it"), "Row $it") }
 
-private fun rows(places: IntRange) = group(GroupKind.List, texts(places))
+private fun rows(places: IntRange) = list(texts(places))
 
 private fun actions(places: IntRange) = places.map { action("Row $it") }
 
@@ -124,8 +126,7 @@ private fun owner(name: String): Action {
 
 private fun tabs(chosen: String, inside: Screen): Screen {
     val picks = listOf("One", "The second tab").map { Pick(Id(it), it, it == chosen) }
-    val bar = group(GroupKind.TabBar, picks)
-    return Screen(Id("tabs"), "Tabs", navigation = listOf(bar), inside = inside)
+    return Screen(Id("tabs"), "Tabs", navigation = TabBar(Id("TabBar"), picks, inside))
 }
 
 private val slider = Slider(Id("Slider"), "Slider", 0.5f, Sort.Level)
@@ -136,9 +137,8 @@ private fun opened(
     name: String = "$kind",
     opens: Presentation? = null,
 ): Presentation {
-    val list = group(GroupKind.List, texts(100..99 + rows) + slider)
-    val ends = group(GroupKind.Toolbar, listOf(action("OK"), owner("Menu")))
-    val content = listOf(list, ends)
+    val ends = toolbar(listOf(action("OK"), owner("Menu")))
+    val content = listOf(list(texts(100..99 + rows) + slider), ends)
     return Presentation(kind, Screen(Id(name), name, content = content, opens = opens), Id("Row 1"))
 }
 
@@ -288,7 +288,7 @@ class BarsTest : Shown() {
     @Test
     fun thePagePassesUnderTheBarsWhichKeepTheirTouchesAndHideNoFocusedRow() {
         lateinit var input: InputModeManager
-        val rows = group(GroupKind.List, actions(0..99))
+        val rows = list(actions(0..99))
         compose.setContent {
             input = LocalInputModeManager.current
             Renderer(tabs("One", Screen(Id("page"), "Page", content = listOf(rows))), PlainSkin) {
@@ -312,7 +312,7 @@ class BarsTest : Shown() {
 
     @Test
     fun theScrollThumbRunsBetweenTheBarsAndEndsWithThePage() {
-        val rows = group(GroupKind.List, actions(0..29))
+        val rows = list(actions(0..29))
         show(Marked) { tabs("One", Screen(Id("page"), "Page", content = listOf(rows))) }
         scrollTo(2)
         val top = bounds("Row 0").top
@@ -382,7 +382,7 @@ class RendererTest : Shown() {
         }
         var rows by mutableStateOf(Rows(0))
         show(Marked) {
-            val list = Group(Id("list"), GroupKind.List, rows, columns = Live(slider) { 4 })
+            val list = ElementList(Id("list"), rows, columns = Live(slider) { 4 })
             Screen(Id("long"), "Long", content = listOf(list))
         }
         val places = listOf(0, rows.lastIndex, rows.size / 2)
@@ -422,15 +422,12 @@ class RendererTest : Shown() {
     @Test
     fun eachThingIsReadWithItsRoleAndReportsATapOnce() {
         val icon = Icon(android.R.drawable.ic_delete)
-        val header = Group(Id("bar"), GroupKind.Toolbar, listOf(Action(Id("Reset"), "Reset", icon)))
+        val header = Toolbar(Id("bar"), listOf(Action(Id("Reset"), "Reset", icon)))
         val save = Action(Id("Save"), "Save", icon)
         val content =
             listOf(
-                group(GroupKind.Toolbar, listOf(save, Action(Id("Off"), "Off", enabled = false))),
-                group(
-                    GroupKind.List,
-                    listOf(Switch(Id("Wi-Fi"), "Wi-Fi", selected = true), slider),
-                ),
+                toolbar(listOf(save, Action(Id("Off"), "Off", enabled = false))),
+                list(listOf(Switch(Id("Wi-Fi"), "Wi-Fi", selected = true), slider)),
             )
         show { tabs("One", Screen(Id("page"), "Page", listOf(header), content)) }
         fun tap(words: String, role: Role, state: SemanticsMatcher) {
@@ -604,7 +601,7 @@ class RendererTest : Shown() {
                     )
             }
         show(Marked) {
-            val list = Group(Id("list"), GroupKind.List, rows, columns = Live(slider) { columns })
+            val list = ElementList(Id("list"), rows, columns = Live(slider) { columns })
             tabs("One", Screen(Id("long"), "Long", content = listOf(list)))
         }
         val page = compose.onNode(hasScrollToIndexAction())
@@ -655,7 +652,7 @@ class RendererTest : Shown() {
 
     @Test
     fun theScrollThumbCatchesAPageThatMovesAndLeavesItTheRestOfTheEdge() {
-        val rows = group(GroupKind.List, actions(0..99))
+        val rows = list(actions(0..99))
         show(Marked) { Screen(Id("page"), "Page", content = listOf(rows)) }
         compose.mainClock.autoAdvance = false
         compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY) }
@@ -682,7 +679,7 @@ class RendererTest : Shown() {
         // Each is at its end, which lies below the scroll thumb.
         val sliders = List(60) { slider.copy(id = Id("$it"), value = 1f, sort = Sort.Value) }
         show(Marked) {
-            Screen(Id("page"), "Page", content = listOf(group(GroupKind.List, sliders)))
+            Screen(Id("page"), "Page", content = listOf(list(sliders)))
         }
         for (side in LayoutDirection.entries) {
             direction = side
@@ -718,7 +715,7 @@ class RendererTest : Shown() {
 
     @Test
     fun aScrollThumbOverWordsTakesTheFirstFingerAloneAndGoesFromRowsIntoTiles() {
-        val tiles = Group(Id("tiles"), GroupKind.List, texts(40..99), columns = Live(slider) { 3 })
+        val tiles = ElementList(Id("tiles"), texts(40..99), columns = Live(slider) { 3 })
         var content by mutableStateOf(listOf(rows(0..39), tiles))
         show(Marked) { Screen(Id("page"), "Page", content = content) }
         scrollBy(1f)
@@ -803,10 +800,9 @@ class RendererTest : Shown() {
                 "Page",
                 content =
                     listOf(
-                        group(GroupKind.List, listOf(shown)),
-                        Group(
+                        list(listOf(shown)),
+                        ElementList(
                             Id("tiles"),
-                            GroupKind.List,
                             texts(0..299),
                             columns = Live(shown) { 1 + (it * 2).roundToInt() },
                         ),
@@ -935,7 +931,7 @@ class RendererTest : Shown() {
     fun largeWordsAreWholeInANarrowWindow() {
         val names = (1..4).map { "Button $it" }
         val text = Text(Id("text"), "Words that need more than one line")
-        val content = listOf(buttons(names), group(GroupKind.List, listOf(text)))
+        val content = listOf(buttons(names), list(listOf(text)))
         compose.setContent {
             val large = Density(LocalDensity.current.density, fontScale = 2f)
             CompositionLocalProvider(LocalDensity provides large) {
@@ -981,10 +977,16 @@ class OpensTest : Shown() {
 
     private fun showOpen() =
         show(Found) {
-            val rows = places.map { if (it < 2) action("Row $it") else owner("Row $it") }
-            val list = Group(Id("page list"), GroupKind.List, rows)
-            val at = Live(slider) { Action(Id("At"), "At ${(it * 100).roundToInt()}") }
-            val bar = group(GroupKind.Toolbar, listOf(Following(at), owner("Bar")))
+            val at = Live(slider) { action("Row 0").copy(detail = "At ${(it * 100).roundToInt()}") }
+            val rows = places.map {
+                when (it) {
+                    0 -> Following(at)
+                    1 -> action("Row 1")
+                    else -> owner("Row $it")
+                }
+            }
+            val list = ElementList(Id("page list"), rows)
+            val bar = toolbar(listOf(owner("Bar")))
             tabs("One", Screen(Id("page"), "Page", listOf(bar), listOf(list), opens = open))
         }
 

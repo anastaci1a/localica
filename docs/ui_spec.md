@@ -6,18 +6,18 @@ The language in which an app says what is on a screen. It is plain Kotlin data, 
 
 A screen is a value (P1.1 of the [principles](principles.md)). It has areas, an area has groups, and a group has elements. The group decides how its elements look, so an `Action` is a button in a toolbar and a row in a list.
 
-| Contract line    | The description                                                                                                                                                       |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say what is on a screen and what each thing is called                                                                                                                 |
-| Given            | Ids, words, icons and values from the app                                                                                                                             |
-| Can be           | A screen with a header and content, or one with a tab bar and the chosen tab's screen inside. The one that shows may open a sheet or a dialog, and the sheet a dialog |
-| Reports          | An `Event` when a finger is done, none while it moves (P3.3)                                                                                                          |
-| Always true      | It names no look. A slider's value lies between 0 and 1. A part appears at most once, and only on a kind that has it                                                  |
-| Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, and each event is answered                                                       |
-| How it is proven | By the types. `Element` and `Event` are sealed, parts and areas are named fields, and a slider's constructor refuses other values                                     |
-| How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else          |
+| Contract line    | The description                                                                                                                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say what is on a screen and what each thing is called                                                                                                                                                      |
+| Given            | Ids, words, icons and values from the app                                                                                                                                                                  |
+| Can be           | A screen with a header and content, or one with a tab bar and the chosen tab's screen inside. The one that shows may open a sheet or a dialog, and the sheet a dialog                                      |
+| Reports          | An `Event` when a finger is done, none while it moves (P3.3)                                                                                                                                               |
+| Always true      | It names no look. A slider's value lies between 0 and 1. A part appears at most once, and only on a kind that has it                                                                                       |
+| Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, and each event is answered                                                                                            |
+| How it is proven | By the types. `Group`, `Element` and `Event` are sealed, parts and areas are named fields, a header, a toolbar and a tab bar take only what belongs there, and a slider's constructor refuses other values |
+| How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else                                               |
 
-A list may have `columns`: how many of its elements are side by side. At 1 they are rows, above that they are tiles. The number is live, so the page follows while a finger moves the slider that sets it. A toolbar and a tab bar ignore it.
+A list may have `columns`: how many of its elements are side by side. At 1 they are rows, above that they are tiles. The number is live, so the page follows while a finger moves the slider that sets it.
 
 The number is a setting of the person, not a design of the screen, so it names no look (P1.1). How wide a tile is follows from the window. No type prevents a fixed number: it would be a fault of the app, like a look in words.
 
@@ -76,18 +76,15 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 
 1. An id is used once: by a screen, a group, an element or an item of a menu.
 2. A label is not blank.
-3. A toolbar holds only actions.
-4. A tab bar holds only picks, and exactly one is selected.
-5. A list holds no pick.
-6. The header holds only toolbars.
-7. The navigation holds nothing or one tab bar, and the content holds no tab bar.
-8. A screen has a tab bar exactly when it has a screen inside.
-9. A screen with a screen inside has no header and no content, because they would not be shown.
-10. Only one list of a screen has columns.
-11. A screen with a screen inside opens nothing. The one inside does.
-12. An opened screen holds only content: no header, no navigation and no screen inside.
-13. A sheet opens only a dialog, and a dialog opens nothing.
-14. An item of a submenu has no menu, and neither has an action in a dialog.
+3. Exactly one pick of a tab bar is selected.
+4. A list holds no pick.
+5. The content holds no tab bar.
+6. A screen with a tab bar has no header and no content, because they would not be shown.
+7. Only one list of a screen has columns.
+8. A screen with a tab bar opens nothing. The one inside does.
+9. An opened screen holds only content: no header and no tab bar.
+10. A sheet opens only a dialog, and a dialog opens nothing.
+11. An item of a submenu has no menu, and neither has an action in a dialog.
 
 ## Usage
 
@@ -100,9 +97,8 @@ fun settings(wifi: Boolean) =
         title = "Settings",
         content =
             listOf(
-                Group(
+                ElementList(
                     id = Id("network"),
-                    kind = GroupKind.List,
                     elements = listOf(Switch(Id("wifi"), "Wi-Fi", selected = wifi)),
                 )
             ),
@@ -144,11 +140,13 @@ A group's elements may be any `List`. An app with many thousand things gives a l
 | ------------------ | --------------------------------------------------------------------------------------------- |
 | `Id`               | The name of one thing                                                                         |
 | `Icon`             | A picture the app supplies, named by its drawable number                                      |
-| `Screen`           | A title, a header, content, navigation, the screen inside and what it opens                   |
+| `Screen`           | A title, a header of toolbars, content, perhaps a tab bar as navigation, and what it opens    |
 | `Presentation`     | What a screen opens: its kind, the opened screen and its source                               |
 | `PresentationKind` | Sheet or dialog                                                                               |
-| `Group`            | Elements that belong together, with a kind and perhaps columns                                |
-| `GroupKind`        | List, toolbar or tab bar                                                                      |
+| `Group`            | Elements that belong together: one of the three below                                         |
+| `ElementList`      | Any elements but picks, perhaps with columns                                                  |
+| `Toolbar`          | Actions, in the header or the content                                                         |
+| `TabBar`           | Picks, and the screen of the chosen one inside                                                |
 | `Element`          | One thing in a group: one of the six below                                                    |
 | `Action`           | Something to tap, perhaps with a menu. Reports `Tapped`                                       |
 | `Switch`           | On or off by itself. Reports `Switched`                                                       |

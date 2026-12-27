@@ -154,6 +154,7 @@ val surface =
 | `Appearance`    | What the phone is set to: its tone                                                                                      |
 | `Tone`          | Light or dark                                                                                                           |
 | `Kind`          | What a recipe is for: an element, the track or thumb of one, or the thumb of a scroll bar                               |
+| `GroupKind`     | List, toolbar or tab bar                                                                                                |
 | `Context`       | The group and surface a thing is on, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile |
 | `Recipe`        | Material, shape, fill and the layout of the parts. For the track of a slider also its thickness and `toFinger`          |
 | `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                               |
@@ -163,8 +164,8 @@ val surface =
 
 ## Dependencies
 
-[`ui_spec`](ui_spec.md), for `GroupKind`, `Role` and `Sort`.
+[`ui_spec`](ui_spec.md), for `Role` and `Sort`.
 
 ## Outputs
 
-An Android library. It hands on `ui_spec` and Compose foundation, and draws nothing by itself.
+An Android library. It hands on `ui_spec` and the versions of Compose, and draws nothing by itself. It does not hand on Compose foundation: what draws with it names it in its own build file.

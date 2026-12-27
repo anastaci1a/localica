@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
-import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Sort
 
@@ -22,6 +21,13 @@ enum class Kind {
     SliderTrack,
     SliderThumb,
     ScrollThumb,
+}
+
+/** The group a thing is in, as the app describes it. See docs/ui_skin.md. */
+enum class GroupKind {
+    List,
+    Toolbar,
+    TabBar,
 }
 
 /**

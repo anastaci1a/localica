@@ -5,10 +5,11 @@ This page settles how code in this repository is structured, formatted, linted, 
 ## Structure
 
 1. A module is an owner in `.hull/map.toml`. Every file has exactly one owner.
-2. An owner may use another owner only through a dependency the map names, and only through names that owner declares public. Anything else fails the structure check.
-3. Owners are added when a milestone needs them, never ahead of time. Adding an owner, a dependency or a budget needs the project reviewer's signed approval.
-4. Size is counted in Hull tokens, never in lines. A budget grows only with a milestone.
-5. One implementation serves one role. Extend it by composition: a parameter, a slot, a data field or a sealed case. Never add a second way or a subclass tree.
+2. An owner may use another owner only through a dependency the map names, and only through names that owner declares public.
+3. The build and `internal` hold these borders, except where one module hands another on. The structure check only compares what the map declares.
+4. Owners are added when a milestone needs them, never ahead of time. Adding an owner, a dependency or a budget needs the project reviewer's signed approval.
+5. Size is counted in Hull tokens, never in lines. A budget grows only with a milestone.
+6. One implementation serves one role. Extend it by composition: a parameter, a slot, a data field or a sealed case. Never add a second way or a subclass tree.
 
 ## Order of work
 

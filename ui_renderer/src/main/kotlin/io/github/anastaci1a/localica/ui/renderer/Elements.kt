@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.setProgress
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Flow
+import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Layout
 import io.github.anastaci1a.localica.ui.skin.Lettering
@@ -47,12 +48,12 @@ import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Group
-import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Switched
+import io.github.anastaci1a.localica.ui.spec.TabBar
 import io.github.anastaci1a.localica.ui.spec.Tapped
 import io.github.anastaci1a.localica.ui.spec.Text
 
@@ -64,11 +65,13 @@ import io.github.anastaci1a.localica.ui.spec.Text
 internal fun Strip(group: Group, surface: Material, stage: Stage) {
     val gap = Arrangement.spacedBy(stage.skin.spacing.gap)
     FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
-        val share = if (group.kind == GroupKind.TabBar) Modifier.weight(1f) else Modifier
+        val (kind, share) =
+            if (group is TabBar) GroupKind.TabBar to Modifier.weight(1f)
+            else GroupKind.Toolbar to Modifier
         for (at in group.elements.indices) {
             key(group.elements[at].id) {
                 Box(share, propagateMinConstraints = true) {
-                    ElementView(group, at, Context(group.kind, surface), stage)
+                    ElementView(group, at, Context(kind, surface), stage)
                 }
             }
         }

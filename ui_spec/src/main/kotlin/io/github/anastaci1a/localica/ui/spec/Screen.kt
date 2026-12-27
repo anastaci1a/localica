@@ -7,17 +7,16 @@ package io.github.anastaci1a.localica.ui.spec
 @JvmInline value class Icon(val resource: Int)
 
 /**
- * One screen: its name and what each of its areas holds. A screen with a tab bar in its navigation
- * shows the chosen tab's screen [inside], and holds nothing else. Its own title is then not shown.
- * What it [opens] lies over it for as long as it is described (P3.1). See docs/ui_spec.md.
+ * One screen: its name and what each of its areas holds. A screen with a tab bar as its
+ * [navigation] shows the screen inside that, and holds nothing else. Its own title is then not
+ * shown. What it [opens] lies over it for as long as it is described (P3.1). See docs/ui_spec.md.
  */
 class Screen(
     val id: Id,
     val title: String,
-    val header: List<Group> = emptyList(),
+    val header: List<Toolbar> = emptyList(),
     val content: List<Group> = emptyList(),
-    val navigation: List<Group> = emptyList(),
-    val inside: Screen? = null,
+    val navigation: TabBar? = null,
     val opens: Presentation? = null,
 )
 
@@ -37,22 +36,35 @@ enum class PresentationKind {
 }
 
 /**
- * Elements that belong together. The kind decides how they look (P1.3). [elements] is asked for its
- * size and for one element at a time, by place, so it may be any list, however long. A list with
- * [columns] shows them as tiles, so many side by side, and as rows while that is 1. See
+ * Elements that belong together. The case decides how they look (P1.3) and what they can be. See
  * docs/ui_spec.md.
  */
-class Group(
-    val id: Id,
-    val kind: GroupKind,
-    val elements: List<Element>,
-    val title: String? = null,
-    val columns: Live<Int>? = null,
-)
+sealed interface Group {
+    val id: Id
+    val elements: List<Element>
+    val title: String?
+}
 
-/** What a group is. See docs/ui_spec.md. */
-enum class GroupKind {
-    List,
-    Toolbar,
-    TabBar,
+/**
+ * A list. [elements] is asked for its size and for one element at a time, by place, so it may be
+ * any list, however long. With [columns] they are tiles, so many side by side, and rows while that
+ * is 1. See docs/ui_spec.md.
+ */
+class ElementList(
+    override val id: Id,
+    override val elements: List<Element>,
+    override val title: String? = null,
+    val columns: Live<Int>? = null,
+) : Group
+
+/** A toolbar, which holds only actions. See docs/ui_spec.md. */
+class Toolbar(
+    override val id: Id,
+    override val elements: List<Action>,
+    override val title: String? = null,
+) : Group
+
+/** A tab bar, with the screen of the chosen tab [inside]. See docs/ui_spec.md. */
+class TabBar(override val id: Id, override val elements: List<Pick>, val inside: Screen) : Group {
+    override val title = null
 }

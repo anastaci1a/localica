@@ -46,16 +46,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Lettering
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.spec.Dismissed
+import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
-import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.PresentationKind
 import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Toolbar
 
 /**
  * Shows [screen] in [skin], filling the window, and reports each finished touch through [onEvent].
@@ -70,7 +72,7 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
     val menu = remember { mutableStateOf<MenuOpen?>(null) }
     val stage =
         remember(skin, appearance, onEvent) { Stage(skin, appearance, live, spots, menu, onEvent) }
-    val screens = generateSequence(screen) { it.inside }.toList()
+    val screens = generateSequence(screen) { it.navigation?.inside }.toList()
     val shown = screens.last()
     val page = skin.materials.content
     val floating = skin.materials.floating
@@ -109,9 +111,7 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
             Header(shown, list, stage)
         }
         Bar(WindowInsetsSides.Bottom, skin, appearance, Modifier) {
-            for (group in screens.flatMap { it.navigation }) {
-                Strip(group, floating, stage)
-            }
+            for (tabs in screens.mapNotNull { it.navigation }) Strip(tabs, floating, stage)
         }
     }
     Opening(sheet, stage)
@@ -165,7 +165,9 @@ internal fun Page(
     val columns by
         remember(screen) {
             derivedStateOf {
-                screen.content.firstNotNullOfOrNull { it.columns }?.now(stage.live) ?: 1
+                screen.content
+                    .firstNotNullOfOrNull { (it as? ElementList)?.columns }
+                    ?.now(stage.live) ?: 1
             }
         }
     fun <T> move() = skin.motion.move<T>()
@@ -189,12 +191,12 @@ internal fun Page(
                     Words(words, heading, stage.appearance, it.head(skin))
                 }
             }
-            if (group.kind == GroupKind.Toolbar) {
-                line(group.id.value to group.kind) {
+            if (group is Toolbar) {
+                line(group.id.value to GroupKind.Toolbar) {
                     Box(it.padding(horizontal = skin.spacing.edge)) { Strip(group, surface, stage) }
                 }
             } else {
-                val tile = columns > 1 && group.columns != null
+                val tile = columns > 1 && (group as? ElementList)?.columns != null
                 // Compose asks for the keys a few hundred places around what is in view:
                 // RendererTest.
                 items(
@@ -206,7 +208,7 @@ internal fun Page(
                     ElementView(
                         group,
                         it,
-                        Context(group.kind, surface, tile = tile),
+                        Context(GroupKind.List, surface, tile = tile),
                         stage,
                         Modifier.animateItem(move(), move(), move()),
                     )

@@ -1,8 +1,7 @@
 package io.github.anastaci1a.localica.catalogue
 
 import io.github.anastaci1a.localica.ui.spec.Action
-import io.github.anastaci1a.localica.ui.spec.Group
-import io.github.anastaci1a.localica.ui.spec.GroupKind
+import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Presentation
@@ -13,6 +12,7 @@ import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Sort
 import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Text
+import io.github.anastaci1a.localica.ui.spec.Toolbar
 
 // Enough buttons to fill a phone's width, so that one opens its menu at each side edge, and enough
 // rows to scroll one under the header and one onto the tab bar.
@@ -26,23 +26,20 @@ fun opens(state: State): Screen =
         title = "Opens",
         header =
             listOf(
-                Group(
+                Toolbar(
                     id = Id("opens.bar"),
-                    kind = GroupKind.Toolbar,
                     elements = listOf(withMenu("menu.bar", "Menu", Icon(R.drawable.star))),
                 )
             ),
         content =
             listOf(
-                Group(
+                Toolbar(
                     id = Id("opens.buttons"),
-                    kind = GroupKind.Toolbar,
                     title = "Menus from buttons",
                     elements = List(MENU_BUTTONS) { withMenu("menu.button.$it", "Menu ${it + 1}") },
                 ),
-                Group(
+                ElementList(
                     id = Id("opens.openers"),
-                    kind = GroupKind.List,
                     title = "Sheet and dialog",
                     elements =
                         listOf(
@@ -63,9 +60,8 @@ fun opens(state: State): Screen =
                             ),
                         ),
                 ),
-                Group(
+                ElementList(
                     id = Id("opens.rows"),
-                    kind = GroupKind.List,
                     title = "Menus from rows",
                     elements = List(MENU_ROWS) { withMenu("menu.row.$it", "Row ${it + 1}") },
                 ),
@@ -122,9 +118,8 @@ private fun sheet(state: State) =
         title = "A sheet",
         content =
             listOf(
-                Group(
+                ElementList(
                     id = Id("sheet.controls"),
-                    kind = GroupKind.List,
                     elements =
                         listOf(
                             wifi(state),
@@ -150,14 +145,12 @@ private val deleteRow =
         title = "Delete this row?",
         content =
             listOf(
-                Group(
+                ElementList(
                     id = Id("delete.words"),
-                    kind = GroupKind.List,
                     elements = listOf(Text(Id("delete.text"), "You can bring it back.")),
                 ),
-                Group(
+                Toolbar(
                     id = Id("delete.actions"),
-                    kind = GroupKind.Toolbar,
                     elements =
                         listOf(
                             Action(Id("delete.cancel"), "Cancel"),
@@ -173,9 +166,8 @@ private val closeSheet =
         title = "Close the sheet?",
         content =
             listOf(
-                Group(
+                Toolbar(
                     id = Id("close.actions"),
-                    kind = GroupKind.Toolbar,
                     elements =
                         listOf(
                             Action(Id("close.keep"), "Keep it open"),

@@ -3,8 +3,7 @@ package io.github.anastaci1a.localica.ui.renderer
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
-import io.github.anastaci1a.localica.ui.spec.Group
-import io.github.anastaci1a.localica.ui.spec.GroupKind
+import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Tapped
@@ -41,7 +40,7 @@ class MenuTest {
     @Test
     fun aMenuIsKeptOnlyWhileItsOwnerIsOnTheInnermostScreen() {
         fun MenuOpen.on(vararg rows: Element): MenuOpen? {
-            val list = Group(group, GroupKind.List, rows.asList())
+            val list = ElementList(group, rows.asList())
             return under(Screen(Id("page"), "Page", content = listOf(list)), emptyMap())
         }
         val changed = owner.copy(menu = listOf(item("copy")))

@@ -10,7 +10,7 @@ It has three tabs. Controls holds every plain control, with a slider of each sor
 
 Items is one list of 50,000 rows, to feel the scrolling and to measure it. The slider above the list has steps. It sets one to four columns, also while it is dragged.
 
-On every tab the title lies large at the top of the page. As the page is scrolled it moves up with it, gets smaller and comes to rest in the bar.
+On every tab the title lies large at the top of the page. As the page is scrolled it moves up with it, gets smaller and comes to rest in the bar. A scroll bar shows where the page is, and a finger on its thumb takes the page anywhere.
 
 Opens is for what opens. "Open a sheet" opens a sheet with the Wi-Fi switch and the volume of the Controls tab. "Delete this row" opens a dialog that asks first. Five buttons, one in the header, twenty rows and a row in the sheet each open a menu:
 

@@ -4,10 +4,9 @@ import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
+import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
-import io.github.anastaci1a.localica.ui.spec.Group
-import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
@@ -18,8 +17,10 @@ import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Sort
 import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Switched
+import io.github.anastaci1a.localica.ui.spec.TabBar
 import io.github.anastaci1a.localica.ui.spec.Tapped
 import io.github.anastaci1a.localica.ui.spec.Text
+import io.github.anastaci1a.localica.ui.spec.Toolbar
 import java.io.Serializable
 import kotlin.math.roundToInt
 
@@ -55,24 +56,21 @@ fun catalogue(state: State): Screen =
         id = Id("catalogue"),
         title = "Catalogue",
         navigation =
-            listOf(
-                Group(
-                    id = Id("tabs"),
-                    kind = GroupKind.TabBar,
-                    elements =
-                        listOf(
-                            Pick(Id("tab.controls"), "Controls", state.tab == Tab.Controls),
-                            Pick(Id("tab.items"), "Items", state.tab == Tab.Items),
-                            Pick(Id("tab.opens"), "Opens", state.tab == Tab.Opens),
-                        ),
-                )
+            TabBar(
+                id = Id("tabs"),
+                elements =
+                    listOf(
+                        Pick(Id("tab.controls"), "Controls", state.tab == Tab.Controls),
+                        Pick(Id("tab.items"), "Items", state.tab == Tab.Items),
+                        Pick(Id("tab.opens"), "Opens", state.tab == Tab.Opens),
+                    ),
+                inside =
+                    when (state.tab) {
+                        Tab.Controls -> controls(state)
+                        Tab.Items -> items(state)
+                        Tab.Opens -> opens(state)
+                    },
             ),
-        inside =
-            when (state.tab) {
-                Tab.Controls -> controls(state)
-                Tab.Items -> items(state)
-                Tab.Opens -> opens(state)
-            },
     )
 
 private const val PERCENT = 100
@@ -84,9 +82,8 @@ fun controls(state: State): Screen =
         title = "Controls",
         header =
             listOf(
-                Group(
+                Toolbar(
                     id = Id("controls.bar"),
-                    kind = GroupKind.Toolbar,
                     elements = listOf(Action(Id("reset"), "Reset", Icon(R.drawable.restart))),
                 )
             ),
@@ -94,9 +91,8 @@ fun controls(state: State): Screen =
     )
 
 private val buttons =
-    Group(
+    Toolbar(
         id = Id("buttons"),
-        kind = GroupKind.Toolbar,
         title = "Buttons",
         elements =
             listOf(
@@ -112,11 +108,10 @@ private val buttons =
             ),
     )
 
-private fun switches(state: State): Group {
+private fun switches(state: State): ElementList {
     val wifi = wifi(state)
-    return Group(
+    return ElementList(
         id = Id("switches"),
-        kind = GroupKind.List,
         title = "Switches",
         elements =
             listOf(
@@ -137,9 +132,8 @@ private fun switches(state: State): Group {
 }
 
 private fun sliders(state: State) =
-    Group(
+    ElementList(
         id = Id("sliders"),
-        kind = GroupKind.List,
         title = "Sliders",
         elements =
             listOf(
@@ -160,9 +154,8 @@ internal fun percent(slider: Slider) =
     )
 
 private fun rows(state: State) =
-    Group(
+    ElementList(
         id = Id("rows"),
-        kind = GroupKind.List,
         title = "Rows",
         elements =
             listOf(
@@ -192,9 +185,8 @@ private fun items(state: State): Screen {
         title = "Items",
         content =
             listOf(
-                Group(
+                ElementList(
                     id = Id("items.columns"),
-                    kind = GroupKind.List,
                     elements =
                         listOf(
                             columns,
@@ -203,12 +195,7 @@ private fun items(state: State): Screen {
                             ),
                         ),
                 ),
-                Group(
-                    Id("items.all"),
-                    GroupKind.List,
-                    LongList,
-                    columns = Live(columns, ::count),
-                ),
+                ElementList(Id("items.all"), LongList, columns = Live(columns, ::count)),
             ),
     )
 }

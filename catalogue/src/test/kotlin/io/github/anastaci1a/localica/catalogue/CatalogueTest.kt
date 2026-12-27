@@ -27,8 +27,8 @@ class CatalogueTest {
             listOf(false, true).map { opens.copy(sheet = true, asks = it) }
 
     private fun elements(state: State): List<Element> =
-        generateSequence(catalogue(state)) { it.inside ?: it.opens?.shows }
-            .flatMap { it.header + it.content + it.navigation }
+        generateSequence(catalogue(state)) { it.navigation?.inside ?: it.opens?.shows }
+            .flatMap { it.header + it.content + listOfNotNull(it.navigation) }
             .flatMap { it.elements }
             .map { if (it is Following) it.live.of(it.live.rest) else it }
             .toList()
@@ -68,7 +68,11 @@ class CatalogueTest {
 
     @Test
     fun whatOpensClosesAgain() {
-        fun State.after(tap: String) = next(this, Tapped(Id(tap)))
+        fun State.after(tap: String): State {
+            val actions = elements(this).filterIsInstance<Action>()
+            assertTrue(tap, (actions + actions.flatMap { it.menu }).any { it.id == Id(tap) })
+            return next(this, Tapped(Id(tap)))
+        }
         val sheet = opens.after("open.sheet")
         assertEquals(opens, sheet.after("sheet.done"))
         val question = sheet.after("sheet.ask")
