@@ -4,10 +4,12 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -30,6 +32,7 @@ import io.github.anastaci1a.localica.ui.skin.Shapes
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.TextStyles
+import io.github.anastaci1a.localica.ui.skin.Way
 import kotlin.time.Duration.Companion.milliseconds
 
 // Every color, text style and number below is a public default of Material 3 1.4.0, or taken from
@@ -43,11 +46,16 @@ private fun shade(of: (ColorScheme) -> Color) = Shade(of(light), of(dark))
 
 private val onSurface = shade { it.onSurface }
 
-/** A surface in one flat color, or in none. It answers a finger with Material's ripple. */
-private class Flat(private val own: Shade?) : Material {
+/**
+ * A surface in one flat color, or in none, perhaps with an [outline]. It answers a finger with
+ * Material's ripple.
+ */
+private class Flat(private val own: Shade?, private val outline: Shade? = null) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier {
         val shade = fill ?: own ?: return clip(shape)
-        return clip(shape).background(shade.at(appearance.tone))
+        val flat = clip(shape).background(shade.at(appearance.tone))
+        val line = OutlinedTextFieldDefaults.UnfocusedBorderThickness
+        return if (outline == null) flat else flat.border(line, outline.at(appearance.tone), shape)
     }
 
     // Material's ripple without a color is black in both tones, so the tone's text color is named.
@@ -55,12 +63,27 @@ private class Flat(private val own: Shade?) : Material {
         ripple(color = onSurface.at(appearance.tone))
 }
 
+/**
+ * What floats. A bar and a button are flat. A thing that opens can lie on another of the same
+ * color, so it has an outline.
+ */
+private class Floating(own: Shade) : Material by Flat(own) {
+    private val outlined = Flat(own, outline = shade { it.outline })
+
+    override fun Modifier.appear(
+        shape: Shape,
+        appearance: Appearance,
+        motion: Motion,
+        way: Way,
+    ): Modifier = with(outlined) { this@appear.appear(shape, appearance, motion, way) }
+}
+
 /** The plain skin: flat surfaces and Material's own values. It gives six basics and no recipe. */
 object PlainSkin : Skin {
     override val materials =
         Materials(
             content = Flat(shade { it.surface }),
-            floating = Flat(shade { it.surfaceContainer }),
+            floating = Floating(shade { it.surfaceContainer }),
             onFloating = Flat(null),
             // ScrimTokens.ContainerColor, ContainerOpacity
             veil = Flat(shade { it.scrim.copy(alpha = 0.32f) }),
@@ -70,6 +93,7 @@ object PlainSkin : Skin {
         Shapes(
             control = RoundedCornerShape(24.dp), // half of touch
             bar = RectangleShape,
+            menu = ShapeDefaults.ExtraSmall, // MenuTokens.ContainerShape
             // SheetBottomTokens.DockedContainerShape, which is ShapeTokens.CornerExtraLargeTop
             sheet =
                 ShapeDefaults.ExtraLarge.copy(
@@ -113,6 +137,7 @@ object PlainSkin : Skin {
             line = 4.dp, // LinearProgressIndicatorTokens.Height
             scroll = DpSize(4.dp, 48.dp), // DragHandleTokens.Width, Height
             scrollHeld = DpSize(12.dp, 52.dp), // DragHandleTokens.PressedWidth, PressedHeight
+            menu = 280.dp, // DropdownMenuItemDefaultMaxWidth in Menu.kt
             sheet = 640.dp, // BottomSheetDefaults.SheetMaxWidth
             dialog = 560.dp, // DialogMaxWidth in AlertDialog.kt
         )

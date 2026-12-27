@@ -36,6 +36,7 @@ data class State(
     val sheet: Boolean = false,
     val asks: Boolean = false,
     val deleted: Boolean = false,
+    val chosen: String? = null,
 ) : Serializable {
     private companion object {
         private const val serialVersionUID = 1L
@@ -237,8 +238,7 @@ fun next(state: State, event: Event): State =
         is Changed -> changed(state, event.source.value, event.value)
         is Dismissed ->
             // A sheet that closes takes its dialog along (P3.4).
-            if (event.source.value == "sheet") state.copy(sheet = false, asks = false)
-            else state.copy(asks = false)
+            state.copy(sheet = state.sheet && event.source != Id("sheet"), asks = false)
     }
 
 private fun tapped(state: State, id: String): State =
@@ -257,7 +257,7 @@ private fun tapped(state: State, id: String): State =
         "delete.cancel" -> state.copy(asks = false)
         "delete.confirm" -> state.copy(asks = false, deleted = true)
         "open.restore" -> state.copy(deleted = false)
-        else -> state
+        else -> if (id.startsWith("menu.")) state.copy(chosen = id) else state
     }
 
 private fun changed(state: State, slider: String, value: Float): State =

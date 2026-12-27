@@ -82,5 +82,6 @@ class CatalogueTest {
         val deleted = asked.after("delete.confirm")
         assertEquals(opens.copy(deleted = true), deleted)
         assertEquals(opens, deleted.after("open.restore"))
+        assertEquals("menu.sheet.copy", sheet.after("menu.sheet.copy").chosen)
     }
 }

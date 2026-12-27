@@ -128,6 +128,23 @@ class ProblemsTest {
     }
 
     @Test
+    fun menus() {
+        fun item(id: String, vararg menu: Action) = Action(Id(id), id, menu = menu.asList())
+        fun rows(vararg menu: Action) = group(GroupKind.List, item("owner", *menu))
+        fun over(kind: PresentationKind, content: Group) =
+            Screen(
+                Id("outer"),
+                "Outer",
+                opens = Presentation(kind, Screen(Id("over"), "Over", content = listOf(content))),
+            )
+        val deep = rows(item("item"), item("more", item("deep")))
+        count(0, over(PresentationKind.Sheet, deep))
+        count(1, over(PresentationKind.Dialog, deep))
+        count(1, outer(content = rows(item("more", item("deep", item("deeper"))))))
+        count(2, outer(content = rows(item("owner", item("owner"), item(" ")))))
+    }
+
+    @Test
     fun faultsInside() {
         val list = group(GroupKind.List, pick(" ", true))
         val inside = Screen(Id("inner"), "Inner", header = listOf(list))

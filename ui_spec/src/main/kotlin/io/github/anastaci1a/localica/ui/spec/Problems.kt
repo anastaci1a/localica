@@ -10,7 +10,9 @@ fun problems(screen: Screen): List<String> = buildList {
     val opened = generateSequence(pages.last().opens) { it.shows.opens }.toList()
     val screens = pages + opened.map { it.shows }
     val groups = screens.flatMap { it.header + it.content + it.navigation }
-    val elements = groups.flatMap { it.elements }
+    val items = groups.flatMap { it.elements }.filterIsInstance<Action>().flatMap { it.menu }
+    val last = items.flatMap { it.menu }
+    val elements = groups.flatMap { it.elements } + items + last
     val ids = screens.map { it.id } + groups.map { it.id } + elements.map { it.id }
 
     for ((id, count) in ids.groupingBy { it }.eachCount()) {
@@ -40,6 +42,9 @@ fun problems(screen: Screen): List<String> = buildList {
         val name = each.id.value
         rule(each.opens == null, "The screen $name opens something beside the screen inside it.")
     }
+    for (item in last) {
+        rule(item.menu.isEmpty(), "The item ${item.id.value} of a submenu has a menu.")
+    }
     for (each in opened) opened(each)
     for (each in screens) areas(each)
 }
@@ -53,13 +58,18 @@ private fun MutableList<String>.opened(each: Presentation) {
     val shows = each.shows
     val name = shows.id.value
     val next = shows.opens?.kind
+    val sheet = each.kind == PresentationKind.Sheet
     rule(
         shows.header.isEmpty() && shows.navigation.isEmpty() && shows.inside == null,
         "The opened screen $name holds more than content.",
     )
     rule(
-        next == null || (each.kind == PresentationKind.Sheet && next == PresentationKind.Dialog),
+        next == null || (sheet && next == PresentationKind.Dialog),
         "The opened screen $name opens something, which only a sheet may, and only a dialog.",
+    )
+    rule(
+        sheet || shows.content.flatMap { it.elements }.none { it is Action && it.menu.any() },
+        "An action in the dialog $name has a menu.",
     )
 }
 

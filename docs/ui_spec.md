@@ -21,7 +21,7 @@ A list may have `columns`: how many of its elements are side by side. At 1 they 
 
 The number is a setting of the person, not a design of the screen, so it names no look (P1.1). How wide a tile is follows from the window. No type prevents a fixed number: it would be a fault of the app, like a look in words.
 
-A screen says with `opens` what lies open over it. How that comes and goes is up to the [renderer](ui_renderer.md#purpose).
+A screen says with `opens` what lies open over it. How that comes and goes is up to the [renderer](opening.md).
 
 | Contract line    | What a screen opens: `Presentation`                                                                                                                         |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -35,6 +35,10 @@ A screen says with `opens` what lies open over it. How that comes and goes is up
 | How it is judged | By reading a screen                                                                                                                                         |
 
 A source that is not in view is no fault, and `problems` does not check it. The thing then comes from the middle of its own place.
+
+An `Action` may have a `menu`: a list of actions. A tap on it then opens the menu, and the app hears only the item that was chosen. It cannot open the menu or see that it is open (P3.1).
+
+An item may have a menu of its own, a submenu. The [renderer](opening.md#a-menu) decides where a menu lies and how it changes.
 
 A slider has a `Sort`, which says what its value is. How each sort looks and answers is up to the [skin](ui_skin.md#purpose).
 
@@ -70,7 +74,7 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 | How it is proven | [`ProblemsTest`](../ui_spec/src/test/kotlin/io/github/anastaci1a/localica/ui/spec/ProblemsTest.kt)          |
 | How it is judged | Not by eye                                                                                                  |
 
-1. An id is used once: by a screen, a group or an element.
+1. An id is used once: by a screen, a group, an element or an item of a menu.
 2. A label is not blank.
 3. A toolbar holds only actions.
 4. A tab bar holds only picks, and exactly one is selected.
@@ -83,6 +87,7 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 11. A screen with a screen inside opens nothing. The one inside does.
 12. An opened screen holds only content: no header, no navigation and no screen inside.
 13. A sheet opens only a dialog, and a dialog opens nothing.
+14. An item of a submenu has no menu, and neither has an action in a dialog.
 
 ## Usage
 
@@ -118,6 +123,13 @@ val question = Screen(Id("question"), "Forget this network?")
 val opens = Presentation(PresentationKind.Dialog, question, source = Id("wifi"))
 ```
 
+An action with a menu needs no state. `Tapped` names the chosen item:
+
+```kotlin
+val delete = Action(Id("row.delete"), "Delete", role = Role.Destructive)
+val row = Action(Id("row"), "A song", menu = listOf(delete))
+```
+
 A test of the app runs `problems` over each of its screens:
 
 ```kotlin
@@ -138,7 +150,7 @@ A group's elements may be any `List`. An app with many thousand things gives a l
 | `Group`            | Elements that belong together, with a kind and perhaps columns                                |
 | `GroupKind`        | List, toolbar or tab bar                                                                      |
 | `Element`          | One thing in a group: one of the six below                                                    |
-| `Action`           | Something to tap. Reports `Tapped`                                                            |
+| `Action`           | Something to tap, perhaps with a menu. Reports `Tapped`                                       |
 | `Switch`           | On or off by itself. Reports `Switched`                                                       |
 | `Pick`             | One of its group. Reports `Tapped`                                                            |
 | `Slider`           | A value from 0 to 1, with a sort and perhaps steps. Reports `Changed`                         |
@@ -148,7 +160,7 @@ A group's elements may be any `List`. An app with many thousand things gives a l
 | `Sort`             | What the value of a slider is: a plain value, a level or a progress                           |
 | `Role`             | What an action means: normal, primary or destructive                                          |
 | `Event`            | What the app hears: one of the four below, with the id of its element or of the opened screen |
-| `Tapped`           | An action or a pick was tapped                                                                |
+| `Tapped`           | An action, an item of a menu or a pick was tapped                                             |
 | `Switched`         | A switch was set to the other side                                                            |
 | `Changed`          | A slider was set to another value                                                             |
 | `Dismissed`        | An opened screen was asked to close                                                           |

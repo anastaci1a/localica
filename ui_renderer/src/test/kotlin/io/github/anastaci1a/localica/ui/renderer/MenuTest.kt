@@ -1,0 +1,70 @@
+package io.github.anastaci1a.localica.ui.renderer
+
+import io.github.anastaci1a.localica.ui.spec.Action
+import io.github.anastaci1a.localica.ui.spec.Dismissed
+import io.github.anastaci1a.localica.ui.spec.Element
+import io.github.anastaci1a.localica.ui.spec.Group
+import io.github.anastaci1a.localica.ui.spec.GroupKind
+import io.github.anastaci1a.localica.ui.spec.Id
+import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Tapped
+import io.github.anastaci1a.localica.ui.spec.Text
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class MenuTest {
+    private val more = item("more", item("rename"), item("move"))
+    private val owner = item("owner", item("copy"), more)
+    private val open = MenuOpen(owner, Id("rows"), 0)
+    private val inMore = open.copy(submenu = more.id)
+
+    private fun item(id: String, vararg menu: Action) = Action(Id(id), id, menu = menu.asList())
+
+    @Test
+    fun theAppHearsOnlyAChosenItem() {
+        val rename = Tapped(Id("rename"))
+        assertEquals(inMore to null, open.after(Tapped(more.id)))
+        assertEquals(null to rename, inMore.after(rename))
+        assertEquals(open to null, inMore.after(Tapped(more.id)))
+        assertEquals(null to null, inMore.after(Dismissed(more.id)))
+    }
+
+    @Test
+    fun aSubmenuStartsWithTheWayBackAndBackGoesThere() {
+        val rows = inMore.screen().content.single().elements
+        assertEquals(listOf(item("more"), item("rename"), item("move")), rows)
+        assertEquals(open, inMore.up())
+        assertNull(open.up())
+    }
+
+    @Test
+    fun aMenuIsKeptOnlyWhileItsOwnerIsOnTheInnermostScreen() {
+        fun MenuOpen.on(vararg rows: Element): MenuOpen? {
+            val list = Group(group, GroupKind.List, rows.asList())
+            return under(Screen(Id("page"), "Page", content = listOf(list)), emptyMap())
+        }
+        val changed = owner.copy(menu = listOf(item("copy")))
+        assertEquals(inMore, inMore.on(owner))
+        assertEquals(open.copy(owner = changed), inMore.on(changed))
+        assertEquals(open.copy(place = 2), open.on(item("one"), item("two"), owner))
+        // The owner is on the page, and a dialog is described over it.
+        assertNull(open.under(Screen(Id("dialog"), "Dialog"), emptyMap()))
+        for (other in listOf(item("one", item("copy")), item("owner"), Text(owner.id, "Owner"))) {
+            assertNull(open.on(other))
+        }
+    }
+
+    @Test
+    fun aMenuRestsInTheRoomWhereverItsOwnerIs() {
+        fun rests(owner: Int, size: Int = 30) =
+            listOf(Edge(owner + 10f, false), Edge(owner + 0f, true)).fit(size, 100).start(size, 100)
+        for (owner in 0..60) assertEquals(owner + 10f, rests(owner))
+        for (owner in 61..90) assertEquals(owner - 30f, rests(owner))
+        // Beside neither side of the owner, it is as near to the first as it can be.
+        assertEquals(
+            listOf(0f, 70f, 40f, 0f),
+            listOf(rests(-50), rests(150), rests(50, 60), rests(50, 130)),
+        )
+    }
+}

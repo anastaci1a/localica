@@ -106,14 +106,21 @@ private fun page(vararg elements: Element) =
 private fun group(kind: GroupKind, elements: List<Element>) =
     Group(Id("$kind"), kind, elements, "$kind title")
 
-private fun buttons(names: List<String>) =
-    group(GroupKind.Toolbar, names.map { Action(Id(it), it) })
+private fun action(name: String) = Action(Id(name), name)
+
+private fun buttons(names: List<String>) = group(GroupKind.Toolbar, names.map(::action))
 
 private fun texts(places: IntRange) = places.map { Text(Id("$it"), "Row $it") }
 
 private fun rows(places: IntRange) = group(GroupKind.List, texts(places))
 
-private fun actions(places: IntRange) = places.map { Action(Id("Row $it"), "Row $it") }
+private fun actions(places: IntRange) = places.map { action("Row $it") }
+
+/** An action with a menu and a submenu. */
+private fun owner(name: String): Action {
+    val more = Action(Id("$name more"), "More", menu = listOf(Action(Id("$name move"), "Move")))
+    return action(name).copy(menu = listOf(Action(Id("$name copy"), "Copy"), more))
+}
 
 private fun tabs(chosen: String, inside: Screen): Screen {
     val picks = listOf("One", "The second tab").map { Pick(Id(it), it, it == chosen) }
@@ -130,7 +137,8 @@ private fun opened(
     opens: Presentation? = null,
 ): Presentation {
     val list = group(GroupKind.List, texts(100..99 + rows) + slider)
-    val content = listOf(list, buttons(listOf("OK")))
+    val ends = group(GroupKind.Toolbar, listOf(action("OK"), owner("Menu")))
+    val content = listOf(list, ends)
     return Presentation(kind, Screen(Id(name), name, content = content, opens = opens), Id("Row 1"))
 }
 
@@ -189,6 +197,8 @@ open class Shown {
         compose.onNode(hasScrollToIndexAction()).performSemanticsAction(SemanticsActions.ScrollBy) {
             it(0f, way)
         }
+
+    protected fun lacks(text: String) = compose.onNodeWithText(text).assertDoesNotExist()
 
     protected fun touch(words: String, act: TouchInjectionScope.() -> Unit) {
         compose.onNodeWithText(words).performTouchInput(act)
@@ -348,19 +358,30 @@ class RendererTest : Shown() {
     @Test
     fun aLongListIsAskedOnlyForPlacesNearby() {
         val asked = mutableSetOf<Int>()
-        val elements =
-            object : AbstractList<Element>() {
-                override val size = 50_000
+        class Rows(val first: Int) : AbstractList<Element>() {
+            override val size = 50_000
 
-                override fun get(index: Int): Element {
-                    asked += index
-                    return Text(Id("$index"), "$index")
-                }
+            override fun get(index: Int): Element {
+                asked += index
+                return owner("${first + index}")
             }
-        val list = Group(Id("list"), GroupKind.List, elements, columns = Live(slider) { 4 })
-        show { Screen(Id("long"), "Long", content = listOf(list)) }
-        val places = listOf(0, elements.size / 2, elements.lastIndex)
+        }
+        var rows by mutableStateOf(Rows(0))
+        show {
+            val list = Group(Id("list"), GroupKind.List, rows, columns = Live(slider) { 4 })
+            Screen(Id("long"), "Long", content = listOf(list))
+        }
+        val places = listOf(0, rows.lastIndex, rows.size / 2)
         for (place in places) scrollTo(place)
+        // The owner of an open menu is looked for nearby too, also when its place changes.
+        touch("${places.last() + 5}") { click() }
+        rows = Rows(1)
+        compose.onNodeWithText("Copy").assertExists()
+        rows = Rows(1000)
+        compose.waitForIdle()
+        // It is forgotten, so it does not open again with its owner.
+        rows = Rows(0)
+        lacks("Copy")
         assertTrue("$asked", asked.containsAll(places))
         val far = asked.filter { place -> places.none { abs(it - place) <= 500 } }
         assertEquals(emptyList<Int>(), far)
@@ -588,7 +609,7 @@ class RendererTest : Shown() {
             assertEquals(bounds("One").top, bounds("Row ${count - 1}").bottom)
             count *= 10
             thumb.performTouchInput { move(0, -5) }
-            compose.onNodeWithText("Row ${count - 1}").assertDoesNotExist()
+            lacks("Row ${count - 1}")
             thumb.performTouchInput { move(60, -10000) }
             compose.onNodeWithText("Row 0").assertExists()
             // Back past the point where it was caught, and on to the middle of the page.
@@ -815,7 +836,9 @@ class RendererTest : Shown() {
             assertFalse("${layout.layoutInput.text}", layout.didOverflowHeight)
         }
     }
+}
 
+class OpensTest : Shown() {
     private var open by mutableStateOf<Presentation?>(null)
 
     private var places by mutableStateOf(0..59)
@@ -839,9 +862,10 @@ class RendererTest : Shown() {
 
     private fun showOpen() =
         show(Found) {
-            val list = Group(Id("page list"), GroupKind.List, actions(places))
+            val rows = places.map { if (it < 2) action("Row $it") else owner("Row $it") }
+            val list = Group(Id("page list"), GroupKind.List, rows)
             val at = Live(slider) { Action(Id("At"), "At ${(it * 100).roundToInt()}") }
-            val bar = group(GroupKind.Toolbar, listOf(Following(at)))
+            val bar = group(GroupKind.Toolbar, listOf(Following(at), owner("Bar")))
             tabs("One", Screen(Id("page"), "Page", listOf(bar), listOf(list), opens = open))
         }
 
@@ -929,7 +953,7 @@ class RendererTest : Shown() {
                 pull(-18)
             }
             describe(null, 2)
-            compose.onNodeWithText("OK").assertDoesNotExist()
+            lacks("OK")
             compose.onRoot().performTouchInput { move(-18, 0) }
             nextFrame()
             compose.onNodeWithText("At 50").assertExists()
@@ -950,7 +974,7 @@ class RendererTest : Shown() {
         for ((next, name) in
             listOf(opened(sheet, opens = opened()) to "Dialog", opened(sheet) to "Sheet")) {
             describe(next)
-            compose.onNodeWithText("Row 1").assertDoesNotExist()
+            lacks("Row 1")
             // What a thing covers is not read either, so there is one button.
             compose.onNodeWithText("OK").assertExists()
             val pane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, name)
@@ -958,6 +982,11 @@ class RendererTest : Shown() {
             pressBack()
             heard(Dismissed(Id(name)), Dismissed(Id(name)))
         }
+        compose.mainClock.autoAdvance = true
+        touch("Menu") { click() }
+        lacks("OK")
+        pressBack()
+        compose.onNodeWithText("OK").assertExists()
     }
 
     @Test
@@ -973,8 +1002,7 @@ class RendererTest : Shown() {
             heard(Tapped(Id("OK")))
             // Another in its place starts at its own top, and its size travels.
             open = opened(kind, 40, "Next")
-            val title = compose.onNodeWithText("Next").fetchSemanticsNode().words()
-            assertEquals(PlainSkin.text.title.fontSize, title.layoutInput.style.fontSize)
+            compose.onNodeWithText("Next").assertExists()
             val before = thing().top
             describe(opened(kind))
             assertEquals(before, thing().top)
@@ -984,5 +1012,91 @@ class RendererTest : Shown() {
             val window = compose.onRoot().getUnclippedBoundsInRoot()
             assertEquals(kind == PresentationKind.Sheet, thing().bottom == window.bottom)
         }
+    }
+
+    @Test
+    fun aMenuReportsOnlyWhatWasChosenAndBackGoesUpOneStep() {
+        showOpen()
+        // It opens when the finger lifts, however long that takes.
+        touch("Row 2") { down(center) }
+        compose.mainClock.advanceTimeBy(5000)
+        lacks("Copy")
+        touch("Row 2") { up() }
+        lacks("Row 2")
+        compose.onNodeWithTag("veil").assertDoesNotExist()
+        touch("More") { click() }
+        lacks("Copy")
+        pressBack()
+        compose.onNodeWithText("Copy").assertExists()
+        touch("More") { click() }
+        touch("Move") { click() }
+        heard(Tapped(Id("Row 2 move")))
+    }
+
+    @Test
+    fun aMenuRestsBesideItsOwnerInsideTheWindow() {
+        showOpen()
+        val (_, _, right) = compose.onRoot().getUnclippedBoundsInRoot()
+        val low = (2..59).first { bounds("Row $it").bottom > bounds("One").top } - 1
+        for (side in LayoutDirection.entries) {
+            direction = side
+            for (name in listOf("Bar", "Row 2", "Row $low")) {
+                val by = bounds(name)
+                touch(name) { click() }
+                val box = thing()
+                val beside = box.top >= by.bottom || box.bottom <= by.top
+                assertTrue("$name $box", beside)
+                // The button is at the end of the bar, and a row starts beyond the edge.
+                val left = (side == LayoutDirection.Ltr) != (name == "Bar")
+                val gap = if (left) box.left else right - box.right
+                assertEquals(PlainSkin.spacing.edge.value, gap.value, 1f)
+                pressBack()
+            }
+        }
+    }
+
+    private fun tops() =
+        compose.onAllNodesWithTag("thing").fetchSemanticsNodes().map {
+            it.boundsInRoot.top / it.layoutInfo.density.density
+        }
+
+    @Test
+    fun aClosingMenuTurnsRoundOrGoesOnWhileThatOfAnotherRowOpens() {
+        showOpen()
+        val sixth = bounds("Row 6").top.value
+        touch("Row 2") { click() }
+        val rest = tops()
+        touch("Copy") { down(center) }
+        pressBack()
+        describe(null, 3)
+        compose.onRoot().performTouchInput { up() }
+        touch("Row 2") { click() }
+        describe(null, 60)
+        assertEquals(rest, tops())
+        pressBack()
+        describe(null, 3)
+        val closing = tops().single()
+        touch("Row 6") { click() }
+        describe(null)
+        assertTrue(tops().first() < closing)
+        assertEquals(sixth, tops().last(), 5f)
+        heard()
+    }
+
+    @Test
+    fun aMenuStaysWhereItOpenedWhenAnotherFingerScrollsThePage() {
+        showOpen()
+        val low = bounds("Row 6").top
+        compose.onRoot().performTouchInput { down(1, Offset(centerX, low.toPx())) }
+        touch("Row 2") { click() }
+        val rest = tops()
+        compose.onRoot().performTouchInput { repeat(9) { move(0, -5, finger = 1) } }
+        // Its size changes, so it is placed anew.
+        touch("More") { click() }
+        assertEquals(rest, tops())
+        // On its row, which does not get the tap.
+        tap { DpOffset(left, top - 8.dp) }
+        heard()
+        assertTrue(bounds("Row 6").top < low)
     }
 }

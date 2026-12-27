@@ -9,7 +9,11 @@ sealed interface Element {
     val label: String
 }
 
-/** Something to tap: a button in a toolbar, a row in a list. Reports [Tapped]. */
+/**
+ * Something to tap: a button in a toolbar, a row in a list, an item in a menu. Reports [Tapped].
+ * With a [menu], a tap opens the menu and reports nothing: the app hears only the item that was
+ * chosen (P3.1). An item with a menu of its own shows it in the same place, one level deep.
+ */
 data class Action(
     override val id: Id,
     override val label: String,
@@ -18,6 +22,7 @@ data class Action(
     val detail: String? = null,
     val role: Role = Role.Normal,
     val enabled: Boolean = true,
+    val menu: List<Action> = emptyList(),
 ) : Element
 
 /** On or off by itself. Reports [Switched]. */

@@ -1,0 +1,87 @@
+# What opens
+
+How a sheet, a dialog and a menu open over a page, lie there and close. This is a part of the [renderer](ui_renderer.md), and it is the same for everything that opens (P7.1 of the [principles](principles.md)).
+
+## The way out and back
+
+Everything that opens is a screen. It grows out of the element it names as its source and shrinks back into it. The skin draws the [way between the two](ui_skin.md#purpose).
+
+An app describes a sheet or a dialog with [`opens`](ui_spec.md#purpose), and it is open for as long as it is described. A menu is described on its owner, an action. The renderer opens and closes it by itself.
+
+| Contract line    | What opens                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Show an opened screen over the page                                                                                                                                                                                                                                                                                                                                                                                               |
+| Given            | The screen that is open and its source, or nothing, and whether it is a menu                                                                                                                                                                                                                                                                                                                                                      |
+| Can be           | Closed, opening, open or closing, and turned round at any moment                                                                                                                                                                                                                                                                                                                                                                  |
+| Reports          | The events of its elements. `Dismissed` with its id for a tap beside it and for a screen reader's dismiss                                                                                                                                                                                                                                                                                                                         |
+| Always true      | Its closed end is its source while that is in view, and never jumps. What does not fit is reached by scrolling inside it. While it is open it is a pane with its title, and what it covers is not read                                                                                                                                                                                                                            |
+| Relies on        | The skin's `appear`. Compose: a later sibling with pointer input takes the touch from those below, and what the first pass consumes reaches no control inside. A finger that lifts counts as a tap however far it went, unless its drag is taken                                                                                                                                                                                  |
+| How it is proven | [`OpeningTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/OpeningTest.kt): the closed end. [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the way from the source and back, a source that moved or is gone, two turns, and for a sheet and a dialog the touches, the pane, one taller than the window and another in its place |
+| How it is judged | By eye: the travel and the veil. By hand: turning it round, and what a screen reader says and where it goes                                                                                                                                                                                                                                                                                                                       |
+
+A dialog rests in the middle of the safe area, a `spacing.edge` from its sides. A sheet rests at the bottom edge of the window, over the tab bar, and its content ends above the system's bar. Each is as wide as the skin says where the window allows it, and as tall as its content.
+
+A dialog or a menu can lie over a sheet. Behind a sheet and a dialog lies a veil that dims. A menu dims nothing.
+
+## A menu
+
+| Contract line    | A menu                                                                                                                                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Show the items of an action beside it                                                                                                                                                                                                                                     |
+| Given            | An `Action` with a [`menu`](ui_spec.md#purpose), and its place in its group                                                                                                                                                                                               |
+| Can be           | Closed, at its items, or at those of one submenu                                                                                                                                                                                                                          |
+| Reports          | `Tapped` of the chosen item, and nothing else (P3.1)                                                                                                                                                                                                                      |
+| Always true      | It opens when a finger lifts from its owner, and a chosen item closes it. At most one is open. Its owner is on the innermost described screen. It lies inside the safe area, and stays where it opened                                                                    |
+| Relies on        | Ids that are used once                                                                                                                                                                                                                                                    |
+| How it is proven | [`MenuTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/MenuTest.kt): what the app hears, the way back, the owner and the place. `RendererTest`: a menu from a bar, a row and a sheet, the touches, two owners, and a list of 50,000 owners |
+| How it is judged | By hand: a menu at each edge of the window. By eye: how a submenu takes the menu's place                                                                                                                                                                                  |
+
+It rests below its owner if there is room, else above. Its start edge is on the owner's, else its end edge. If neither fits, it is as near as the safe area allows. The sides are chosen once, when it opens, so a submenu of another size stays at the same edges.
+
+An item with a menu of its own shows that submenu in the same box. The first row of a submenu has the label of that item and leads back, as Back does.
+
+Each owner's menu is a thing of its own. One can therefore close into its row while the menu of another row opens.
+
+The owner is looked for at its last place, and from there up to 200 places away. That is as far as a list in Compose looks for a row by its id, so a long list is not built for it.
+
+## Touches
+
+For a touch a box is the one it has at that moment (P6.3). The veil belongs to what lies below, but takes its touches while the thing is open. That of a menu does the same unseen.
+
+| The finger lands | While it opens or is open                                                                            | While it closes                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| On its box       | Its controls answer                                                                                  | Nothing happens, also not below it |
+| Beside it        | A tap reports `Dismissed`, or closes the menu unheard. A drag does nothing. Nothing below is reached | What lies below gets it            |
+
+A finger that is down in a thing when it begins to close does nothing more. A control it held returns and reports nothing.
+
+The finger that opens a menu has lifted by then, however long it was down. It can therefore not choose an item in the same touch.
+
+Two limits are known. A box smaller than 48 dp on its way also takes a touch close beside it, as every small control does in Compose. A finger that was already down on the page or in the sheet when something opened still counts there.
+
+## What happens meanwhile
+
+| This happens                                                                | To a sheet or a dialog                                                              |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| It is no longer described while it opens                                    | It turns round where it is, with the speed it has                                   |
+| It is described again while it closes                                       | It turns round the same way and answers again                                       |
+| Its source moves                                                            | The closed end follows it in every frame                                            |
+| Its source leaves the view, or another source is described, during a travel | The closed end stays where it was until the travel ends                             |
+| Its source lies under a bar                                                 | It counts as in view. The thing travels over the bar                                |
+| Its source is not in view when a travel starts                              | It comes from, or shrinks into, the middle of its own box                           |
+| Another screen is described in its place                                    | The content is new at once and at its own top. The size travels, and nothing closes |
+| A sheet with a dialog over it is no longer described                        | Both close at once, and the dialog goes to its row in the sheet                     |
+| The phone is turned                                                         | It is shown at rest                                                                 |
+
+A menu travels in the same way, and its owner is its source. The renderer alone holds which menu is open and at which submenu, and the app hears of none of this:
+
+| This happens                                                          | To an open menu                                                                                 |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Its owner is described anew                                           | It shows the items now described, or closes if there are none. It leaves a submenu that is gone |
+| Its owner goes, moves to another group, or moves more than 200 places | It closes into its own middle, or into its owner if that is still in view                       |
+| The page scrolls, as by a finger that was already down                | It stays where it opened. It closes into its owner where that is then                           |
+| A sheet or a dialog is described, or another tab                      | It is forgotten and closes                                                                      |
+| The sheet it was opened in closes                                     | It closes with it                                                                               |
+| Its owner is tapped while it closes                                   | It turns round where it is                                                                      |
+| Another owner is tapped while it closes                               | It goes on closing, and the other menu opens                                                    |
+| The phone is turned                                                   | It is forgotten                                                                                 |

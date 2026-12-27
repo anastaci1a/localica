@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -66,8 +67,9 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
     val appearance = Appearance(if (isSystemInDarkTheme()) Tone.Dark else Tone.Light)
     val live = remember { mutableStateMapOf<Id, Float>() }
     val spots = remember { mutableMapOf<Id, LayoutCoordinates>() }
+    val menu = remember { mutableStateOf<MenuOpen?>(null) }
     val stage =
-        remember(skin, appearance, onEvent) { Stage(skin, appearance, live, spots, onEvent) }
+        remember(skin, appearance, onEvent) { Stage(skin, appearance, live, spots, menu, onEvent) }
     val screens = generateSequence(screen) { it.inside }.toList()
     val shown = screens.last()
     val page = skin.materials.content
@@ -75,7 +77,12 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
     val places = rememberSaveableStateHolder()
     val sheet = shown.opens?.takeIf { it.kind == PresentationKind.Sheet }
     val dialog = (sheet?.shows ?: shown).opens
-    val closes = (dialog ?: sheet)?.shows?.id?.let { { onEvent(Dismissed(it)) } }
+    val innermost = (dialog ?: sheet)?.shows
+    val open = menu.value?.under(innermost ?: shown, live)
+    SideEffect { menu.value = open }
+    val closes =
+        if (open != null) ({ menu.value = menu.value?.up() })
+        else innermost?.let { { onEvent(Dismissed(it.id)) } }
     // What something covers is not read.
     val read = if (closes == null) Modifier else Modifier.clearAndSetSemantics {}
     Framed(with(page) { read.fillMaxSize().rest(RectangleShape, null, appearance) }) { room ->
@@ -106,7 +113,8 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
             }
         }
     }
-    Opening(sheet, stage, covered = dialog != null)
+    Opening(sheet, stage)
+    Menus(open, stage)
     Opening(dialog, stage)
 }
 
@@ -170,7 +178,8 @@ internal fun Page(
             item(key, { GridItemSpan(maxLineSpan) }) {
                 content(Modifier.animateItem(move(), move(), move()))
             }
-        line(screen.id.value) {
+        // Not the id alone, which in a submenu is also that of its first row.
+        line(screen.id.value to null) {
             if (top != null) top() else Words(screen.title, title, stage.appearance, it.head(skin))
         }
         for (group in screen.content) {
@@ -194,7 +203,8 @@ internal fun Page(
                     { it % TYPES },
                 ) {
                     ElementView(
-                        group.elements[it],
+                        group,
+                        it,
                         Context(group.kind, surface, tile = tile),
                         stage,
                         Modifier.animateItem(move(), move(), move()),

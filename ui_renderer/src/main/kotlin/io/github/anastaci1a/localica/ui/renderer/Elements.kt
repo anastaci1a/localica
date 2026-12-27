@@ -65,10 +65,10 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
     val gap = Arrangement.spacedBy(stage.skin.spacing.gap)
     FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
         val share = if (group.kind == GroupKind.TabBar) Modifier.weight(1f) else Modifier
-        for (element in group.elements) {
-            key(element.id) {
+        for (at in group.elements.indices) {
+            key(group.elements[at].id) {
                 Box(share, propagateMinConstraints = true) {
-                    ElementView(element, Context(group.kind, surface), stage)
+                    ElementView(group, at, Context(group.kind, surface), stage)
                 }
             }
         }
@@ -76,19 +76,20 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
 }
 
 /**
- * [described] as its recipe in [place] says: its surface, what it answers, its parts and its
- * control.
+ * The element [at] a place of [group] as its recipe in [place] says: its surface, what it answers,
+ * its parts and its control.
  */
 @Composable
 internal fun ElementView(
-    described: Element,
+    group: Group,
+    at: Int,
     place: Context,
     stage: Stage,
     modifier: Modifier = Modifier,
 ) {
     val skin = stage.skin
     val appearance = stage.appearance
-    val element = if (described is Following) described.live.now(stage.live) else described
+    val element = group.elements[at].now(stage.live)
     val (kind, context) =
         when (element) {
             is Action -> Kind.Action to place.copy(role = element.role, enabled = element.enabled)
@@ -110,7 +111,9 @@ internal fun ElementView(
         modifier
             .surface(recipe, appearance)
             .onPlaced { stage.places[element.id] = it }
-            .answers(element, touch, stage.onEvent)
+            .answers(element, touch, stage.onEvent) {
+                stage.menu.value = MenuOpen(it, group.id, at)
+            }
             .heightIn(skin.spacing.touch)
             .padding(skin.spacing.edge, skin.spacing.gap)
     DisposableEffect(element.id) { onDispose { stage.places -= element.id } }
@@ -132,16 +135,20 @@ internal fun ElementView(
     }
 }
 
-/** What a finger and a screen reader can do with [element], a drag aside. */
+/**
+ * What a finger and a screen reader can do with [element], a drag aside. A tap on an action with a
+ * menu [opens] it and reports nothing.
+ */
 private fun Modifier.answers(
     element: Element,
     touch: Indication,
     onEvent: (Event) -> Unit,
+    opens: (Action) -> Unit,
 ): Modifier =
     when (element) {
         is Action ->
             clickable(null, touch, element.enabled, role = Role.Button) {
-                onEvent(Tapped(element.id))
+                if (element.menu.isEmpty()) onEvent(Tapped(element.id)) else opens(element)
             }
         is Switch ->
             toggleable(element.selected, null, touch, element.enabled, Role.Switch) {

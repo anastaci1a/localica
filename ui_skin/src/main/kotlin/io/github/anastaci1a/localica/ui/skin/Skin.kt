@@ -46,7 +46,7 @@ data class Materials(
 /**
  * One surface. [rest] draws it in [shape], in [fill] or in its own color when that is null. [touch]
  * is how it answers a finger. [appear] draws something that opens and closes, the whole [way]
- * between its two places, and ends in [rest] (P2.2). See docs/ui_skin.md.
+ * between its two places, and by default ends in [rest] (P2.2). See docs/ui_skin.md.
  */
 interface Material {
     fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier
@@ -70,7 +70,13 @@ data class Shade(val light: Color, val dark: Color) {
  * The outline of a control and of its parts, of the bars at the top and bottom, and of each thing
  * that opens.
  */
-data class Shapes(val control: Shape, val bar: Shape, val sheet: Shape, val dialog: Shape)
+data class Shapes(
+    val control: Shape,
+    val bar: Shape,
+    val menu: Shape,
+    val sheet: Shape,
+    val dialog: Shape,
+)
 
 /** The text styles, named by what they are for. A style carries no color. */
 data class TextStyles(
@@ -94,8 +100,8 @@ data class Colors(
 )
 
 /**
- * Every size and gap a skin has. No recipe and no screen holds another one. A [sheet] and a
- * [dialog] are that wide where the window allows it.
+ * Every size and gap a skin has. No recipe and no screen holds another one. A [menu], a [sheet] and
+ * a [dialog] are that wide where the window allows it.
  */
 data class Spacing(
     val edge: Dp,
@@ -108,6 +114,7 @@ data class Spacing(
     val line: Dp,
     val scroll: DpSize,
     val scrollHeld: DpSize,
+    val menu: Dp,
     val sheet: Dp,
     val dialog: Dp,
 )
