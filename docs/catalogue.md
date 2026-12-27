@@ -12,27 +12,32 @@ Items is one list of 50,000 rows, to feel the scrolling and to measure it. The s
 
 On every tab the title lies large at the top of the page. As the page is scrolled it moves up with it, gets smaller and comes to rest in the bar.
 
-Opens is for what opens. Its row "Delete this row" opens a dialog that asks first:
+Opens is for what opens. "Open a sheet" opens a sheet with the Wi-Fi switch and the volume of the Controls tab. "Delete this row" opens a dialog that asks first:
 
-| Try                                | What to see                                                                              |
-| ---------------------------------- | ---------------------------------------------------------------------------------------- |
-| Tap the row                        | The dialog grows out of it to the middle of the window, and the page dims                |
-| Cancel, a tap beside it, Back      | It shrinks back into the row                                                             |
-| A tap beside it while it grows     | It turns round where it is, with its speed                                               |
-| A tap on the row while it shrinks  | It opens again from where it is                                                          |
-| Delete                             | The row goes, and the dialog shrinks into its own middle. "Bring the row back" undoes it |
-| The largest text in a short window | Both buttons are reached by scrolling inside the dialog                                  |
+| Try                                | What to see                                                                               |
+| ---------------------------------- | ----------------------------------------------------------------------------------------- |
+| Open a sheet                       | It grows out of its row to the bottom edge, over the tab bar, and the page dims           |
+| Move its switch or its slider      | They work as on the Controls tab, and a text follows. Controls then shows the same values |
+| Done, a tap beside it, Back        | It shrinks back into its row                                                              |
+| Close with a question              | A dialog opens over the sheet. Back closes the dialog first and then the sheet            |
+| Close, in that dialog              | The sheet closes and takes the dialog along                                               |
+| Delete this row                    | A dialog grows out of the row to the middle of the window, and the page dims              |
+| Cancel, a tap beside it, Back      | It shrinks back into the row                                                              |
+| A tap beside it while it grows     | It turns round where it is, with its speed                                                |
+| A tap on the row while it shrinks  | It opens again from where it is                                                           |
+| Delete                             | The row goes, and the dialog shrinks into its own middle. "Bring the row back" undoes it  |
+| The largest text in a short window | Both buttons, and "Done" in the sheet, are reached by scrolling inside                    |
 
-| Contract line    | The described screens                                                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | `catalogue` describes the whole app, and `next` answers an event                                                                                      |
-| Given            | `catalogue` a `State`; `next` a `State` and an event                                                                                                  |
-| Can be           | Any `State`: the chosen tab, two switches, four sliders from 0 to 1, the count of taps, whether the dialog is open and whether its row is gone        |
-| Reports          | `next` returns the new `State`                                                                                                                        |
-| Always true      | No screen has a problem. A pick, switch or slider that reports is described as it reported. Reset returns to the first state. What opens closes again |
-| Relies on        | [`problems`](ui_spec.md#purpose) for what a well-formed screen is                                                                                     |
-| How it is proven | [`CatalogueTest`](../catalogue/src/test/kotlin/io/github/anastaci1a/localica/catalogue/CatalogueTest.kt)                                              |
-| How it is judged | By reading: the code says what is on a screen and nothing about its look                                                                              |
+| Contract line    | The described screens                                                                                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | `catalogue` describes the whole app, and `next` answers an event                                                                                                                          |
+| Given            | `catalogue` a `State`; `next` a `State` and an event                                                                                                                                      |
+| Can be           | Any `State`: the chosen tab, two switches, four sliders from 0 to 1, the count of taps, whether the sheet is open, whether a dialog asks and whether the row is gone                      |
+| Reports          | `next` returns the new `State`                                                                                                                                                            |
+| Always true      | No screen has a problem. A pick, switch or slider that reports is described as it reported. Reset returns to the first state. What opens closes again, and a sheet takes its dialog along |
+| Relies on        | [`problems`](ui_spec.md#purpose) for what a well-formed screen is                                                                                                                         |
+| How it is proven | [`CatalogueTest`](../catalogue/src/test/kotlin/io/github/anastaci1a/localica/catalogue/CatalogueTest.kt)                                                                                  |
+| How it is judged | By reading: the code says what is on a screen and nothing about its look                                                                                                                  |
 
 | Contract line    | `CatalogueActivity`                                                                                                                                                                                                                                         |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

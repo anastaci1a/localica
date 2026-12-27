@@ -12,7 +12,7 @@ The demo app, [Localica Catalogue](docs/catalogue.md), has three tabs, in light 
 
 A slider turns the long list from rows into tiles and back while it is dragged. A page passes under the bars, and its title moves up with it, gets smaller and docks in the bar. Back brings it down again. A scroll bar shows where the page is, and a finger on its thumb takes the page anywhere.
 
-A dialog grows out of the row that opens it and shrinks back into it. It can be turned round at any moment on its way.
+A sheet and a dialog grow out of the row that opens them and shrink back into it. Each can be turned round at any moment on its way, and a dialog can lie over the sheet.
 
 ## Usage
 

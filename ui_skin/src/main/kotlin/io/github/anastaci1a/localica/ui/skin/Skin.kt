@@ -34,7 +34,7 @@ interface Skin {
 
 /**
  * The surfaces: the page, what floats over it, what lies on something floating, and the [veil] that
- * dims what a dialog covers.
+ * dims what a sheet or a dialog covers.
  */
 data class Materials(
     val content: Material,
@@ -67,9 +67,10 @@ data class Shade(val light: Color, val dark: Color) {
 }
 
 /**
- * The outline of a control and of its parts, of the bars at the top and bottom, and of a dialog.
+ * The outline of a control and of its parts, of the bars at the top and bottom, and of each thing
+ * that opens.
  */
-data class Shapes(val control: Shape, val bar: Shape, val dialog: Shape)
+data class Shapes(val control: Shape, val bar: Shape, val sheet: Shape, val dialog: Shape)
 
 /** The text styles, named by what they are for. A style carries no color. */
 data class TextStyles(
@@ -93,8 +94,8 @@ data class Colors(
 )
 
 /**
- * Every size and gap a skin has. No recipe and no screen holds another one. A [dialog] is that wide
- * where the window allows it.
+ * Every size and gap a skin has. No recipe and no screen holds another one. A [sheet] and a
+ * [dialog] are that wide where the window allows it.
  */
 data class Spacing(
     val edge: Dp,
@@ -107,6 +108,7 @@ data class Spacing(
     val line: Dp,
     val scroll: DpSize,
     val scrollHeld: DpSize,
+    val sheet: Dp,
     val dialog: Dp,
 )
 

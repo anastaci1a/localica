@@ -3,7 +3,6 @@ package io.github.anastaci1a.localica.ui.renderer
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -32,6 +31,8 @@ internal suspend fun PointerInputScope.sideways(
     try {
         do {
             val change = awaitPointerEvent().changes.first { it.id == down.id }
+            // Taken away by the system, which says so with a lift, or by a thing that closes.
+            if (change.isConsumed) return@awaitEachGesture
             val (x, y) = change.position - down.position
             val way = size.width - thumb.toPx()
             val left = (change.position.x - thumb.toPx() / 2) / way
@@ -43,14 +44,13 @@ internal suspend fun PointerInputScope.sideways(
                 val travel = (if (mirrored) start - x else x - start) / way
                 furthest = maxOf(furthest, abs(travel))
                 finger().onTravel(travel, at)
-                // A finger that the system takes away comes as a lift that is already consumed.
-                if (change.changedToUp()) {
+                if (!change.pressed) {
                     last = travel
                     inside = !change.isOutOfBounds(size, area)
                 }
                 // A list takes the finger back at the first sample left to it: RendererTest.
                 change.consume()
-            } else if (change.changedToUp()) {
+            } else if (!change.pressed) {
                 finger().onTap(at)
             }
         } while (change.pressed)

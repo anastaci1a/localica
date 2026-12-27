@@ -5,6 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ShapeDefaults
@@ -69,6 +70,12 @@ object PlainSkin : Skin {
         Shapes(
             control = RoundedCornerShape(24.dp), // half of touch
             bar = RectangleShape,
+            // SheetBottomTokens.DockedContainerShape, which is ShapeTokens.CornerExtraLargeTop
+            sheet =
+                ShapeDefaults.ExtraLarge.copy(
+                    bottomStart = ZeroCornerSize,
+                    bottomEnd = ZeroCornerSize,
+                ),
             dialog = ShapeDefaults.ExtraLarge, // DialogTokens.ContainerShape
         )
 
@@ -106,6 +113,7 @@ object PlainSkin : Skin {
             line = 4.dp, // LinearProgressIndicatorTokens.Height
             scroll = DpSize(4.dp, 48.dp), // DragHandleTokens.Width, Height
             scrollHeld = DpSize(12.dp, 52.dp), // DragHandleTokens.PressedWidth, PressedHeight
+            sheet = 640.dp, // BottomSheetDefaults.SheetMaxWidth
             dialog = 560.dp, // DialogMaxWidth in AlertDialog.kt
         )
 

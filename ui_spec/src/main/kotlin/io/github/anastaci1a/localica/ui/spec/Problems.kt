@@ -7,8 +7,8 @@ package io.github.anastaci1a.localica.ui.spec
  */
 fun problems(screen: Screen): List<String> = buildList {
     val pages = generateSequence(screen, Screen::inside).toList()
-    val opened = generateSequence(pages.last().opens) { it.shows.opens }.map { it.shows }.toList()
-    val screens = pages + opened
+    val opened = generateSequence(pages.last().opens) { it.shows.opens }.toList()
+    val screens = pages + opened.map { it.shows }
     val groups = screens.flatMap { it.header + it.content + it.navigation }
     val elements = groups.flatMap { it.elements }
     val ids = screens.map { it.id } + groups.map { it.id } + elements.map { it.id }
@@ -49,13 +49,18 @@ private fun MutableList<String>.rule(holds: Boolean, problem: String) {
 }
 
 /** The rules for a screen that lies open over another. */
-private fun MutableList<String>.opened(each: Screen) {
-    val name = each.id.value
+private fun MutableList<String>.opened(each: Presentation) {
+    val shows = each.shows
+    val name = shows.id.value
+    val next = shows.opens?.kind
     rule(
-        each.header.isEmpty() && each.navigation.isEmpty() && each.inside == null,
+        shows.header.isEmpty() && shows.navigation.isEmpty() && shows.inside == null,
         "The opened screen $name holds more than content.",
     )
-    rule(each.opens == null, "The opened screen $name opens something.")
+    rule(
+        next == null || (each.kind == PresentationKind.Sheet && next == PresentationKind.Dialog),
+        "The opened screen $name opens something, which only a sheet may, and only a dialog.",
+    )
 }
 
 /** The rules for what each area of a screen holds. */

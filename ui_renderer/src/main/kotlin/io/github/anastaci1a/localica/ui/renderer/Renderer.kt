@@ -53,6 +53,7 @@ import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Id
+import io.github.anastaci1a.localica.ui.spec.PresentationKind
 import io.github.anastaci1a.localica.ui.spec.Screen
 
 /**
@@ -72,10 +73,11 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
     val page = skin.materials.content
     val floating = skin.materials.floating
     val places = rememberSaveableStateHolder()
-    val opens = shown.opens
-    val closes = opens?.shows?.id?.let { { onEvent(Dismissed(it)) } }
-    // What a dialog covers is not read.
-    val read = if (opens == null) Modifier else Modifier.clearAndSetSemantics {}
+    val sheet = shown.opens?.takeIf { it.kind == PresentationKind.Sheet }
+    val dialog = (sheet?.shows ?: shown).opens
+    val closes = (dialog ?: sheet)?.shows?.id?.let { { onEvent(Dismissed(it)) } }
+    // What something covers is not read.
+    val read = if (closes == null) Modifier else Modifier.clearAndSetSemantics {}
     Framed(with(page) { read.fillMaxSize().rest(RectangleShape, null, appearance) }) { room ->
         // Compose keeps the scroll place of a screen that is not shown: RendererTest.
         places.SaveableStateProvider(shown.id.value) {
@@ -104,7 +106,8 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
             }
         }
     }
-    Opening(opens?.run { shows to source }, stage)
+    Opening(sheet, stage, covered = dialog != null)
+    Opening(dialog, stage)
 }
 
 /**

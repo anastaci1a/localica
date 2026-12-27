@@ -33,6 +33,7 @@ data class State(
     val song: Float = 0f,
     val columns: Float = 0f,
     val taps: Int = 0,
+    val sheet: Boolean = false,
     val asks: Boolean = false,
     val deleted: Boolean = false,
 ) : Serializable {
@@ -111,7 +112,7 @@ private val buttons =
     )
 
 private fun switches(state: State): Group {
-    val wifi = Switch(Id("wifi"), "Wi-Fi", selected = state.wifi)
+    val wifi = wifi(state)
     return Group(
         id = Id("switches"),
         kind = GroupKind.List,
@@ -142,14 +143,14 @@ private fun sliders(state: State) =
         elements =
             listOf(
                     Slider(Id("brightness"), "Brightness", state.brightness),
-                    Slider(Id("volume"), "Volume", state.volume, Sort.Level),
+                    volume(state),
                     Slider(Id("song"), "Song", state.song, Sort.Progress),
                 )
                 .flatMap { listOf(it, percent(it)) } +
                 Slider(Id("volume.off"), "Switched off", value = 0.3f, enabled = false),
     )
 
-private fun percent(slider: Slider) =
+internal fun percent(slider: Slider) =
     Following(
         Live(slider) {
             val percent = (it * PERCENT).roundToInt()
@@ -234,7 +235,10 @@ fun next(state: State, event: Event): State =
                 else -> state
             }
         is Changed -> changed(state, event.source.value, event.value)
-        is Dismissed -> state.copy(asks = false)
+        is Dismissed ->
+            // A sheet that closes takes its dialog along (P3.4).
+            if (event.source.value == "sheet") state.copy(sheet = false, asks = false)
+            else state.copy(asks = false)
     }
 
 private fun tapped(state: State, id: String): State =
@@ -244,7 +248,12 @@ private fun tapped(state: State, id: String): State =
         "tab.opens" -> state.copy(tab = Tab.Opens)
         "reset" -> State()
         "row.count" -> state.copy(taps = state.taps + 1)
+        "open.sheet" -> state.copy(sheet = true)
+        "sheet.done",
+        "close.confirm" -> state.copy(sheet = false, asks = false)
+        "sheet.ask",
         "open.delete" -> state.copy(asks = true)
+        "close.keep",
         "delete.cancel" -> state.copy(asks = false)
         "delete.confirm" -> state.copy(asks = false, deleted = true)
         "open.restore" -> state.copy(deleted = false)

@@ -23,7 +23,8 @@ class CatalogueTest {
     private val opens = State(Tab.Opens)
     private val every =
         Tab.entries.map { used.copy(tab = it) } +
-            listOf(opens.copy(asks = true), opens.copy(deleted = true))
+            listOf(opens.copy(asks = true), opens.copy(deleted = true)) +
+            listOf(false, true).map { opens.copy(sheet = true, asks = it) }
 
     private fun elements(state: State): List<Element> =
         generateSequence(catalogue(state)) { it.inside ?: it.opens?.shows }
@@ -68,6 +69,13 @@ class CatalogueTest {
     @Test
     fun whatOpensClosesAgain() {
         fun State.after(tap: String) = next(this, Tapped(Id(tap)))
+        val sheet = opens.after("open.sheet")
+        assertEquals(opens, sheet.after("sheet.done"))
+        val question = sheet.after("sheet.ask")
+        assertEquals(sheet, question.after("close.keep"))
+        assertEquals(sheet, next(question, Dismissed(Id("dialog.close"))))
+        assertEquals(opens, question.after("close.confirm"))
+        assertEquals(opens, next(question, Dismissed(Id("sheet"))))
         val asked = opens.after("open.delete")
         assertEquals(opens, asked.after("delete.cancel"))
         assertEquals(opens, next(asked, Dismissed(Id("dialog.delete"))))

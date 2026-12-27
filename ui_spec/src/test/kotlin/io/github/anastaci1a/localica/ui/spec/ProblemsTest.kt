@@ -100,10 +100,18 @@ class ProblemsTest {
 
     @Test
     fun whatOpens() {
-        fun over(shows: Screen) = Screen(Id("outer"), "Outer", opens = Presentation(shows))
+        fun over(shows: Screen, kind: PresentationKind = PresentationKind.Dialog) =
+            Screen(Id("outer"), "Outer", opens = Presentation(kind, shows))
         val dialog = Screen(Id("dialog"), "Dialog", content = listOf(toolbar))
-        count(0, over(dialog))
-        count(1, over(over(dialog).let { Screen(Id("first"), "First", opens = it.opens) }))
+        for ((first, second, faults) in
+            listOf(
+                Triple(PresentationKind.Sheet, PresentationKind.Dialog, 0),
+                Triple(PresentationKind.Sheet, PresentationKind.Sheet, 1),
+                Triple(PresentationKind.Dialog, PresentationKind.Dialog, 1),
+            )) {
+            val opens = Presentation(second, dialog)
+            count(faults, over(Screen(Id("first"), "First", opens = opens), first))
+        }
         count(1, over(Screen(Id("dialog"), "Dialog", listOf(toolbar))))
         count(1, over(Screen(Id("dialog"), "Dialog", navigation = listOf(tabs), inside = inner)))
         count(1, over(Screen(Id("outer"), "Outer")))

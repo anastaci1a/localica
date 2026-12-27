@@ -26,7 +26,15 @@ class Screen(
  * and shrinks back into it; without one it appears where it rests (P7.1). A tap beside it and Back
  * report [Dismissed] with the id of [shows], and the app decides. See docs/ui_spec.md.
  */
-class Presentation(val shows: Screen, val source: Id? = null)
+class Presentation(val kind: PresentationKind, val shows: Screen, val source: Id? = null)
+
+/**
+ * How an opened screen lies over the one below: large at the bottom edge, or small in the middle.
+ */
+enum class PresentationKind {
+    Sheet,
+    Dialog,
+}
 
 /**
  * Elements that belong together. The kind decides how they look (P1.3). [elements] is asked for its

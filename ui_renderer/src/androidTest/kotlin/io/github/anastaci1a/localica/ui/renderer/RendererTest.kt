@@ -79,6 +79,7 @@ import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Presentation
+import io.github.anastaci1a.localica.ui.spec.PresentationKind
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Sort
@@ -120,10 +121,17 @@ private fun tabs(chosen: String, inside: Screen): Screen {
     return Screen(Id("tabs"), "Tabs", navigation = listOf(bar), inside = inside)
 }
 
-private fun dialog(rows: Int = 1): Presentation {
-    val content = listOf(group(GroupKind.List, texts(100..99 + rows)), buttons(listOf("OK")))
-    val shows = Screen(Id("Dialog"), "Dialog", content = content)
-    return Presentation(shows, Id("Row 1"))
+private val slider = Slider(Id("Slider"), "Slider", 0.5f, Sort.Level)
+
+private fun opened(
+    kind: PresentationKind = PresentationKind.Dialog,
+    rows: Int = 0,
+    name: String = "$kind",
+    opens: Presentation? = null,
+): Presentation {
+    val list = group(GroupKind.List, texts(100..99 + rows) + slider)
+    val content = listOf(list, buttons(listOf("OK")))
+    return Presentation(kind, Screen(Id(name), name, content = content, opens = opens), Id("Row 1"))
 }
 
 private fun SemanticsNode.words() = buildList {
@@ -330,8 +338,6 @@ class BarsTest : Shown() {
 }
 
 class RendererTest : Shown() {
-    private val slider = Slider(Id("Slider"), "Slider", 0.5f, Sort.Level)
-
     /** What the one event says, after a drag of 18 dp raised a slider from [value]. */
     private fun raised(value: Float): Float {
         val changed = (events.single() as Changed).value
@@ -834,7 +840,9 @@ class RendererTest : Shown() {
     private fun showOpen() =
         show(Found) {
             val list = Group(Id("page list"), GroupKind.List, actions(places))
-            Screen(Id("page"), "Page", content = listOf(list), opens = open)
+            val at = Live(slider) { Action(Id("At"), "At ${(it * 100).roundToInt()}") }
+            val bar = group(GroupKind.Toolbar, listOf(Following(at)))
+            tabs("One", Screen(Id("page"), "Page", listOf(bar), listOf(list), opens = open))
         }
 
     private fun describe(next: Presentation?, frames: Int = 1) {
@@ -845,10 +853,10 @@ class RendererTest : Shown() {
 
     private fun thing() = compose.onNodeWithTag("thing").getUnclippedBoundsInRoot()
 
-    private fun tap(at: DpRect.() -> DpOffset) {
-        val place = thing().at()
-        compose.onRoot().performTouchInput { click(Offset(place.x.toPx(), place.y.toPx())) }
-    }
+    private fun tap(at: DpRect.() -> DpOffset) =
+        compose.onRoot().performTouchInput {
+            thing().at().run { click(Offset(x.toPx(), y.toPx())) }
+        }
 
     private fun heard(vararg expected: Event) {
         assertEquals(expected.asList(), events.toList())
@@ -866,7 +874,7 @@ class RendererTest : Shown() {
             steps += abs(thing().top.value - source)
             veils += compose.onNodeWithTag("veil").fetchSemanticsNode().id
         }
-        step(dialog())
+        step(opened())
         assertEquals(0f, steps.single(), 20f)
         repeat(5) { step(open) }
         // The new travel starts one frame later, with the speed the old one had.
@@ -874,7 +882,7 @@ class RendererTest : Shown() {
         assertEquals("$steps", steps.sorted(), steps)
         assertEquals("$steps", 3, steps.drop(5).distinct().size)
         repeat(3) { step(null) }
-        repeat(2) { step(dialog()) }
+        repeat(2) { step(opened()) }
         assertEquals("$steps", steps.drop(8).sortedDescending(), steps.drop(8))
         assertEquals("$steps", 3, steps.drop(10).distinct().size)
         // The veil is the same one all along, so it turns round where it is too.
@@ -889,7 +897,7 @@ class RendererTest : Shown() {
         for ((rows, first) in listOf(places to 20, -1..59 to 0, 2..59 to 0)) {
             // By way of 30, so that another row takes over the layout of the source.
             for (place in listOf(30, first)) scrollTo(place)
-            describe(dialog(), 60)
+            describe(opened(), 60)
             val middle = thing().run { top + bottom }.value / 2
             places = rows
             describe(null)
@@ -906,43 +914,75 @@ class RendererTest : Shown() {
     fun whatLiesBehindTakesNoTouchAndAClosingThingPassesNoneOn() {
         showOpen()
         val before = bounds("Row 1")
-        describe(dialog(), 4)
-        // It is laid out there, and its box has not reached it yet.
-        tap { DpOffset(right - 24.dp, bottom - 8.dp) }
-        heard(Dismissed(Id("Dialog")))
-        describe(open, 60)
-        // From below the dialog, but above the bar, which would keep the finger.
-        compose.onRoot().performTouchInput { swipeUp(startY = bottom * 0.9f) }
-        compose.onNodeWithText("OK").performTouchInput { down(center) }
-        describe(null, 2)
-        compose.onNodeWithText("OK").assertDoesNotExist()
-        compose.onRoot().performTouchInput { up() }
-        tap { DpOffset(left + 24.dp, top + 8.dp) }
-        heard()
-        assertEquals(before, bounds("Row 1"))
-        val beside = places.first { bounds("Row $it").top > thing().bottom }
-        compose.onNodeWithText("Row $beside").performClick()
-        heard(Tapped(Id("Row $beside")))
+        for (kind in PresentationKind.entries) {
+            describe(opened(kind), 4)
+            // It is laid out there, and its box has not reached it yet.
+            tap { DpOffset(right - 24.dp, bottom - 8.dp) }
+            heard(Dismissed(Id("$kind")))
+            describe(open, 60)
+            // From above it, but below the bar, which would keep the finger.
+            compose.onRoot().performTouchInput {
+                swipeUp(startY = (thing().top - 8.dp).toPx())
+            }
+            touch("Slider") {
+                land()
+                pull(-18)
+            }
+            describe(null, 2)
+            compose.onNodeWithText("OK").assertDoesNotExist()
+            compose.onRoot().performTouchInput { move(-18, 0) }
+            nextFrame()
+            compose.onNodeWithText("At 50").assertExists()
+            compose.onRoot().performTouchInput { up() }
+            tap { DpOffset(left + 24.dp, top + 8.dp) }
+            heard()
+            assertEquals(before, bounds("Row 1"))
+            touch("Row 0") { click() }
+            heard(Tapped(Id("Row 0")))
+            describe(null, 60)
+        }
     }
 
     @Test
     fun anOpenThingIsAPaneAndBackClosesItFirst() {
         showOpen()
-        describe(dialog())
-        compose.onNodeWithText("Row 1").assertDoesNotExist()
-        val pane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Dialog")
-        compose.onNode(pane).performSemanticsAction(SemanticsActions.Dismiss)
-        heard(Dismissed(Id("Dialog")))
-        pressBack()
-        heard(Dismissed(Id("Dialog")))
+        val sheet = PresentationKind.Sheet
+        for ((next, name) in
+            listOf(opened(sheet, opens = opened()) to "Dialog", opened(sheet) to "Sheet")) {
+            describe(next)
+            compose.onNodeWithText("Row 1").assertDoesNotExist()
+            // What a thing covers is not read either, so there is one button.
+            compose.onNodeWithText("OK").assertExists()
+            val pane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, name)
+            compose.onNode(pane).performSemanticsAction(SemanticsActions.Dismiss)
+            pressBack()
+            heard(Dismissed(Id(name)), Dismissed(Id(name)))
+        }
     }
 
     @Test
-    fun everyActionIsReachedWhenTheDialogIsTallerThanItsRoom() {
-        open = dialog(rows = 40)
+    fun everyActionIsReachedWhenAThingIsTallerThanItsRoom() {
         showOpen()
-        compose.onNodeWithTag("thing").performScrollToNode(hasText("OK"))
-        compose.onNodeWithText("OK").performClick()
-        heard(Tapped(Id("OK")))
+        // A tab ends at the system's bar.
+        val end = bounds("One").bottom
+        for (kind in PresentationKind.entries) {
+            open = opened(kind, 40)
+            compose.onNodeWithTag("thing").performScrollToNode(hasText("OK"))
+            assertTrue(bounds("OK").bottom <= end)
+            touch("OK") { click() }
+            heard(Tapped(Id("OK")))
+            // Another in its place starts at its own top, and its size travels.
+            open = opened(kind, 40, "Next")
+            val title = compose.onNodeWithText("Next").fetchSemanticsNode().words()
+            assertEquals(PlainSkin.text.title.fontSize, title.layoutInput.style.fontSize)
+            val before = thing().top
+            describe(opened(kind))
+            assertEquals(before, thing().top)
+            compose.mainClock.autoAdvance = true
+            assertTrue(thing().top > before)
+            // The dialog keeps away from the edge of the window, and the sheet does not.
+            val window = compose.onRoot().getUnclippedBoundsInRoot()
+            assertEquals(kind == PresentationKind.Sheet, thing().bottom == window.bottom)
+        }
     }
 }

@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.skin
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +43,7 @@ internal fun box(other: Rect?, own: Rect, open: Float): Rect =
 
 /** The default of [Material.appear]: [rest], cut to the box of the moment and faded. */
 internal fun Modifier.grow(shape: Shape, motion: Motion, way: Way, rest: Modifier): Modifier =
-    then(Grow(shape, motion, way)).then(rest)
+    then(Grow(shape, motion, way)).then(rest).animateContentSize(motion.move())
 
 /** The default of [Skin.travel]: moved and scaled by a layer, or faded without another place. */
 internal fun Modifier.carry(way: Way): Modifier = layout { measurable, constraints ->
