@@ -23,8 +23,8 @@ A skin gives six basics (P2.1 of the [principles](principles.md)). A recipe says
 | `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom                              |
 | `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements     |
 | `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                 |
-| `spacing`   | Every size and gap, also those of a switch and a slider                                                      |
-| `motion`    | How things travel, and how a fill goes to another color                                                      |
+| `spacing`   | Every size and gap, also those of a switch, a slider and a scroll bar                                        |
+| `motion`    | How things travel, how a fill goes to another color, and how long a scroll bar stays                         |
 
 `defaultRecipe` makes a recipe from the basics.
 
@@ -36,7 +36,7 @@ A skin gives six basics (P2.1 of the [principles](principles.md)). A recipe says
 | Reports          | A `Recipe`                                                                                                                                                                                                    |
 | Always true      | It answers for every kind in every context, and only the thumb of a slider that is no plain value draws nothing. Without `enabled` no color is `accent`. Nothing on a bar gets the `floating` material (P2.5) |
 | Relies on        | Nothing                                                                                                                                                                                                       |
-| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 5832 combinations                                                                    |
+| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 6480 combinations                                                                    |
 | How it is judged | By eye, in the plain skin                                                                                                                                                                                     |
 
 | Kind                         | Where    | Material                                      | Shape                           | Fill                                 | Flow                                    | Title                                                            |
@@ -46,13 +46,15 @@ A skin gives six basics (P2.1 of the [principles](principles.md)). A recipe says
 | `SwitchTrack`, `SliderTrack` | Anywhere | None                                          | `control`                       | `accent` if selected, else `fill`    | None                                    | None                                                             |
 | `SwitchThumb`                | Anywhere | None                                          | `control`                       | `onAccent` if selected, else `quiet` | None                                    | None                                                             |
 | `SliderThumb`                | Anywhere | None                                          | `control`                       | `accent`                             | None                                    | None                                                             |
+| `ScrollThumb`                | Anywhere | None                                          | `control`                       | `text` if selected, else `quiet`     | None                                    | None                                                             |
 | Anything else                | Anywhere | None                                          | Rectangle, `control` for a tile | None                                 | `Line`, `Stack` for a slider and a tile | `body` in `text`, or in `destructive` if so                      |
 
 1. "On a bar" means that the surface is not `materials.content`. A skin therefore gives page and bar as two materials, even if they look alike.
 2. A subtitle and a detail are `caption` in `quiet`.
 3. Where `enabled` is false, words and thumbs are `disabled`, and `accent` as a fill becomes `fill`.
 4. A slider's track is drawn twice: whole and not selected, and selected over it up to the thumb.
-5. A thing answers a finger with the `touch` of its material, or of the context's surface if it has none.
+5. A scroll thumb is selected while a finger holds it.
+6. A thing answers a finger with the `touch` of its material, or of the context's surface if it has none.
 
 The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb look and answer:
 
@@ -63,6 +65,8 @@ The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb l
 | `Progress` | `spacing.line`  | None                  | Yes                     |
 
 With `toFinger` a tap sets the value there, and in a drag the thumb comes to the finger. Without it a tap does nothing, and the thumb moves by as much as the finger.
+
+The thumb of a scroll bar has the size `spacing.scroll`, and `spacing.scrollHeld` while a finger holds it. These are the shortest lengths. Where more of the page is in view the thumb is longer, and grows by the same amount. The bar stays for `motion.stay` after the page has moved and the finger is gone.
 
 ## Usage
 
@@ -97,10 +101,10 @@ val surface =
 | `TextStyles`    | The text styles, without a color                                                                                        |
 | `Colors`        | The colors, named by what they are for                                                                                  |
 | `Spacing`       | The sizes and gaps                                                                                                      |
-| `Motion`        | How things travel                                                                                                       |
+| `Motion`        | How things travel, and how long a scroll bar stays                                                                      |
 | `Appearance`    | What the phone is set to: its tone                                                                                      |
 | `Tone`          | Light or dark                                                                                                           |
-| `Kind`          | What a recipe is for: an element, or the track or thumb of one                                                          |
+| `Kind`          | What a recipe is for: an element, the track or thumb of one, or the thumb of a scroll bar                               |
 | `Context`       | The group and surface a thing is on, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile |
 | `Recipe`        | Material, shape, fill and the layout of the parts. For the track of a slider also its thickness and `toFinger`          |
 | `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                               |

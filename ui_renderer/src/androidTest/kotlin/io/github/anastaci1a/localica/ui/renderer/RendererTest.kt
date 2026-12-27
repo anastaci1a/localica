@@ -44,6 +44,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -347,26 +348,26 @@ class RendererTest {
         assertEquals(emptyList<Event>(), events.toList())
     }
 
-    /** Marks a tile, the thumb of a slider, and the track of a switch that is on. */
+    /** Marks a tile, a thumb that is dragged, and the track of a switch that is on. */
     private object Marked : Skin by PlainSkin {
-        private val mark =
-            object : Material by PlainSkin.materials.content {
-                override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
-                    testTag("mark")
-            }
+        private class Mark(private val name: String) : Material by PlainSkin.materials.content {
+            override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
+                testTag(name)
+        }
 
         override fun recipe(kind: Kind, context: Context) =
             PlainSkin.recipe(kind, context).let {
                 val marked =
                     context.tile ||
                         kind == Kind.SliderThumb ||
+                        kind == Kind.ScrollThumb ||
                         kind == Kind.SwitchTrack && context.selected
-                if (marked) it.copy(material = mark) else it
+                if (marked) it.copy(material = Mark("$kind")) else it
             }
     }
 
     private fun thumb() =
-        compose.onNodeWithTag("mark", true).getUnclippedBoundsInRoot().let {
+        compose.onNodeWithTag("${Kind.SliderThumb}", true).getUnclippedBoundsInRoot().let {
             (it.left + it.right).value / 2
         }
 
@@ -416,6 +417,78 @@ class RendererTest {
             touch("Slider") { cancel() }
             reads(0)
             assertEquals(emptyList<Event>(), events.toList())
+        }
+    }
+
+    @Test
+    fun theScrollThumbTakesThePageToBothEndsAndNoTapFromIt() {
+        var count by mutableStateOf(0)
+        var columns by mutableStateOf(1)
+        val rows =
+            object : AbstractList<Element>() {
+                override val size
+                    get() = count
+
+                // The last one is taller than the window.
+                override fun get(index: Int) =
+                    Action(
+                        Id("$index"),
+                        "Row $index",
+                        subtitle = "word ".repeat(2000).takeIf { index == count - 1 },
+                    )
+            }
+        show(Marked) {
+            val list = Group(Id("list"), GroupKind.List, rows, columns = Live(slider) { columns })
+            Screen(Id("long"), "Long", content = listOf(list))
+        }
+        val page = compose.onNode(hasScrollToIndexAction())
+        val thumb = compose.onNodeWithTag("${Kind.ScrollThumb}", true)
+        page.performTouchInput { swipeUp() }
+        thumb.assertDoesNotExist()
+        for ((side, number) in LayoutDirection.entries.zip(listOf(4, 1))) {
+            direction = side
+            columns = number
+            count = if (number == 1) 50_000 else 300
+            page.performTouchInput { swipeUp() }
+            compose.mainClock.autoAdvance = false
+            thumb.performTouchInput { down(center) }
+            // A finger that rests on the thumb keeps it there.
+            compose.mainClock.advanceTimeBy(5000)
+            val before = thumb.getUnclippedBoundsInRoot()
+            thumb.performTouchInput { move(0, 5) }
+            nextFrame()
+            assertEquals(before.top.value + 5, thumb.getUnclippedBoundsInRoot().top.value, 1f)
+            compose.mainClock.autoAdvance = true
+            thumb.performTouchInput { move(0, 5000) }
+            // Past the end the page waits for the finger, also when rows come there.
+            thumb.performTouchInput { move(0, -5) }
+            assertEquals(page.getUnclippedBoundsInRoot().bottom, bounds("Row ${count - 1}").bottom)
+            count *= 10
+            thumb.performTouchInput { move(0, -5) }
+            compose.onNodeWithText("Row ${count - 1}").assertDoesNotExist()
+            thumb.performTouchInput { move(60, -10000) }
+            compose.onNodeWithText("Row 0").assertExists()
+            // Back past the point where it was caught, and on to the middle of the page.
+            thumb.performTouchInput { move(0, 5300) }
+            compose.mainClock.autoAdvance = false
+            thumb.performTouchInput {
+                up()
+                click()
+            }
+            assertEquals(emptyList<Event>(), events.toList())
+            // Beside the thumb, a finger is the row's. The bar waits until it is gone.
+            val aside = if (side == LayoutDirection.Rtl) 24.dp else (-24).dp
+            thumb.performTouchInput { down(center + Offset(aside.toPx(), 0f)) }
+            compose.mainClock.advanceTimeBy(5000)
+            thumb.assertExists()
+            thumb.performTouchInput { up() }
+            assertEquals(1, events.size)
+            events.clear()
+            compose.mainClock.advanceTimeBy(1000)
+            thumb.assertExists()
+            compose.mainClock.advanceTimeBy(5000)
+            compose.mainClock.autoAdvance = true
+            thumb.assertDoesNotExist()
         }
     }
 
@@ -493,7 +566,7 @@ class RendererTest {
         compose.mainClock.autoAdvance = true
         assertEquals(place(2).first to place(3).second, place(5))
         assertTrue(bounds("List title").right > place(2).first)
-        compose.onAllNodesWithTag("mark", true)[1].assertExists()
+        compose.onAllNodesWithTag("${Kind.Text}", true).onFirst().assertExists()
         touch("Slider") { cancel() }
         assertEquals(before, place(5))
         // Far down the list, a change from outside keeps what was at the top in the first line.
@@ -577,7 +650,9 @@ class RendererTest {
             compose
                 .onNode(hasText("Sync") and if (it) isEnabled() else isNotEnabled())
                 .assertExists()
-            compose.onAllNodesWithTag("mark", true).assertCountEquals(if (it) 1 else 0)
+            compose
+                .onAllNodesWithTag("${Kind.SwitchTrack}", true)
+                .assertCountEquals(if (it) 1 else 0)
         }
         touch("Switch") {
             land()

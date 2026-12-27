@@ -28,6 +28,7 @@ import io.github.anastaci1a.localica.ui.skin.Shapes
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.TextStyles
+import kotlin.time.Duration.Companion.milliseconds
 
 // Every color, text style and number below is a public default of Material 3 1.4.0, or taken from
 // the name beside it. None is invented (P8.3). See docs/skin_android.md.
@@ -99,10 +100,14 @@ object PlainSkin : Skin {
             thumb = 24.dp, // SwitchTokens.SelectedHandleWidth
             track = 16.dp, // SliderTokens.ActiveTrackHeight
             line = 4.dp, // LinearProgressIndicatorTokens.Height
+            scroll = DpSize(4.dp, 48.dp), // DragHandleTokens.Width, Height
+            scrollHeld = DpSize(12.dp, 52.dp), // DragHandleTokens.PressedWidth, PressedHeight
         )
 
     override val motion =
         object : Motion {
+            override val stay = 1500.milliseconds // BasicTooltipDefaults.TooltipDuration
+
             // StandardMotionTokens.SpringDefaultSpatialDamping, SpringDefaultSpatialStiffness
             override fun <T> move(): FiniteAnimationSpec<T> =
                 spring(dampingRatio = 0.9f, stiffness = 700f)

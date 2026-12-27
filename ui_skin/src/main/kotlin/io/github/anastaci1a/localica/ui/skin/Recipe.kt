@@ -8,7 +8,9 @@ import io.github.anastaci1a.localica.ui.spec.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Sort
 
-/** What a recipe is for: the five elements, and the track and thumb of a switch and of a slider. */
+/**
+ * What a recipe is for: the five elements, and the parts of a switch, a slider and a scroll bar.
+ */
 enum class Kind {
     Action,
     Switch,
@@ -19,6 +21,7 @@ enum class Kind {
     SwitchThumb,
     SliderTrack,
     SliderThumb,
+    ScrollThumb,
 }
 
 /**
@@ -84,17 +87,20 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
                 destructive = off,
             )
     val accentFill = if (context.enabled) colors.accent else colors.fill
-    fun part(fill: Shade) = Recipe(shape = skin.shapes.control, fill = fill)
+    fun part(on: Shade, off: Shade) =
+        Recipe(shape = skin.shapes.control, fill = if (context.selected) on else off)
     return when (kind) {
-        Kind.SwitchTrack -> part(if (context.selected) accentFill else colors.fill)
+        Kind.SwitchTrack -> part(accentFill, colors.fill)
         Kind.SliderTrack ->
-            part(if (context.selected) accentFill else colors.fill)
+            part(accentFill, colors.fill)
                 .copy(
                     thickness = skin.spacing.line.takeIf { context.sort == Sort.Progress },
                     toFinger = context.sort != Sort.Level,
                 )
-        Kind.SwitchThumb -> part(if (context.selected) colors.onAccent else colors.quiet)
-        Kind.SliderThumb -> if (context.sort == Sort.Value) part(colors.accent) else Recipe()
+        Kind.SwitchThumb -> part(colors.onAccent, colors.quiet)
+        Kind.ScrollThumb -> part(colors.text, colors.quiet)
+        Kind.SliderThumb ->
+            if (context.sort == Sort.Value) part(colors.accent, colors.accent) else Recipe()
         else -> elementRecipe(skin, kind, context, colors, accentFill)
     }
 }

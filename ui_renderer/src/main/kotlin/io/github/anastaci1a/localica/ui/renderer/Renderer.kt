@@ -72,7 +72,7 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
                 Words(shown.title, small, appearance, fade.weight(1f).head(skin))
                 for (group in shown.header) Strip(group, floating, stage)
             }
-            Page(shown, list, stage, Modifier.weight(1f))
+            ScrollBar(list, stage, Modifier.weight(1f)) { Page(shown, list, stage) }
         }
         Bar(WindowInsetsSides.Bottom, skin, appearance, Modifier) {
             for (group in screens.flatMap { it.navigation }) {
@@ -86,7 +86,7 @@ private fun Modifier.head(skin: Skin) = padding(skin.spacing.edge).semantics { h
 
 /** The title and the groups of [screen], as rows or as tiles, scrolled as [list] says. */
 @Composable
-private fun Page(screen: Screen, list: LazyGridState, stage: Stage, modifier: Modifier) {
+private fun Page(screen: Screen, list: LazyGridState, stage: Stage) {
     val skin = stage.skin
     val page = skin.materials.content
     val large = Lettering(skin.text.largeTitle, skin.colors.text)
@@ -101,7 +101,7 @@ private fun Page(screen: Screen, list: LazyGridState, stage: Stage, modifier: Mo
     fun <T> move() = skin.motion.move<T>()
     LazyVerticalGrid(
         GridCells.Fixed(columns),
-        modifier,
+        Modifier.fillMaxSize(),
         list,
         contentPadding =
             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues(),

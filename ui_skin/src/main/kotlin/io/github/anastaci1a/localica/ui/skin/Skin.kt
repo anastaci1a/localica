@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import kotlin.time.Duration
 
 /**
  * How everything looks and moves. A skin gives six basics, and a recipe for every kind follows from
@@ -77,10 +78,14 @@ data class Spacing(
     val thumb: Dp,
     val track: Dp,
     val line: Dp,
+    val scroll: DpSize,
+    val scrollHeld: DpSize,
 )
 
-/** How things travel. Times belong to the skin (P2.4). */
+/** How things travel, and how long a scroll bar stays. Times belong to the skin (P2.4). */
 interface Motion {
+    val stay: Duration
+
     fun <T> move(): FiniteAnimationSpec<T>
 }
 

@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 18191
+budget = 18880
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -53,9 +53,9 @@ names = ["Appearance", "Colors", "Context", "Flow", "Kind", "Layout", "Lettering
 deps = ["ui_spec"]
 public = ["name:Appearance", "name:Colors", "name:Context", "name:Flow", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Materials", "name:Motion", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:Tone", "name:defaultRecipe"]
 uses = ["name:GroupKind", "name:Role", "name:Sort"]
-budget = 628
+budget = 649
 page = "docs/ui_skin.md"
-stamp = "e5a81914a38a1e13e2ba19693f8e01a87fe7e4acd054930340f721607611c8ee"
+stamp = "e0c8806cd429c04fd2c80c4b1267b09bae757088ec10f376cb3bf3e7a71ac583"
 
 [components.skin_android]
 role = "skin-android"
@@ -68,9 +68,9 @@ names = ["PlainSkin"]
 deps = ["ui_skin", "ui_spec"]
 public = ["name:PlainSkin"]
 uses = ["name:Appearance", "name:Colors", "name:Context", "name:Kind", "name:Material", "name:Materials", "name:Motion", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:GroupKind", "name:Role", "name:Sort"]
-budget = 602
+budget = 624
 page = "docs/skin_android.md"
-stamp = "fca115e09d6379a5a888601698192e03debca3c51d7f0d3962eabc6e40dd2bca"
+stamp = "284427bc37f5c78e2c3acf68b49b517daed39a0e7a73449c2cbc045d3d63f1eb"
 
 [components.ui_renderer]
 role = "ui-renderer"
@@ -83,6 +83,6 @@ names = ["Renderer"]
 deps = ["skin_android", "ui_skin", "ui_spec"]
 public = ["name:Renderer"]
 uses = ["name:PlainSkin", "name:Appearance", "name:Context", "name:Flow", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Recipe", "name:Shade", "name:Skin", "name:Tone", "name:Action", "name:Changed", "name:Element", "name:Event", "name:Following", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Live", "name:Pick", "name:Screen", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:Tapped", "name:Text"]
-budget = 5275
+budget = 6609
 page = "docs/ui_renderer.md"
-stamp = "6d02809101566c9ff89b873333267864b75338916bafb8b118d24ea9798c8800"
+stamp = "4da5f03ee8dbd010eb990edaae659c4916a5df9a67bd815ae945258ef336d14d"
