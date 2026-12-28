@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 27643
+budget = 27660
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -23,9 +23,9 @@ config = []
 deps = ["skin_android", "ui_renderer", "ui_spec"]
 public = []
 uses = ["name:PlainSkin", "name:Pictures", "name:Renderer", "name:Action", "name:Changed", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Icon", "name:Id", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Role", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar", "name:problems"]
-budget = 2953
+budget = 3003
 page = "docs/catalogue.md"
-stamp = "494c98fb871335fdbe57a4b18317d53985952a95900f6ad62b98b8508ee6f6cb"
+stamp = "2ddc58a84724b9033fc95eca0899221a2d2b4dd6406edbab17bf4af9d4592cf1"
 
 [components.ui_spec]
 role = "ui-spec"

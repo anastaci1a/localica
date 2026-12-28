@@ -4,8 +4,10 @@ import android.app.ActivityManager
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import io.github.anastaci1a.localica.ui.renderer.Pictures
 import java.io.File
 import kotlin.random.Random
@@ -47,7 +49,7 @@ class CatalogueApplication : Application() {
 
     private suspend fun load(number: Int, edge: Int): ImageBitmap? =
         withContext(decoders) {
-            val file = File(cacheDir, "$number.jpg")
+            val file = File(cacheDir, "mosaic$number.jpg")
             if (!file.exists()) make(number, file)
             val options = BitmapFactory.Options()
             // The decoder halves. This is the smallest picture that still has the edge.
@@ -62,7 +64,19 @@ class CatalogueApplication : Application() {
 
 private const val CELL = 125
 
-internal const val OPAQUE = 0xFF shl 24
+private const val CIRCLE = 360f
+
+/** Far around the circle, and [FILES] steps end where they began. */
+private const val STEP = 138
+
+/** The color that the cells of a picture vary around. */
+internal fun mainColor(number: Int) =
+    Color.hsv(number * STEP % CIRCLE, saturation = 0.6f, value = 0.7f).toArgb()
+
+/** Fits around each channel of a main color, so that none runs over into the next. */
+private const val SPREAD = 0x3F3F3F
+
+private const val MIDDLE = 0x202020
 
 private const val GRAIN = 0x0F0F0F
 
@@ -72,7 +86,7 @@ private const val QUALITY = 90
 private fun make(number: Int, file: File) {
     val random = Random(number)
     val row = SIDE / CELL
-    val cells = IntArray(row * row) { random.nextInt() or OPAQUE }
+    val cells = IntArray(row * row) { mainColor(number) + (random.nextInt() and SPREAD) - MIDDLE }
     val pixels =
         IntArray(SIDE * SIDE) {
             cells[it / SIDE / CELL * row + it % SIDE / CELL] xor (random.nextInt() and GRAIN)

@@ -10,7 +10,7 @@ It has three tabs. Controls holds every plain control, with a slider of each sor
 
 Items is one list of 50,000 rows, to feel the scrolling and to measure it. The slider above the list has steps. It sets one to four columns, also while it is dragged.
 
-Each item has a picture of its own. They come from 300 files that take turns, and the app makes a file when it is first asked for. Every other one has a preview, the color of its first cell.
+Each item has a picture of its own. They come from 300 files that take turns, and the app makes a file when it is first asked for. The cells of a picture vary around one main color, which is its preview. About one in seven has no preview, and these do not line up in columns.
 
 "Slow pictures" on the Controls tab makes the app wait before it reads one. The first 150 files then come within the time that the plain skin waits, and the others later. The list opens once while the app runs. To see that again, end the app and switch this on anew.
 

@@ -24,7 +24,6 @@ import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 import java.io.Serializable
 import kotlin.math.roundToInt
-import kotlin.random.Random
 
 /** Everything the catalogue remembers. Its screens are a function of this (P3.2). */
 data class State(
@@ -213,8 +212,11 @@ private fun items(state: State): Screen {
     )
 }
 
-/** Every other picture has one: the color of its first cell. */
-private val previews = List(FILES) { (Random(it).nextInt() or OPAQUE).takeIf { _ -> it % 2 == 0 } }
+private const val PRIME = 29
+private const val ONE_IN = 7
+
+/** About one in seven has none. Chosen by squares, they line up with no 1 to 8 columns. */
+private val previews = List(FILES) { mainColor(it).takeIf { _ -> it * it % PRIME % ONE_IN != 1 } }
 
 private object LongList : AbstractList<Element>() {
     override val size = ITEMS
