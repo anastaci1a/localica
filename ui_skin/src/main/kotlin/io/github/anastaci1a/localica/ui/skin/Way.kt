@@ -36,10 +36,10 @@ import kotlinx.coroutines.launch
 /**
  * The way of a thing between two places. It is laid out once, at its own place. [other] is the
  * other place in the window, read every frame, or null when there is none. It then comes from
- * [edge], the short way to the edge of the window that it rests near, or zero when it is near none.
- * [goal] is where it should be: 0 at the other place, 1 at its own. It is first shown at its first
- * goal. [pull] is how far a finger has it from there, read every frame. [onRest] hears each goal it
- * came to rest at. See docs/ui_skin.md.
+ * [edge], the short way to the edge of the window that it rests near, or zero to only fade. [goal]
+ * is where it should be: 0 at the other place, 1 at its own. It is first shown at its first goal.
+ * [pull] is how far a finger has it from there, read every frame. [onRest] hears each goal it came
+ * to rest at. See docs/ui_skin.md.
  */
 class Way(
     val other: () -> Rect?,

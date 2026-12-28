@@ -52,13 +52,10 @@ class Notice(
  */
 sealed class Presentation(val shows: Screen)
 
-/**
- * A large one. It grows from the element called [source] and shrinks back into it; without one it
- * appears where it rests (P7.1).
- */
-class Sheet(shows: Screen, val source: Id? = null) : Presentation(shows)
+/** A large one. */
+class Sheet(shows: Screen) : Presentation(shows)
 
-/** A small one. It continues nothing, so it has no source and appears where it rests (P4.4). */
+/** A small one. */
 class Dialog(shows: Screen) : Presentation(shows)
 
 /**

@@ -13,7 +13,7 @@ The test does not see what the compiler copies or drops, such as a constant, an 
 | Page       | `Elements.kt`               | Shows the groups of a screen and each element, and lays out what opened                                           | Controls, Pictures, Stage                                        |
 | Scroll bar | `ScrollBar.kt`, `Trail.kt`  | Shows where a page is and lets a finger move it                                                                   | Stage                                                            |
 | Bars       | `Header.kt`                 | Shows the header and what floats at an edge of the window                                                         | Page, Stage                                                      |
-| Opening    | `Opening.kt`                | Brings one screen out of its source and back                                                                      | Page, Stage                                                      |
+| Opening    | `Opening.kt`                | Brings one screen in and out again                                                                                | Page, Stage                                                      |
 | Menus      | `MenuOpen.kt`               | Says what the open menu shows and hears, and opens it                                                             | Opening, Stage                                                   |
 | Renderer   | `Renderer.kt`               | Lays the parts over each other, keeps what they share, answers Back, times a notice                               | Bars, Fingers, Menus, Opening, Page, Pictures, Scroll bar, Stage |
 

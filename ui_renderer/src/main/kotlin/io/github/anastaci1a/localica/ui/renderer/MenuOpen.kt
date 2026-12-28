@@ -97,7 +97,7 @@ internal fun Menus(
     for (owner in shown) {
         key(owner) {
             val open = menu?.takeIf { it.owner.id == owner }?.screen(stage.back)
-            val wanted = open?.let { Opened(Kind.Menu, it, owner, under, stage.skin) }
+            val wanted = open?.let { Opened(Kind.Menu, it, under, stage.skin, owner) }
             Opening(wanted, rows, floor, covered = false) { owners -= owner }
         }
     }

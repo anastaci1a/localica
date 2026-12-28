@@ -25,18 +25,16 @@ The number is a setting of the person, not a design of the screen, so it names n
 
 A group in `floats` stays in front of the content while that scrolls, such as a button that is always at hand. If it is a list, its title is not shown. A screen says with `opens` what lies open over it. How that comes and goes is up to the [renderer](opening.md).
 
-| Contract line    | What a screen opens: `Presentation`                                                                                                                                                                 |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say which screen lies over this one, and perhaps where it came from                                                                                                                                 |
-| Given            | The screen it `shows`, and for a sheet perhaps the id of its `source`. A toolbar at the end of its content holds the [final actions](opening.md#title-content-and-final-actions), the main one last |
-| Can be           | A `Sheet` or a `Dialog`. Where each rests is the skin's choice                                                                                                                                      |
-| Reports          | `Dismissed` with the id of the opened screen when it is asked to close: by a tap beside it, by Back or by a screen reader                                                                           |
-| Always true      | It is open for as long as it is described, and nothing else closes it (P3.1). A screen opens one thing at most, and what a screen opens goes with it (P3.4)                                         |
-| Relies on        | The app: it answers `Dismissed`. If not, the thing stays and Back does nothing else                                                                                                                 |
-| How it is proven | By the types and by the rules of `problems` below                                                                                                                                                   |
-| How it is judged | By reading a screen                                                                                                                                                                                 |
-
-A source that is not in view is no fault, and `problems` does not check it. The sheet then comes as one [without a source](opening.md#the-way-out-and-back).
+| Contract line    | What a screen opens: `Presentation`                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say which screen lies over this one                                                                                                                         |
+| Given            | The screen it `shows`. A toolbar at the end of its content holds the [final actions](opening.md#title-content-and-final-actions), the main one last         |
+| Can be           | A `Sheet` or a `Dialog`. Where each rests is the skin's choice                                                                                              |
+| Reports          | `Dismissed` with the id of the opened screen when it is asked to close: by a tap beside it, by Back or by a screen reader                                   |
+| Always true      | It is open for as long as it is described, and nothing else closes it (P3.1). A screen opens one thing at most, and what a screen opens goes with it (P3.4) |
+| Relies on        | The app: it answers `Dismissed`. If not, the thing stays and Back does nothing else                                                                         |
+| How it is proven | By the types and by the rules of `problems` below                                                                                                           |
+| How it is judged | By reading a screen                                                                                                                                         |
 
 The outermost screen says with `notice` that something worked. It is not one of the things a screen `opens`, because it blocks nothing and can be there together with one of them.
 
@@ -166,8 +164,8 @@ A group's elements may be any `List`. An app with many thousand things gives a l
 | `Picture`      | What the app reads when it is asked for, such as a cover. Only the app understands its name. It may bring a color for its place while it is [read](loading.md) |
 | `Screen`       | A title, a header of toolbars, content, what floats over it, perhaps a tab bar as navigation, what it opens, and perhaps a notice                              |
 | `Presentation` | What a screen opens                                                                                                                                            |
-| `Sheet`        | An opened screen, and perhaps its source                                                                                                                       |
-| `Dialog`       | An opened screen without a source                                                                                                                              |
+| `Sheet`        | A large opened screen                                                                                                                                          |
+| `Dialog`       | A small opened screen                                                                                                                                          |
 | `Notice`       | Words that something worked and may answer a tap, and perhaps one action                                                                                       |
 | `Group`        | Elements that belong together: one of the three below                                                                                                          |
 | `PageGroup`    | A group that can lie in the content or float over it: a list or a toolbar                                                                                      |

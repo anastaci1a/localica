@@ -22,9 +22,9 @@ Opens is for what opens. "Open a sheet" opens a sheet with the Wi-Fi switch and 
 
 | Try                                                   | What to see                                                                                                                                              |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Open a sheet                                          | It grows out of its row to the middle of the window, and the page dims                                                                                   |
+| Open a sheet                                          | It slides up a short way to the middle of the window and fades in as one piece, and the page dims                                                        |
 | Move its switch or its slider                         | They work as on the Controls tab, and a text follows. Controls then shows the same values                                                                |
-| "Done" at its bottom, a tap beside it, Back           | It shrinks back into its row                                                                                                                             |
+| "Done" at its bottom, a tap beside it, Back           | It leaves the same way                                                                                                                                   |
 | Close with a question                                 | A dialog opens over the sheet. Back closes the dialog first and then the sheet                                                                           |
 | Close, in that dialog                                 | The sheet closes and takes the dialog along                                                                                                              |
 | Delete this row                                       | A dialog slides up a short way at the bottom and fades in as one piece, and the page dims                                                                |

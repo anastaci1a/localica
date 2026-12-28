@@ -161,7 +161,7 @@ private fun opened(
     val ends = toolbar(listOf(action("OK"), owner("Menu")))
     val content = listOf(list(texts(100..99 + rows) + slider), ends)
     val shows = Screen(Id(name), name, content = content, opens = opens)
-    return if (kind == Kind.Sheet) Sheet(shows, Id("Row 1")) else Dialog(shows)
+    return if (kind == Kind.Sheet) Sheet(shows) else Dialog(shows)
 }
 
 private fun SemanticsNode.words() = buildList {
@@ -1053,8 +1053,6 @@ class RendererTest : Shown() {
 class OpensTest : Shown() {
     private var open by mutableStateOf<Presentation?>(null)
 
-    private var places by mutableStateOf(0..59)
-
     private var skin by mutableStateOf(Found(Place.Beside))
 
     /** Marks what opens and its veil, so that they are found while they close and are not read. */
@@ -1078,14 +1076,8 @@ class OpensTest : Shown() {
     private fun showOpen() =
         show({ skin }) {
             val at = Live(slider) { action("Row 0").copy(detail = "At ${(it * 100).roundToInt()}") }
-            val rows = places.map {
-                when (it) {
-                    0 -> Following(at)
-                    1 -> action("Row 1")
-                    else -> owner("Row $it")
-                }
-            }
-            val list = ElementList(Id("page list"), rows)
+            val rows = (1..59).map { owner("Row $it") }
+            val list = ElementList(Id("page list"), listOf(Following(at)) + rows)
             val bar = toolbar(listOf(owner("Bar")))
             tabs("One", Screen(Id("page"), "Page", listOf(bar), listOf(list), opens = open))
         }
@@ -1109,43 +1101,36 @@ class OpensTest : Shown() {
     }
 
     @Test
-    fun aSheetTravelsFromItsSourceOrItsEdgeAndTurnsRoundWhereItIs() {
+    fun aSheetTurnsRoundWhereItIs() {
         showOpen()
-        val source = bounds("Row 1").top.value
-        for (rows in listOf(places, 2..59)) {
-            places = rows
-            val tops = mutableListOf<Float>()
-            val steps = mutableListOf<Float>()
-            val veils = mutableSetOf<Int>()
-            fun step(next: Presentation?) {
-                describe(next)
-                tops += thing().top.value
-                steps += abs(tops.last() - tops.first())
-                veils += compose.onNodeWithTag("veil").fetchSemanticsNode().id
-            }
-            step(opened())
-            if (1 in rows) assertEquals(source, tops.single(), 20f)
-            repeat(5) { step(open) }
-            // The new travel starts one frame later, with the speed the old one had.
-            repeat(2) { step(null) }
-            assertEquals("$steps", steps.sorted(), steps)
-            assertEquals("$steps", 3, steps.drop(5).distinct().size)
-            repeat(3) { step(null) }
-            repeat(2) { step(opened()) }
-            assertEquals("$steps", steps.drop(8).sortedDescending(), steps.drop(8))
-            assertEquals("$steps", 3, steps.drop(10).distinct().size)
-            // The veil is the same one all along, so it turns round where it is too.
-            assertEquals(1, veils.size)
-            describe(null, 60)
+        val tops = mutableListOf<Float>()
+        val steps = mutableListOf<Float>()
+        val veils = mutableSetOf<Int>()
+        fun step(next: Presentation?) {
+            describe(next)
+            tops += thing().top.value
+            steps += abs(tops.last() - tops.first())
+            veils += compose.onNodeWithTag("veil").fetchSemanticsNode().id
         }
+        step(opened())
+        repeat(5) { step(open) }
+        // The new travel starts one frame later, with the speed the old one had.
+        repeat(2) { step(null) }
+        assertEquals("$steps", steps.sorted(), steps)
+        assertEquals("$steps", 3, steps.drop(5).distinct().size)
+        repeat(3) { step(null) }
+        repeat(2) { step(opened()) }
+        assertEquals("$steps", steps.drop(8).sortedDescending(), steps.drop(8))
+        assertEquals("$steps", 3, steps.drop(10).distinct().size)
+        // The veil is the same one all along, so it turns round where it is too.
+        assertEquals(1, veils.size)
     }
 
     @Test
-    fun withoutASourceAThingComesWholeFromTheEdgeItRestsNear() {
-        places = 2..59
+    fun withoutASourceAThingComesWholeFromBelow() {
         showOpen()
-        // The sheet rests at the bottom here, and the dialog in the middle, near no edge.
-        for ((kind, way) in listOf(Kind.Sheet to skin.spacing.edge, Kind.Dialog to 0.dp)) {
+        // The sheet rests at the bottom here, and the dialog in the middle.
+        for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
             describe(opened(kind))
             val seen =
                 List(60) {
@@ -1153,32 +1138,11 @@ class OpensTest : Shown() {
                     thing() to bounds("OK")
                 }
             val (rest, ok) = seen.last()
-            assertEquals(way.value, (seen.first().first.top - rest.top).value, 3f)
+            assertEquals(skin.spacing.edge.value, (seen.first().first.top - rest.top).value, 3f)
             for ((box, words) in seen) {
                 assertEquals((ok.top - rest.top).value, (words.top - box.top).value, 0.1f)
             }
             describe(null, 60)
-        }
-    }
-
-    @Test
-    fun aSheetClosesIntoItsSourceOrTowardItsEdgeWhenThatIsGone() {
-        showOpen()
-        val (above, source) = listOf("Row 0", "Row 1").map { bounds(it).top.value }
-        // The source is scrolled away, then a row comes above it, then it goes.
-        for ((rows, first) in listOf(places to 20, -1..59 to 0, 2..59 to 0)) {
-            // By way of 30, so that another row takes over the layout of the source.
-            for (place in listOf(30, first)) scrollTo(place)
-            describe(opened(), 60)
-            val edge = (thing().top + skin.spacing.edge).value
-            places = rows
-            describe(null)
-            var last = 0f
-            while (compose.onAllNodesWithTag("thing").fetchSemanticsNodes().any()) {
-                last = thing().top.value
-                nextFrame()
-            }
-            assertEquals(if (rows.first < 0) source + source - above else edge, last, 5f)
         }
     }
 
@@ -1188,9 +1152,9 @@ class OpensTest : Shown() {
         val before = bounds("Row 1")
         for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
             describe(opened(kind), 4)
-            // The box of the sheet has not reached OK yet. The dialog is whole from the start.
-            tap { DpOffset(left + 24.dp, bottom - 24.dp) }
-            if (kind == Kind.Sheet) heard(Dismissed(Id("Sheet"))) else heard()
+            // Both are whole from the start, but a dialog answers only once it stands.
+            touch("OK") { click() }
+            if (kind == Kind.Sheet) heard(Tapped(Id("OK"))) else heard()
             describe(open, 60)
             touch("OK") { click() }
             heard(Tapped(Id("OK")))
@@ -1478,6 +1442,8 @@ class OpensTest : Shown() {
     @Test
     fun aMenuStaysWhereItOpenedWhenAnotherFingerScrollsThePage() {
         showOpen()
+        // Another row takes over the layout of its owner.
+        for (place in listOf(30, 0)) scrollTo(place)
         val low = bounds("Row 6").top
         compose.onRoot().performTouchInput { down(1, Offset(centerX, low.toPx())) }
         touch("Row 2") { click() }
@@ -1487,10 +1453,17 @@ class OpensTest : Shown() {
         touch("More") { click() }
         touch("Back") { click() }
         assertEquals(rest, tops())
+        compose.mainClock.autoAdvance = false
         // On its row, which does not get the tap.
         tap { DpOffset(left, top - 8.dp) }
+        var last = 0f
+        while (tops().isNotEmpty()) {
+            last = tops().single()
+            nextFrame()
+        }
         heard()
         assertTrue(bounds("Row 6").top < low)
+        assertEquals(bounds("Row 2").top.value, last, 5f)
     }
 
     @Test

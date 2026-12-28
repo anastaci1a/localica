@@ -74,7 +74,7 @@ fun opens(state: State): Screen =
             ),
         opens =
             when {
-                state.sheet -> Sheet(sheet(state), source = Id("open.sheet"))
+                state.sheet -> Sheet(sheet(state))
                 state.asks -> Dialog(deleteRow)
                 else -> null
             },

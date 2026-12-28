@@ -47,7 +47,7 @@ A part of the header has two places too, large and docked, and no material. The 
 
 The default moves the corner of the box and fades. It gives `rest` the thing's outline in the size of the box, but never larger than the thing itself. So `rest` has to cut the content and the touches to its shape. It never scales the content (P5.3). Another size travels, and the content is new at once.
 
-Without another place the thing is whole all the way. It goes by the way's `edge`: `spacing.edge` long, toward the edge of the window it rests near, and zero in the middle.
+Without another place the thing is whole all the way. It goes by the way's `edge`: `spacing.edge` long, toward the edge of the window it rests near, which in the middle is the one below.
 
 The surface moves as one with all that lies on it and around it, such as a shadow, and all of that shares one opacity. While it fades, nothing shows farther around it than its longer side is long.
 

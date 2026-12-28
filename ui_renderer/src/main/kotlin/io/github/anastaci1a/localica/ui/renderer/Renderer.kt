@@ -50,12 +50,14 @@ import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.spec.Action
+import io.github.anastaci1a.localica.ui.spec.Dialog
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Notice
 import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Sheet
 import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 import kotlin.math.roundToInt
@@ -92,8 +94,9 @@ fun Renderer(
     val over = stage.over()
     val page = skin.materials.content
     val places = rememberSaveableStateHolder()
-    val sheet = shown.opened(page, skin)?.takeIf { it.kind == Kind.Sheet }
-    val dialog = (sheet?.shows ?: shown).opened(sheet?.surface ?: page, skin)
+    val sheet = (shown.opens as? Sheet)?.let { Opened(Kind.Sheet, it.shows, page, skin) }
+    val small = (sheet?.shows ?: shown).opens as? Dialog
+    val dialog = small?.let { Opened(Kind.Dialog, it.shows, sheet?.surface ?: page, skin) }
     val innermost = dialog ?: sheet
     val open = menu?.under(innermost?.shows ?: shown, live)
     SideEffect { menu = open }
@@ -180,7 +183,7 @@ private fun Noticed(
         val button = action?.let { Toolbar(id, listOf(it)) }
         Screen(id, title, content = listOfNotNull(ElementList(id, listOf(words)), button))
     }
-    val shown = screen?.let { Opened(Kind.Notice, it, null, skin.materials.content, skin) }
+    val shown = screen?.let { Opened(Kind.Notice, it, skin.materials.content, skin) }
     val density = LocalDensity.current
     val measured = Modifier.onSizeChanged { tall = with(density) { it.height.toDp() } }
     val slide = remember { Slide() }
