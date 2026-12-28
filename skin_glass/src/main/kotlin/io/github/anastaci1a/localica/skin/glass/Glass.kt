@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -7,32 +8,37 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.boundingRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Tone
-import kotlin.math.ceil
 
 // The source of every value here is in docs/skin_glass.md.
 
@@ -43,17 +49,14 @@ private val solid =
         Color(red = 0.08f, green = 0.08f, blue = 0.08f),
     )
 
-// How far the shadow falls: 8 down and 48 around.
-private val reach = 56.dp
-
 /**
- * The glass of a bar, always a capsule. It is solid where the phone asks for that or is too old.
+ * Glass of any size and any rounded shape. It is solid where the phone asks for that or is too old.
  */
 internal object Glass : Material by floating {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         if (appearance.solid || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
             with(floating) { rest(shape, solid, appearance) }
-        else glass(appearance)
+        else glass(shape, appearance).clip(shape)
 }
 
 /**
@@ -80,102 +83,171 @@ private const val MIDDLE = 2.625f
 private const val MOST = 3f
 private const val AT_MIDDLE = 5.755008753607619f
 
-/** Android's radius for the blur of glass at a [density], in pixels of the copy. */
-private fun blur(density: Float): Float {
+// The shorter sides, in dp, between which the blur grows.
+private const val LEAST = 48f
+private const val LARGEST = 160f
+
+// How far beyond itself glass shows the page: by the outer bend, as a share of the shorter side,
+// and by the blur, in its radii.
+private const val BENDS = 0.2f
+private const val BLURS = 4f
+
+/**
+ * Android's radius for the blur of glass at a [density], in pixels of the copy. The fit is for the
+ * smallest glass, and glass that has [grown] to its largest blurs three times as far.
+ */
+private fun blur(density: Float, grown: Float): Float {
     val at = density.coerceIn(2f, MOST)
-    return if (at < MIDDLE) lerp(start = 5.16559357624602f, AT_MIDDLE, (at - 2) / (MIDDLE - 2))
-    else lerp(AT_MIDDLE, stop = 6.062170952331097f, (at - MIDDLE) / (MOST - MIDDLE))
+    val fitted =
+        if (at < MIDDLE) lerp(start = 5.16559357624602f, AT_MIDDLE, (at - 2) / (MIDDLE - 2))
+        else lerp(AT_MIDDLE, stop = 6.062170952331097f, (at - MIDDLE) / (MOST - MIDDLE))
+    return fitted * (1 + 2 * grown)
 }
 
 /**
- * Draws what lies behind this and [reach] around it: first into a copy of half the size that is
- * blurred, and that into a layer of full size, over which the program runs.
+ * Draws glass in [shape], which may be another one in every frame: its shadow, and over it what
+ * lies behind. That goes first into a copy of half the size that is blurred, and then into a layer
+ * of full size, over which the program runs. Both hold only what the glass can show of the page.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun Modifier.glass(appearance: Appearance): Modifier {
+private fun Modifier.glass(shape: Shape, appearance: Appearance): Modifier {
     var at by mutableStateOf(Offset.Zero)
     return onGloballyPositioned { at = it.positionInRoot() }
         .drawWithCache {
             val copy = obtainGraphicsLayer()
-            copy.renderEffect = BlurEffect(blur(density), blur(density), TileMode.Clamp)
             val whole = obtainGraphicsLayer()
-            whole.renderEffect = program(appearance.tone)
-            // Else the program runs over the whole window.
-            whole.clip = true
-            val edge = reach.roundToPx()
-            val all = IntSize(size.width.toInt() + 2 * edge, size.height.toInt() + 2 * edge)
-            val half = IntSize(ceil(all.width / 2f).toInt(), ceil(all.height / 2f).toInt())
             onDrawBehind {
-                // A bar without tabs.
-                if (size.isEmpty()) return@onDrawBehind
-                copy.record(half) {
+                val outline = shape.createOutline(size, layoutDirection, this)
+                // Without a size it is not rounded.
+                val glass = (outline as? Outline.Rounded)?.roundRect ?: return@onDrawBehind
+                val box = glass.boundingRect
+                val short = box.minDimension / density
+                val grown = ((short - LEAST) / (LARGEST - LEAST)).coerceIn(0f, 1f)
+                val page = appearance.behind.run { IntRect(topLeft, size) }
+                val blur = blur(density, grown)
+                val reach = BENDS * box.minDimension + BLURS * blur
+                val seen = box.translate(at).inflate(reach).roundToIntRect().intersect(page)
+                if (seen.isEmpty) return@onDrawBehind
+                val offset = seen.topLeft.toOffset() - at
+                if (appearance.tone == Tone.Light) {
+                    Programs.shadow.outline(glass, box.center, density)
+                    val shadow = box.translate(0f, 8.dp.toPx()).inflate(48.dp.toPx())
+                    drawRect(ShaderBrush(Programs.shadow), shadow.topLeft, shadow.size)
+                }
+                copy.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
+                copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
                     scale(scale = 0.5f, Offset.Zero) {
-                        translate(edge - at.x, edge - at.y) { drawLayer(appearance.behind) }
+                        translate(-seen.left.toFloat(), -seen.top.toFloat()) {
+                            drawLayer(appearance.behind)
+                        }
                     }
                 }
-                whole.record(all) { scale(scale = 2f, Offset.Zero) { drawLayer(copy) } }
-                translate(-edge.toFloat(), -edge.toFloat()) { drawLayer(whole) }
+                Programs.glass.outline(glass, box.center - offset, density)
+                Programs.glass.setFloatUniform("seen", seen.width.toFloat(), seen.height.toFloat())
+                Programs.glass.setIntUniform("dark", if (appearance.tone == Tone.Dark) 1 else 0)
+                whole.renderEffect =
+                    RenderEffect.createRuntimeShaderEffect(Programs.glass, "blurred")
+                        .asComposeRenderEffect()
+                whole.record(seen.size) { scale(scale = 2f, Offset.Zero) { drawLayer(copy) } }
+                // Android runs the program only as far as the clip.
+                clipRect(box.left, box.top, box.right, box.bottom) {
+                    translate(offset.x, offset.y) { drawLayer(whole) }
+                }
             }
         }
 }
 
+/** Every surface sets the values of its own before it draws, and Android then copies them. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun CacheDrawScope.program(tone: Tone): RenderEffect {
-    val program = RuntimeShader(GLASS)
-    program.setFloatUniform("dp", density)
-    program.setFloatUniform("size", size.width / density, size.height / density)
-    program.setFloatUniform("around", reach.roundToPx().toFloat())
-    program.setIntUniform("dark", if (tone == Tone.Dark) 1 else 0)
-    return android.graphics.RenderEffect.createRuntimeShaderEffect(program, "blurred")
-        .asComposeRenderEffect()
+private object Programs {
+    val glass = RuntimeShader(EDGE + GLASS)
+    val shadow = RuntimeShader(EDGE + SHADOW)
 }
 
+/** Tells a program where the [glass] is, whose middle it finds at the pixel [middle]. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun RuntimeShader.outline(glass: RoundRect, middle: Offset, density: Float) {
+    setFloatUniform("dp", density)
+    setFloatUniform("middle", middle.x, middle.y)
+    setFloatUniform("size", glass.width / density, glass.height / density)
+    setFloatUniform(
+        "corners",
+        glass.topLeftCornerRadius.x / density,
+        glass.topRightCornerRadius.x / density,
+        glass.bottomRightCornerRadius.x / density,
+        glass.bottomLeftCornerRadius.x / density,
+    )
+}
+
+/** What both programs begin with. Lengths are in dp, from the middle of the glass. */
+private const val EDGE =
+    """
+    uniform float dp;
+    uniform float2 middle;
+    uniform float2 size;
+    uniform float4 corners;
+
+    // The way out over the nearest edge, and the depth below it.
+    float3 edge(float2 at) {
+        float2 side = at.x < 0 ? corners.xw : corners.yz;
+        float round = at.y < 0 ? side.x : side.y;
+        float2 past = abs(at) - size / 2 + round;
+        bool corner = min(past.x, past.y) > 0;
+        float away = corner ? length(past) : max(past.x, past.y);
+        float2 way = corner ? past / away : past.x > past.y ? float2(1, 0) : float2(0, 1);
+        return float3(way * sign(at), round - away);
+    }
+
+    // How far the shorter side is from one length to another.
+    float grown(float from, float to) {
+        return clamp((min(size.x, size.y) - from) / (to - from), 0, 1);
+    }
+    """
+
+/** The shadow alone, 8 down and up to 48 around. The glass lies over its middle. */
+private const val SHADOW =
+    """
+    half4 main(float2 pixel) {
+        float2 at = (pixel - middle) / dp;
+        float x = clamp(-edge(at - float2(0, 8)).z / 24, -2, 2);
+        float q = x * x;
+        float shadow = 0.5 + x * (-0.560546875 + q *
+            (0.168212890625 + q * (-0.034454345703125 + q * 0.0029544830322265625)));
+        return half4(0, 0, 0, 0.12 * mix(0.5, 0.25, grown(48, 160)) * shadow);
+    }
+    """
+
 /**
- * The glass and its shadow. Lengths are in dp, from the middle of the capsule. In this order: the
- * shadow, which is all there is outside the glass, the two bends, the face with its fill, and the
- * edge light, which reads the color that is ready here.
+ * The glass. In this order: the two bends, the face with its fill, and the edge light, which reads
+ * the color that is ready here.
  */
 private const val GLASS =
     """
     uniform shader blurred;
-    uniform float dp;
-    uniform float2 size;
-    uniform float around;
+    uniform float2 seen;
     uniform int dark;
-
-    // The way out over the nearest edge, and the depth below it.
-    float3 edge(float2 at) {
-        float straight = (size.x - size.y) / 2;
-        at.x -= clamp(at.x, -straight, straight);
-        float away = max(length(at), 0.0001);
-        return float3(at / away, size.y / 2 - away);
-    }
 
     float luma(float3 color) {
         return dot(color, float3(0.2126, 0.7152, 0.0722));
     }
 
+    // Beyond the window there is nothing, so its last pixel goes on.
+    float3 behind(float2 pixel) {
+        return blurred.eval(clamp(pixel, float2(0.5), seen - 0.5)).rgb;
+    }
+
     half4 main(float2 pixel) {
-        float2 at = (pixel - around) / dp - size / 2;
-        float3 near = edge(at);
+        float3 near = edge((pixel - middle) / dp);
         float2 way = near.xy;
         float depth = near.z;
-        float one = max((abs(way.x) + abs(way.y)) / dp, 0.0001); // a pixel
+        float one = (abs(way.x) + abs(way.y)) / dp; // a pixel
         float inside = clamp(depth / one + 0.5, 0, 1);
+        if (inside == 0) return half4(0);
 
-        float x = clamp(-edge(at - float2(0, 8)).z / 24, -2, 2);
-        float q = x * x;
-        float shadow = dark == 1 ? 0 : 0.12 * 0.46875 * (0.5 + x * (-0.560546875 + q *
-            (0.168212890625 + q * (-0.034454345703125 + q * 0.0029544830322265625))));
-        if (inside == 0) return half4(0, 0, 0, shadow);
-
-        float2 t = clamp(depth / float2(15.5, 7.75), 0, 1);
-        float2 bend = float2(-49.6, 12.4) * (1 - sqrt(t * (2 - t))) * dp;
-        float3 color = mix(
-            blurred.eval(pixel + bend.x * way),
-            blurred.eval(pixel + bend.y * way),
-            0.3
-        ).rgb;
+        float least = min(size.x, size.y);
+        float2 t = clamp(depth / float2(min(0.25 * least, 20), 0.125 * least), 0, 1);
+        float2 bend = float2(-min(0.8 * least, 60), 0.2 * least) * (1 - sqrt(t * (2 - t))) * dp;
+        float3 color = mix(behind(pixel + bend.x * way), behind(pixel + bend.y * way), 0.3);
 
         color = 0.6 * color + (dark == 1 ? 0.12 - 0.36 * luma(color) : 0.7 - 0.282 * luma(color));
         color = clamp(color, 0, 1);
@@ -187,7 +259,11 @@ private const val GLASS =
         float line = depth < 1
             ? inside * clamp((1 - depth) / one + 0.5, 0, 1) * (1 - 0.7 * clamp(depth, 0, 1))
             : 0;
-        color = mix(color, clamp(lit, 0, 1), line * abs(dot(way, float2(0.7071, 0.7071))));
-        return half4(half3(color * inside), inside + shadow * (1 - inside));
+        // Two lights across from each other, each wider on larger glass.
+        float wide = cos(mix(1.5707963, 2.7925268, grown(166, 201.3)));
+        float along = dot(way, float2(0.7071));
+        float light = (max(along - wide, 0) + max(-along - wide, 0)) / (1 - wide);
+        color = mix(color, clamp(lit, 0, 1), line * light);
+        return half4(half3(color * inside), inside);
     }
     """

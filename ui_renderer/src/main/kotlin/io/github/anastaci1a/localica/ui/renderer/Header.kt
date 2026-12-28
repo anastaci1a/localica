@@ -2,11 +2,14 @@ package io.github.anastaci1a.localica.ui.renderer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +42,7 @@ import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Toolbar
 
 /**
  * How far the header has collapsed, from 0 to 1, when the page starts with its item [first],
@@ -143,5 +148,46 @@ internal fun Bar(
             itemVerticalAlignment = Alignment.CenterVertically,
             content = { content(recipe.material ?: page) },
         )
+    }
+}
+
+/**
+ * What rests at the bottom of the last of [screens]: the groups that float over its page, each on a
+ * surface of its own, and below them the tab bar around it, which gets its height first. A list
+ * shows no title.
+ */
+@Composable
+internal fun Floats(screens: List<Screen>, stage: Stage) {
+    val skin = stage.skin
+    val page = skin.materials.content
+    val recipe = skin.recipe(Kind.Float, Context(GroupKind.List, page))
+    val surface = recipe.material ?: page
+    val floats = screens.last().floats
+    val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+    val edge = skin.spacing.edge
+    val gap = Arrangement.spacedBy(edge)
+    Column {
+        val room = Modifier.weight(1f, fill = false).windowInsetsPadding(sides)
+        FlowRow(room.padding(horizontal = edge), gap, gap) {
+            for (group in floats) {
+                // The page gets no touch through it (P6.5).
+                val box = Modifier.surface(recipe, stage.appearance).pointerInput(Unit) {}
+                key(group.id) {
+                    Column(box) {
+                        if (group is Toolbar) Strip(group, surface, stage)
+                        else
+                            for (at in group.elements.indices) {
+                                ElementView(group, at, Context(GroupKind.List, surface), stage)
+                            }
+                    }
+                }
+            }
+        }
+        if (floats.isNotEmpty()) Spacer(Modifier.height(edge))
+        Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) {
+            Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, stage, Modifier) { floor ->
+                Column { screens.forEach { it.navigation?.let { Strip(it, floor, stage) } } }
+            }
+        }
     }
 }

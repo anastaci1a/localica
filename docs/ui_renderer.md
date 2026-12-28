@@ -4,13 +4,13 @@ Shows a screen in a skin and reports what a finger did. It is the only part that
 
 ## Purpose
 
-`Renderer` fills the window with one scrolling page, and lays a header bar and a tab bar over it. The page is the screen's title, then each group's title and elements. If a screen has a screen inside, that one is shown, with the tab bar of the screen around it.
+`Renderer` fills the window with one scrolling page, and lays a header bar, a tab bar and what [floats](ui_spec.md#purpose) over it. The page is the screen's title, then each group's title and elements. If a screen has a screen inside, that one is shown, with the tab bar of the screen around it.
 
 A sheet, a dialog, a menu or a notice lies over all this. How they come, answer and go is on the page about [what opens](opening.md). How a page and its pictures appear is on the page about [what loads](loading.md). What the renderer is made of is on the page about its [parts](parts.md).
 
-Both bars are always there and reach under the system's bars, unless the [skin](ui_skin.md#purpose) lets the tab bar float above them.
+Both bars are always there and reach under the system's bars, unless the [skin](ui_skin.md#purpose) lets the tab bar float above them. The groups that float rest a `spacing.edge` above the tab bar, each on a surface of its own. They lie side by side, as wide as their content, and go on in the next line.
 
-The page passes under both bars, and its first and last row still end clear of them and of a notice. A touch on a bar never reaches the page. A row that is focused with a keyboard comes to rest clear of the bars.
+The page passes under all of these, and its first and last row still end clear of them and of a notice. A touch on them never reaches the page. A row that is focused with a keyboard comes to rest clear of the bars.
 
 The header bar holds the screen's buttons, and its title once the page is scrolled. Without tabs the tab bar is only as tall as the system's, or not seen if it floats. A group in a bar shows no title.
 
@@ -48,7 +48,7 @@ The page also keeps how far it is scrolled into its first line. A row is often l
 | Given            | A `Toolbar` and the surface it lies on                                                               | A `TabBar`                                                                                                                                                               |
 | Can be           | One line or several                                                                                  | Any tab chosen                                                                                                                                                           |
 | Reports          | The events of its actions                                                                            | `Tapped` of a pick. The app then describes another screen inside                                                                                                         |
-| Always true      | Buttons that do not fit continue on the next line. None is cut off, and none scrolls sideways (P6.6) | Each tab keeps its scroll place while the app runs. There is no swipe between tabs (P6.6). The last row scrolls clear of the bar                                         |
+| Always true      | Buttons that do not fit continue on the next line. None is cut off, and none scrolls sideways (P6.6) | Each tab keeps its scroll place while the app runs. There is no swipe between tabs (P6.6). The last row scrolls clear of the bar and of what floats above it             |
 | Relies on        | Compose: `FlowRow` puts what does not fit on the next line                                           | Screens inside with ids of their own. Compose: `SaveableStateProvider` keeps the state of a list that leaves, and `selectable` tells a screen reader which tab is chosen |
 | How it is proven | `RendererTest`, in a window 360 dp wide with words twice as large                                    | `RendererTest`: away and back, and the end of the list                                                                                                                   |
 | How it is judged | By eye: the buttons                                                                                  | By eye: the chosen tab                                                                                                                                                   |

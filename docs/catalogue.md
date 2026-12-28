@@ -4,13 +4,15 @@ The demo app, shown on the phone as Localica Catalogue. It installs beside the o
 
 ## Purpose
 
-The catalogue is where the UI system is held and judged. Its screens are described in `Catalogue.kt` and `Opens.kt` with the types of [`ui_spec`](ui_spec.md). The application holds the pictures. The activity keeps the state and lets the [renderer](ui_renderer.md) show them in the [plain skin](skin_android.md), or in the [glass skin](skin_glass.md) while "Glass" on the Controls tab is on.
+The catalogue is where the UI system is held and judged. Its screens are described in `Catalogue.kt`, `Opens.kt` and `Glass.kt` with the types of [`ui_spec`](ui_spec.md). The application holds the pictures. The activity keeps the state and lets the [renderer](ui_renderer.md) show them in the [plain skin](skin_android.md), or in the [glass skin](skin_glass.md) while "Glass" on the Controls tab is on.
 
-It has three tabs. Controls holds every plain control, with a slider of each sort. Beside each slider a text shows its value, also while it is dragged, and Sync is available only while Wi-Fi is on.
+It has four tabs. Controls holds every plain control, with a slider of each sort. Beside each slider a text shows its value, also while it is dragged, and Sync is available only while Wi-Fi is on.
 
 Items is one list of 50,000 rows, to feel the scrolling and to measure it. The slider above the list has steps. It sets one to four columns, also while it is dragged.
 
 Each item has a picture of its own. They come from 300 files that take turns, and the app makes a file when it is first asked for. The cells of a picture vary around one main color, which is its preview. About one in seven has no preview, and these do not line up in columns.
+
+Glass is for judging the [floating surface](skin_glass.md) by eye. It has the size of a button, of a pill, of a card and of half a page, over the list of Items. One column puts rows below it, and more put pictures there. The plain skin shows its own surface in the same places.
 
 "Slow pictures" on the Controls tab makes the app wait before it reads one. The first 150 files then come within the time that the plain skin waits, and the others later. The list opens once while the app runs. To see that again, end the app and switch this on anew.
 

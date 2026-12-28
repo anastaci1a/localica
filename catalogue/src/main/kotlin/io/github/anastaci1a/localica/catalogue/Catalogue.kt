@@ -52,6 +52,7 @@ enum class Tab {
     Controls,
     Items,
     Opens,
+    Glass,
 }
 
 /** The notices, of which the app shows one at a time (P4.5). */
@@ -74,12 +75,14 @@ fun catalogue(state: State): Screen =
                         Pick(Id("tab.controls"), "Controls", state.tab == Tab.Controls),
                         Pick(Id("tab.items"), "Items", state.tab == Tab.Items),
                         Pick(Id("tab.opens"), "Opens", state.tab == Tab.Opens),
+                        Pick(Id("tab.glass"), "Glass", state.tab == Tab.Glass),
                     ),
                 inside =
                     when (state.tab) {
                         Tab.Controls -> controls(state)
                         Tab.Items -> items(state)
                         Tab.Opens -> opens(state)
+                        Tab.Glass -> glass(state)
                     },
             ),
         notice = state.note?.let(::notice),
@@ -191,7 +194,7 @@ private const val ITEMS = 50_000
 private const val STEPS = 3
 
 /** One long list, for the scroll and the frame time. An item is built when it is asked for. */
-private fun items(state: State): Screen {
+internal fun items(state: State): Screen {
     val columns = Slider(Id("columns"), "Columns", state.columns, steps = STEPS)
     fun count(value: Float) = 1 + (value * STEPS).roundToInt()
     return Screen(
@@ -264,6 +267,7 @@ private fun tapped(state: State, id: String): State =
         "tab.controls" -> state.copy(tab = Tab.Controls)
         "tab.items" -> state.copy(tab = Tab.Items)
         "tab.opens" -> state.copy(tab = Tab.Opens)
+        "tab.glass" -> state.copy(tab = Tab.Glass)
         "reset" -> State()
         "row.count" -> state.copy(taps = state.taps + 1)
         else -> tappedInOpens(state, id)

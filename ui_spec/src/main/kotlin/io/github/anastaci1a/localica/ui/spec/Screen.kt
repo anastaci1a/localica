@@ -17,10 +17,11 @@ sealed interface Image
 data class Picture(val name: String, val preview: Int? = null) : Image
 
 /**
- * One screen: its name and what each of its areas holds. A screen with a tab bar as its
- * [navigation] shows the screen inside that, and holds nothing else. Its own title is then not
- * shown. What it [opens] lies over it for as long as it is described (P3.1), and so does the
- * [notice] of the outermost screen, over everything. See docs/ui_spec.md.
+ * One screen: its name and what each of its areas holds. What [floats] stays in front of the
+ * [content] while that scrolls. A screen with a tab bar as its [navigation] shows the screen inside
+ * that, and holds nothing else. Its own title is then not shown. What it [opens] lies over it for
+ * as long as it is described (P3.1), and so does the [notice] of the outermost screen, over
+ * everything. See docs/ui_spec.md.
  */
 class Screen(
     val id: Id,
@@ -28,6 +29,7 @@ class Screen(
     val header: List<Toolbar> = emptyList(),
     val content: List<PageGroup> = emptyList(),
     val navigation: TabBar? = null,
+    val floats: List<PageGroup> = emptyList(),
     val opens: Presentation? = null,
     val notice: Notice? = null,
 )

@@ -1,32 +1,44 @@
 # Glass skin
 
-The skin of Apple's glass. So far one surface is glass: the tab bar at rest. The words are in Inter. Everything else is the [plain skin](skin_android.md).
+The skin of Apple's glass. So far all that floats over a page at rest is glass. The words are in Inter. Everything else is the [plain skin](skin_android.md).
 
 ## Purpose
 
-`GlassSkin` lets the tab bar float over the page as a capsule of glass. The glass shows the page below it, blurred, bent at the edge and in other colors, with a line of light along the edge. The chosen tab lies in a capsule of its own, which is no glass.
+Glass is one [material](ui_skin.md#purpose) for every size and every rounded shape. It shows the page below it, blurred, bent at the edge and in other colors, with a line of light along the edge. All that differs between a small and a large piece follows from its shorter side.
+
+| Surface                                             | Is                                                     |
+| --------------------------------------------------- | ------------------------------------------------------ |
+| The tab bar, which floats as a capsule              | Glass                                                  |
+| What [floats](ui_spec.md#purpose) over a page       | Glass, in the plain skin's shape                       |
+| The chosen tab                                      | The glass below it in other colors, so no second glass |
+| A sheet, a dialog, a menu, a notice                 | Not yet glass                                          |
+| The header, and a button that scrolls with its page | The plain skin's                                       |
+| Rows, tiles and the page                            | Never glass, because they are the content              |
 
 Its six text styles have the [sizes, line heights and weights of iOS](#the-text-styles), in a [font](#the-font) that is like Apple's.
 
-| Contract line    | `GlassSkin`                                                                                                                                                                                                                                                                                                          |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Give the tab bar the look and the place of Apple's, and the words the size, the weight and the length of Apple's                                                                                                                                                                                                     |
-| Given            | The default recipe, the phone's tone, whether the phone asks for solid surfaces, and what lies behind                                                                                                                                                                                                                |
-| Can be           | Glass in light or dark, or solid                                                                                                                                                                                                                                                                                     |
-| Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                                                                                                                                                                   |
-| Always true      | What it does not draw itself is the plain skin's, so no value stands twice. Each number has its source below, and none is rounded. The bar is solid below Android 13 and where the phone asks for that                                                                                                               |
-| Relies on        | Android 13: `RuntimeShader`. Compose: a `GraphicsLayer` draws what was recorded in it as often as asked, and records only commands, no pixels. A font that is listed in the weight asked for is drawn as it is, and never made bold. A single line has the height that is set for it only if its style trims nothing |
-| How it is proven | `BarsTest` in [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the width of the bar, the places of the tabs, the end of the page, and the change of the skin while a page is scrolled                                                              |
-| How it is judged | By eye on a phone, in both tones, over words and over pictures, and the font in every text style. The frame time is measured on a phone, in the release build                                                                                                                                                        |
+| Contract line    | `GlassSkin`                                                                                                                                                                                                                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Give what floats the look of Apple's glass, the tab bar its place, and the words the size, the weight and the length of Apple's                                                                                                                                                                                         |
+| Given            | The shape and size of the surface, the phone's tone, whether the phone asks for solid surfaces, and what lies behind                                                                                                                                                                                                    |
+| Can be           | Glass in light or dark, or solid                                                                                                                                                                                                                                                                                        |
+| Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                                                                                                                                                                      |
+| Always true      | What it does not draw itself is the plain skin's, so no value stands twice. Each number has its source below, and none is rounded. A surface is solid below Android 13 and where the phone asks for that                                                                                                                |
+| Relies on        | Android 13: `RuntimeShader`, and a layer is drawn again when one it shows has changed. Compose: a `GraphicsLayer` draws its record as often as asked, and holds commands, no pixels. A font listed in the weight asked for is never made bold. A line has the height that is set for it only if its style trims nothing |
+| How it is proven | `BarsTest` in [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the width of the bar, the places of the tabs, the end of the page, and the change of the skin while a page is scrolled                                                                 |
+| How it is judged | By eye on a phone, in both tones, over words and over pictures, and the font in every text style. The frame time is measured on a phone, in the release build                                                                                                                                                           |
 
 ### How glass is drawn
 
-The renderer records the page anyway, once per frame. The material draws from that in two passes:
+The renderer records the page anyway, once per frame. The material draws from that:
 
-1. A copy of the page below the bar and 56 around it, at half size, and blurred. 56 is how far the shadow falls.
-2. One program over the same area at full size. It bends the copy, colors it, lays the edge light on it, cuts the capsule and adds the shadow.
+1. The shadow, in light only. A small program works it out from the outline and lays it below the glass.
+2. A copy of the page below the glass and a little around it, at half size, and blurred. The glass reaches that far when it bends and blurs.
+3. The glass itself, by one program at full size. It bends the copy, colors it, lays the edge light on it and cuts the outline.
 
-The second layer is clipped, or Android runs the program over the whole window.
+A program is told the size and the four corners of the glass, and works out everything else.
+
+The third step is clipped to the glass, or Android runs the program over the whole window. The copy ends at the window, so a surface that is partly outside costs only the part in view.
 
 The edge light recolors what is ready below it. That is the color the program has just worked out for the same pixel, so the light needs no pass and no reading of its own. It needs the full size, because its line is 1 wide.
 
@@ -34,23 +46,32 @@ The mark of the chosen tab is no pass. It recolors the glass below it by blendin
 
 ### Where the values come from
 
-Two sources, and the second wins where they differ. "Model" is a row of the [model of the glass](https://github.com/anastaci1a/liquid-glass). "Reading" is what was read from iOS 26 (23G90) after it. A length there is taken as a dp here. M is the shorter side of the bar, 62.
+Two sources, and the second wins where they differ. "Model" is a row of the [model of the glass](https://github.com/anastaci1a/liquid-glass). "Reading" is what was read from iOS 26 (23G90) after it. A length there is taken as a dp here.
 
-| What                | Value                                                           | Source                                    |
-| ------------------- | --------------------------------------------------------------- | ----------------------------------------- |
-| Height, corners     | 62, a capsule                                                   | Reading                                   |
-| Margin              | At least 21 at the sides and the bottom, in the middle          | Reading                                   |
-| Width, up to 3 tabs | 112 + 3w for three, where w is the widest label and at least 54 | Reading                                   |
-| Width, 4 or more    | The whole room between the margins                              | Reading                                   |
-| A tab               | 54 high, w + 40 wide, 4 from the edge, 8 over the next          | Reading                                   |
-| Chosen tab          | A color matrix per tone, met on gray by blending                | Reading                                   |
-| Blur                | One Gaussian at half size, by density                           | Model: 2.1.2, as fitted in S1b for M = 48 |
-| Inner bend          | 0.25 M high, −0.8 M far                                         | Model: 2.1.3                              |
-| Outer bend          | 0.125 M high, 0.2 M far, a share of 0.3                         | Model: 2.1.4                              |
-| Face and fill       | Multiplied into one line per tone                               | Model: 2.1.5, 2.1.6                       |
-| Edge light          | Its line, its fall, its two directions and its colors           | Reading, instead of 2.1.11                |
-| Shadow              | 8 down, 48 around, only in light                                | Model: 2.1.8, 2.1.9, S1b                  |
-| Solid bar           | 0.98 in light and 0.08 in dark                                  | Model: 2.1.21a                            |
+M is the shorter side of the glass. "From 48 to 160" means that the value goes evenly from one to the other while M does, and stays there beyond.
+
+| What         | Value                                                                              | Source                                  |
+| ------------ | ---------------------------------------------------------------------------------- | --------------------------------------- |
+| Blur         | One Gaussian at half size, by density, 1 to 3 times as wide for M from 48 to 160   | Model: S1b for M = 48, growing as 2.1.2 |
+| Inner bend   | 0.25 M high but at most 20, 0.8 M far but at most 60                               | Model: 2.1.3                            |
+| Outer bend   | 0.125 M high, 0.2 M far, a share of 0.3                                            | Model: 2.1.4                            |
+| Face, fill   | Multiplied into one line per tone, the same at every size                          | Model: 2.1.5, 2.1.6                     |
+| Edge light   | A line 1 wide that falls to 0.3, its colors, and two lights across from each other | Reading, instead of 2.1.11              |
+| Its spread   | 90° to each side, and 160° for M from 166 to 201.3                                 | Reading                                 |
+| Shadow       | 8 down, 48 around, at every size                                                   | Model: 2.1.8, S1b                       |
+| Its strength | 0.12, times 0.5 to 0.25 for M from 48 to 160, and none in dark                     | Model: 2.1.9                            |
+| Solid        | 0.98 in light and 0.08 in dark                                                     | Model: 2.1.21a                          |
+
+The tab bar has these of its own, all from the reading:
+
+| What                | Value                                                           |
+| ------------------- | --------------------------------------------------------------- |
+| Height, corners     | 62, a capsule                                                   |
+| Margin              | At least 21 at the sides and the bottom, in the middle          |
+| Width, up to 3 tabs | 112 + 3w for three, where w is the widest label and at least 54 |
+| Width, 4 or more    | The whole room between the margins                              |
+| A tab               | 54 high, w + 40 wide, 4 from the edge, 8 over the next          |
+| Chosen tab          | A color matrix per tone, met on gray by blending                |
 
 ### The text styles
 
@@ -87,12 +108,16 @@ Neither Android nor Compose sets the optical size, so each style sets it to its 
 
 Each of these has the plainest value until it is known:
 
-- The width of a label is that of its words here, not of Apple's button.
+- The blur was fitted for M = 48 alone (G15). Apple's grows with M by the same share, but its shape at other sizes is not known.
+- Above M = 64, glass on iOS also takes color from far around it (2.1.10). It is left out: its second, much wider blur is not known.
+- Apple says that large glass is more opaque. No value for that is known (G4).
+- The variant is taken as regular (G16).
 - The edge light is cut at white, as on a screen without headroom (G12, G18).
-- There is no scroll edge effect under the bar.
-- The blur was fitted for M = 48 and is used for 62 (G15). The size and the variant are taken as automatic and regular (G16).
+- There is no scroll edge effect under what floats.
 - Glass keeps the tone of the phone and does not follow what lies below it (G3).
-- The corners are round, without Apple's smoothness of 6.
+- The corners are round, without Apple's smoothness.
+- Beyond the edge of the window there is nothing to bend, so the last pixel goes on.
+- The width of a label is that of its words here, not of Apple's button.
 - The bottom margin counts the phone's own bar as Apple's home allowance.
 - The words have the colors of the plain skin.
 - Only the size of `largeTitle` is drawn, so the large title is semibold.
@@ -114,9 +139,9 @@ Renderer(screen, if (glass) GlassSkin else PlainSkin, pictures) { state = next(s
 
 ## Interface
 
-| Name        | What it is                                                |
-| ----------- | --------------------------------------------------------- |
-| `GlassSkin` | The plain skin in Inter, with a floating tab bar of glass |
+| Name        | What it is                                          |
+| ----------- | --------------------------------------------------- |
+| `GlassSkin` | The plain skin in Inter, with glass for what floats |
 
 ## Dependencies
 

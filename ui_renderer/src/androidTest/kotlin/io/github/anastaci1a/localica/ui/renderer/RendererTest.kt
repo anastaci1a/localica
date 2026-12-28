@@ -283,7 +283,9 @@ class BarsTest : Shown() {
     fun aTabKeepsItsPlaceAndEndsAboveTheBar() {
         show {
             val chosen = events.lastOrNull()?.source?.value ?: "One"
-            tabs(chosen, Screen(Id("in $chosen"), "In $chosen", content = listOf(rows(0..99))))
+            val floats = listOf(buttons(listOf("A button that floats")))
+            val page = listOf(rows(0..99))
+            tabs(chosen, Screen(Id("in $chosen"), "In $chosen", content = page, floats = floats))
         }
         scrollTo(60)
         val before = bounds("Row 60")
@@ -292,7 +294,9 @@ class BarsTest : Shown() {
         compose.onNodeWithText("One").performClick()
         assertEquals(before, bounds("Row 60"))
         scrollTo(101)
-        assertTrue(bounds("Row 99").bottom <= bounds("One").top)
+        val floats = bounds("A button that floats")
+        assertTrue(bounds("Row 99").bottom <= floats.top)
+        assertTrue(floats.bottom <= bounds("One").top)
     }
 
     @Test

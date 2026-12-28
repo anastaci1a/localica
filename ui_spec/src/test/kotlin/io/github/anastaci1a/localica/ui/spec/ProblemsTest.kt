@@ -66,6 +66,7 @@ class ProblemsTest {
         val inside = Screen(Id("inner"), "Inner")
         count(1, outer(header = toolbar, navigation = tabs(inside)))
         count(1, outer(content = list, navigation = tabs(inside)))
+        count(1, Screen(Id("outer"), "Outer", navigation = tabs(inside), floats = listOf(list)))
     }
 
     @Test
@@ -84,6 +85,7 @@ class ProblemsTest {
         }
         count(1, over(Screen(Id("dialog"), "Dialog", listOf(toolbar))))
         count(1, over(Screen(Id("dialog"), "Dialog", navigation = tabs())))
+        count(1, over(Screen(Id("dialog"), "Dialog", floats = listOf(toolbar))))
         count(1, over(Screen(Id("outer"), "Outer")))
         val main = List(2) { Action(Id("$it"), "Main", role = Role.Primary) }
         for ((faults, actions) in

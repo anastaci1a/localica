@@ -10,7 +10,6 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -53,7 +52,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import io.github.anastaci1a.localica.ui.skin.Appearance
-import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
@@ -133,9 +131,7 @@ fun Renderer(
                     }
                 }
             }
-            Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, stage, Modifier) { floor ->
-                Column { screens.forEach { it.navigation?.let { Strip(it, floor, stage) } } }
-            }
+            Floats(screens, stage)
         }
         Opening(sheet, stage, raised, covered = menu != null || dialog != null)
         Menus(open, innermost?.surface ?: page, stage, raised) { event ->

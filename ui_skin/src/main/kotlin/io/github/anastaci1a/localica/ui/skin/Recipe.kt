@@ -9,7 +9,7 @@ import io.github.anastaci1a.localica.ui.spec.Sort
 
 /**
  * What a recipe is for: the five elements, the parts of a switch, a slider and a scroll bar, the
- * mark of a submenu, and the surfaces of a bar and of what opens.
+ * mark of a submenu, and the surfaces of a bar, of a group that floats and of what opens.
  */
 enum class Kind {
     Action,
@@ -24,6 +24,7 @@ enum class Kind {
     ScrollThumb,
     SubmenuMark,
     Bar,
+    Float,
     Menu,
     Sheet,
     Dialog,
@@ -104,6 +105,7 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
         Recipe(shape = skin.shapes.control, fill = context.either(on, off))
     return when (kind) {
         Kind.Bar -> Recipe(skin.materials.floating, skin.shapes.bar)
+        Kind.Float -> Recipe(skin.materials.floating, skin.shapes.control)
         Kind.Menu,
         Kind.Sheet,
         Kind.Dialog,

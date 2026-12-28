@@ -383,7 +383,7 @@ internal fun Rows(
  * [last] of a thing that opened keep the stage's room above and below their letters.
  */
 @Composable
-private fun ElementView(
+internal fun ElementView(
     group: Group,
     at: Int,
     place: Context,

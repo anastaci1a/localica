@@ -33,7 +33,7 @@ class CatalogueTest {
 
     private fun elements(state: State): List<Element> =
         screens(state)
-            .flatMap { it.header + it.content + listOfNotNull(it.navigation) }
+            .flatMap { it.header + it.content + it.floats + listOfNotNull(it.navigation) }
             .flatMap { it.elements }
             .map { if (it is Following) it.live.of(it.live.rest) else it }
             .plus(listOfNotNull(catalogue(state).notice?.action))

@@ -22,6 +22,7 @@ import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tabs
 import io.github.anastaci1a.localica.ui.skin.TextStyles
+import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 
 /** Inter, in the cut for its [size], in the middle of its [line]. See docs/skin_glass.md. */
 @OptIn(ExperimentalTextApi::class)
@@ -51,8 +52,8 @@ private fun inter(
     )
 }
 
-/** The plain skin in Inter, with a floating tab bar of glass. See docs/skin_glass.md. */
-object GlassSkin : Skin by PlainSkin {
+/** The plain skin in Inter. */
+private object Plain : Skin by PlainSkin {
     override val text =
         TextStyles(
             largeTitle = inter(34.sp, 41.sp, FontWeight.Bold, 0.0019.em),
@@ -62,6 +63,11 @@ object GlassSkin : Skin by PlainSkin {
             label = inter(17.sp, 22.sp, FontWeight.Medium, -0.0158.em),
             caption = inter(15.sp, 20.sp, FontWeight.Normal, -0.0156.em),
         )
+}
+
+/** The plain skin in Inter, with glass for all that floats over a page. See docs/skin_glass.md. */
+object GlassSkin : Skin by Plain {
+    override val materials = PlainSkin.materials.copy(floating = Glass)
 
     override val spacing =
         PlainSkin.spacing.copy(
@@ -77,14 +83,11 @@ object GlassSkin : Skin by PlainSkin {
         )
 
     override fun recipe(kind: Kind, context: Context): Recipe {
-        val plain = super.recipe(kind, context)
-        if (context.container != GroupKind.TabBar) return plain
-        val material =
-            when {
-                kind == Kind.Bar -> Glass
-                context.selected -> Chosen
-                else -> null
-            }
-        return plain.copy(material = material, shape = CircleShape)
+        // The header is no glass, and neither is a button that scrolls with the page.
+        val plain = context.container == GroupKind.Toolbar && context.surface != materials.floating
+        val recipe = defaultRecipe(if (plain) Plain else this, kind, context)
+        if (context.container != GroupKind.TabBar) return recipe
+        val material = if (context.selected) Chosen else recipe.material
+        return recipe.copy(material = material, shape = CircleShape)
     }
 }

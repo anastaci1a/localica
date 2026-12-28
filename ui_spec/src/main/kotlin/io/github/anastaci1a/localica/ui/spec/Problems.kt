@@ -9,7 +9,9 @@ fun problems(screen: Screen): List<String> = buildList {
     val pages = generateSequence(screen) { it.navigation?.inside }.toList()
     val opened = generateSequence(pages.last().opens) { it.shows.opens }.toList()
     val screens = pages + opened.map { it.shows }
-    val groups = screens.flatMap { it.header + it.content + listOfNotNull(it.navigation) }
+    val groups = screens.flatMap {
+        it.header + it.content + it.floats + listOfNotNull(it.navigation)
+    }
     val items = groups.flatMap { it.elements }.filterIsInstance<Action>().flatMap { it.menu }
     val last = items.flatMap { it.menu } + listOfNotNull(screen.notice?.action)
     val elements = groups.flatMap { it.elements } + items + last
@@ -65,7 +67,7 @@ private fun MutableList<String>.opened(each: Presentation) {
     val sheet = each is Sheet
     val elements = shows.content.flatMap { it.elements }
     rule(
-        shows.header.isEmpty() && shows.navigation == null,
+        (shows.header + shows.floats).isEmpty() && shows.navigation == null,
         "The opened screen $name holds more than content.",
     )
     rule(
@@ -90,7 +92,7 @@ private fun MutableList<String>.areas(each: Screen) {
         "The screen $name has columns in more than a single list.",
     )
     rule(
-        each.navigation == null || (each.header + each.content).isEmpty(),
-        "The screen $name has a header or content beside the screen inside it.",
+        each.navigation == null || (each.header + each.content + each.floats).isEmpty(),
+        "The screen $name has a header, content or what floats beside the screen inside it.",
     )
 }
