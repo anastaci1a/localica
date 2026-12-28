@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -176,16 +177,24 @@ internal fun Page(
 }
 
 /**
- * A toolbar or a tab bar on [surface]. What does not fit continues on the next line, and tabs share
- * the width.
+ * A toolbar or a tab bar on [surface]. What does not fit continues on the next line, but not in a
+ * bar that floats. Tabs share the width, or are all as wide as the widest needs where the skin's
+ * bar is no wider than they.
  */
 @Composable
 internal fun Strip(group: Group, surface: Material, stage: Stage) {
-    val gap = Arrangement.spacedBy(stage.skin.spacing.gap)
-    FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+    val spacing = stage.skin.spacing
+    val tabs = spacing.tabs.takeIf { group is TabBar }
+    val hugs = tabs != null && group.elements.size <= tabs.hugged
+    val gap = Arrangement.spacedBy(tabs?.gap ?: spacing.gap)
+    val inset = Modifier.padding(tabs?.inset ?: 0.dp)
+    val elements: @Composable RowScope.() -> Unit = {
         val (kind, share) =
-            if (group is TabBar) GroupKind.TabBar to Modifier.weight(1f)
-            else GroupKind.Toolbar to Modifier
+            if (tabs == null) GroupKind.Toolbar to Modifier
+            else {
+                val width = if (hugs) tabs.least.width else 0.dp
+                GroupKind.TabBar to Modifier.weight(1f).sizeIn(width, tabs.least.height)
+            }
         for (at in group.elements.indices) {
             key(group.elements[at].id) {
                 Box(share, propagateMinConstraints = true) {
@@ -193,6 +202,12 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
                 }
             }
         }
+    }
+    when {
+        hugs -> Row(inset.width(IntrinsicSize.Max), gap, content = elements)
+        // A FlowRow rounds a gap below zero in two ways, and leaves pixels over at the end.
+        tabs?.margin != null -> Row(inset, gap, content = elements)
+        else -> FlowRow(inset, gap, Arrangement.spacedBy(spacing.gap)) { elements() }
     }
 }
 
@@ -390,6 +405,8 @@ private fun ElementView(
     val recipe = skin.recipe(kind, context)
     val parts = recipe.parts ?: return
     val touch = (recipe.material ?: place.surface).touch(appearance)
+    val edge =
+        if (place.container == GroupKind.TabBar) skin.spacing.tabs.edge else skin.spacing.edge
     val box =
         modifier
             .surface(recipe, appearance)
@@ -398,7 +415,7 @@ private fun ElementView(
                 stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
             }
             .heightIn(skin.spacing.touch)
-            .padding(skin.spacing.edge, skin.spacing.gap)
+            .padding(edge, skin.spacing.gap)
     DisposableEffect(element.id) { onDispose { stage.places -= element.id } }
     if (parts.flow == Flow.Stack) {
         Column(box, Arrangement.Center) {

@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -8,6 +9,7 @@ import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -31,15 +33,23 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
@@ -71,7 +81,7 @@ fun Renderer(
     back: String,
     onEvent: (Event) -> Unit,
 ) {
-    val appearance = Appearance(if (isSystemInDarkTheme()) Tone.Dark else Tone.Light)
+    val appearance = appearance()
     val live = remember { mutableStateMapOf<Id, Float>() }
     val spots = remember { mutableMapOf<Id, LayoutCoordinates>() }
     // The open menu, which the description does not show (P3.1).
@@ -97,7 +107,7 @@ fun Renderer(
     // What something covers is not read.
     val read = if (closes == null) Modifier else Modifier.clearAndSetSemantics {}
     Noticed(screen.notice, stage) { bar, raised ->
-        Framed(with(page) { read.rest(RectangleShape, null, appearance) }, bar, raised) { room ->
+        Framed(read, bar, raised) { room ->
             // Compose keeps the scroll place of a screen that is not shown: RendererTest.
             places.SaveableStateProvider(shown.id.value) {
                 val trail = remember { Trail() }
@@ -105,7 +115,7 @@ fun Renderer(
                 Back(list, skin, closes)
                 CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
                     ScrollBar(list, trail, stage, room) { fingers ->
-                        Page(shown, list, stage, room, fingers, trail::passes) {
+                        Page(shown, list, stage, room, fingers.paper(stage), trail::passes) {
                             // The large title has a room as high as the bar, so it is docked when
                             // the page has moved by that. Read while measured, so never late.
                             val above = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
@@ -121,7 +131,7 @@ fun Renderer(
                 }
             }
             Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, stage, Modifier) { floor ->
-                for (tabs in screens.mapNotNull { it.navigation }) Strip(tabs, floor, stage)
+                Column { screens.forEach { it.navigation?.let { Strip(it, floor, stage) } } }
             }
         }
         Opening(sheet, stage, raised, covered = menu != null || dialog != null)
@@ -134,6 +144,34 @@ fun Renderer(
         Opening(dialog, stage, raised, covered = menu != null)
     }
 }
+
+/** What the phone is set to, with room to record the page. */
+@Composable
+private fun appearance(): Appearance {
+    val phone = LocalContext.current.contentResolver
+    return Appearance(
+        if (isSystemInDarkTheme()) Tone.Dark else Tone.Light,
+        // What the phone's switch against blur sets.
+        solid = Settings.Global.getInt(phone, "disable_window_blurs", 0) == 1,
+        rememberGraphicsLayer(),
+    )
+}
+
+/**
+ * The surface of the page. It is recorded, with all that lies on it and its place in the window.
+ */
+private fun Modifier.paper(stage: Stage): Modifier =
+    with(stage.skin.materials.content) {
+        val layer = stage.appearance.behind
+        onGloballyPositioned { layer.topLeft = it.positionInRoot().round() }
+            .drawWithContent {
+                layer.record { this@drawWithContent.drawContent() }
+                val (x, y) = layer.topLeft
+                translate(-x.toFloat(), -y.toFloat()) { drawLayer(layer) }
+            }
+            .rest(RectangleShape, null, stage.appearance)
+            .fillMaxSize()
+    }
 
 /**
  * Shows [notice] in front of [content]. It rests on `bar`, the height of the tab bar, which

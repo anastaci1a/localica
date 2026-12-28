@@ -8,9 +8,11 @@ Shows a screen in a skin and reports what a finger did. It is the only part that
 
 A sheet, a dialog, a menu or a notice lies over all this. How they come, answer and go is on the page about [what opens](opening.md). How a page and its pictures appear is on the page about [what loads](loading.md). What the renderer is made of is on the page about its [parts](parts.md).
 
-Both bars are always there and reach under the system's bars. The page passes under them, and its first and last row still end clear of them and of a notice. A touch on a bar never reaches the page. A row that is focused with a keyboard comes to rest clear of the bars.
+Both bars are always there and reach under the system's bars, unless the [skin](ui_skin.md#purpose) lets the tab bar float above them.
 
-The header bar holds the screen's buttons, and its title once the page is scrolled. Without tabs the tab bar is only as tall as the system's. A group in a bar shows no title.
+The page passes under both bars, and its first and last row still end clear of them and of a notice. A touch on a bar never reaches the page. A row that is focused with a keyboard comes to rest clear of the bars.
+
+The header bar holds the screen's buttons, and its title once the page is scrolled. Without tabs the tab bar is only as tall as the system's, or not seen if it floats. A group in a bar shows no title.
 
 | Contract line    | The page                                                                                                                     | A list                                                                                                                                                                                                                          |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -193,7 +195,7 @@ The [contributor instructions](../AGENTS.md#before-you-hand-in) say how to run t
 
 - [`ui_spec`](ui_spec.md), for the screens it shows and the events it reports.
 - [`ui_skin`](ui_skin.md), for the look.
-- [`skin_android`](skin_android.md), only for the device tests, which need a skin to draw with.
+- [`skin_android`](skin_android.md) and [`skin_glass`](skin_glass.md), only for the device tests, which need a skin to draw with.
 
 ## Outputs
 

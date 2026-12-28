@@ -23,8 +23,12 @@ A skin gives six basics and four places (P2.1 of the [principles](principles.md)
 | `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom, `sheet`, `dialog` and `menu` for what opens, `submenu` and `back` for the [marks in a menu](opening.md#a-menu). A notice has that of a dialog |
 | `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                                       |
 | `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                   |
-| `spacing`   | Every size and gap, also those of a switch, a slider and a scroll bar, how wide a sheet, a dialog and a notice are, and the most a menu is                                                                                     |
+| `spacing`   | Every size and gap, how the tabs lie in their bar, the sizes of a switch, a slider and a scroll bar, how wide a sheet, a dialog and a notice are, and the most a menu is                                                       |
 | `motion`    | How things travel, how a fill goes to another color, how long a scroll bar and a notice stay, and how a page appears                                                                                                           |
+
+A surface is drawn for an `Appearance`. It says what the phone is set to, and has what lies behind the surface as a layer to draw from. The renderer records the page there. A material that shows nothing of it leaves it alone.
+
+A tab bar reaches the edges of the window. With a `margin` in `spacing.tabs` it floats: it ends that far from them, in the middle, is as wide as its tabs need, and keeps them on one line. The page runs under it either way.
 
 What opens has two places: its own, where it is laid out once, and the one it comes from. A `Way` says where the other place is and which of the two it should be at. The material draws everything between them with `appear`.
 
@@ -164,7 +168,7 @@ What draws a thing asks for its recipe and lets the material draw the surface:
 ```kotlin
 val recipe = skin.recipe(Kind.Action, Context(GroupKind.Toolbar, skin.materials.content))
 val surface =
-    recipe.material?.run { Modifier.rest(recipe.shape, recipe.fill, Appearance(Tone.Dark)) }
+    recipe.material?.run { Modifier.rest(recipe.shape, recipe.fill, appearance) }
 ```
 
 ## Interface
@@ -181,8 +185,9 @@ val surface =
 | `TextStyles`    | The text styles, without a color                                                                                                                                 |
 | `Colors`        | The colors, named by what they are for                                                                                                                           |
 | `Spacing`       | The sizes and gaps                                                                                                                                               |
+| `Tabs`          | How tabs lie in their bar, and whether it floats                                                                                                                 |
 | `Motion`        | How things travel, how long a scroll bar and a notice stay, and how long a page waits and in which order it appears                                              |
-| `Appearance`    | What the phone is set to: its tone                                                                                                                               |
+| `Appearance`    | What the phone is set to, its tone and whether surfaces are solid, and what lies behind a surface                                                                |
 | `Tone`          | Light or dark                                                                                                                                                    |
 | `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, the mark of a submenu, a bar at the top or bottom, or a thing that opens |
 | `GroupKind`     | List, toolbar or tab bar                                                                                                                                         |

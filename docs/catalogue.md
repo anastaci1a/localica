@@ -4,7 +4,7 @@ The demo app, shown on the phone as Localica Catalogue. It installs beside the o
 
 ## Purpose
 
-The catalogue is where the UI system is held and judged. Its screens are described in `Catalogue.kt` and `Opens.kt` with the types of [`ui_spec`](ui_spec.md). The application holds the pictures. The activity keeps the state and lets the [renderer](ui_renderer.md) show them in the [plain skin](skin_android.md).
+The catalogue is where the UI system is held and judged. Its screens are described in `Catalogue.kt` and `Opens.kt` with the types of [`ui_spec`](ui_spec.md). The application holds the pictures. The activity keeps the state and lets the [renderer](ui_renderer.md) show them in the [plain skin](skin_android.md), or in the [glass skin](skin_glass.md) while "Glass" on the Controls tab is on.
 
 It has three tabs. Controls holds every plain control, with a slider of each sort. Beside each slider a text shows its value, also while it is dragged, and Sync is available only while Wi-Fi is on.
 
@@ -46,7 +46,7 @@ Opens is for what opens. "Open a sheet" opens a sheet with the Wi-Fi switch and 
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Job              | `catalogue` describes the whole app, and `next` answers an event                                                                                                                                                                                        |
 | Given            | `catalogue` a `State`; `next` a `State` and an event                                                                                                                                                                                                    |
-| Can be           | Any `State`: the chosen tab, three switches, four sliders from 0 to 1, the count of taps, whether the sheet is open, whether a dialog asks, whether the row is gone, which notice shows and what was last chosen in a menu                              |
+| Can be           | Any `State`: the chosen tab, four switches, four sliders from 0 to 1, the count of taps, whether the sheet is open, whether a dialog asks, whether the row is gone, which notice shows and what was last chosen in a menu                               |
 | Reports          | `next` returns the new `State`                                                                                                                                                                                                                          |
 | Always true      | No screen has a problem. A pick, switch or slider that reports is described as it reported. Reset returns to the first state. What opens closes again, and a sheet takes its dialog along. A notice ends by itself or with its undo, and closes nothing |
 | Relies on        | [`problems`](ui_spec.md#purpose) for what a well-formed screen is                                                                                                                                                                                       |
@@ -93,7 +93,7 @@ The catalogue offers no commands and no public names to other owners. Its applic
 
 - [`ui_spec`](ui_spec.md), for the types its screens are written in.
 - [`ui_renderer`](ui_renderer.md), which shows them.
-- [`skin_android`](skin_android.md), for their look.
+- [`skin_android`](skin_android.md) and [`skin_glass`](skin_glass.md), for their look.
 
 ## Outputs
 

@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ComposeUiFlags
 import androidx.compose.ui.ExperimentalComposeUiApi
 import io.github.anastaci1a.localica.skin.android.PlainSkin
+import io.github.anastaci1a.localica.skin.glass.GlassSkin
 import io.github.anastaci1a.localica.ui.renderer.Renderer
 
 class CatalogueActivity : ComponentActivity() {
@@ -29,7 +30,8 @@ class CatalogueActivity : ComponentActivity() {
         setContent {
             var state by rememberSaveable { mutableStateOf(State()) }
             SideEffect { app.slow = state.slow }
-            Renderer(catalogue(state), PlainSkin, app.pictures, "Back") { state = next(state, it) }
+            val skin = if (state.glass) GlassSkin else PlainSkin
+            Renderer(catalogue(state), skin, app.pictures, "Back") { state = next(state, it) }
         }
     }
 }

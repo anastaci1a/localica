@@ -38,6 +38,7 @@ android {
 
 dependencies {
     implementation(project(":skin_android"))
+    implementation(project(":skin_glass"))
     implementation(project(":ui_renderer"))
     implementation(libs.androidx.activity)
     testImplementation(libs.junit)

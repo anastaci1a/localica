@@ -46,6 +46,7 @@ Each module has its own page under `docs/` that lists what the module offers.
 | [`ui_skin`](docs/ui_skin.md)           | What a skin gives, and the recipes that follow         |
 | [`ui_renderer`](docs/ui_renderer.md)   | Shows a screen in a skin and reports what a finger did |
 | [`skin_android`](docs/skin_android.md) | The plain Android skin, in light and dark              |
+| [`skin_glass`](docs/skin_glass.md)     | The glass skin, so far with a tab bar of glass         |
 | [`catalogue`](docs/catalogue.md)       | The demo app                                           |
 
 ## Dependencies

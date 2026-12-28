@@ -7,9 +7,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import kotlin.time.Duration
 
 /**
@@ -135,6 +137,23 @@ data class Spacing(
     val sheet: Dp,
     val dialog: Dp,
     val notice: Dp,
+    val tabs: Tabs = Tabs(edge, gap),
+)
+
+/**
+ * How tabs lie in their bar: [inset] from its surface, [gap] apart or that much over each other, at
+ * least as high as [least], with [edge] beside their words. Up to [hugged] tabs are at least that
+ * wide too, and the bar is as wide as they need; more share the width. With a [margin] the bar
+ * floats in the middle, at least that far from the sides and the bottom of the window. Without one
+ * it reaches them.
+ */
+data class Tabs(
+    val edge: Dp,
+    val gap: Dp,
+    val inset: Dp = 0.dp,
+    val least: DpSize = DpSize.Zero,
+    val hugged: Int = 0,
+    val margin: Dp? = null,
 )
 
 /**
@@ -155,8 +174,12 @@ interface Motion {
     fun <T> move(): FiniteAnimationSpec<T>
 }
 
-/** What the phone is set to. The renderer reads it; a screen never sees it. */
-data class Appearance(val tone: Tone)
+/**
+ * What a surface is drawn for: the phone's [tone], whether the phone asks for [solid] surfaces, and
+ * what lies [behind] this one, recorded where `topLeft` has it in the window. The renderer fills it
+ * in; a screen never sees it.
+ */
+data class Appearance(val tone: Tone, val solid: Boolean, val behind: GraphicsLayer)
 
 /** The phone's light or dark setting. See docs/ui_skin.md. */
 enum class Tone {

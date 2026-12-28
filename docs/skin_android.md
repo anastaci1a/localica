@@ -35,7 +35,7 @@ The skin is one value, handed to whatever draws a screen:
 
 ```kotlin
 val skin: Skin = PlainSkin
-val page = with(skin.materials.content) { Modifier.rest(RectangleShape, null, Appearance(Tone.Light)) }
+val page = with(skin.materials.content) { Modifier.rest(RectangleShape, null, appearance) }
 ```
 
 ## Interface

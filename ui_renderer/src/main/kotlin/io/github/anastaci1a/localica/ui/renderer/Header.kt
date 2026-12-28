@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
@@ -113,8 +115,8 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
 
 /**
  * What floats at one [side] of the window, over the page, which gets no touch through it (P6.5).
- * Its surface reaches under the system's bar, and [modifier] is for the surface alone. The
- * [content] is told what it lies on.
+ * Its surface reaches under the system's bar, unless the skin lets the tabs float, and [modifier]
+ * is for the surface alone. The [content] is told what it lies on.
  */
 @Composable
 internal fun Bar(
@@ -127,10 +129,16 @@ internal fun Bar(
     val page = stage.skin.materials.content
     val recipe = stage.skin.recipe(Kind.Bar, Context(group, page))
     val insets = WindowInsets.safeDrawing.only(side + WindowInsetsSides.Horizontal)
-    Box(Modifier.pointerInput(Unit) {}) {
+    val margin = stage.skin.spacing.tabs.margin.takeIf { group == GroupKind.TabBar }
+    val floats =
+        if (margin == null) Modifier
+        else
+            Modifier.windowInsetsPadding(insets.union(WindowInsets(margin, 0.dp, margin, margin)))
+                .wrapContentWidth()
+    Box(floats.pointerInput(Unit) {}, propagateMinConstraints = true) {
         Box(Modifier.matchParentSize().then(modifier).surface(recipe, stage.appearance))
         FlowRow(
-            Modifier.fillMaxWidth().windowInsetsPadding(insets),
+            Modifier.windowInsetsPadding(insets),
             Arrangement.End,
             itemVerticalAlignment = Alignment.CenterVertically,
             content = { content(recipe.material ?: page) },

@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.espresso.Espresso.pressBack
 import io.github.anastaci1a.localica.skin.android.PlainSkin
+import io.github.anastaci1a.localica.skin.glass.GlassSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
@@ -275,6 +276,36 @@ class BarsTest : Shown() {
         assertEquals(before, bounds("Row 60"))
         scrollTo(101)
         assertTrue(bounds("Row 99").bottom <= bounds("One").top)
+    }
+
+    @Test
+    fun aBarThatStartsToFloatLeavesThePageInItsPlaceAndAllOfItInReach() {
+        var skin by mutableStateOf<Skin>(PlainSkin)
+        var count by mutableStateOf(3)
+        show({ skin }) {
+            val picks = List(count) { Pick(Id("Tab $it"), "Tab $it", it == 0) }
+            val inside = Screen(Id("page"), "Page", content = listOf(rows(0..99)))
+            Screen(Id("tabs"), "Tabs", navigation = TabBar(Id("TabBar"), picks, inside))
+        }
+        scrollTo(60)
+        val before = bounds("Row 60")
+        skin = GlassSkin
+        assertEquals(before, bounds("Row 60"))
+        scrollTo(101)
+        val tabs = List(3) { bounds("Tab $it") }
+        assertTrue(bounds("Row 99").bottom <= tabs[0].top - 4.dp)
+        val window = compose.onRoot().getUnclippedBoundsInRoot()
+        for ((at, tab) in tabs.withIndex()) {
+            assertEquals(94f, tab.width.value, 1f)
+            assertEquals(
+                window.width.value / 2 + (at - 1) * 86,
+                (tab.left + tab.right).value / 2,
+                1f,
+            )
+        }
+        count = 4
+        assertEquals(25f, bounds("Tab 0").left.value, 1f)
+        assertEquals(25f, (window.right - bounds("Tab 3").right).value, 1f)
     }
 
     @Test

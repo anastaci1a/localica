@@ -18,6 +18,7 @@ dependencies {
     testImplementation(libs.archunit)
     testImplementation(libs.junit)
     androidTestImplementation(project(":skin_android"))
+    androidTestImplementation(project(":skin_glass"))
     androidTestImplementation(libs.androidx.espresso)
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.compose.ui.test.manifest)

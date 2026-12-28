@@ -31,6 +31,7 @@ data class State(
     val wifi: Boolean = true,
     val sync: Boolean = false,
     val slow: Boolean = false,
+    val glass: Boolean = false,
     val brightness: Float = 0.5f,
     val volume: Float = 0.5f,
     val song: Float = 0f,
@@ -139,6 +140,7 @@ private fun switches(state: State): ElementList {
                     }
                 ),
                 Switch(Id("slow"), "Slow pictures", state.slow),
+                Switch(Id("glass"), "Glass", state.glass),
             ),
     )
 }
@@ -239,6 +241,7 @@ fun next(state: State, event: Event): State =
                 "wifi" -> state.copy(wifi = event.selected)
                 "sync" -> state.copy(sync = event.selected)
                 "slow" -> state.copy(slow = event.selected)
+                "glass" -> state.copy(glass = event.selected)
                 else -> state
             }
         is Changed -> changed(state, event.source.value, event.value)
