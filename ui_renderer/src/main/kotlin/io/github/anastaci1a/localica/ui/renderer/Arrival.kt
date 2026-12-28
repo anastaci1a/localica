@@ -193,7 +193,7 @@ internal fun Modifier.covered(cover: Cover, shape: Shape, color: Color): Modifie
 
 /** Draws the filter over every cover in a layer of its own, so no element is drawn again for it. */
 internal fun Modifier.filtered(arrival: Arrival): Modifier =
-    graphicsLayer()
+    graphicsLayer(clip = true)
         .onPlaced { arrival.page = it }
         .drawWithContent {
             drawContent()
