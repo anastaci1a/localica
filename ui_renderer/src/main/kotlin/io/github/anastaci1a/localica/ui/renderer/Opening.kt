@@ -24,10 +24,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -303,14 +305,15 @@ internal fun Opening(
             },
         )
     val beside = wanted?.let { { stage.onEvent(Dismissed(shown.id)) } }
-    Veil(opened.title != null, stage, goal, beside.takeUnless { opened.kind == Kind.Notice })
+    val over = stage.over()
+    Veil(opened.title != null, stage, over, goal, beside.takeUnless { opened.kind == Kind.Notice })
     val box =
         with(opened.surface) {
             Modifier.fillMaxSize()
                 .padding(floor)
                 .consumeWindowInsets(floor)
                 .rests(opened, spot, lead) { stage.seen(from) }
-                .appear(opened.recipe.shape, stage.appearance, skin.motion, way)
+                .appear(opened.recipe.shape, over.appearance, skin.motion, way)
         }
     val inside =
         box.then(modifier)
@@ -322,17 +325,33 @@ internal fun Opening(
     else Thing(shown, opened.title, opened.surface, own, inside)
 }
 
-/** Takes the touches beside a thing: [onTap], or none without that. It [dims] what lies behind. */
+/**
+ * Takes the touches beside a thing: [onTap], or none without that. It [dims] what lies behind, and
+ * records the two for what lies [over] them.
+ */
 @Composable
-private fun Veil(dims: Boolean, stage: Stage, goal: () -> Float, onTap: (() -> Unit)?) {
+private fun Veil(
+    dims: Boolean,
+    stage: Stage,
+    over: Stage,
+    goal: () -> Float,
+    onTap: (() -> Unit)?,
+) {
     val tap by rememberUpdatedState(onTap)
     val way = Way({ null }, goal)
+    val clear =
+        Modifier.fillMaxSize().drawWithContent {
+            over.appearance.behind.record {
+                drawLayer(stage.appearance.behind)
+                this@drawWithContent.drawContent()
+            }
+            drawContent()
+        }
     val dim =
-        if (!dims) Modifier.fillMaxSize()
+        if (!dims) clear
         else
             with(stage.skin.materials.veil) {
-                Modifier.fillMaxSize()
-                    .appear(RectangleShape, stage.appearance, stage.skin.motion, way)
+                clear.appear(RectangleShape, stage.appearance, stage.skin.motion, way)
             }
     // One box for both, so that the veil turns round where it is.
     Box(

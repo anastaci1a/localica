@@ -31,6 +31,18 @@ A menu is as wide as its widest item, up to what the skin says, and all else as 
 
 A dialog or a menu can lie over a sheet. Behind a sheet and a dialog lies a veil that dims. A menu and a notice dim nothing.
 
+## What lies behind
+
+A surface can show [what lies behind it](ui_skin.md#purpose), so the renderer records that for each one, and never the surface itself:
+
+| Surface                      | What is recorded for it                                                |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| A bar and what floats        | The page                                                               |
+| A sheet, a dialog and a menu | The page with its bars, what floats over it, and the veil of the thing |
+| A notice                     | All of the window but the notice                                       |
+
+A layer keeps commands and no pixels, so the same page can be in several of them. Glass is drawn once more for each other glass that shows it. Two things that travel at once, one opening and one closing, do not show each other.
+
 ## Title, content and final actions
 
 A sheet and a dialog have three parts, one below the other.

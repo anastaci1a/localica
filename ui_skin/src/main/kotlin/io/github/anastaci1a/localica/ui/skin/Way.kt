@@ -8,13 +8,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -60,9 +66,26 @@ sealed interface Place {
 internal fun box(other: Rect?, own: Rect, edge: Offset, open: Float): Rect =
     lerp(other ?: own.translate(edge), own, open)
 
-/** The default of [Material.appear]: [rest], cut to the box of the moment and faded. */
-internal fun Modifier.grow(shape: Shape, motion: Motion, way: Way, rest: Modifier): Modifier =
-    then(Grow(shape, motion, way)).then(rest).animateContentSize(motion.move())
+/** The default of [Material.appear]: [rest] in the box of the moment, faded. */
+internal fun Modifier.grow(
+    shape: Shape,
+    motion: Motion,
+    way: Way,
+    rest: Modifier.(Shape) -> Modifier,
+): Modifier {
+    val cut = Cut(shape)
+    return then(Grow(cut, motion, way))
+        .drawWithContent {
+            val alpha = cut.thing.open.value.coerceIn(0f, 1f)
+            if (alpha == 1f) return@drawWithContent drawContent()
+            // Bounds as large as the thing would cut off what a surface draws around itself.
+            val around = size.toRect().inflate(size.maxDimension)
+            val paint = Paint().apply { this.alpha = alpha }
+            drawIntoCanvas { it.withSaveLayer(around, paint) { drawContent() } }
+        }
+        .rest(cut)
+        .animateContentSize(motion.move())
+}
 
 /** The default of [Skin.travel]: moved and scaled by a layer, and faded without another place. */
 internal fun Modifier.carry(way: Way): Modifier = layout { measurable, constraints ->
@@ -83,19 +106,40 @@ internal fun Modifier.carry(way: Way): Modifier = layout { measurable, constrain
     }
 }
 
-private data class Grow(val shape: Shape, val motion: Motion, val way: Way) :
+/**
+ * [shape] in the box of the moment. It is equal at every moment, at rest too. For a new shape or
+ * clip Compose reads the semantics again while it sets the layer, and may then give this layer the
+ * values of another one.
+ */
+private data class Cut(val shape: Shape) : Shape {
+    lateinit var thing: GrowNode
+
+    // A source may be larger than the thing, which draws nothing beyond its own size.
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val box = thing.box(size.toRect())
+        val cut = Size(box.width.coerceIn(0f, size.width), box.height.coerceIn(0f, size.height))
+        return shape.createOutline(cut, layoutDirection, density)
+    }
+}
+
+private data class Grow(val cut: Cut, val motion: Motion, val way: Way) :
     ModifierNodeElement<GrowNode>() {
-    override fun create() = GrowNode(this)
+    override fun create() = GrowNode(this).also { cut.thing = it }
 
     override fun update(node: GrowNode) {
         node.now = this
+        cut.thing = node
     }
 }
 
 // The travel is held by the node, so the skin holds nothing (P2.3).
 private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
     var now by mutableStateOf(first)
-    private val open = Animatable(first.way.goal())
+    val open = Animatable(first.way.goal())
 
     override fun onAttach() {
         coroutineScope.launch {
@@ -121,30 +165,16 @@ private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
         }
     }
 
-    // The clip also keeps every touch inside the box of the moment (P6.3).
-    private fun GraphicsLayerScope.show(own: Rect) {
+    /** The box at this moment of the thing whose place is [own]. */
+    fun box(own: Rect): Rect {
         val at = open.value
-        val box = if (at == 1f) own else box(now.way.other(), own, now.way.edge, at)
+        return if (at == 1f) own else box(now.way.other(), own, now.way.edge, at)
+    }
+
+    private fun GraphicsLayerScope.show(own: Rect) {
+        val box = box(own)
         val pull = now.way.pull()
         translationX = box.left - own.left + pull.x
         translationY = box.top - own.top + pull.y
-        alpha = at.coerceIn(0f, 1f)
-        // A source may be larger than the thing, which draws nothing beyond its own size.
-        cut.size = Size(box.width.coerceIn(0f, own.width), box.height.coerceIn(0f, own.height))
-        clip = true
-        shape = cut
     }
-
-    // One shape, clipped at rest too. For a new shape or clip Compose reads the semantics again
-    // while it sets the layer, and may then give this layer the values of another one.
-    private val cut =
-        object : Shape {
-            var size = Size.Zero
-
-            override fun createOutline(
-                size: Size,
-                layoutDirection: LayoutDirection,
-                density: Density,
-            ) = now.shape.createOutline(this.size, layoutDirection, density)
-        }
 }

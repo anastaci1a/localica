@@ -26,7 +26,7 @@ A skin gives six basics and four places (P2.1 of the [principles](principles.md)
 | `spacing`   | Every size and gap, how the tabs lie in their bar, the sizes of a switch, a slider and a scroll bar, how wide a sheet, a dialog and a notice are, and the most a menu is                                                       |
 | `motion`    | How things travel, how a fill goes to another color, how long a scroll bar and a notice stay, and how a page appears                                                                                                           |
 
-A surface is drawn for an `Appearance`. It says what the phone is set to, and has what lies behind the surface as a layer to draw from. The renderer records the page there. A material that shows nothing of it leaves it alone.
+A surface is drawn for an `Appearance`. It says what the phone is set to, and has what lies behind the surface as a layer to draw from. The renderer records [what lies there](opening.md#what-lies-behind). A material that shows nothing of it leaves it alone.
 
 A tab bar reaches the edges of the window. With a `margin` in `spacing.tabs` it floats: it ends that far from them, in the middle, is as wide as its tabs need, and keeps them on one line. The page runs under it either way.
 
@@ -45,11 +45,13 @@ A part of the header has two places too, large and docked, and no material. The 
 | How it is proven | [`WayTest`](../ui_skin/src/test/kotlin/io/github/anastaci1a/localica/ui/skin/WayTest.kt): the box. [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the other place, the turn, the touch and another size      |
 | How it is judged | By eye: the cut, the fade and the movement, in light and dark                                                                                                                                                                                                                    |
 
-The default moves the corner of the box and fades. It cuts the content, in the thing's outline, to the size of the box, but never larger than the thing itself. It never scales the content (P5.3). Another size travels, and the content is new at once.
+The default moves the corner of the box and fades. It gives `rest` the thing's outline in the size of the box, but never larger than the thing itself. So `rest` has to cut the content and the touches to its shape. It never scales the content (P5.3). Another size travels, and the content is new at once.
 
-Without another place the thing is whole all the way. It goes by the way's `edge`: `spacing.edge` long, toward the edge of the window it rests near, and zero in the middle. One layer holds the surface and all that lies on it, so they move as one and share one opacity.
+Without another place the thing is whole all the way. It goes by the way's `edge`: `spacing.edge` long, toward the edge of the window it rests near, and zero in the middle.
 
-A skin's own `appear` never makes a new shape or clip per frame. It keeps one shape for each thing, which changes its size, and clips at rest too.
+The surface moves as one with all that lies on it and around it, such as a shadow, and all of that shares one opacity. While it fades, nothing shows farther around it than its longer side is long.
+
+A skin's own `appear` never makes a new shape or clip per frame. It keeps one shape for each thing, whose outline changes, and clips at rest too.
 
 The reason is in Compose: for a new shape or clip it reads the semantics while it sets the layer. Another layer can then run in between, and the thing takes that one's place and size for a frame.
 

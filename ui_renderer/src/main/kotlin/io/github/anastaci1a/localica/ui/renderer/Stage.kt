@@ -11,13 +11,21 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextStyle
@@ -25,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.resolveAsTypeface
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Layout
@@ -66,6 +75,23 @@ internal data class Stage(
     val texts: Layout? = null,
     val opens: ((Action, Id, Int) -> Unit)?,
 )
+
+/** This stage for a surface that lies over what is [recorded] in a layer of its own. */
+@Composable
+internal fun Stage.over(): Stage {
+    val behind = rememberGraphicsLayer()
+    return remember(this) { copy(appearance = appearance.copy(behind = behind)) }
+}
+
+/** Keeps in [layer] all that this draws, and its place in the window. */
+internal fun Modifier.recorded(layer: GraphicsLayer): Modifier = onGloballyPositioned {
+    layer.topLeft = it.positionInRoot().round()
+}
+    .drawWithContent {
+        layer.record { this@drawWithContent.drawContent() }
+        val (x, y) = layer.topLeft
+        translate(-x.toFloat(), -y.toFloat()) { drawLayer(layer) }
+    }
 
 /** What follows from its control now: from the finger's value, or from the described one. */
 internal fun <T> Live<T>.now(live: Map<Id, Float>): T = of(live[source] ?: rest)

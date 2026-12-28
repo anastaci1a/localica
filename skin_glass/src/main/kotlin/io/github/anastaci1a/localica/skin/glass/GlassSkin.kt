@@ -65,9 +65,9 @@ private object Plain : Skin by PlainSkin {
         )
 }
 
-/** The plain skin in Inter, with glass for all that floats over a page. See docs/skin_glass.md. */
+/** The plain skin in Inter, with glass for what floats or opens. See docs/skin_glass.md. */
 object GlassSkin : Skin by Plain {
-    override val materials = PlainSkin.materials.copy(floating = Glass)
+    override val materials = PlainSkin.materials.copy(floating = Glass(), opened = Glass())
 
     override val spacing =
         PlainSkin.spacing.copy(

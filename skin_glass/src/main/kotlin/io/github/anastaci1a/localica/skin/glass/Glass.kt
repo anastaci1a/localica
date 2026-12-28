@@ -42,7 +42,7 @@ import io.github.anastaci1a.localica.ui.skin.Tone
 
 // The source of every value here is in docs/skin_glass.md.
 
-private val floating = PlainSkin.materials.floating
+private val plain = PlainSkin.materials.floating
 private val solid =
     Shade(
         Color(red = 0.98f, green = 0.98f, blue = 0.98f),
@@ -51,19 +51,22 @@ private val solid =
 
 /**
  * Glass of any size and any rounded shape. It is solid where the phone asks for that or is too old.
+ * What floats and what opens have one each, because a recipe tells the two apart.
  */
-internal object Glass : Material by floating {
+internal class Glass : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         if (appearance.solid || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
-            with(floating) { rest(shape, solid, appearance) }
+            with(plain) { rest(shape, solid, appearance) }
         else glass(shape, appearance).clip(shape)
+
+    override fun touch(appearance: Appearance) = plain.touch(appearance)
 }
 
 /**
  * What marks the chosen tab: the glass below it in other colors. It is no glass. It is laid on what
  * is there, so it needs no layer and nothing is drawn again for it.
  */
-internal object Chosen : Material by floating {
+internal object Chosen : Material by plain {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         clip(shape).drawBehind {
             if (appearance.tone == Tone.Dark) drawRect(lift, blendMode = BlendMode.Plus)

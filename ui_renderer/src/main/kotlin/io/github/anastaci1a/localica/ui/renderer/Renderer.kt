@@ -33,24 +33,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Skin
@@ -95,6 +89,7 @@ fun Renderer(
         }
     val screens = generateSequence(screen) { it.navigation?.inside }.toList()
     val shown = screens.last()
+    val over = stage.over()
     val page = skin.materials.content
     val places = rememberSaveableStateHolder()
     val sheet = shown.opened(page, skin)?.takeIf { it.kind == Kind.Sheet }
@@ -108,7 +103,7 @@ fun Renderer(
     // What something covers is not read.
     val read = if (closes == null) Modifier else Modifier.clearAndSetSemantics {}
     Noticed(screen.notice, stage) { bar, raised ->
-        Framed(read, bar, raised) { room ->
+        Framed(read.recorded(over.appearance.behind), bar, raised) { room ->
             // Compose keeps the scroll place of a screen that is not shown: RendererTest.
             places.SaveableStateProvider(shown.id.value) {
                 val trail = remember { Trail() }
@@ -133,14 +128,14 @@ fun Renderer(
             }
             Floats(screens, stage)
         }
-        Opening(sheet, stage, raised, covered = menu != null || dialog != null)
-        Menus(open, innermost?.surface ?: page, stage, raised) { event ->
+        Opening(sheet, over, raised, covered = menu != null || dialog != null)
+        Menus(open, innermost?.surface ?: page, over, raised) { event ->
             menu?.after(event)?.let { (next, heard) ->
                 menu = next
                 heard?.let(onEvent)
             }
         }
-        Opening(dialog, stage, raised, covered = menu != null)
+        Opening(dialog, over, raised, covered = menu != null)
     }
 }
 
@@ -156,20 +151,10 @@ private fun appearance(): Appearance {
     )
 }
 
-/**
- * The surface of the page. It is recorded, with all that lies on it and its place in the window.
- */
+/** The surface of the page. It is recorded, with all that lies on it. */
 private fun Modifier.paper(stage: Stage): Modifier =
     with(stage.skin.materials.content) {
-        val layer = stage.appearance.behind
-        onGloballyPositioned { layer.topLeft = it.positionInRoot().round() }
-            .drawWithContent {
-                layer.record { this@drawWithContent.drawContent() }
-                val (x, y) = layer.topLeft
-                translate(-x.toFloat(), -y.toFloat()) { drawLayer(layer) }
-            }
-            .rest(RectangleShape, null, stage.appearance)
-            .fillMaxSize()
+        recorded(stage.appearance.behind).rest(RectangleShape, null, stage.appearance).fillMaxSize()
     }
 
 /**
@@ -206,12 +191,15 @@ private fun Noticed(
     val held =
         if (notice == null) measured else measured.slides(slide, skin.spacing.touch) { sent() }
     val above = remember { floor { bar.value } }
+    val over = stage.over()
     // It stands still, and so sees each move of a finger. Compose drops one that nothing sees, and
     // the notice moves with the finger: RendererTest.
     Box(Modifier.pointerInput(Unit) {}) {
-        // The skin's spring may swing below 0, which no padding may.
-        content(bar, remember { floor { maxOf(lift, 0.dp) } })
-        Opening(shown, stage, above, covered = false, held, pull = { slide.by })
+        Box(Modifier.recorded(over.appearance.behind)) {
+            // The skin's spring may swing below 0, which no padding may.
+            content(bar, remember { floor { maxOf(lift, 0.dp) } })
+        }
+        Opening(shown, over, above, covered = false, held, pull = { slide.by })
     }
     // One that a finger was on has its whole time again.
     if (notice != null && !slide.touched) Timed(notice, stage)

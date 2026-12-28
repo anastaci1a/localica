@@ -1,25 +1,25 @@
 # Glass skin
 
-The skin of Apple's glass. So far all that floats over a page at rest is glass. The words are in Inter. Everything else is the [plain skin](skin_android.md).
+The skin of Apple's glass. All that floats or opens over a page is glass. The words are in Inter. Everything else is the [plain skin](skin_android.md).
 
 ## Purpose
 
 Glass is one [material](ui_skin.md#purpose) for every size and every rounded shape. It shows the page below it, blurred, bent at the edge and in other colors, with a line of light along the edge. All that differs between a small and a large piece follows from its shorter side.
 
-| Surface                                             | Is                                                     |
-| --------------------------------------------------- | ------------------------------------------------------ |
-| The tab bar, which floats as a capsule              | Glass                                                  |
-| What [floats](ui_spec.md#purpose) over a page       | Glass, in the plain skin's shape                       |
-| The chosen tab                                      | The glass below it in other colors, so no second glass |
-| A sheet, a dialog, a menu, a notice                 | Not yet glass                                          |
-| The header, and a button that scrolls with its page | The plain skin's                                       |
-| Rows, tiles and the page                            | Never glass, because they are the content              |
+| Surface                                             | Is                                                                                                                          |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| The tab bar, which floats as a capsule              | Glass                                                                                                                       |
+| What [floats](ui_spec.md#purpose) over a page       | Glass, in the plain skin's shape                                                                                            |
+| The chosen tab                                      | The glass below it in other colors, so no second glass                                                                      |
+| A sheet, a dialog, a menu, a notice                 | Glass, in the plain skin's shape and travel. What opens over a sheet has the surface of the page, so no glass lies on glass |
+| The header, and a button that scrolls with its page | The plain skin's                                                                                                            |
+| Rows, tiles and the page                            | Never glass, because they are the content                                                                                   |
 
 Its six text styles have the [sizes, line heights and weights of iOS](#the-text-styles), in a [font](#the-font) that is like Apple's.
 
 | Contract line    | `GlassSkin`                                                                                                                                                                                                                                                                                                             |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Give what floats the look of Apple's glass, the tab bar its place, and the words the size, the weight and the length of Apple's                                                                                                                                                                                         |
+| Job              | Give what floats or opens the look of Apple's glass, the tab bar its place, and the words the size, the weight and the length of Apple's                                                                                                                                                                                |
 | Given            | The shape and size of the surface, the phone's tone, whether the phone asks for solid surfaces, and what lies behind                                                                                                                                                                                                    |
 | Can be           | Glass in light or dark, or solid                                                                                                                                                                                                                                                                                        |
 | Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                                                                                                                                                                      |
@@ -30,11 +30,13 @@ Its six text styles have the [sizes, line heights and weights of iOS](#the-text-
 
 ### How glass is drawn
 
-The renderer records the page anyway, once per frame. The material draws from that:
+The renderer records [what lies behind](opening.md#what-lies-behind) each surface. The material draws from that:
 
 1. The shadow, in light only. A small program works it out from the outline and lays it below the glass.
 2. A copy of the page below the glass and a little around it, at half size, and blurred. The glass reaches that far when it bends and blurs.
 3. The glass itself, by one program at full size. It bends the copy, colors it, lays the edge light on it and cuts the outline.
+
+While something opens, or a finger slides a notice, the glass is drawn anew in every frame, in the outline and at the place of the moment. So it never lags behind them.
 
 A program is told the size and the four corners of the glass, and works out everything else.
 
@@ -139,9 +141,9 @@ Renderer(screen, if (glass) GlassSkin else PlainSkin, pictures) { state = next(s
 
 ## Interface
 
-| Name        | What it is                                          |
-| ----------- | --------------------------------------------------- |
-| `GlassSkin` | The plain skin in Inter, with glass for what floats |
+| Name        | What it is                                                   |
+| ----------- | ------------------------------------------------------------ |
+| `GlassSkin` | The plain skin in Inter, with glass for what floats or opens |
 
 ## Dependencies
 
