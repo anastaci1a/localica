@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
@@ -17,10 +18,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Colors
@@ -68,6 +74,18 @@ private class Flat(private val own: Shade?) : Material {
     // Material's ripple without a color is black in both tones, so the tone's text color is named.
     override fun touch(appearance: Appearance): Indication =
         ripple(color = onSurface.at(appearance.tone))
+}
+
+// KeyboardArrowRight of Material Icons, Apache License 2.0, around its center: 16 of its 24 units.
+private const val ARROW = "M-3.41,4.59L1.17,0 -3.41,-4.59 -2,-6l6,6 -6,6z"
+private const val ARROW_SIZE = 16
+
+/** An arrow that points right in the [direction] given, and left in the other. */
+private fun arrow(direction: LayoutDirection) = GenericShape { size, now ->
+    val unit = size.width / ARROW_SIZE
+    addPath(addPathNodes(ARROW).toPath())
+    transform(Matrix().apply { scale(if (now == direction) unit else -unit, unit) })
+    translate(size.center)
 }
 
 /**
@@ -130,7 +148,15 @@ object PlainSkin : Skin {
     private val holder = RoundedCornerShape(spacing.touch / 2 + spacing.edge) // P2.9
 
     override val shapes =
-        Shapes(control, bar = RectangleShape, menu = control, sheet = holder, dialog = holder)
+        Shapes(
+            control,
+            bar = RectangleShape,
+            menu = control,
+            sheet = holder,
+            dialog = holder,
+            submenu = arrow(LayoutDirection.Ltr),
+            back = arrow(LayoutDirection.Rtl),
+        )
 
     override val motion =
         object : Motion {

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -36,7 +37,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -140,13 +143,11 @@ internal fun Page(
                     { GridItemSpan(if (tile) 1 else maxLineSpan) },
                     { it % TYPES },
                 ) {
-                    ElementView(
-                        group,
-                        it,
-                        Context(GroupKind.List, surface, tile = tile),
-                        own,
-                        Modifier.animateItem(move(), move(), move()),
-                    )
+                    val place = Context(GroupKind.List, surface, tile = tile)
+                    val moves = Modifier.animateItem(move(), move(), move())
+                    if (own.opens == null && (group.elements[it] as Action).menu.isNotEmpty())
+                        Submenu(group, it, place, own, moves)
+                    else ElementView(group, it, place, own, moves)
                 }
             }
         }
@@ -171,6 +172,32 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
                 }
             }
         }
+    }
+}
+
+/**
+ * The row of a menu that leads into a submenu, or back if [group] is that submenu. Its mark lies in
+ * the edge, at the end or at the start, so it moves nothing. A screen reader says the same.
+ */
+@Composable
+private fun Submenu(group: Group, at: Int, place: Context, stage: Stage, modifier: Modifier) {
+    val action = group.elements[at] as Action
+    val back = action.id == group.id
+    val leads = {
+        stage.onEvent(Tapped(action.id))
+        true
+    }
+    val mark =
+        stage.skin.recipe(
+            Kind.SubmenuMark,
+            place.copy(role = action.role, enabled = action.enabled, selected = back),
+        )
+    Box(modifier, if (back) Alignment.CenterStart else Alignment.CenterEnd) {
+        val says = Modifier.semantics {
+            if (back) collapse(action = leads) else expand(action = leads)
+        }
+        ElementView(group, at, place, stage, says)
+        Box(Modifier.surface(mark, stage.appearance).size(stage.skin.spacing.edge))
     }
 }
 
@@ -210,7 +237,9 @@ private fun ElementView(
         modifier
             .surface(recipe, appearance)
             .onPlaced { stage.places[element.id] = it }
-            .answers(element, touch, stage.onEvent) { stage.opens(it, group.id, at) }
+            .answers(element, touch, stage.onEvent) {
+                stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
+            }
             .heightIn(skin.spacing.touch)
             .padding(skin.spacing.edge, skin.spacing.gap)
     DisposableEffect(element.id) { onDispose { stage.places -= element.id } }

@@ -27,7 +27,8 @@ import io.github.anastaci1a.localica.ui.spec.Live
 /**
  * What everything on the screen is given. [live] holds the value of each control that a finger has,
  * and only as long as it has it (P3.3). [places] holds where each element in view lies, for what
- * opens from it. [opens] is told the action whose menu a tap asks for, with its group and place.
+ * opens from it. [opens] is told the action whose menu a tap asks for, with its group and place. In
+ * a menu it is null: there such an action leads into its submenu or back.
  */
 internal data class Stage(
     val skin: Skin,
@@ -40,7 +41,7 @@ internal data class Stage(
     val arrival: Arrival = Arrival(LazyGridState(), { skin }, { false }, opens = false),
     /** One painter for each icon file, because each keeps the picture it drew, in one size. */
     val icons: MutableMap<Icon, Painter> = mutableMapOf(),
-    val opens: (Action, Id, Int) -> Unit,
+    val opens: ((Action, Id, Int) -> Unit)?,
 )
 
 /** What follows from its control now: from the finger's value, or from the described one. */

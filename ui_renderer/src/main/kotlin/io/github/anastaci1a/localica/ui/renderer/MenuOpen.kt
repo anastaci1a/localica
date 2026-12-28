@@ -57,7 +57,7 @@ internal fun MenuOpen.up(): MenuOpen? = if (submenu == null) null else copy(subm
 internal fun MenuOpen.screen(): Screen {
     val leads = owner.menu.find { it.id == submenu }
     val shown = leads ?: owner
-    val rows = (listOfNotNull(leads) + shown.menu).map { it.copy(menu = emptyList()) }
+    val rows = listOfNotNull(leads) + shown.menu
     return Screen(
         shown.id,
         shown.label,
@@ -89,7 +89,7 @@ internal fun Menus(
     floor: PaddingValues,
     onEvent: (Event) -> Unit,
 ) {
-    val rows = remember(stage, onEvent) { stage.copy(onEvent = onEvent) }
+    val rows = remember(stage, onEvent) { stage.copy(onEvent = onEvent, opens = null) }
     var owners by remember { mutableStateOf(emptyList<Id>()) }
     // The open one is the last, so it lies over the others.
     val shown = menu?.owner?.id?.let { owners - it + it } ?: owners

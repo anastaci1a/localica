@@ -32,7 +32,7 @@ class MenuTest {
     @Test
     fun aSubmenuStartsWithTheWayBackAndBackGoesThere() {
         val rows = inMore.screen().content.single().elements
-        assertEquals(listOf(item("more"), item("rename"), item("move")), rows)
+        assertEquals(listOf(more, item("rename"), item("move")), rows)
         assertEquals(open, inMore.up())
         assertNull(open.up())
     }

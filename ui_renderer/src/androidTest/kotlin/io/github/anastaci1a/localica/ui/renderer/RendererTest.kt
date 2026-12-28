@@ -171,7 +171,7 @@ private fun TouchInjectionScope.pull(x: Int) =
 private fun TouchInjectionScope.move(x: Int, y: Int, finger: Int = 0) =
     moveBy(finger, Offset(x.dp.toPx(), y.dp.toPx()))
 
-/** Marks a tile, a thumb that is dragged, the track of a switch that is on, and a bar. */
+/** Tags a tile, a thumb that is dragged, the track of a switch that is on, a bar and a mark. */
 internal object Marked : Skin by PlainSkin {
     private class Mark(private val name: String) : Material by PlainSkin.materials.content {
         override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
@@ -185,6 +185,7 @@ internal object Marked : Skin by PlainSkin {
                     kind == Kind.Bar ||
                     kind == Kind.SliderThumb ||
                     kind == Kind.ScrollThumb ||
+                    kind == Kind.SubmenuMark ||
                     kind == Kind.SwitchTrack && context.selected
             if (marked) it.copy(material = Mark("$kind")) else it
         }
@@ -1176,6 +1177,32 @@ class OpensTest : Shown() {
         touch("More") { click() }
         touch("Move") { click() }
         heard(Tapped(Id("Row 2 move")))
+    }
+
+    @Test
+    fun aSubmenuIsMarkedInTheEdgeAndItsWordsStayInLine() {
+        show({ Marked }) { page(owner("Row")) }
+        val mark = compose.onNodeWithTag("${Kind.SubmenuMark}", true)
+        val more = compose.onNodeWithText("More")
+        for (side in LayoutDirection.entries) {
+            direction = side
+            fun DpRect.at(start: Boolean) =
+                if (start == (side == LayoutDirection.Ltr)) left else right
+            fun words(name: String) =
+                compose.onNodeWithText(name, true).getUnclippedBoundsInRoot().at(start = true)
+            fun assertMarked(start: Boolean, beside: String) {
+                assertEquals(bounds("More").at(start), mark.getUnclippedBoundsInRoot().at(start))
+                assertEquals(words(beside), words("More"))
+            }
+            mark.assertDoesNotExist()
+            touch("Row") { click() }
+            assertMarked(start = false, "Copy")
+            more.performSemanticsAction(SemanticsActions.Expand)
+            assertMarked(start = true, "Move")
+            more.performSemanticsAction(SemanticsActions.Collapse)
+            compose.onNodeWithText("Copy").assertExists()
+            pressBack()
+        }
     }
 
     @Test

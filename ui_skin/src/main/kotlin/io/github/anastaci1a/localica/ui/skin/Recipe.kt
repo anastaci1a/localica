@@ -7,8 +7,8 @@ import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Sort
 
 /**
- * What a recipe is for: the five elements, the parts of a switch, a slider and a scroll bar, and
- * the surfaces of a bar and of what opens.
+ * What a recipe is for: the five elements, the parts of a switch, a slider and a scroll bar, the
+ * mark of a submenu, and the surfaces of a bar and of what opens.
  */
 enum class Kind {
     Action,
@@ -21,6 +21,7 @@ enum class Kind {
     SliderTrack,
     SliderThumb,
     ScrollThumb,
+    SubmenuMark,
     Bar,
     Menu,
     Sheet,
@@ -97,7 +98,7 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
                 destructive = off,
             ) to skin.colors.fill
     fun part(on: Shade, off: Shade) =
-        Recipe(shape = skin.shapes.control, fill = if (context.selected) on else off)
+        Recipe(shape = skin.shapes.control, fill = context.either(on, off))
     return when (kind) {
         Kind.Bar -> Recipe(skin.materials.floating, skin.shapes.bar)
         Kind.Menu -> Recipe(skin.materials.over(context.surface), skin.shapes.menu)
@@ -108,6 +109,11 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
         Kind.SliderTrack -> part(accentFill, colors.fill)
         Kind.SwitchThumb -> part(colors.onAccent, colors.quiet)
         Kind.ScrollThumb -> part(colors.text, colors.quiet)
+        Kind.SubmenuMark ->
+            Recipe(
+                shape = context.either(skin.shapes.back, skin.shapes.submenu),
+                fill = colors.quiet,
+            )
         Kind.SliderThumb ->
             if (context.sort == Sort.Value) part(colors.accent, colors.accent) else Recipe()
         Kind.Action,
@@ -117,6 +123,8 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
         Kind.Text -> elementRecipe(skin, kind, context, colors, accentFill)
     }
 }
+
+private fun <T> Context.either(on: T, off: T) = if (selected) on else off
 
 /** What opens over [surface]: glass lies on content, never on glass (P2.5). */
 private fun Materials.over(surface: Material) = if (surface == content) opened else content
@@ -155,7 +163,7 @@ private fun elementRecipe(
                     parts(
                         Flow.Line,
                         skin.text.label,
-                        if (context.selected) colors.accent else colors.quiet,
+                        context.either(colors.accent, colors.quiet),
                     ),
             )
         GroupKind.List ->
