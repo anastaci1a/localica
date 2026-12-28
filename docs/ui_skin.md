@@ -30,7 +30,7 @@ A surface is drawn for an `Appearance`. It says what the phone is set to, and ha
 
 A tab bar reaches the edges of the window. With a `margin` in `spacing.tabs` it floats: it ends that far from them, in the middle, is as wide as its tabs need, and keeps them on one line. The page runs under it either way.
 
-What opens has two places: its own, where it is laid out once, and the one it comes from. A `Way` says where the other place is and which of the two it should be at. The material draws everything between them with `appear`.
+What opens has two places: its own, where it is laid out once, and the one it comes from. A `Way` says where the other place is, which of the two it should be at, and how far a finger has pulled it from there. The material draws everything between them with `appear`.
 
 A part of the header has two places too, large and docked, and no material. The skin carries it with `travel`.
 
@@ -38,7 +38,7 @@ A part of the header has two places too, large and docked, and no material. The 
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Job              | Draw a thing on its way between its other place and its own, and at rest                                                                                                                                                                                                         |
 | Given            | Its outline, the phone's tone, the skin's `motion` and a `Way`                                                                                                                                                                                                                   |
-| Can be           | At either place or anywhere between, and turned round at any moment by another goal                                                                                                                                                                                              |
+| Can be           | At either place or anywhere between, turned round at any moment by another goal, and pulled aside by a finger all the while                                                                                                                                                      |
 | Reports          | `onRest` with the goal, each time the thing comes to rest                                                                                                                                                                                                                        |
 | Always true      | It is first shown at its first goal. A turn starts from where the thing is, with the speed it has (P5.1). A touch gets in only inside the box of the moment (P6.3). By default it ends as at `rest`. Another size of its content travels too. No frame makes a new shape or clip |
 | Relies on        | Compose: `animateTo` keeps the speed of the travel it ends. A layer is drawn anew when a state it read changes, without layout. One that clips takes a touch only inside its outline. `animateContentSize` starts from the present size                                          |
@@ -55,7 +55,7 @@ The reason is in Compose: for a new shape or clip it reads the semantics while i
 
 The skin decides the whole way, the outline, the widest size, the veil and the place. The renderer works the place out, and decides when the goal changes and who gets a touch beside it.
 
-A notice rests at the bottom, because the renderer keeps the [room for it](opening.md#a-notice) there. It stays for `motion.noticeStays`, or longer if the phone is set to give more time.
+A notice rests at the bottom, because the renderer keeps the [room for it](opening.md#a-notice) there. It stays for `motion.noticeStays`, or longer if the phone is set to give more time. A finger that slides it `spacing.touch` far [sends it away](opening.md#a-notice).
 
 | Contract line    | `Skin.travel`                                                                                                                                                        |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -178,7 +178,7 @@ val surface =
 | `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `filter` and `travel`                                                               |
 | `Materials`     | The three surfaces and the veil                                                                                                                                  |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                                                            |
-| `Way`           | The way between two places: the `other` one or else the `edge`, the `goal` and `onRest`                                                                          |
+| `Way`           | The way between two places: the `other` one or else the `edge`, the `goal`, a finger's `pull` and `onRest`                                                       |
 | `Place`         | Where a thing that opens rests: `Beside` its source, `Over` the whole box of it, or `Fixed` at a spot of the window                                              |
 | `Shade`         | One color in its light and its dark value                                                                                                                        |
 | `Shapes`        | The outlines                                                                                                                                                     |

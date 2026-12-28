@@ -13,7 +13,7 @@ The preview of a picture is no look: it is a part of what the picture shows, as 
 | Job              | Say what is on a screen and what each thing is called                                                                                                                                                                   |
 | Given            | Ids, words, icons, names and preview colors of pictures, and values from the app                                                                                                                                        |
 | Can be           | A screen with a header and content, or one with a tab bar and the chosen tab's screen inside. The one that shows may open a sheet or a dialog, and the sheet a dialog. The outermost may hold a notice                  |
-| Reports          | An `Event` when a finger is done, none while it moves (P3.3), and one when a notice's time is up                                                                                                                        |
+| Reports          | An `Event` when a finger is done, none while it moves (P3.3), and one when a notice is to go                                                                                                                            |
 | Always true      | It names no look. A slider's value lies between 0 and 1. A part appears at most once, and only on a kind that has it                                                                                                    |
 | Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, a picture that changes gets a new name, and each event is answered                                                                 |
 | How it is proven | By the types. `Group`, `Element` and `Event` are sealed, parts and areas are named fields, the content, a header, a toolbar and a tab bar take only what belongs there, and a slider's constructor refuses other values |
@@ -43,9 +43,9 @@ The outermost screen says with `notice` that something worked. It is not one of 
 | Contract line    | `Notice`                                                                                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Job              | Say in a few words that something worked, and offer to take it back (P7.4)                                                                                   |
-| Given            | An id, a title and perhaps one `Action`                                                                                                                      |
-| Can be           | With an action or without                                                                                                                                    |
-| Reports          | `Tapped` with the id of its action. `Dismissed` with its own id when its time is up                                                                          |
+| Given            | An id, a title, perhaps one `Action`, and whether its words answer a tap                                                                                     |
+| Can be           | With an action or without, and with words that answer or not                                                                                                 |
+| Reports          | `Tapped` with the id of its action, or with its own if its words answer. `Dismissed` with its own id when its time is up or someone sent it away             |
 | Always true      | There is one for the whole app (P4.5). It is there for as long as it is described (P3.1). Its time is counted once for its id, however often it is described |
 | Relies on        | The app: it answers `Dismissed`, or the notice stays. Another notice has another id                                                                          |
 | How it is proven | By the type, by the rules of `problems` below, and by the [renderer's tests](opening.md#a-notice)                                                            |
@@ -168,7 +168,7 @@ A group's elements may be any `List`. An app with many thousand things gives a l
 | `Presentation` | What a screen opens                                                                                                                                            |
 | `Sheet`        | An opened screen, and perhaps its source                                                                                                                       |
 | `Dialog`       | An opened screen without a source                                                                                                                              |
-| `Notice`       | Words that something worked, and perhaps one action                                                                                                            |
+| `Notice`       | Words that something worked and may answer a tap, and perhaps one action                                                                                       |
 | `Group`        | Elements that belong together: one of the three below                                                                                                          |
 | `PageGroup`    | A group that the content can hold: a list or a toolbar                                                                                                         |
 | `ElementList`  | Any elements but picks, perhaps with columns                                                                                                                   |
@@ -188,7 +188,7 @@ A group's elements may be any `List`. An app with many thousand things gives a l
 | `Tapped`       | An action, an item of a menu or a pick was tapped                                                                                                              |
 | `Switched`     | A switch was set to the other side                                                                                                                             |
 | `Changed`      | A slider was set to another value                                                                                                                              |
-| `Dismissed`    | An opened screen was asked to close, or the time of a notice is up                                                                                             |
+| `Dismissed`    | An opened screen was asked to close, or a notice is to go                                                                                                      |
 | `problems`     | The rules a screen breaks                                                                                                                                      |
 
 ## Dependencies

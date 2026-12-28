@@ -194,22 +194,20 @@ private fun Modifier.dead(deaf: Boolean): Modifier =
     }
 
 /**
- * What a screen reader is told of [opened]: a pane that it can dismiss as a tap [beside] it does,
- * for a notice words that it says by itself, or nothing without [beside].
+ * What a screen reader is told of [opened]: a pane, or for a notice words that it says by itself.
+ * It can dismiss either as a tap [beside] it does. Without [beside] it is told nothing.
  */
 private fun Modifier.read(opened: Opened, beside: (() -> Unit)?): Modifier =
-    when {
-        beside == null -> clearAndSetSemantics {}
-        opened.kind == Kind.Notice -> semantics { liveRegion = LiveRegionMode.Polite }
-        else ->
-            semantics {
-                paneTitle = opened.shows.title
-                dismiss {
-                    beside()
-                    true
-                }
+    if (beside == null) clearAndSetSemantics {}
+    else
+        semantics {
+            if (opened.kind == Kind.Notice) liveRegion = LiveRegionMode.Polite
+            else paneTitle = opened.shows.title
+            dismiss {
+                beside()
+                true
             }
-    }
+        }
 
 /**
  * Lays [opened] where it rests. It keeps away from the edges of the safe area, but not from its
@@ -245,7 +243,7 @@ private fun Modifier.rests(
  * its source or, without one, from the edge it rests near, and keeps showing it while it closes,
  * until [onClosed]. It looks and rests as the skin says for its kind, above the [floor]. A menu and
  * a notice show no title and dim nothing. What is [covered] is not read. [modifier] is laid inside
- * its box. See docs/opening.md.
+ * its box, which a finger may [pull] from its place. See docs/opening.md.
  */
 @Composable
 internal fun Opening(
@@ -254,6 +252,7 @@ internal fun Opening(
     floor: PaddingValues,
     covered: Boolean,
     modifier: Modifier = Modifier,
+    pull: () -> Offset = { Offset.Zero },
     onClosed: () -> Unit = {},
 ) {
     var kept by remember { mutableStateOf(wanted) }
@@ -279,6 +278,7 @@ internal fun Opening(
             other = { origin(closed.value, from, stage.seen(from)).also { closed.value = it }.box },
             goal = goal,
             edge = opened.edge(),
+            pull = pull,
             onRest = {
                 closed.value = null
                 stands = it == 1f

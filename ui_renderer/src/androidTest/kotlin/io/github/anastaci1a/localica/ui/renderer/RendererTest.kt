@@ -178,7 +178,18 @@ private fun TouchInjectionScope.pull(x: Int) =
 private fun TouchInjectionScope.move(x: Int, y: Int, finger: Int = 0) =
     moveBy(finger, Offset(x.dp.toPx(), y.dp.toPx()))
 
-/** Tags a tile, a thumb that is dragged, the track of a switch that is on, a bar and a mark. */
+private class Tagged(val own: Material, val tag: String) : Material by own {
+    override fun Modifier.appear(
+        shape: Shape,
+        appearance: Appearance,
+        motion: Motion,
+        way: Way,
+    ) = with(own) { this@appear.appear(shape, appearance, motion, way) }.testTag(tag)
+}
+
+/**
+ * Tags a tile, a thumb that is dragged, the track of a switch that is on, a bar, a mark, a notice.
+ */
 internal object Marked : Skin by PlainSkin {
     private class Mark(private val name: String) : Material by PlainSkin.materials.content {
         override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
@@ -196,7 +207,12 @@ internal object Marked : Skin by PlainSkin {
                     kind == Kind.ScrollThumb ||
                     kind == Kind.SubmenuMark ||
                     kind == Kind.SwitchTrack && context.selected
-            if (marked) it.copy(material = Mark("$kind")) else it
+            when {
+                marked -> it.copy(material = Mark("$kind"))
+                kind == Kind.Notice ->
+                    it.copy(material = Tagged(PlainSkin.materials.content, "$kind"))
+                else -> it
+            }
         }
 }
 
@@ -1027,15 +1043,6 @@ class OpensTest : Shown() {
 
     private var skin by mutableStateOf(Found(Place.Beside))
 
-    private class Tagged(val own: Material, val tag: String) : Material by own {
-        override fun Modifier.appear(
-            shape: Shape,
-            appearance: Appearance,
-            motion: Motion,
-            way: Way,
-        ) = with(own) { this@appear.appear(shape, appearance, motion, way) }.testTag(tag)
-    }
-
     /** Marks what opens and its veil, so that they are found while they close and are not read. */
     private class Found(override val menu: Place) : Skin by PlainSkin {
         override val materials =
@@ -1474,12 +1481,40 @@ class NoticeTest : Shown() {
     }
 
     /** What is said by itself. */
-    private fun said() =
-        compose
-            .onNode(
-                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
-            )
-            .getUnclippedBoundsInRoot()
+    private val spoken =
+        compose.onNode(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        )
+
+    private fun said() = spoken.getUnclippedBoundsInRoot()
+
+    /** Where the notice is, also while it leaves and is not read. */
+    private fun at() =
+        compose.onNodeWithTag("${Kind.Notice}").getUnclippedBoundsInRoot().run {
+            Offset(left.value, top.value)
+        }
+
+    /** Slides a finger on [words] by each of [steps] in dp, and looks where the notice is. */
+    private fun slide(
+        vararg steps: Pair<Int, Int>,
+        stops: Boolean = true,
+        words: String = "Undo",
+    ): Offset {
+        settle()
+        compose.mainClock.autoAdvance = false
+        touch(words) {
+            down(center)
+            for ((x, y) in steps) move(x, y)
+        }
+        if (stops) compose.mainClock.advanceTimeBy(100)
+        nextFrame()
+        return at()
+    }
+
+    private fun settle() {
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
 
     private fun pass(time: Long, vararg heard: String) {
         compose.waitForIdle()
@@ -1531,5 +1566,78 @@ class NoticeTest : Shown() {
             notice = null
             assertTrue(bounds("OK").bottom > high)
         }
+    }
+
+    @Test
+    fun aNoticeFollowsAFingerAndLeavesTheWayItWasSentFarOrFastEnough() {
+        showNotice()
+        val rests = at()
+        for ((x, y) in listOf(-1 to 0, 1 to 0, 0 to 1)) for (step in listOf(15, 17)) {
+            val way = Offset(x.toFloat(), y.toFloat())
+            val held = slide(*Array(3) { x * step to y * step }, stops = step == 17)
+            assertEquals(0f, (rests + way * (3f * step) - held).getDistance(), 1f)
+            touch("Undo") { up() }
+            assertEquals(listOf(Dismissed(deleted.id)), events.toList())
+            notice = null
+            repeat(5) { nextFrame() }
+            val gone = at() - held
+            assertTrue("$gone", gone.x * x + gone.y * y > 0)
+            settle()
+            events.clear()
+            notice = deleted
+            assertEquals(rests, at())
+        }
+        // Further down than it is high.
+        notice = Notice(Id("Next"), "Next")
+        val held = slide(*Array(4) { 0 to 30 }, words = "Next")
+        touch("Next") { up() }
+        notice = null
+        repeat(5) { nextFrame() }
+        assertTrue(at().y > held.y)
+    }
+
+    @Test
+    fun aNoticeComesBackFromAShortSlideAndDoesNotGoUp() {
+        showNotice()
+        val rests = at()
+        assertEquals(5f, (slide(5 to 0) - rests).x, 1f)
+        touch("Undo") { cancel() }
+        assertEquals(40f, (slide(20 to 0, 20 to 0) - rests).x, 1f)
+        touch("Undo") { up() }
+        slide(60 to 0, -9 to 0, stops = false)
+        touch("Undo") { up() }
+        slide(60 to 0)
+        touch("Undo") { cancel() }
+        assertEquals(rests, slide(0 to -20))
+        touch("Undo") { up() }
+        settle()
+        assertEquals(rests, at())
+        assertEquals(emptyList<Event>(), events.toList())
+    }
+
+    @Test
+    fun theTimeOfANoticeWaitsForEveryFingerAndThenCountsWhole() {
+        showNotice()
+        pass(stays)
+        touch("Deleted") { down(0, center) }
+        pass(stays * 2)
+        touch("Deleted") {
+            down(1, center)
+            up(0)
+        }
+        pass(stays * 2)
+        touch("Deleted") { up(1) }
+        pass(stays * 3 / 2)
+        pass(stays, "Deleted")
+    }
+
+    @Test
+    fun aNoticeCanAnswerATapAndAScreenReaderCanSendItAway() {
+        notice = Notice(deleted.id, deleted.title, deleted.action, answers = true)
+        showNotice()
+        for (name in listOf("Deleted", "Undo")) touch(name) { click() }
+        spoken.performSemanticsAction(SemanticsActions.Dismiss)
+        val taps = listOf("Deleted", "Undo").map { Tapped(Id(it)) }
+        assertEquals(taps + Dismissed(deleted.id), events.toList())
     }
 }

@@ -190,7 +190,7 @@ internal fun notice(note: Note) =
     when (note) {
         Note.Deleted ->
             Notice(Id("notice.deleted"), "The row is deleted", Action(Id("notice.undo"), "Undo"))
-        Note.First -> Notice(Id("notice.first"), "The first of two notices")
+        Note.First -> Notice(Id("notice.first"), "Tap here for the second notice", answers = true)
         Note.Second -> Notice(Id("notice.second"), "The second of two notices")
     }
 
@@ -208,5 +208,6 @@ internal fun tappedInOpens(state: State, id: String): State =
         "notice.undo",
         "open.restore" -> state.copy(deleted = false, note = null)
         "open.notices" -> state.copy(note = Note.First)
+        "notice.first" -> state.copy(note = Note.Second)
         else -> if (id.startsWith("menu.")) state.copy(chosen = id) else state
     }

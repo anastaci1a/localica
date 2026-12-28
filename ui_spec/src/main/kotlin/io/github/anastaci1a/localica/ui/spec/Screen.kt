@@ -33,11 +33,16 @@ class Screen(
 )
 
 /**
- * A few words that something worked, and the one [action] that takes it back (P4.5, P7.4). Its time
- * is up at [Dismissed]. One with another id is another notice, with its own time. See
- * docs/ui_spec.md.
+ * A few words that something worked, and the one [action] that takes it back (P4.5, P7.4). If it
+ * [answers], a tap on the words reports [Tapped] with its [id]. It is to go at [Dismissed]. One
+ * with another id is another notice, with its own time. See docs/ui_spec.md.
  */
-class Notice(val id: Id, val title: String, val action: Action? = null)
+class Notice(
+    val id: Id,
+    val title: String,
+    val action: Action? = null,
+    val answers: Boolean = false,
+)
 
 /**
  * A screen that lies open over the screen that names it. A tap beside it and Back report

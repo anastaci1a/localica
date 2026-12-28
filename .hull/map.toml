@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 28829
+budget = 29348
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -23,9 +23,9 @@ config = []
 deps = ["skin_android", "skin_glass", "ui_renderer", "ui_spec"]
 public = []
 uses = ["name:PlainSkin", "name:GlassSkin", "name:Pictures", "name:Renderer", "name:Action", "name:Changed", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Icon", "name:Id", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Role", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar", "name:problems"]
-budget = 3035
+budget = 3055
 page = "docs/catalogue.md"
-stamp = "bb83877c4599b128bd4f972c667687ea686f3e4062d64965c6a64b67d33bdc8c"
+stamp = "4b3b8749225346e68fd716971efebcdec827dbb950e61824c20b03697f091b8c"
 
 [components.ui_spec]
 role = "ui-spec"
@@ -38,9 +38,9 @@ names = ["Action", "Changed", "Dialog", "Dismissed", "Element", "ElementList", "
 deps = []
 public = ["name:Action", "name:Changed", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Group", "name:Icon", "name:Id", "name:Image", "name:Live", "name:Notice", "name:PageGroup", "name:Pick", "name:Picture", "name:Presentation", "name:Role", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar", "name:problems"]
 uses = []
-budget = 1882
+budget = 1903
 page = "docs/ui_spec.md"
-stamp = "59fb5a4985ffcb07e32de9bbd24dacddf6e3c23714256529422baafc4639b881"
+stamp = "f7996bd1d11c67c2565d1c88092dcbe9e64423c5f0a5638cf0ae9c7fdb281ca0"
 
 [components.ui_skin]
 role = "ui-skin"
@@ -53,9 +53,9 @@ names = ["Appearance", "Colors", "Context", "Flow", "GroupKind", "Kind", "Layout
 deps = ["ui_spec"]
 public = ["name:Appearance", "name:Colors", "name:Context", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Materials", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:defaultRecipe"]
 uses = ["name:Role", "name:Sort"]
-budget = 1647
+budget = 1663
 page = "docs/ui_skin.md"
-stamp = "95b7561aea2f09832a4b73e114b88ca1fe98cf58ccdded3a3dec8bc4f5dbc899"
+stamp = "c42861eae25ce202e90f1dbce8b2aec836d3e68898c1de1cb054962daad0fe64"
 
 [components.skin_android]
 role = "skin-android"
@@ -98,7 +98,7 @@ names = ["Pictures", "Renderer"]
 deps = ["skin_android", "skin_glass", "ui_skin", "ui_spec"]
 public = ["name:Pictures", "name:Renderer"]
 uses = ["name:PlainSkin", "name:GlassSkin", "name:Appearance", "name:Context", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Skin", "name:Tone", "name:Way", "name:defaultRecipe", "name:Action", "name:Changed", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Group", "name:Icon", "name:Id", "name:Image", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Presentation", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar"]
-budget = 16690
+budget = 17541
 testexcess = 187
 page = "docs/ui_renderer.md"
-stamp = "d8b228527b5a2af98425898af45ca20b8a158a7fd80e84eb58b65eab6dd69402"
+stamp = "1fb37b122be7d510cecf6e8879f9b8d8018bd125abc93d44dfaa4356d2eea553"

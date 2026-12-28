@@ -32,12 +32,14 @@ import kotlinx.coroutines.launch
  * other place in the window, read every frame, or null when there is none. It then comes from
  * [edge], the short way to the edge of the window that it rests near, or zero when it is near none.
  * [goal] is where it should be: 0 at the other place, 1 at its own. It is first shown at its first
- * goal. [onRest] hears each goal it came to rest at. See docs/ui_skin.md.
+ * goal. [pull] is how far a finger has it from there, read every frame. [onRest] hears each goal it
+ * came to rest at. See docs/ui_skin.md.
  */
 class Way(
     val other: () -> Rect?,
     val goal: () -> Float,
     val edge: Offset = Offset.Zero,
+    val pull: () -> Offset = { Offset.Zero },
     val onRest: (Float) -> Unit = {},
 )
 
@@ -123,8 +125,9 @@ private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
     private fun GraphicsLayerScope.show(own: Rect) {
         val at = open.value
         val box = if (at == 1f) own else box(now.way.other(), own, now.way.edge, at)
-        translationX = box.left - own.left
-        translationY = box.top - own.top
+        val pull = now.way.pull()
+        translationX = box.left - own.left + pull.x
+        translationY = box.top - own.top + pull.y
         alpha = at.coerceIn(0f, 1f)
         // A source may be larger than the thing, which draws nothing beyond its own size.
         cut.size = Size(box.width.coerceIn(0f, own.width), box.height.coerceIn(0f, own.height))

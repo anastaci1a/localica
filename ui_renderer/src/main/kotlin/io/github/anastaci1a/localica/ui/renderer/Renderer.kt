@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -55,6 +57,7 @@ import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
+import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
@@ -191,18 +194,31 @@ private fun Noticed(
             if (notice == null) 0.dp else bar.value + skin.spacing.edge + tall,
             skin.motion.move(),
         )
-    // The skin's spring may swing below 0, which no padding may.
-    content(bar, remember { floor { maxOf(lift, 0.dp) } })
     val screen = notice?.run {
-        val words = ElementList(id, listOf(Text(id, title)))
+        val words = if (answers) Action(id, title) else Text(id, title)
         val button = action?.let { Toolbar(id, listOf(it)) }
-        Screen(id, title, content = listOfNotNull(words, button))
+        Screen(id, title, content = listOfNotNull(ElementList(id, listOf(words)), button))
     }
     val shown = screen?.let { Opened(Kind.Notice, it, null, skin.materials.content, skin) }
     val density = LocalDensity.current
     val measured = Modifier.onSizeChanged { tall = with(density) { it.height.toDp() } }
-    Opening(shown, stage, remember { floor { bar.value } }, covered = false, measured)
-    if (notice != null) Timed(notice, stage)
+    val slide = remember { Slide() }
+    LaunchedEffect(slide.touched, notice == null) {
+        if (!slide.touched) slide.goOn(leaves = notice == null, skin.motion.move())
+    }
+    val sent by rememberUpdatedState { notice?.let { stage.onEvent(Dismissed(it.id)) } }
+    val held =
+        if (notice == null) measured else measured.slides(slide, skin.spacing.touch) { sent() }
+    val above = remember { floor { bar.value } }
+    // It stands still, and so sees each move of a finger. Compose drops one that nothing sees, and
+    // the notice moves with the finger: RendererTest.
+    Box(Modifier.pointerInput(Unit) {}) {
+        // The skin's spring may swing below 0, which no padding may.
+        content(bar, remember { floor { maxOf(lift, 0.dp) } })
+        Opening(shown, stage, above, covered = false, held, pull = { slide.by })
+    }
+    // One that a finger was on has its whole time again.
+    if (notice != null && !slide.touched) Timed(notice, stage)
 }
 
 /** Room at the bottom as high as [height], which is read while a thing is measured. */
@@ -223,7 +239,7 @@ private fun Timed(notice: Notice, stage: Stage) {
             phone?.calculateRecommendedTimeoutMillis(
                 stays,
                 containsText = true,
-                containsControls = notice.action != null,
+                containsControls = notice.answers || notice.action != null,
             ) ?: stays
         )
         hears(Dismissed(notice.id))

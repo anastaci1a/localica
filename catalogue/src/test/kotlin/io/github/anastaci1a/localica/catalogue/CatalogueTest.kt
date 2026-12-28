@@ -107,5 +107,6 @@ class CatalogueTest {
         // The time of the one it replaced may still end.
         val late = next(open, Dismissed(Id("notice.deleted")))
         assertEquals(open.copy(note = null), late.timeUp().timeUp())
+        assertEquals(late.timeUp(), next(late, Tapped(Id("notice.first"))))
     }
 }
