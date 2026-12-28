@@ -42,6 +42,13 @@ fun problems(screen: Screen): List<String> = buildList {
     for (item in last) {
         rule(item.menu.isEmpty(), "The action ${item.id.value} has a menu, which is one too deep.")
     }
+    for (action in elements.filterIsInstance<Action>()) {
+        val menu = action.menu
+        rule(
+            menu.all { it.image is Icon } || menu.all { it.image == null },
+            "The menu of ${action.id.value} needs an icon for every item or for none.",
+        )
+    }
     for (each in opened) opened(each)
     for (each in screens) areas(each)
 }

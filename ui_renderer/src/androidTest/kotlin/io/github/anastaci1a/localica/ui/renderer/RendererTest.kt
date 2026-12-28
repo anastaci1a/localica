@@ -65,6 +65,8 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.espresso.Espresso.pressBack
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -210,7 +212,7 @@ open class Shown {
     protected fun show(skin: () -> Skin = { PlainSkin }, screen: () -> Screen) =
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                Renderer(screen(), skin(), pictures) { events += it }
+                Renderer(screen(), skin(), pictures, "Back") { events += it }
             }
         }
 
@@ -332,6 +334,7 @@ class BarsTest : Shown() {
                 tabs("One", Screen(Id("page"), "Page", content = listOf(rows))),
                 PlainSkin,
                 pictures,
+                "Back",
             ) {
                 events += it
             }
@@ -388,6 +391,7 @@ class BarsTest : Shown() {
                 Screen(Id("list"), "List", content = listOf(rows(0..99))),
                 PlainSkin,
                 pictures,
+                "Back",
             ) {}
         }
         fun page() = compose.onNode(hasScrollToIndexAction()).getUnclippedBoundsInRoot()
@@ -970,6 +974,7 @@ class RendererTest : Shown() {
                         tabs("One", Screen(Id("page"), "Page", content = content)),
                         PlainSkin,
                         pictures,
+                        "Back",
                     ) {}
                 }
             }
@@ -1225,29 +1230,61 @@ class OpensTest : Shown() {
     }
 
     @Test
-    fun aSubmenuIsMarkedInTheEdgeAndItsWordsStayInLine() {
+    fun aMenuStandsInColumnsAndTheWayBackLiesWhereTheItemWas() {
         show({ Marked }) { page(owner("Row")) }
-        val mark = compose.onNodeWithTag("${Kind.SubmenuMark}", true)
-        val more = compose.onNodeWithText("More")
+        val (edge, icon) = PlainSkin.spacing.run { edge to icon }
         for (side in LayoutDirection.entries) {
             direction = side
             fun DpRect.at(start: Boolean) =
                 if (start == (side == LayoutDirection.Ltr)) left else right
-            fun words(name: String) =
-                compose.onNodeWithText(name, true).getUnclippedBoundsInRoot().at(start = true)
-            fun assertMarked(start: Boolean, beside: String) {
-                assertEquals(bounds("More").at(start), mark.getUnclippedBoundsInRoot().at(start))
-                assertEquals(words(beside), words("More"))
+            fun assertColumns(marked: String, other: String, start: Boolean) {
+                fun words(name: String) =
+                    compose.onNodeWithText(name, true).getUnclippedBoundsInRoot().at(start = true)
+                val mark =
+                    compose.onNodeWithTag("${Kind.SubmenuMark}", true).getUnclippedBoundsInRoot()
+                assertEquals(icon.value, mark.width.value, 1f)
+                val gap = (bounds(marked).at(start) - mark.at(start)).value
+                assertEquals(edge.value, abs(gap), 1f)
+                assertEquals(words(other), words(marked))
             }
-            mark.assertDoesNotExist()
             touch("Row") { click() }
-            assertMarked(start = false, "Copy")
-            more.performSemanticsAction(SemanticsActions.Expand)
-            assertMarked(start = true, "Move")
-            more.performSemanticsAction(SemanticsActions.Collapse)
+            val item = bounds("More")
+            assertColumns("More", "Copy", start = false)
+            compose.mainClock.autoAdvance = false
+            compose.onNodeWithText("More").performSemanticsAction(SemanticsActions.Expand)
+            repeat(60) {
+                nextFrame()
+                assertEquals(item.top.value, bounds("Back").top.value, 1f)
+            }
+            compose.mainClock.autoAdvance = true
+            assertColumns("Back", "Move", start = true)
+            compose.onRoot().performTouchInput {
+                click(
+                    Offset((item.left + item.width / 2).toPx(), (item.top + item.height / 2).toPx())
+                )
+            }
             compose.onNodeWithText("Copy").assertExists()
             pressBack()
         }
+    }
+
+    @Test
+    fun aMenuIsAsWideAsItsWidestItemUntilTheSkinsMostAndTheWayBackCoversItsItem() {
+        var label by mutableStateOf("A longer label")
+        show {
+            val leads = action(label).copy(menu = listOf(action("B")))
+            page(action("Row").copy(menu = listOf(action("A"), leads)))
+        }
+        touch("Row") { click() }
+        assertTrue(bounds("A").width < PlainSkin.spacing.menu)
+        assertEquals(bounds("A").height.value, bounds(label).height.value, 1f)
+        label = List(20) { label }.joinToString()
+        assertEquals(PlainSkin.spacing.menu.value, bounds("A").width.value, 1f)
+        val item = bounds(label)
+        assertTrue(item.height > bounds("A").height)
+        touch(label) { click() }
+        assertEquals(item.width.value, bounds("Back").width.value, 1f)
+        assertEquals(item.height.value, bounds("Back").height.value, 1f)
     }
 
     @Test
@@ -1322,6 +1359,7 @@ class OpensTest : Shown() {
         compose.onRoot().performTouchInput { repeat(9) { move(0, -5, finger = 1) } }
         // Its size changes, so it is placed anew.
         touch("More") { click() }
+        touch("Back") { click() }
         assertEquals(rest, tops())
         // On its row, which does not get the tap.
         tap { DpOffset(left, top - 8.dp) }
@@ -1373,6 +1411,7 @@ class NoticeTest : Shown() {
                 Screen(app.id, app.title, navigation = app.navigation, notice = notice),
                 Marked,
                 pictures,
+                "Back",
             ) {
                 events += it
             }

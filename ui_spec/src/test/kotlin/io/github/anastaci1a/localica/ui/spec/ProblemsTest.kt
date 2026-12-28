@@ -102,6 +102,20 @@ class ProblemsTest {
     }
 
     @Test
+    fun imagesInAMenu() {
+        val icon = Icon(1)
+        fun check(faults: Int, second: Image?) {
+            val items = listOf(Action(Id("a"), "A", icon), Action(Id("b"), "B", second))
+            val more = Action(Id("more"), "More", menu = items)
+            count(faults, outer(content = list(more)))
+            count(faults, outer(content = list(Action(Id("owner"), "Owner", menu = listOf(more)))))
+        }
+        check(0, icon)
+        check(1, null)
+        check(1, Picture("a"))
+    }
+
+    @Test
     fun notices() {
         fun with(id: String, title: String, action: Action = Action(Id("undo"), "Undo")) =
             Screen(Id("outer"), "Outer", notice = Notice(Id(id), title, action))

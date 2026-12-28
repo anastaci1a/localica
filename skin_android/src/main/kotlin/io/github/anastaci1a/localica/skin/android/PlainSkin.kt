@@ -76,9 +76,9 @@ private class Flat(private val own: Shade?) : Material {
         ripple(color = onSurface.at(appearance.tone))
 }
 
-// KeyboardArrowRight of Material Icons, Apache License 2.0, around its center: 16 of its 24 units.
+// KeyboardArrowRight of Material Icons, Apache License 2.0, around its center.
 private const val ARROW = "M-3.41,4.59L1.17,0 -3.41,-4.59 -2,-6l6,6 -6,6z"
-private const val ARROW_SIZE = 16
+private const val ARROW_SIZE = 24
 
 /** An arrow that points right in the [direction] given, and left in the other. */
 private fun arrow(direction: LayoutDirection) = GenericShape { size, now ->

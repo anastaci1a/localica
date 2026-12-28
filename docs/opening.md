@@ -25,7 +25,9 @@ The skin chooses once for each kind [where it rests](ui_skin.md#interface): besi
 
 In the plain skin a sheet rests in the middle, and a dialog and a notice at the bottom. If a skin puts a sheet at the bottom, it lies at the edge of the window, and its content ends above the system's bar.
 
-All else stays a `spacing.edge` inside the safe area, but what lies over its source only inside the safe area. Each is as wide as the skin says and as tall as its content, but at least as large as a source it lies over, where the window allows it.
+All else stays a `spacing.edge` inside the safe area, but what lies over its source only inside the safe area.
+
+A menu is as wide as its widest item, up to what the skin says, and all else as wide as the skin says. Each is as tall as its content, but at least as large as a source it lies over, where the window allows it.
 
 A dialog or a menu can lie over a sheet. Behind a sheet and a dialog lies a veil that dims. A menu and a notice dim nothing.
 
@@ -46,24 +48,32 @@ What rests above the notice follows its top in the skin's movement, also after a
 
 ## A menu
 
-| Contract line    | A menu                                                                                                                                                                                                                                                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Show the items of an action                                                                                                                                                                                                                                                                                                     |
-| Given            | An `Action` with a [`menu`](ui_spec.md#purpose), and its place in its group                                                                                                                                                                                                                                                     |
-| Can be           | Closed, at its items, or at those of one submenu                                                                                                                                                                                                                                                                                |
-| Reports          | `Tapped` of the chosen item, and nothing else (P3.1)                                                                                                                                                                                                                                                                            |
-| Always true      | It opens when a finger lifts from its owner, and a chosen item closes it. At most one is open. Its owner is on the innermost described screen. It lies inside the safe area, and stays where it opened                                                                                                                          |
-| Relies on        | Ids that are used once                                                                                                                                                                                                                                                                                                          |
-| How it is proven | [`MenuTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/MenuTest.kt): what the app hears, the way back, the owner and the place. `RendererTest`: a menu from a bar, a row and a sheet, each place a skin can choose, the touches, the marks of a submenu, two owners, and a list of 50,000 owners |
-| How it is judged | By hand: a menu at each edge of the window. By eye: how a submenu takes the menu's place                                                                                                                                                                                                                                        |
+| Contract line    | A menu                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Show the items of an action                                                                                                                                                                                                                                                                                                                              |
+| Given            | An `Action` with a [`menu`](ui_spec.md#purpose), and its place in its group                                                                                                                                                                                                                                                                              |
+| Can be           | Closed, at its items, or at those of one submenu                                                                                                                                                                                                                                                                                                         |
+| Reports          | `Tapped` of the chosen item, and nothing else (P3.1)                                                                                                                                                                                                                                                                                                     |
+| Always true      | It opens when a finger lifts from its owner, and a chosen item closes it. At most one is open. Its owner is on the innermost described screen. It lies inside the safe area, and moves only to a submenu and back                                                                                                                                        |
+| Relies on        | Ids that are used once                                                                                                                                                                                                                                                                                                                                   |
+| How it is proven | [`MenuTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/MenuTest.kt): what the app hears, the way back, the owner and the place. `RendererTest`: a menu from a bar, a row and a sheet, each place a skin can choose, the touches, the columns, the width, where the way back lies, two owners, and a list of 50,000 owners |
+| How it is judged | By hand: a menu at each edge of the window. By eye: how a submenu takes the menu's place                                                                                                                                                                                                                                                                 |
 
 Beside its owner it rests below it if there is room, else above. Over its owner it covers the whole box, from the top edge down if there is room, else from the bottom edge up.
 
-In both, its start edge is on the owner's, else its end edge. If neither fits, it is as near as the safe area allows. The sides are chosen once, when it opens, so a submenu of another size stays at the same edges.
+In both, its start edge is on the owner's, else its end edge. If neither fits, it is as near as the safe area allows. What it keeps to is chosen once, when it opens: that edge, and its top.
 
-An item with a menu of its own shows that submenu in the same box. The first row of a submenu has the label of that item and leads back, as Back does.
+Its rows share three columns: icons, words, and the arrows of the items that have a menu of their own. The two outer ones are `spacing.icon` wide and lie `spacing.edge` from the edge. One that no row needs takes no room.
 
-The skin's [mark](ui_skin.md#the-default-recipes) shows both: at the end of the item, and at the start of the row that leads back. It fills a square of `spacing.edge` in the edge of the row, so it moves nothing. A screen reader calls the item collapsed and the row that leads back expanded.
+A menu is short, so all its rows are built at once, and the widest is known. A long menu is as tall as the window allows and scrolls inside. A label too long for the width goes on in the next line.
+
+An item with a menu of its own shows that submenu in the same box. The first row of the submenu leads back, as Back does. It has the word that the app gives the [renderer](ui_renderer.md#usage), and its arrow stands in the column of the icons. The arrows are the skin's [marks](ui_skin.md#the-default-recipes).
+
+The box moves so that this row lies where the item was, or as near as the safe area allows. The row is at least as large as the item, so a submenu is never narrower than its menu. One spot therefore leads in and out.
+
+The rows stand still meanwhile, and the edges of the box travel around them to the new size. At a fixed spot the box keeps its place.
+
+A screen reader reads the way back first, and calls an item that leads into a submenu collapsed.
 
 Each owner's menu is a thing of its own. One can therefore close into its row while the menu of another row opens.
 

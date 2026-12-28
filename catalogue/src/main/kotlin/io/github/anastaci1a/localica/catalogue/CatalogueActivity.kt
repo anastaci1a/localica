@@ -29,7 +29,7 @@ class CatalogueActivity : ComponentActivity() {
         setContent {
             var state by rememberSaveable { mutableStateOf(State()) }
             SideEffect { app.slow = state.slow }
-            Renderer(catalogue(state), PlainSkin, app.pictures) { state = next(state, it) }
+            Renderer(catalogue(state), PlainSkin, app.pictures, "Back") { state = next(state, it) }
         }
     }
 }

@@ -52,12 +52,12 @@ internal fun MenuOpen.up(): MenuOpen? = if (submenu == null) null else copy(subm
 
 /**
  * The screen an open menu is (P7.1): the owner's items, or the items of the submenu after a first
- * row with the submenu's label, which leads back.
+ * row called [back], which has the id of the item that led there.
  */
-internal fun MenuOpen.screen(): Screen {
+internal fun MenuOpen.screen(back: String): Screen {
     val leads = owner.menu.find { it.id == submenu }
     val shown = leads ?: owner
-    val rows = listOfNotNull(leads) + shown.menu
+    val rows = listOfNotNull(leads?.let { Action(it.id, back) }) + shown.menu
     return Screen(
         shown.id,
         shown.label,
@@ -96,7 +96,7 @@ internal fun Menus(
     SideEffect { owners = shown }
     for (owner in shown) {
         key(owner) {
-            val open = menu?.takeIf { it.owner.id == owner }?.screen()
+            val open = menu?.takeIf { it.owner.id == owner }?.screen(stage.back)
             val wanted = open?.let { Opened(Kind.Menu, it, owner, under, stage.skin) }
             Opening(wanted, rows, floor, covered = false) { owners -= owner }
         }

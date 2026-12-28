@@ -100,6 +100,7 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 9. A sheet opens only a dialog, and a dialog opens nothing.
 10. Only the outermost screen holds a notice.
 11. An item of a submenu has no menu, and neither has an action in a dialog or a notice.
+12. In one menu every item has an icon, or none has an image.
 
 ## Usage
 

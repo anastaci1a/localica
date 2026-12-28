@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -77,7 +77,10 @@ internal class Opened(
     /** What lies on it lies on this. */
     val surface = recipe.material ?: under
 
-    /** Where in the window it rests, and how wide it is. */
+    /** Whether it shows a menu inside the menu of its source. */
+    val submenu = kind == Kind.Menu && shows.id != source
+
+    /** Where in the window it rests, and how wide it is at most. */
     val rests =
         when (kind) {
             Kind.Menu -> skin.menu to skin.spacing.menu
@@ -136,16 +139,16 @@ internal data class Edge(val at: Float, val ends: Boolean) {
 internal fun List<Edge>.fit(size: Int, room: Int): Edge =
     find { it.start(size, room) == if (it.ends) it.at - size else it.at } ?: first()
 
-/** What a menu keeps to on both axes, and the size it is at [least]. */
-private class Spot(val x: Edge, val y: Edge, val least: IntSize)
+/** The edge a menu keeps to, the [top] it opened at, and the size it is at [least]. */
+private class Spot(val x: Edge, val top: Float, val least: IntSize)
 
 /**
  * Rests a menu at its [owner], inside the room it is given: its start edge on the owner's, else its
  * end edge. It lies below the owner, else above, or [over] its whole box. What it keeps to is
  * chosen once and held in [spot], so neither another size nor a page that scrolls makes it jump
- * (P5).
+ * (P5). Only its [lead] moves it.
  */
-private fun Modifier.at(spot: Ref<Spot>, over: Boolean, owner: () -> Rect?): Modifier =
+private fun Modifier.at(spot: Ref<Spot>, over: Boolean, lead: Lead, owner: () -> Rect?): Modifier =
     layout { measurable, constraints ->
         val box = owner() ?: Rect.Zero
         val free = constraints.copy(minWidth = 0, minHeight = 0)
@@ -160,13 +163,15 @@ private fun Modifier.at(spot: Ref<Spot>, over: Boolean, owner: () -> Rect?): Mod
             val across = if (layoutDirection == LayoutDirection.Ltr) sides else sides.reversed()
             val (below, above) = if (over) by.top to by.bottom else by.bottom to by.top
             val down = listOf(Edge(below, false), Edge(above, true))
-            return Spot(across.fit(menu.width, wide), down.fit(menu.height, tall), least)
+            val top = down.fit(menu.height, tall).start(menu.height, tall)
+            return Spot(across.fit(menu.width, wide), top, least)
         }
         layout(wide, tall) {
             val at = spot.value ?: coordinates?.let(::choose) ?: return@layout
             spot.value = at
             val left = at.x.start(menu.width, wide)
-            menu.place(left.roundToInt(), at.y.start(menu.height, tall).roundToInt())
+            val top = Edge(at.top + lead.down.value, false).start(menu.height, tall)
+            menu.place(left.roundToInt(), top.roundToInt())
         }
     }
 
@@ -208,6 +213,7 @@ private fun Modifier.read(opened: Opened, beside: (() -> Unit)?): Modifier =
 private fun Modifier.rests(
     opened: Opened,
     spot: Ref<Spot>,
+    lead: Lead,
     owner: () -> Rect?,
 ): Modifier {
     val spacing = opened.skin.spacing
@@ -215,8 +221,8 @@ private fun Modifier.rests(
     val safe = safeDrawingPadding()
     val rests =
         when (place) {
-            Place.Beside -> safe.padding(spacing.edge).at(spot, over = false, owner)
-            Place.Over -> safe.at(spot, over = true, owner)
+            Place.Beside -> safe.padding(spacing.edge).at(spot, over = false, lead, owner)
+            Place.Over -> safe.at(spot, over = true, lead, owner)
             is Place.Fixed -> {
                 val low = opened.kind == Kind.Sheet && place.spot.verticalBias == 1f
                 val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
@@ -224,7 +230,7 @@ private fun Modifier.rests(
                 (if (low) edge else safe.padding(spacing.edge)).wrapContentSize(place.spot)
             }
         }
-    return rests.width(width)
+    return rests.widthIn(max = width)
 }
 
 /**
@@ -260,6 +266,7 @@ internal fun Opening(
     val goal = { if (open) 1f else 0f }
     val closed = remember { Ref<Origin>() }
     val spot = remember(skin.menu) { Ref<Spot>() }
+    val lead = lead(shown.id, opened.submenu, stage)
     val way =
         Way(
             other = { origin(closed.value, from, stage.seen(from)).also { closed.value = it }.box },
@@ -280,22 +287,26 @@ internal fun Opening(
             Modifier.fillMaxSize()
                 .padding(floor)
                 .consumeWindowInsets(floor)
-                .rests(opened, spot) { stage.seen(from) }
+                .rests(opened, spot, lead) { stage.seen(from) }
                 .appear(opened.recipe.shape, stage.appearance, skin.motion, way)
         }
-    Page(
-        shown,
-        key(shown.id.value) { rememberLazyGridState() },
-        stage,
-        // A button at the bottom corner is as far from below as from the side (P2.9).
-        skin.spacing.run { PaddingValues(top = gap, bottom = if (menu) gap else edge) },
+    val inside =
         box.then(modifier)
             .dead(wanted == null)
             .read(opened, beside.takeUnless { covered })
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
-        surface = opened.surface,
-        top = if (plain) ({}) else null,
-    )
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+    if (menu) Rows(shown.content.single(), opened.surface, stage, lead, inside)
+    else
+        Page(
+            shown,
+            key(shown.id.value) { rememberLazyGridState() },
+            stage,
+            // A button at the bottom corner is as far from below as from the side (P2.9).
+            skin.spacing.run { PaddingValues(top = gap, bottom = edge) },
+            inside,
+            surface = opened.surface,
+            top = if (plain) ({}) else null,
+        )
 }
 
 /** Takes the touches beside a thing: [onTap], or none without that. It [dims] what lies behind. */

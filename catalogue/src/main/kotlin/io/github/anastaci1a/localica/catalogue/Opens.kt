@@ -88,15 +88,16 @@ private fun withMenu(id: String, label: String, icon: Icon? = null) =
         image = icon,
         menu =
             listOf(
-                Action(Id("$id.copy"), "Copy"),
                 Action(Id("$id.star"), "Star", Icon(R.drawable.star)),
                 Action(
-                    id = Id("$id.more"),
-                    label = "More",
+                    id = Id("$id.sort"),
+                    label = "Sort by",
+                    image = Icon(R.drawable.sort),
                     menu =
                         listOf(
-                            Action(Id("$id.more.rename"), "Rename"),
-                            Action(Id("$id.more.move"), "Move"),
+                            Action(Id("$id.sort.name"), "Name"),
+                            Action(Id("$id.sort.date"), "Date"),
+                            Action(Id("$id.sort.size"), "Size"),
                         ),
                 ),
                 Action(

@@ -1,48 +1,60 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Indication
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.progressSemantics
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.unit.IntOffset
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Flow
@@ -72,6 +84,7 @@ import io.github.anastaci1a.localica.ui.spec.TabBar
 import io.github.anastaci1a.localica.ui.spec.Tapped
 import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
+import kotlin.math.roundToInt
 
 private fun Modifier.head(skin: Skin) = padding(skin.spacing.edge).semantics { heading() }
 
@@ -119,7 +132,7 @@ internal fun Page(
             item(key, { GridItemSpan(maxLineSpan) }) {
                 content(Modifier.animateItem(move(), move(), move()))
             }
-        // Not the id alone, which in a submenu is also that of its first row.
+        // Not the id alone, which in a notice is also that of its words.
         line(screen.id.value to null) {
             if (top != null) top() else Words(screen.title, title, stage.appearance, it.head(skin))
         }
@@ -144,10 +157,7 @@ internal fun Page(
                     { it % TYPES },
                 ) {
                     val place = Context(GroupKind.List, surface, tile = tile)
-                    val moves = Modifier.animateItem(move(), move(), move())
-                    if (own.opens == null && (group.elements[it] as Action).menu.isNotEmpty())
-                        Submenu(group, it, place, own, moves)
-                    else ElementView(group, it, place, own, moves)
+                    ElementView(group, it, place, own, Modifier.animateItem(move(), move(), move()))
                 }
             }
         }
@@ -176,34 +186,86 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
 }
 
 /**
- * The row of a menu that leads into a submenu, or back if [group] is that submenu. Its mark lies in
- * the edge, at the end or at the start, so it moves nothing. A screen reader says the same.
+ * How far a menu has moved [down], so that the row that leads back lies where the item was that led
+ * there. [item] is the box in the menu of that item, and [scroll] is that of its rows.
+ */
+internal class Lead(val scroll: ScrollState, val item: Rect, val down: State<Float>)
+
+/** The [Lead] of a menu, which shows the submenu of the item [id] if it is [inside] one. */
+@Composable
+internal fun lead(id: Id, inside: Boolean, stage: Stage): Lead {
+    val own = rememberScrollState()
+    val scroll = if (inside) rememberScrollState() else own
+    // Until the submenu is laid out, what has this id is still the item.
+    val item =
+        if (inside)
+            remember {
+                stage.places.getValue(id).boundsInParent().translate(0f, -own.value.toFloat())
+            }
+        else Rect.Zero
+    return Lead(scroll, item, animateFloatAsState(item.top, stage.skin.motion.move()))
+}
+
+/**
+ * The rows of a menu, which is [group], on [surface]. All are built at once, so that the widest is
+ * known. An icon, or the arrow of a first row that leads back, comes before the words, and the
+ * arrow of an item that leads into a submenu after them. Each has a column in every row if one row
+ * needs it. While the box moves by its [lead], the rows stand still in the window.
  */
 @Composable
-private fun Submenu(group: Group, at: Int, place: Context, stage: Stage, modifier: Modifier) {
-    val action = group.elements[at] as Action
-    val back = action.id == group.id
-    val leads = {
-        stage.onEvent(Tapped(action.id))
-        true
-    }
-    val mark =
-        stage.skin.recipe(
-            Kind.SubmenuMark,
-            place.copy(role = action.role, enabled = action.enabled, selected = back),
-        )
-    Box(modifier, if (back) Alignment.CenterStart else Alignment.CenterEnd) {
-        val says = Modifier.semantics {
-            if (back) collapse(action = leads) else expand(action = leads)
+internal fun Rows(
+    group: Group,
+    surface: Material,
+    stage: Stage,
+    lead: Lead,
+    modifier: Modifier,
+) {
+    val place = Context(GroupKind.List, surface)
+    val items = group.elements.filterIsInstance<Action>()
+    val back = items.first().id == group.id
+    val leads = items.any { it.menu.isNotEmpty() }
+    val (wide, tall) = with(LocalDensity.current) { lead.item.size.toDpSize() }
+    val still = modifier.offset { IntOffset(0, (lead.item.top - lead.down.value).roundToInt()) }
+    Column(
+        still
+            .width(IntrinsicSize.Max)
+            .verticalScroll(lead.scroll)
+            .padding(vertical = stage.skin.spacing.gap)
+    ) {
+        for ((at, item) in items.withIndex()) {
+            @Composable
+            fun Cell(marked: Boolean) {
+                val context =
+                    place.copy(role = item.role, enabled = item.enabled, selected = back && at == 0)
+                val mark = stage.skin.recipe(Kind.SubmenuMark, context)
+                val drawn = if (marked) Modifier.surface(mark, stage.appearance) else Modifier
+                Box(drawn.size(stage.skin.spacing.icon))
+            }
+            val says = Modifier.semantics {
+                if (item.menu.isNotEmpty())
+                    expand {
+                        stage.onEvent(Tapped(item.id))
+                        true
+                    }
+            }
+            key(item.id) {
+                ElementView(
+                    group,
+                    at,
+                    place,
+                    stage,
+                    if (at == 0) says.sizeIn(wide, tall) else says,
+                    before = { if (back && item.image == null) Cell(marked = at == 0) },
+                    after = { if (leads) Cell(marked = item.menu.isNotEmpty()) },
+                )
+            }
         }
-        ElementView(group, at, place, stage, says)
-        Box(Modifier.surface(mark, stage.appearance).size(stage.skin.spacing.edge))
     }
 }
 
 /**
  * The element [at] a place of [group] as its recipe in [place] says: its surface, what it answers,
- * its parts and its control.
+ * its parts and its control. In a line [before] and [after] stand at its ends.
  */
 @Composable
 private fun ElementView(
@@ -212,6 +274,8 @@ private fun ElementView(
     place: Context,
     stage: Stage,
     modifier: Modifier = Modifier,
+    before: @Composable () -> Unit = {},
+    after: @Composable () -> Unit = {},
 ) {
     val skin = stage.skin
     val appearance = stage.appearance
@@ -255,8 +319,10 @@ private fun ElementView(
             Alignment.CenterVertically,
         ) {
             val rest = Modifier.weight(1f, fill = context.container == GroupKind.List)
+            before()
             Parts(element, parts, rest, stage)
             Control(element, context, stage)
+            after()
         }
     }
 }

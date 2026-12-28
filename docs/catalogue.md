@@ -35,7 +35,7 @@ Opens is for what opens. "Open a sheet" opens a sheet with the Wi-Fi switch and 
 | Show two notices                                    | One comes, and after its time a second in its place                                                                                                   |
 | Open a sheet while a notice waits                   | Its last line stays above the notice, and both answer                                                                                                 |
 | A button, a row high on the page, a row low on it   | A menu opens beside it, below if there is room and else above, always inside the window                                                               |
-| More                                                | The items change in the same box. Its first row and Back lead up one step                                                                             |
+| Sort by                                             | The items change in the same box. "Back" lies where "Sort by" was, so one spot leads in and out                                                       |
 | An item                                             | The menu closes, and a text under "Delete this row" names the item                                                                                    |
 | A tap beside a menu                                 | It only closes                                                                                                                                        |
 | A tap on its row while it closes, or on another row | It opens again, or closes while the other menu opens                                                                                                  |

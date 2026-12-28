@@ -59,20 +59,26 @@ import kotlinx.coroutines.launch
 
 /**
  * Shows [screen] in [skin], filling the window, and reports each finished touch through [onEvent].
- * It is the only composable an app calls. All of these may change at any moment. See
- * docs/ui_renderer.md.
+ * The row that leads back from a submenu is called [back]. It is the only composable an app calls.
+ * All of these may change at any moment. See docs/ui_renderer.md.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Renderer(screen: Screen, skin: Skin, pictures: Pictures, onEvent: (Event) -> Unit) {
+fun Renderer(
+    screen: Screen,
+    skin: Skin,
+    pictures: Pictures,
+    back: String,
+    onEvent: (Event) -> Unit,
+) {
     val appearance = Appearance(if (isSystemInDarkTheme()) Tone.Dark else Tone.Light)
     val live = remember { mutableStateMapOf<Id, Float>() }
     val spots = remember { mutableMapOf<Id, LayoutCoordinates>() }
     // The open menu, which the description does not show (P3.1).
     var menu by remember { mutableStateOf<MenuOpen?>(null) }
     val stage =
-        remember(skin, appearance, pictures, onEvent) {
-            Stage(skin, appearance, pictures, live, spots, onEvent) { owner, group, at ->
+        remember(skin, appearance, pictures, back, onEvent) {
+            Stage(skin, appearance, pictures, back, live, spots, onEvent) { owner, group, at ->
                 menu = MenuOpen(owner, group, at)
             }
         }

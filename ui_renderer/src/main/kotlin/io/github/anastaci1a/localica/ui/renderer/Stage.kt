@@ -25,15 +25,17 @@ import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
 
 /**
- * What everything on the screen is given. [live] holds the value of each control that a finger has,
- * and only as long as it has it (P3.3). [places] holds where each element in view lies, for what
- * opens from it. [opens] is told the action whose menu a tap asks for, with its group and place. In
- * a menu it is null: there such an action leads into its submenu or back.
+ * What everything on the screen is given. [back] is the word for the way back. [live] holds the
+ * value of each control that a finger has, and only as long as it has it (P3.3). [places] holds
+ * where each element in view lies, for what opens from it. [opens] is told the action whose menu a
+ * tap asks for, with its group and place. In a menu it is null: there such an action leads into its
+ * submenu or back.
  */
 internal data class Stage(
     val skin: Skin,
     val appearance: Appearance,
     val pictures: Pictures,
+    val back: String,
     val live: MutableMap<Id, Float>,
     val places: MutableMap<Id, LayoutCoordinates>,
     val onEvent: (Event) -> Unit,

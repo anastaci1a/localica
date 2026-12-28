@@ -171,12 +171,12 @@ Every element looks as the [recipe](ui_skin.md#purpose) of its kind says for its
 
 ## Usage
 
-An app keeps its state, describes it as a screen and answers each event with a new state. It makes its `Pictures` once, for as long as it runs:
+An app keeps its state, describes it as a screen and answers each event with a new state. It makes its `Pictures` once, for as long as it runs. The renderer holds no text, so the app also gives it the word for the way back from a [submenu](opening.md#a-menu):
 
 ```kotlin
 setContent {
     var state by rememberSaveable { mutableStateOf(State()) }
-    Renderer(catalogue(state), PlainSkin, pictures) { state = next(state, it) }
+    Renderer(catalogue(state), PlainSkin, pictures, "Back") { state = next(state, it) }
 }
 ```
 

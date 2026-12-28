@@ -117,8 +117,8 @@ data class Colors(
 )
 
 /**
- * Every size and gap a skin has. No recipe and no screen holds another one. A [menu], a [sheet], a
- * [dialog] and a [notice] are that wide where the window allows it.
+ * Every size and gap a skin has. No recipe and no screen holds another one. A [sheet], [dialog] and
+ * [notice] are that wide where the window allows, a [menu] at most.
  */
 data class Spacing(
     val edge: Dp,
