@@ -35,6 +35,15 @@ class PlainSkinTest {
         }
 
     @Test
+    fun aPageAppearsAlongItsDiagonals() {
+        val places = (0..2).flatMap { line -> (0..3).map { line to it } }
+        val turns = places.groupBy { (line, column) -> PlainSkin.motion.turn(line, column, 3, 4) }
+        val order = turns.toSortedMap().values.take(3)
+        val item = { (line, column): Pair<Int, Int> -> 4 * line + column + 1 }
+        assertEquals(listOf(listOf(1), listOf(2, 5), listOf(3, 6, 9)), order.map { it.map(item) })
+    }
+
+    @Test
     fun everyKindInEveryContext() {
         val off = listOf(null, PlainSkin.colors.disabled, PlainSkin.colors.fill)
         for (kind in Kind.entries) {

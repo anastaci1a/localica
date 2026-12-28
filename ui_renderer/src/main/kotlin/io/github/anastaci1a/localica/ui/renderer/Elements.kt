@@ -24,12 +24,14 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
@@ -54,6 +56,8 @@ import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Group
 import io.github.anastaci1a.localica.ui.spec.Icon
+import io.github.anastaci1a.localica.ui.spec.Id
+import io.github.anastaci1a.localica.ui.spec.Image
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Picture
@@ -74,16 +78,17 @@ private const val TYPES = 3
 /**
  * The title and the groups of [screen] on [surface], as rows or as tiles, scrolled as [list] says:
  * the page, and each thing that opens. It leaves [room] around them, and [top] stands in for the
- * title.
+ * title. While it [passes], no line in view stays.
  */
 @Composable
 internal fun Page(
     screen: Screen,
     list: LazyGridState,
     stage: Stage,
-    surface: Material,
     room: PaddingValues,
     modifier: Modifier = Modifier,
+    passes: () -> Boolean = { false },
+    surface: Material = stage.skin.materials.content,
     top: (@Composable () -> Unit)? = null,
 ) {
     val skin = stage.skin
@@ -99,9 +104,11 @@ internal fun Page(
             }
         }
     fun <T> move() = skin.motion.move<T>()
+    val arrival = arrival(list, skin, stage.appearance, passes)
+    val own = remember(stage, arrival) { stage.copy(arrival = arrival) }
     LazyVerticalGrid(
         GridCells.Fixed(columns),
-        modifier,
+        modifier.filtered(arrival),
         list,
         contentPadding = room,
     ) {
@@ -121,7 +128,7 @@ internal fun Page(
             }
             if (group is Toolbar) {
                 line(group.id.value to GroupKind.Toolbar) {
-                    Box(it.padding(horizontal = skin.spacing.edge)) { Strip(group, surface, stage) }
+                    Box(it.padding(horizontal = skin.spacing.edge)) { Strip(group, surface, own) }
                 }
             } else {
                 val tile = columns > 1 && (group as? ElementList)?.columns != null
@@ -137,7 +144,7 @@ internal fun Page(
                         group,
                         it,
                         Context(GroupKind.List, surface, tile = tile),
-                        stage,
+                        own,
                         Modifier.animateItem(move(), move(), move()),
                     )
                 }
@@ -267,6 +274,9 @@ private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: S
     val image = action?.image
     val alone = image is Icon && layout.flow == Flow.Icon
     val subtitle = action?.subtitle ?: (element as? Switch)?.subtitle
+    @Composable
+    fun part(words: String, lettering: Lettering) =
+        Words(words, lettering, appearance, Modifier.barred(element.id, image, stage))
     when (image) {
         is Icon ->
             Image(
@@ -278,9 +288,11 @@ private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: S
         is Picture ->
             PictureView(
                 image,
+                remember(image, stage.pictures, stage.arrival) {
+                    Cover(stage.arrival, element.id.value, stage.pictures.kept(image))
+                },
                 stage.pictures,
-                skin.colors.fill.at(appearance.tone),
-                skin.motion,
+                image.preview?.let(::Color) ?: skin.colors.fill.at(appearance.tone),
                 if (layout.flow == Flow.Stack) Modifier.fillMaxWidth().aspectRatio(1f)
                 else Modifier.requiredSize(skin.spacing.picture),
             )
@@ -288,10 +300,30 @@ private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: S
     }
     if (alone) return
     Column(modifier) {
-        Words(element.label, layout.title, appearance)
-        subtitle?.let { Words(it, layout.quiet, appearance) }
+        part(element.label, layout.title)
+        subtitle?.let { part(it, layout.quiet) }
     }
-    action?.detail?.let { Words(it, layout.quiet, appearance) }
+    action?.detail?.let { part(it, layout.quiet) }
+}
+
+/**
+ * Lays a bar over words of the element [id] until the page lets them in. Only a page that opens
+ * hides words, and only beside an [image] that it has to wait for.
+ */
+@Composable
+private fun Modifier.barred(id: Id, image: Image?, stage: Stage): Modifier {
+    val cover =
+        remember(stage.arrival) {
+            val waits =
+                stage.arrival.opens && image is Picture && stage.pictures.kept(image) == null
+            if (waits) Cover(stage.arrival, id.value, null) else null
+        } ?: return this
+    LaunchedEffect(cover) { cover.arrives() }
+    return covered(
+        cover,
+        stage.skin.shapes.control,
+        stage.skin.colors.fill.at(stage.appearance.tone),
+    )
 }
 
 /** [words] in the color of the phone's tone. */

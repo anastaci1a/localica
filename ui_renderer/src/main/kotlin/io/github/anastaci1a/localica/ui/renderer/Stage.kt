@@ -2,6 +2,7 @@ package io.github.anastaci1a.localica.ui.renderer
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -35,11 +36,12 @@ internal data class Stage(
     val live: MutableMap<Id, Float>,
     val places: MutableMap<Id, LayoutCoordinates>,
     val onEvent: (Event) -> Unit,
-    val opens: (Action, Id, Int) -> Unit,
-) {
+    /** Each page puts its own in the place of this one, with which a bar shows all at once. */
+    val arrival: Arrival = Arrival(LazyGridState(), { skin }, { false }, opens = false),
     /** One painter for each icon file, because each keeps the picture it drew, in one size. */
-    val icons = mutableMapOf<Icon, Painter>()
-}
+    val icons: MutableMap<Icon, Painter> = mutableMapOf(),
+    val opens: (Action, Id, Int) -> Unit,
+)
 
 /** What follows from its control now: from the finger's value, or from the described one. */
 internal fun <T> Live<T>.now(live: Map<Id, Float>): T = of(live[source] ?: rest)

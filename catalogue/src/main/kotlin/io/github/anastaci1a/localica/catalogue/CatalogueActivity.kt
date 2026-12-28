@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,10 +25,11 @@ class CatalogueActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val pictures = (application as CatalogueApplication).pictures
+        val app = application as CatalogueApplication
         setContent {
             var state by rememberSaveable { mutableStateOf(State()) }
-            Renderer(catalogue(state), PlainSkin, pictures) { state = next(state, it) }
+            SideEffect { app.slow = state.slow }
+            Renderer(catalogue(state), PlainSkin, app.pictures) { state = next(state, it) }
         }
     }
 }

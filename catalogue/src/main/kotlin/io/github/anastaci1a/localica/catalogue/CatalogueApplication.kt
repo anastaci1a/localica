@@ -10,12 +10,16 @@ import io.github.anastaci1a.localica.ui.renderer.Pictures
 import java.io.File
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** The items take so many files in turn. */
-private const val FILES = 300
+internal const val FILES = 300
 
 private const val SIDE = 1000
+
+/** What a slow picture takes at least, in milliseconds. */
+private const val QUICKEST = 500L
 
 // STANDARD_MEMORY_MULTIPLIER in Coil 3: the share of an app's memory that its pictures get.
 private const val SHARE = 0.2
@@ -29,10 +33,15 @@ private val decoders = Dispatchers.IO.limitedParallelism(DECODERS)
 
 /** Holds the pictures, so that an activity that is made anew finds them. */
 class CatalogueApplication : Application() {
+    /** Whether each picture takes its time, half of the files longer than the plain skin waits. */
+    var slow = false
+
     val pictures by lazy {
         val memory = getSystemService(ActivityManager::class.java).memoryClass
         Pictures((memory * SHARE * MEGABYTE).toInt()) { picture, edge ->
-            load(picture.name.toInt() % FILES, edge)
+            val number = picture.name.toInt() % FILES
+            if (slow) delay(QUICKEST + 2 * number)
+            load(number, edge)
         }
     }
 
@@ -53,7 +62,7 @@ class CatalogueApplication : Application() {
 
 private const val CELL = 125
 
-private const val OPAQUE = 0xFF shl 24
+internal const val OPAQUE = 0xFF shl 24
 
 private const val GRAIN = 0x0F0F0F
 

@@ -24,7 +24,7 @@ A skin gives six basics and four places (P2.1 of the [principles](principles.md)
 | `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                                                                 |
 | `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                                             |
 | `spacing`   | Every size and gap, also those of a switch, a slider and a scroll bar, and the widest a sheet, a dialog, a menu and a notice get                                                                                                                         |
-| `motion`    | How things travel, how a fill goes to another color, and how long a scroll bar and a notice stay                                                                                                                                                         |
+| `motion`    | How things travel, how a fill goes to another color, how long a scroll bar and a notice stay, and how a page appears                                                                                                                                     |
 
 What opens has two places: its own, where it is laid out once, and the one it comes from. A `Way` says where the other place is and which of the two it should be at. The material draws everything between them with `appear`.
 
@@ -74,6 +74,25 @@ A skin that replaces `travel` decides the whole way, for the title and for the s
 - By its own time: watch `goal` in a modifier node, as the default of `appear` does, and start a movement when it passes a place of the page.
 
 In the second way the part goes up with `goal` until its movement starts, so that it lies in the page.
+
+### What waits
+
+A skin says how a page looks and appears while its pictures are [read](loading.md). The covers are made from `colors.fill` and `shapes.control`.
+
+| Contract line    | `Skin.filter`                                                                | `Motion.wait` and `Motion.turn`                                                                                                             |
+| ---------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say what lies over everything that waits                                     | Say how long a page waits at most, and when each place comes after that                                                                     |
+| Given            | The tone, the size of the page, and the time since the page began to rest    | For `turn` a line and a column in view, and how many there are of each                                                                      |
+| Can be           | Any color, also a clear one                                                  | Any time, and any order                                                                                                                     |
+| Reports          | For the middle of each cover, the color that lies over it                    | Times, from which the renderer waits                                                                                                        |
+| Always true      | One clock and one page serve all covers, so they never differ in step        | The place itself then comes in with `move`                                                                                                  |
+| Relies on        | The renderer: it asks once per frame, and only while something waits at rest | The renderer: it scales a turn with the phone's setting for animations                                                                      |
+| How it is proven | Not by a test                                                                | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt): the order of the plain skin |
+| How it is judged | By eye, in light and dark                                                    | By eye                                                                                                                                      |
+
+A preview color belongs to the picture and is the same in light and dark. The filter lies over it too.
+
+### The default recipes
 
 `defaultRecipe` makes a recipe from the basics.
 
@@ -149,7 +168,7 @@ val surface =
 
 | Name            | What it is                                                                                                                                        |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe` and `travel`                                                          |
+| `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `filter` and `travel`                                                |
 | `Materials`     | The four surfaces and the veil                                                                                                                    |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                                             |
 | `Way`           | The way between two places: the `other` one, the `goal` and `onRest`                                                                              |
@@ -159,7 +178,7 @@ val surface =
 | `TextStyles`    | The text styles, without a color                                                                                                                  |
 | `Colors`        | The colors, named by what they are for                                                                                                            |
 | `Spacing`       | The sizes and gaps                                                                                                                                |
-| `Motion`        | How things travel, and how long a scroll bar and a notice stay                                                                                    |
+| `Motion`        | How things travel, how long a scroll bar and a notice stay, and how long a page waits and in which order it appears                               |
 | `Appearance`    | What the phone is set to: its tone                                                                                                                |
 | `Tone`          | Light or dark                                                                                                                                     |
 | `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, a bar at the top or bottom, or a thing that opens         |

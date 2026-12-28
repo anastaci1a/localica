@@ -11,9 +11,10 @@ sealed interface Image
 
 /**
  * A picture that the app reads when it is asked for, such as a cover. Only the app understands its
- * [name], and one that changes gets a new name. See docs/ui_spec.md.
+ * [name], and one that changes gets a new name. [preview] is a color for its place while it is
+ * read, as ARGB: a part of what the picture is, as its pixels are. See docs/ui_spec.md.
  */
-@JvmInline value class Picture(val name: String) : Image
+data class Picture(val name: String, val preview: Int? = null) : Image
 
 /**
  * One screen: its name and what each of its areas holds. A screen with a tab bar as its

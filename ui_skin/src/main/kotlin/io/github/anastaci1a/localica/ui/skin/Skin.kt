@@ -3,6 +3,8 @@ package io.github.anastaci1a.localica.ui.skin
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.Indication
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
@@ -30,6 +32,12 @@ interface Skin {
 
     /** How [kind] looks in [context]. A skin replaces this only where the default is not enough. */
     fun recipe(kind: Kind, context: Context): Recipe = defaultRecipe(this, kind, context)
+
+    /**
+     * The color that lies over a place that waits, by where its middle is on the [page], [time]
+     * after the page began to rest. See docs/ui_skin.md.
+     */
+    fun filter(appearance: Appearance, page: Size, time: Duration): (Offset) -> Color
 
     /**
      * Carries a part of the header between its docked place, where it is laid out, and its large
@@ -128,10 +136,20 @@ data class Spacing(
     val notice: Dp,
 )
 
-/** How things travel, and how long a scroll bar and a notice stay. Times are the skin's (P2.4). */
+/**
+ * How things travel, how long a scroll bar and a notice stay, and how long a page that opens or
+ * lands [wait]s at most for its pictures. Times are the skin's (P2.4).
+ */
 interface Motion {
     val stay: Duration
     val noticeStays: Duration
+    val wait: Duration
+
+    /**
+     * When the place at [line] and [column] of the part in view is let in, after the first. That
+     * part has so many [lines] and [columns].
+     */
+    fun turn(line: Int, column: Int, lines: Int, columns: Int): Duration
 
     fun <T> move(): FiniteAnimationSpec<T>
 }

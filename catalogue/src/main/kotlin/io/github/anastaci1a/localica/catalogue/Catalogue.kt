@@ -24,12 +24,14 @@ import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 import java.io.Serializable
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 /** Everything the catalogue remembers. Its screens are a function of this (P3.2). */
 data class State(
     val tab: Tab = Tab.Controls,
     val wifi: Boolean = true,
     val sync: Boolean = false,
+    val slow: Boolean = false,
     val brightness: Float = 0.5f,
     val volume: Float = 0.5f,
     val song: Float = 0f,
@@ -137,6 +139,7 @@ private fun switches(state: State): ElementList {
                         )
                     }
                 ),
+                Switch(Id("slow"), "Slow pictures", state.slow),
             ),
     )
 }
@@ -210,6 +213,9 @@ private fun items(state: State): Screen {
     )
 }
 
+/** Every other picture has one: the color of its first cell. */
+private val previews = List(FILES) { (Random(it).nextInt() or OPAQUE).takeIf { _ -> it % 2 == 0 } }
+
 private object LongList : AbstractList<Element>() {
     override val size = ITEMS
 
@@ -217,7 +223,7 @@ private object LongList : AbstractList<Element>() {
         Action(
             id = Id("item.$index"),
             label = "Item ${index + 1}",
-            image = Picture("$index"),
+            image = Picture("$index", previews[index % FILES]),
             subtitle = "A second line",
         )
 }
@@ -230,6 +236,7 @@ fun next(state: State, event: Event): State =
             when (event.source.value) {
                 "wifi" -> state.copy(wifi = event.selected)
                 "sync" -> state.copy(sync = event.selected)
+                "slow" -> state.copy(slow = event.selected)
                 else -> state
             }
         is Changed -> changed(state, event.source.value, event.value)

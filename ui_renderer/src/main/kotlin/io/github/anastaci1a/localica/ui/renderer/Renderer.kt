@@ -94,12 +94,12 @@ fun Renderer(screen: Screen, skin: Skin, pictures: Pictures, onEvent: (Event) ->
         Framed(with(page) { read.rest(RectangleShape, null, appearance) }, bar, raised) { room ->
             // Compose keeps the scroll place of a screen that is not shown: RendererTest.
             places.SaveableStateProvider(shown.id.value) {
-                val trail = remember { Trail(pictures.passes) }
+                val trail = remember { Trail() }
                 val list = rememberLazyGridState(prefetchStrategy = trail)
                 Back(list, skin, closes)
                 CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
                     ScrollBar(list, trail, stage, room) {
-                        Page(shown, list, stage, page, room, Modifier.fillMaxSize()) {
+                        Page(shown, list, stage, room, Modifier.fillMaxSize(), trail::passes) {
                             // The large title has a room as high as the bar, so it is docked when
                             // the page has moved by that. Read while measured, so never late.
                             val above = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)

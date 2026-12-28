@@ -1,16 +1,23 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import android.graphics.Color
+import androidx.compose.animation.core.snap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
+import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.ElementList
@@ -19,28 +26,38 @@ import io.github.anastaci1a.localica.ui.spec.Picture
 import io.github.anastaci1a.localica.ui.spec.Screen
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+/** Nothing fades, so what shows is in its own color at its turn. */
+private object Quick : Skin by Marked {
+    override val motion =
+        object : Motion by PlainSkin.motion {
+            override fun <T> move() = snap<T>()
+        }
+}
+
 /** A list with a picture in each row, which comes when the test says so. */
 class PicturesTest : Shown() {
     /** What each row asked for last. */
-    private val files = mutableMapOf<String, CompletableDeferred<ImageBitmap>>()
+    private val files = mutableMapOf<String, CompletableDeferred<ImageBitmap?>>()
     private var skin by mutableStateOf<Skin>(PlainSkin)
+    private var page by mutableStateOf("list")
 
     // Two of 1000 by 1000 pixels, 4 bytes each, fit in.
     override val pictures =
         Pictures(9_000_000) { picture, _ ->
-            CompletableDeferred<ImageBitmap>().also { files[picture.name] = it }.await()
+            CompletableDeferred<ImageBitmap?>().also { files[picture.name] = it }.await()
         }
 
     @Before
     fun showRows() {
         val rows = List(200) { Action(Id("$it"), "Row $it", Picture("$it")) }
         show({ skin }) {
-            Screen(Id("list"), "List", content = listOf(ElementList(Id("rows"), rows)))
+            Screen(Id(page), "List", content = listOf(ElementList(Id("rows"), rows)))
         }
         compose.mainClock.autoAdvance = false
     }
@@ -57,8 +74,56 @@ class PicturesTest : Shown() {
     private fun pixels(color: Int) =
         compose.onRoot().captureToImage().toPixelMap().buffer.count { it == color }
 
+    /** Whether the words of [row] show, in the text color of either tone. */
+    private fun reads(row: String): Boolean {
+        val color = PlainSkin.colors.text.run { listOf(light.toArgb(), dark.toArgb()) }
+        val node = compose.onNodeWithText("Row $row")
+        return node.captureToImage().toPixelMap().buffer.any { it in color }
+    }
+
+    /** Whether all of [row] is in the window. One that is built ahead has no place yet. */
+    private fun whole(row: String) =
+        compose.onAllNodesWithText("Row $row").fetchSemanticsNodes().any {
+            it.layoutInfo.isPlaced && it.boundsInRoot.height >= it.size.height
+        }
+
+    @Test
+    fun aPageThatOpensShowsAllFromTheTopOnceNothingInViewIsAwaited() {
+        skin = Quick
+        nextFrame()
+        val rows = files.keys.toList()
+        // One is broken.
+        files.getValue("1").complete(null)
+        for (row in rows - "0" - "1") come(row, Color.RED)
+        assertFalse(reads("0"))
+        assertEquals(0, pixels(Color.RED))
+        come("0", Color.RED)
+        repeat(8) { nextFrame() }
+        assertTrue(reads("1"))
+        val last = rows.last(::whole)
+        assertFalse(reads(last))
+        settle()
+        assertTrue(reads(last))
+    }
+
+    @Test
+    fun aPageThatMovesOrIsShownAgainHidesNoWords() {
+        assertFalse(reads("1"))
+        scrollBy(100f)
+        repeat(3) { nextFrame() }
+        assertTrue(reads("1"))
+        page = "other"
+        nextFrame()
+        assertFalse(reads("1"))
+        page = "list"
+        nextFrame()
+        assertTrue(reads("1"))
+    }
+
     @Test
     fun aPictureFadesInWithoutMovingAnythingAndIsThereAtOnceWhenItIsKept() {
+        // The page no longer waits.
+        settle()
         val words = bounds("Row 0")
         come("0", Color.RED)
         assertEquals(0, pixels(Color.RED))
@@ -82,6 +147,7 @@ class PicturesTest : Shown() {
 
     @Test
     fun aLargerPlaceShowsWhatItHasUntilALargerPictureComes() {
+        settle()
         come("0", Color.RED, side = 8)
         settle()
         val small = pixels(Color.RED)
@@ -97,14 +163,26 @@ class PicturesTest : Shown() {
     }
 
     @Test
-    fun aPlaceAsksForNothingUntilThePageNoLongerPasses() {
-        pictures.passes.value = true
-        scrollTo(100)
+    fun aPlaceAsksOnlyWhereTheThumbLandsAndThePicturesThereComeTogether() {
+        skin = Quick
+        scrollBy(1f)
         nextFrame()
+        compose.mainClock.autoAdvance = true
+        bar.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 9999f))
+        }
+        waitFor("Row 199")
+        compose.waitUntil { "199" in files }
+        compose.mainClock.autoAdvance = false
         assertNull(files["100"])
-        pictures.passes.value = false
-        nextFrame()
-        assertTrue("100" in files)
+        assertTrue(reads("199"))
+        come("199", Color.RED)
+        repeat(8) { nextFrame() }
+        assertEquals(0, pixels(Color.RED))
+        for (file in files.values) file.complete(null)
+        repeat(20) { nextFrame() }
+        assertTrue(pixels(Color.RED) > 0)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.skin.android
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Indication
@@ -14,6 +15,8 @@ import androidx.compose.material3.ripple
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -30,6 +33,8 @@ import io.github.anastaci1a.localica.ui.skin.Shapes
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.TextStyles
+import kotlin.math.sqrt
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 // Every color, text style and number below is a public default of Material 3 1.4.0, or taken from
@@ -42,6 +47,16 @@ private val type = Typography()
 private fun shade(of: (ColorScheme) -> Color) = Shade(of(light), of(dark))
 
 private val onSurface = shade { it.onSurface }
+
+// The sheen is that of Placeholder.kt in Wear Compose Material 3 1.5.6. Times in milliseconds.
+private const val CROSSING = 800L // MotionTokens.DurationExtraLong2
+private const val LOOP = 2000L // twice MotionTokens.DurationExtraLong4
+private const val FRONT = 0.1f
+private const val BRIGHTEST = 0.65f
+private const val BACK = 0.9f
+private val sheen = CubicBezierEasing(a = 0.3f, b = 0f, c = 0.7f, d = 1f)
+
+private val cascade = 300.milliseconds // MotionTokens.DurationMedium2
 
 /** A surface in one flat color, or in none. It answers a finger with Material's ripple. */
 private class Flat(private val own: Shade?) : Material {
@@ -121,11 +136,34 @@ object PlainSkin : Skin {
         object : Motion {
             override val stay = 1500.milliseconds // BasicTooltipDefaults.TooltipDuration
             override val noticeStays = 4000.milliseconds // SnackbarDuration.Short, SnackbarHost.kt
+            override val wait = CROSSING.milliseconds // so the sheen crosses once
+
+            // From the top at the start side along the diagonals, which share the time.
+            override fun turn(line: Int, column: Int, lines: Int, columns: Int) =
+                cascade * (line + column) / (lines + columns - 1)
 
             // StandardMotionTokens.SpringDefaultSpatialDamping, SpringDefaultSpatialStiffness
             override fun <T> move(): FiniteAnimationSpec<T> =
                 spring(dampingRatio = 0.9f, stiffness = 700f)
         }
+
+    /** A light band that crosses the page from corner to corner. */
+    override fun filter(appearance: Appearance, page: Size, time: Duration): (Offset) -> Color {
+        val way = (time.inWholeMilliseconds % LOOP / CROSSING.toFloat()).coerceAtMost(1f)
+        val side = page.maxDimension
+        val middle = 2 * side * sheen.transform(way) - side / 2
+        val half = side * sqrt(2f)
+        val color = onSurface.at(appearance.tone)
+        return { at ->
+            val across = (((at.x + at.y) / 2 - middle) / half + 1) / 2
+            val light =
+                minOf(
+                    (across - FRONT) / (BRIGHTEST - FRONT),
+                    (BACK - across) / (BACK - BRIGHTEST),
+                )
+            color.copy(alpha = minOf(way, 1 - way) * light.coerceAtLeast(0f))
+        }
+    }
 
     override val menu = Place.Beside
     override val sheet = Place.Fixed(BiasAlignment(0f, 0f))

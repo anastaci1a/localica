@@ -172,7 +172,7 @@ private fun TouchInjectionScope.move(x: Int, y: Int, finger: Int = 0) =
     moveBy(finger, Offset(x.dp.toPx(), y.dp.toPx()))
 
 /** Marks a tile, a thumb that is dragged, the track of a switch that is on, and a bar. */
-private object Marked : Skin by PlainSkin {
+internal object Marked : Skin by PlainSkin {
     private class Mark(private val name: String) : Material by PlainSkin.materials.content {
         override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
             testTag(name)
