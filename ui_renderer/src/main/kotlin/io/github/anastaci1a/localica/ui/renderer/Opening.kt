@@ -227,12 +227,14 @@ private fun Modifier.read(opened: Opened, beside: (() -> Unit)?): Modifier =
 
 /**
  * Lays [opened] where it rests. It keeps away from the edges of the safe area, but not from its
- * source when it lies over that. A sheet at the bottom reaches the edge of the window. [owner] is
- * the box of its source.
+ * source when it lies over that. A sheet at the bottom reaches the edge of the window. A spot is
+ * one of the whole window, and only what would reach below the [floor] there lies higher. [owner]
+ * is the box of its source.
  */
 @Composable
 private fun Modifier.rests(
     opened: Opened,
+    floor: PaddingValues,
     spot: Ref<Spot>,
     lead: Lead,
     owner: () -> Rect?,
@@ -248,7 +250,15 @@ private fun Modifier.rests(
                 val low = opened.kind == Kind.Sheet && place.spot.verticalBias == 1f
                 val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
                 val edge = windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
-                (if (low) edge else safe.padding(spacing.edge)).wrapContentSize(place.spot)
+                val density = LocalDensity.current
+                val system = WindowInsets.safeDrawing.getBottom(density)
+                val free = if (low) edge else safe.padding(spacing.edge)
+                free.wrapContentSize({ size, room, side ->
+                    val raised = with(density) { floor.calculateBottomPadding().roundToPx() }
+                    val whole = IntSize(room.width, room.height + maxOf(raised - system, 0))
+                    val at = place.spot.align(size, whole, side)
+                    at.copy(y = minOf(at.y, room.height - size.height))
+                })
             }
         }
     return rests.widthIn(max = width)
@@ -312,7 +322,7 @@ internal fun Opening(
             Modifier.fillMaxSize()
                 .padding(floor)
                 .consumeWindowInsets(floor)
-                .rests(opened, spot, lead) { stage.seen(from) }
+                .rests(opened, floor, spot, lead) { stage.seen(from) }
                 .appear(opened.recipe.shape, over.appearance, skin.motion, way)
         }
     val inside =

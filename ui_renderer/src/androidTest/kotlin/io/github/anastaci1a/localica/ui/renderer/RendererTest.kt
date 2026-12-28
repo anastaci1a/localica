@@ -1625,16 +1625,19 @@ class NoticeTest : Shown() {
     @Test
     fun aNoticeAndWhatOpensHideNoButtonOfEachOther() {
         showNotice()
-        for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
-            open = opened(kind, 40)
+        // On a phone a sheet without rows has room in the middle, one with 5 moves, and 40 scroll.
+        for (kind in listOf(Kind.Sheet, Kind.Dialog)) for (rows in listOf(0, 5, 40)) {
+            notice = null
+            open = opened(kind, rows)
+            val rests = bounds("OK").bottom
             notice = deleted
-            val high = bounds("OK").bottom
-            assertTrue(high < said().top)
+            val lowest = said().top - PlainSkin.spacing.edge * 2
+            assertEquals(minOf(rests, lowest).value, bounds("OK").bottom.value, 1f)
             for (name in listOf("OK", "Undo")) touch(name) { click() }
             assertEquals(listOf("OK", "Undo").map { Tapped(Id(it)) }, events.toList())
             events.clear()
             notice = null
-            assertTrue(bounds("OK").bottom > high)
+            assertEquals(rests, bounds("OK").bottom)
         }
     }
 
