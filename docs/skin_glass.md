@@ -6,18 +6,18 @@ The skin of Apple's glass. So far one surface is glass: the tab bar at rest. The
 
 `GlassSkin` lets the tab bar float over the page as a capsule of glass. The glass shows the page below it, blurred, bent at the edge and in other colors, with a line of light along the edge. The chosen tab lies in a capsule of its own, which is no glass.
 
-Its six text styles are those of the plain skin in another [font](#the-font).
+Its six text styles have the [sizes, line heights and weights of iOS](#the-text-styles), in a [font](#the-font) that is like Apple's.
 
-| Contract line    | `GlassSkin`                                                                                                                                                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Give the tab bar the look and the place of Apple's, and the words a font that is like Apple's                                                                                                                                                           |
-| Given            | The default recipe, the phone's tone, whether the phone asks for solid surfaces, and what lies behind                                                                                                                                                   |
-| Can be           | Glass in light or dark, or solid                                                                                                                                                                                                                        |
-| Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                                                                                                      |
-| Always true      | What it does not draw itself is the plain skin's, so no value stands twice. Each number has its source below, and none is rounded. The bar is solid below Android 13 and where the phone asks for that                                                  |
-| Relies on        | Android 13: `RuntimeShader`. Compose: a `GraphicsLayer` draws what was recorded in it as often as asked, and records only commands, no pixels. A font that is listed in the weight asked for is drawn as it is, and never made bold                     |
-| How it is proven | `BarsTest` in [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the width of the bar, the places of the tabs, the end of the page, and the change of the skin while a page is scrolled |
-| How it is judged | By eye on a phone, in both tones, over words and over pictures, and the font in every text style. The frame time is measured on a phone, in the release build                                                                                           |
+| Contract line    | `GlassSkin`                                                                                                                                                                                                                                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Give the tab bar the look and the place of Apple's, and the words the size, the weight and the length of Apple's                                                                                                                                                                                                     |
+| Given            | The default recipe, the phone's tone, whether the phone asks for solid surfaces, and what lies behind                                                                                                                                                                                                                |
+| Can be           | Glass in light or dark, or solid                                                                                                                                                                                                                                                                                     |
+| Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                                                                                                                                                                   |
+| Always true      | What it does not draw itself is the plain skin's, so no value stands twice. Each number has its source below, and none is rounded. The bar is solid below Android 13 and where the phone asks for that                                                                                                               |
+| Relies on        | Android 13: `RuntimeShader`. Compose: a `GraphicsLayer` draws what was recorded in it as often as asked, and records only commands, no pixels. A font that is listed in the weight asked for is drawn as it is, and never made bold. A single line has the height that is set for it only if its style trims nothing |
+| How it is proven | `BarsTest` in [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the width of the bar, the places of the tabs, the end of the page, and the change of the skin while a page is scrolled                                                              |
+| How it is judged | By eye on a phone, in both tones, over words and over pictures, and the font in every text style. The frame time is measured on a phone, in the release build                                                                                                                                                        |
 
 ### How glass is drawn
 
@@ -52,6 +52,21 @@ Two sources, and the second wins where they differ. "Model" is a row of the [mod
 | Shadow              | 8 down, 48 around, only in light                                | Model: 2.1.8, 2.1.9, S1b                  |
 | Solid bar           | 0.98 in light and 0.08 in dark                                  | Model: 2.1.21a                            |
 
+### The text styles
+
+Each style is the one iOS 26 (23G90) uses for the same words, at its default text size. Size and line height are in sp, so they grow with the text size of the phone. The spacing is in em, and makes a line of Inter as long as Apple's. All values are from the reading.
+
+| Style        | Size, line height | Weight | Spacing | On iOS                           |
+| ------------ | ----------------- | ------ | ------- | -------------------------------- |
+| `largeTitle` | 34, 41            | 700    | 0.0019  | The large title of a page        |
+| `title`      | 17, 22            | 600    | −0.0109 | The title in a bar               |
+| `heading`    | 17, 22            | 600    | −0.0109 | The header of a section          |
+| `body`       | 17, 22            | 400    | −0.0207 | The title of a row               |
+| `label`      | 17, 22            | 500    | −0.0158 | A button in a bar or in an alert |
+| `caption`    | 15, 20            | 400    | −0.0156 | The second line of a row         |
+
+Half of the room that is left over in a line lies above the letters and half below, as on iOS. Inter's capitals then stand in the middle of the line.
+
 ### The font
 
 Inter is one variable file, unchanged from its release. The license lies in the assets, so every app with this skin carries it.
@@ -64,9 +79,9 @@ Inter is one variable file, unchanged from its release. The license lies in the 
 | License | SIL Open Font License 1.1, `LICENSE.txt` there, `assets/inter/LICENSE.txt` here               |
 | Axes    | `wght` from 100 to 900, and `opsz` from 14 to 32. Italics are another file, which is not here |
 
-A style has the weights that are asked of it: 400, 500, and 700 for the phone's bold text.
+A style has the font in its own weight, and in 700 for the phone's bold text.
 
-Neither Android nor Compose sets the optical size, so each style sets it to its own size, times the text size of the phone. The title of a page is laid out once, at its docked size, and keeps that cut while it is large.
+Neither Android nor Compose sets the optical size, so each style sets it to its own size, times the text size of the phone. The title of a page is laid out once, in `title`, and keeps that cut, weight and spacing while it is large.
 
 ### What is open
 
@@ -79,7 +94,12 @@ Each of these has the plainest value until it is known:
 - Glass keeps the tone of the phone and does not follow what lies below it (G3).
 - The corners are round, without Apple's smoothness of 6.
 - The bottom margin counts the phone's own bar as Apple's home allowance.
-- The words have the colors, sizes, line heights, weights and letter spacing of the plain skin.
+- The words have the colors of the plain skin.
+- Only the size of `largeTitle` is drawn, so the large title is semibold.
+- The large title reaches up to 6 into the first row, and its letters can touch that row from about 1.5 times the text size on.
+- Apple's tab is 10 and medium below an icon, and its button on a page is regular, at 17 or 15. Both have `label` here.
+- The title of a dialog is regular, and a value in a row is 15. Apple's are semibold and 17.
+- The spacing was read for English, at the default text size.
 - With the bold text of Android 12 and later, Compose adds 300 to the weight twice, so the words are at 900.
 - Compose keeps a font while the app runs, so another text size of the phone changes the cut only after a new start.
 - The mark of the chosen tab has no blur, and over strong colors it is up to 16 of 255 off.
@@ -101,7 +121,7 @@ Renderer(screen, if (glass) GlassSkin else PlainSkin, pictures) { state = next(s
 ## Dependencies
 
 - [`ui_skin`](ui_skin.md), for the contract it fulfils.
-- [`skin_android`](skin_android.md), for everything but the glass and the font.
+- [`skin_android`](skin_android.md), for everything but the glass and the words.
 
 ## Outputs
 

@@ -8,8 +8,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
@@ -19,34 +23,45 @@ import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tabs
 import io.github.anastaci1a.localica.ui.skin.TextStyles
 
-/** This style in Inter, in the cut for its size. See docs/skin_glass.md. */
+/** Inter, in the cut for its [size], in the middle of its [line]. See docs/skin_glass.md. */
 @OptIn(ExperimentalTextApi::class)
-private fun TextStyle.inter(): TextStyle {
-    val cut = FontVariation.opticalSizing(fontSize)
+private fun inter(
+    size: TextUnit,
+    line: TextUnit,
+    weight: FontWeight,
+    spacing: TextUnit,
+): TextStyle {
+    val cut = FontVariation.opticalSizing(size)
     val fonts =
-        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.Bold).map {
+        setOf(weight, FontWeight.Bold).map {
             Font(
                 R.font.inter,
                 it,
                 variationSettings = FontVariation.Settings(it, FontStyle.Normal, cut),
             )
         }
-    return copy(fontFamily = FontFamily(fonts))
+    return TextStyle(
+        fontSize = size,
+        fontWeight = weight,
+        fontFamily = FontFamily(fonts),
+        letterSpacing = spacing,
+        lineHeight = line,
+        lineHeightStyle =
+            LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    )
 }
 
 /** The plain skin in Inter, with a floating tab bar of glass. See docs/skin_glass.md. */
 object GlassSkin : Skin by PlainSkin {
     override val text =
-        with(PlainSkin.text) {
-            TextStyles(
-                largeTitle.inter(),
-                title.inter(),
-                heading.inter(),
-                body.inter(),
-                label.inter(),
-                caption.inter(),
-            )
-        }
+        TextStyles(
+            largeTitle = inter(34.sp, 41.sp, FontWeight.Bold, 0.0019.em),
+            title = inter(17.sp, 22.sp, FontWeight.SemiBold, -0.0109.em),
+            heading = inter(17.sp, 22.sp, FontWeight.SemiBold, -0.0109.em),
+            body = inter(17.sp, 22.sp, FontWeight.Normal, -0.0207.em),
+            label = inter(17.sp, 22.sp, FontWeight.Medium, -0.0158.em),
+            caption = inter(15.sp, 20.sp, FontWeight.Normal, -0.0156.em),
+        )
 
     override val spacing =
         PlainSkin.spacing.copy(

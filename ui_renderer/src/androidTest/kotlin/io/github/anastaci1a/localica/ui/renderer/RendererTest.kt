@@ -297,7 +297,14 @@ class BarsTest : Shown() {
 
     @Test
     fun aBarThatStartsToFloatLeavesThePageInItsPlaceAndAllOfItInReach() {
-        var skin by mutableStateOf<Skin>(PlainSkin)
+        var skin by
+            mutableStateOf<Skin>(
+                object : Skin by PlainSkin {
+                    override val text = GlassSkin.text
+
+                    override fun recipe(kind: Kind, context: Context) = super.recipe(kind, context)
+                }
+            )
         var count by mutableStateOf(3)
         show({ skin }) {
             val picks = List(count) { Pick(Id("Tab $it"), "Tab $it", it == 0) }
@@ -307,8 +314,7 @@ class BarsTest : Shown() {
         scrollTo(60)
         val before = bounds("Row 60")
         skin = GlassSkin
-        // How long its words are is up to the font.
-        assertEquals(before, bounds("Row 60").copy(right = before.right))
+        assertEquals(before, bounds("Row 60"))
         scrollTo(101)
         val tabs = List(3) { bounds("Tab $it") }
         assertTrue(bounds("Row 99").bottom <= tabs[0].top - 4.dp)
