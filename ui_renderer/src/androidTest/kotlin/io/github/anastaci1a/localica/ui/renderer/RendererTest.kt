@@ -334,6 +334,8 @@ class BarsTest : Shown() {
         count = 4
         assertEquals(25f, bounds("Tab 0").left.value, 1f)
         assertEquals(25f, (window.right - bounds("Tab 3").right).value, 1f)
+        count = 9
+        assertEquals(1, compose.onNodeWithText("Tab 8").fetchSemanticsNode().words().lineCount)
     }
 
     @Test

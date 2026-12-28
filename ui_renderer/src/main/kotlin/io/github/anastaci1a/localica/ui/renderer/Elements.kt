@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -441,7 +442,11 @@ internal fun ElementView(
             Arrangement.spacedBy(skin.spacing.gap, Alignment.CenterHorizontally),
             Alignment.CenterVertically,
         ) {
-            val rest = Modifier.weight(1f, fill = context.container == GroupKind.List)
+            // The words of a tab stay on one line, over its edges if they are long.
+            val rest =
+                if (context.container == GroupKind.TabBar)
+                    Modifier.wrapContentWidth(unbounded = true)
+                else Modifier.weight(1f, fill = context.container == GroupKind.List)
             before()
             Parts(element, parts, rest, stage)
             Control(element, context, stage)
