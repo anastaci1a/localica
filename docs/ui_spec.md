@@ -36,7 +36,7 @@ A screen says with `opens` what lies open over it. How that comes and goes is up
 | How it is proven | By the types and by the rules of `problems` below                                                                                                           |
 | How it is judged | By reading a screen                                                                                                                                         |
 
-A source that is not in view is no fault, and `problems` does not check it. The sheet then comes from the middle of its own place.
+A source that is not in view is no fault, and `problems` does not check it. The sheet then comes as one [without a source](opening.md#the-way-out-and-back).
 
 The outermost screen says with `notice` that something worked. It is not one of the things a screen `opens`, because it blocks nothing and can be there together with one of them.
 

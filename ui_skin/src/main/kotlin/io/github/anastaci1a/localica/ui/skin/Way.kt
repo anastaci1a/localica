@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
@@ -28,13 +29,15 @@ import kotlinx.coroutines.launch
 
 /**
  * The way of a thing between two places. It is laid out once, at its own place. [other] is the
- * other place in the window, read every frame, or null when there is none. [goal] is where it
- * should be: 0 at the other place, 1 at its own. It is first shown at its first goal. [onRest]
- * hears each goal it came to rest at. See docs/ui_skin.md.
+ * other place in the window, read every frame, or null when there is none. It then comes from
+ * [edge], the short way to the edge of the window that it rests near, or zero when it is near none.
+ * [goal] is where it should be: 0 at the other place, 1 at its own. It is first shown at its first
+ * goal. [onRest] hears each goal it came to rest at. See docs/ui_skin.md.
  */
 class Way(
     val other: () -> Rect?,
     val goal: () -> Float,
+    val edge: Offset = Offset.Zero,
     val onRest: (Float) -> Unit = {},
 )
 
@@ -51,31 +54,29 @@ sealed interface Place {
     data class Fixed(val spot: BiasAlignment) : Place
 }
 
-/** The box at this moment. Without another place it comes from the middle of its own (P5.3). */
-internal fun box(other: Rect?, own: Rect, open: Float): Rect =
-    lerp(other ?: Rect(own.center, 0f), own, open)
+/** The box at this moment. Without another place it is whole all the way, and only moves. */
+internal fun box(other: Rect?, own: Rect, edge: Offset, open: Float): Rect =
+    lerp(other ?: own.translate(edge), own, open)
 
 /** The default of [Material.appear]: [rest], cut to the box of the moment and faded. */
 internal fun Modifier.grow(shape: Shape, motion: Motion, way: Way, rest: Modifier): Modifier =
     then(Grow(shape, motion, way)).then(rest).animateContentSize(motion.move())
 
-/** The default of [Skin.travel]: moved and scaled by a layer, or faded without another place. */
+/** The default of [Skin.travel]: moved and scaled by a layer, and faded without another place. */
 internal fun Modifier.carry(way: Way): Modifier = layout { measurable, constraints ->
     val part = measurable.measure(constraints)
     layout(part.width, part.height) {
         val own = coordinates?.boundsInWindow(clipBounds = false)
         part.placeWithLayer(0, 0) {
+            if (own == null) return@placeWithLayer
             val other = way.other()
-            if (own == null || other == null) {
-                alpha = way.goal()
-            } else {
-                val now = box(other, own, way.goal())
-                transformOrigin = TransformOrigin(0f, 0f)
-                scaleX = now.width / own.width
-                scaleY = now.height / own.height
-                translationX = now.left - own.left
-                translationY = now.top - own.top
-            }
+            val now = box(other, own, way.edge, way.goal())
+            if (other == null) alpha = way.goal()
+            transformOrigin = TransformOrigin(0f, 0f)
+            scaleX = now.width / own.width
+            scaleY = now.height / own.height
+            translationX = now.left - own.left
+            translationY = now.top - own.top
         }
     }
 }
@@ -121,7 +122,7 @@ private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
     // The clip also keeps every touch inside the box of the moment (P6.3).
     private fun GraphicsLayerScope.show(own: Rect) {
         val at = open.value
-        val box = if (at == 1f) own else box(now.way.other(), own, at)
+        val box = if (at == 1f) own else box(now.way.other(), own, now.way.edge, at)
         translationX = box.left - own.left
         translationY = box.top - own.top
         alpha = at.coerceIn(0f, 1f)

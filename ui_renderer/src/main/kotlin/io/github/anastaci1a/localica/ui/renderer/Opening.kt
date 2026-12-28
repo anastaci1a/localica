@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -32,9 +33,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.Ref
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.dismiss
@@ -60,20 +62,37 @@ import io.github.anastaci1a.localica.ui.spec.Sheet
 import kotlin.math.roundToInt
 
 /**
- * A screen that is open over the surface [under] it, the element it opened from, and its look in
- * [skin]. It keeps them while it closes, when what it lay on may be gone.
+ * A screen that is open over the surface [under] it, the element it opened from, and its look and
+ * place in [skin]. It keeps them while it closes, when what it lay on may be gone.
  */
 internal class Opened(
     val kind: Kind,
     val shows: Screen,
     val source: Id?,
     under: Material,
-    skin: Skin,
+    val skin: Skin,
 ) {
     val recipe = skin.recipe(kind, Context(GroupKind.List, under))
 
     /** What lies on it lies on this. */
     val surface = recipe.material ?: under
+
+    /** Where in the window it rests, and how wide it is. */
+    val rests =
+        when (kind) {
+            Kind.Menu -> skin.menu to skin.spacing.menu
+            Kind.Sheet -> skin.sheet to skin.spacing.sheet
+            Kind.Notice -> skin.notice to skin.spacing.notice
+            else -> skin.dialog to skin.spacing.dialog
+        }
+
+    /** The way to the edge that it rests near, as long as the room it keeps to an edge. */
+    @Composable
+    fun edge(): Offset {
+        val (x, y) = (rests.first as? Place.Fixed)?.spot ?: return Offset.Zero
+        val across = if (LocalLayoutDirection.current == LayoutDirection.Ltr) x else -x
+        return Offset(across, y) * with(LocalDensity.current) { skin.spacing.edge.toPx() }
+    }
 }
 
 /** What this screen opens over the surface [under] it. */
@@ -181,32 +200,25 @@ private fun Modifier.read(opened: Opened, beside: (() -> Unit)?): Modifier =
     }
 
 /**
- * Where in the window a thing of this [kind] rests, as [skin] chose, and how wide it is. It keeps
- * away from the edges of the safe area, but not from its source when it lies over that. A sheet at
- * the bottom reaches the edge of the window. [owner] is the box of its source.
+ * Lays [opened] where it rests. It keeps away from the edges of the safe area, but not from its
+ * source when it lies over that. A sheet at the bottom reaches the edge of the window. [owner] is
+ * the box of its source.
  */
 @Composable
 private fun Modifier.rests(
-    kind: Kind,
-    skin: Skin,
+    opened: Opened,
     spot: Ref<Spot>,
     owner: () -> Rect?,
 ): Modifier {
-    val spacing = skin.spacing
-    val (place, width) =
-        when (kind) {
-            Kind.Menu -> skin.menu to spacing.menu
-            Kind.Sheet -> skin.sheet to spacing.sheet
-            Kind.Notice -> skin.notice to spacing.notice
-            else -> skin.dialog to spacing.dialog
-        }
+    val spacing = opened.skin.spacing
+    val (place, width) = opened.rests
     val safe = safeDrawingPadding()
     val rests =
         when (place) {
             Place.Beside -> safe.padding(spacing.edge).at(spot, over = false, owner)
             Place.Over -> safe.at(spot, over = true, owner)
             is Place.Fixed -> {
-                val low = kind == Kind.Sheet && place.spot.verticalBias == 1f
+                val low = opened.kind == Kind.Sheet && place.spot.verticalBias == 1f
                 val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
                 val edge = windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
                 (if (low) edge else safe.padding(spacing.edge)).wrapContentSize(place.spot)
@@ -217,9 +229,10 @@ private fun Modifier.rests(
 
 /**
  * The one way anything opens and closes (P7.1). It shows the screen that is [wanted], coming from
- * its source, and keeps showing it while it closes, until [onClosed]. It looks and rests as the
- * skin says for its kind, above the [floor]. A menu and a notice show no title and dim nothing.
- * What is [covered] is not read. [modifier] is laid inside its box. See docs/opening.md.
+ * its source or, without one, from the edge it rests near, and keeps showing it while it closes,
+ * until [onClosed]. It looks and rests as the skin says for its kind, above the [floor]. A menu and
+ * a notice show no title and dim nothing. What is [covered] is not read. [modifier] is laid inside
+ * its box. See docs/opening.md.
  */
 @Composable
 internal fun Opening(
@@ -251,6 +264,7 @@ internal fun Opening(
         Way(
             other = { origin(closed.value, from, stage.seen(from)).also { closed.value = it }.box },
             goal = goal,
+            edge = opened.edge(),
             onRest = {
                 closed.value = null
                 if (it == 0f && wanted == null) {
@@ -266,7 +280,7 @@ internal fun Opening(
             Modifier.fillMaxSize()
                 .padding(floor)
                 .consumeWindowInsets(floor)
-                .rests(opened.kind, skin, spot) { stage.seen(from) }
+                .rests(opened, spot) { stage.seen(from) }
                 .appear(opened.recipe.shape, stage.appearance, skin.motion, way)
         }
     Page(
@@ -288,14 +302,12 @@ internal fun Opening(
 @Composable
 private fun Veil(dims: Boolean, stage: Stage, goal: () -> Float, onTap: (() -> Unit)?) {
     val tap by rememberUpdatedState(onTap)
-    val own = remember { Ref<LayoutCoordinates>() }
-    val way = Way({ own.value.whole() }, goal)
+    val way = Way({ null }, goal)
     val dim =
         if (!dims) Modifier.fillMaxSize()
         else
             with(stage.skin.materials.veil) {
                 Modifier.fillMaxSize()
-                    .onPlaced { own.value = it }
                     .appear(RectangleShape, stage.appearance, stage.skin.motion, way)
             }
     // One box for both, so that the veil turns round where it is.

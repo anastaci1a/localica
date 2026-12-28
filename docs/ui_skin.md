@@ -41,7 +41,9 @@ A part of the header has two places too, large and docked, and no material. The 
 | How it is proven | [`WayTest`](../ui_skin/src/test/kotlin/io/github/anastaci1a/localica/ui/skin/WayTest.kt): the box. [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the other place, the turn, the touch and another size      |
 | How it is judged | By eye: the cut, the fade and the movement, in light and dark                                                                                                                                                                                                                    |
 
-The default moves the corner of the box and fades. It cuts the content, in the thing's outline, to the size of the box, but never larger than the thing itself. It never scales the content (P5.3). Without another place the box comes from the middle of its own. Another size travels, and the content is new at once.
+The default moves the corner of the box and fades. It cuts the content, in the thing's outline, to the size of the box, but never larger than the thing itself. It never scales the content (P5.3). Another size travels, and the content is new at once.
+
+Without another place the thing is whole all the way. It goes by the way's `edge`: `spacing.edge` long, toward the edge of the window it rests near, and zero in the middle. One layer holds the surface and all that lies on it, so they move as one and share one opacity.
 
 A skin's own `appear` never makes a new shape or clip per frame. It keeps one shape for each thing, which changes its size, and clips at rest too.
 
@@ -62,7 +64,7 @@ A notice rests at the bottom, because the renderer keeps the [room for it](openi
 | How it is proven | [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the title is in step with the page in every frame |
 | How it is judged | By eye: the title's way, and its sharpness                                                                                                                           |
 
-The default moves the part and scales it to the box of the moment. A part without another place fades by the same share.
+The default moves the part and scales it to the box of the moment. A part without another place goes by `edge`, which is zero in the header, and fades by the same share.
 
 The surface of the bar goes two ways at once: from behind the large title to its docked place, and one without another place. So by default it fades in as it shrinks, and nothing shows while the page is at its top. Round corners of `shapes.bar` are stretched on the way.
 
@@ -172,7 +174,7 @@ val surface =
 | `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `filter` and `travel`                                                               |
 | `Materials`     | The four surfaces and the veil                                                                                                                                   |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                                                            |
-| `Way`           | The way between two places: the `other` one, the `goal` and `onRest`                                                                                             |
+| `Way`           | The way between two places: the `other` one or else the `edge`, the `goal` and `onRest`                                                                          |
 | `Place`         | Where a thing that opens rests: `Beside` its source, `Over` the whole box of it, or `Fixed` at a spot of the window                                              |
 | `Shade`         | One color in its light and its dark value                                                                                                                        |
 | `Shapes`        | The outlines                                                                                                                                                     |

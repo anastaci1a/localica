@@ -1031,33 +1031,60 @@ class OpensTest : Shown() {
     }
 
     @Test
-    fun aSheetTravelsFromItsSourceAndTurnsRoundWhereItIs() {
+    fun aSheetTravelsFromItsSourceOrItsEdgeAndTurnsRoundWhereItIs() {
         showOpen()
-        val steps = mutableListOf<Float>()
-        val veils = mutableSetOf<Int>()
         val source = bounds("Row 1").top.value
-        fun step(next: Presentation?) {
-            describe(next)
-            steps += abs(thing().top.value - source)
-            veils += compose.onNodeWithTag("veil").fetchSemanticsNode().id
+        for (rows in listOf(places, 2..59)) {
+            places = rows
+            val tops = mutableListOf<Float>()
+            val steps = mutableListOf<Float>()
+            val veils = mutableSetOf<Int>()
+            fun step(next: Presentation?) {
+                describe(next)
+                tops += thing().top.value
+                steps += abs(tops.last() - tops.first())
+                veils += compose.onNodeWithTag("veil").fetchSemanticsNode().id
+            }
+            step(opened())
+            if (1 in rows) assertEquals(source, tops.single(), 20f)
+            repeat(5) { step(open) }
+            // The new travel starts one frame later, with the speed the old one had.
+            repeat(2) { step(null) }
+            assertEquals("$steps", steps.sorted(), steps)
+            assertEquals("$steps", 3, steps.drop(5).distinct().size)
+            repeat(3) { step(null) }
+            repeat(2) { step(opened()) }
+            assertEquals("$steps", steps.drop(8).sortedDescending(), steps.drop(8))
+            assertEquals("$steps", 3, steps.drop(10).distinct().size)
+            // The veil is the same one all along, so it turns round where it is too.
+            assertEquals(1, veils.size)
+            describe(null, 60)
         }
-        step(opened())
-        assertEquals(0f, steps.single(), 20f)
-        repeat(5) { step(open) }
-        // The new travel starts one frame later, with the speed the old one had.
-        repeat(2) { step(null) }
-        assertEquals("$steps", steps.sorted(), steps)
-        assertEquals("$steps", 3, steps.drop(5).distinct().size)
-        repeat(3) { step(null) }
-        repeat(2) { step(opened()) }
-        assertEquals("$steps", steps.drop(8).sortedDescending(), steps.drop(8))
-        assertEquals("$steps", 3, steps.drop(10).distinct().size)
-        // The veil is the same one all along, so it turns round where it is too.
-        assertEquals(1, veils.size)
     }
 
     @Test
-    fun aSheetClosesIntoItsSourceAndIntoItsOwnMiddleWhenThatIsGone() {
+    fun withoutASourceAThingComesWholeFromTheEdgeItRestsNear() {
+        places = 2..59
+        showOpen()
+        // The sheet rests at the bottom here, and the dialog in the middle, near no edge.
+        for ((kind, way) in listOf(Kind.Sheet to skin.spacing.edge, Kind.Dialog to 0.dp)) {
+            describe(opened(kind))
+            val seen =
+                List(60) {
+                    nextFrame()
+                    thing() to bounds("OK")
+                }
+            val (rest, ok) = seen.last()
+            assertEquals(way.value, (seen.first().first.top - rest.top).value, 3f)
+            for ((box, words) in seen) {
+                assertEquals((ok.top - rest.top).value, (words.top - box.top).value, 0.1f)
+            }
+            describe(null, 60)
+        }
+    }
+
+    @Test
+    fun aSheetClosesIntoItsSourceOrTowardItsEdgeWhenThatIsGone() {
         showOpen()
         val (above, source) = listOf("Row 0", "Row 1").map { bounds(it).top.value }
         // The source is scrolled away, then a row comes above it, then it goes.
@@ -1065,7 +1092,7 @@ class OpensTest : Shown() {
             // By way of 30, so that another row takes over the layout of the source.
             for (place in listOf(30, first)) scrollTo(place)
             describe(opened(), 60)
-            val middle = thing().run { top + bottom }.value / 2
+            val edge = (thing().top + skin.spacing.edge).value
             places = rows
             describe(null)
             var last = 0f
@@ -1073,7 +1100,7 @@ class OpensTest : Shown() {
                 last = thing().top.value
                 nextFrame()
             }
-            assertEquals(if (rows.first < 0) source + source - above else middle, last, 5f)
+            assertEquals(if (rows.first < 0) source + source - above else edge, last, 5f)
         }
     }
 
@@ -1083,9 +1110,9 @@ class OpensTest : Shown() {
         val before = bounds("Row 1")
         for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
             describe(opened(kind), 4)
-            // It is laid out there, and its box has not reached it yet.
+            // The box of the sheet has not reached this yet. The dialog is whole from the start.
             tap { DpOffset(left + 24.dp, bottom - 8.dp) }
-            heard(Dismissed(Id("$kind")))
+            if (kind == Kind.Sheet) heard(Dismissed(Id("Sheet"))) else heard()
             describe(open, 60)
             // From above it, but below the bar, which would keep the finger.
             compose.onRoot().performTouchInput {
