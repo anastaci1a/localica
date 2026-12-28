@@ -79,16 +79,23 @@ internal fun way(place: Float, step: Float, above: Float, below: Float): Float? 
  */
 internal fun LazyGridLayoutInfo.aim(place: Float, step: Float): Pair<Int, Int>? {
     val (above, below) = hidden()
-    val first = visibleItemsInfo.first()
+    // Not one above the top of the page: Compose goes on from there, and may lay it out again.
+    val first = visibleItemsInfo.first { it.offset.y + it.size.height > 0 }
     val line = visibleItemsInfo.count { it.row == first.row }
-    val lines = (way(place, step, above, below) ?: return null) / line
+    val gone = first.offset.y / first.size.height.toFloat()
+    val lines = (way(place, step, above, below) ?: return null) / line - gone
     return when {
         place <= 0f -> 0 to 0
         // Far into the last element, which may be taller than the window: RendererTest.
         place >= 1f -> totalItemsCount - 1 to Int.MAX_VALUE / 2
-        else ->
-            maxOf(first.index + lines.toInt() * line, 0) to
-                (lines % 1 * first.size.height).roundToInt() - first.offset.y
+        else -> {
+            val part = lines.mod(1f)
+            val index = maxOf(first.index + (lines - part).roundToInt() * line, 0)
+            val goal = visibleItemsInfo.find { it.index >= index } ?: first
+            val into = (part * goal.size.height).roundToInt()
+            // Lines differ in height, and a finger that goes up never takes the page down.
+            index to if (step < 0) minOf(into, -goal.offset.y) else into
+        }
     }
 }
 

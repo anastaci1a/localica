@@ -96,7 +96,12 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
         var left by mutableIntStateOf(0)
         val lines =
             goal()
-                ?.let { (index, _) -> info.ahead(index) }
+                // The page also shows lines above its top, in the room of the header.
+                ?.let { (index, _) ->
+                    info.ahead(
+                        index + info.visibleItemsInfo.first().index - list.firstVisibleItemIndex
+                    )
+                }
                 .orEmpty()
                 .map { builder.scheduleLinePrefetch(it) { left-- } }
                 .filter { it.isNotEmpty() }
