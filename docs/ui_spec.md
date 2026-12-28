@@ -25,16 +25,16 @@ The number is a setting of the person, not a design of the screen, so it names n
 
 A screen says with `opens` what lies open over it. How that comes and goes is up to the [renderer](opening.md).
 
-| Contract line    | What a screen opens: `Presentation`                                                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say which screen lies over this one, and perhaps where it came from                                                                                         |
-| Given            | The screen it `shows`, and for a sheet perhaps the id of its `source`                                                                                       |
-| Can be           | A `Sheet` or a `Dialog`. Where each rests is the skin's choice                                                                                              |
-| Reports          | `Dismissed` with the id of the opened screen when it is asked to close: by a tap beside it, by Back or by a screen reader                                   |
-| Always true      | It is open for as long as it is described, and nothing else closes it (P3.1). A screen opens one thing at most, and what a screen opens goes with it (P3.4) |
-| Relies on        | The app: it answers `Dismissed`. If not, the thing stays and Back does nothing else                                                                         |
-| How it is proven | By the types and by the rules of `problems` below                                                                                                           |
-| How it is judged | By reading a screen                                                                                                                                         |
+| Contract line    | What a screen opens: `Presentation`                                                                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say which screen lies over this one, and perhaps where it came from                                                                                                                                 |
+| Given            | The screen it `shows`, and for a sheet perhaps the id of its `source`. A toolbar at the end of its content holds the [final actions](opening.md#title-content-and-final-actions), the main one last |
+| Can be           | A `Sheet` or a `Dialog`. Where each rests is the skin's choice                                                                                                                                      |
+| Reports          | `Dismissed` with the id of the opened screen when it is asked to close: by a tap beside it, by Back or by a screen reader                                                                           |
+| Always true      | It is open for as long as it is described, and nothing else closes it (P3.1). A screen opens one thing at most, and what a screen opens goes with it (P3.4)                                         |
+| Relies on        | The app: it answers `Dismissed`. If not, the thing stays and Back does nothing else                                                                                                                 |
+| How it is proven | By the types and by the rules of `problems` below                                                                                                                                                   |
+| How it is judged | By reading a screen                                                                                                                                                                                 |
 
 A source that is not in view is no fault, and `problems` does not check it. The sheet then comes as one [without a source](opening.md#the-way-out-and-back).
 
@@ -97,7 +97,7 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 6. Only one list of a screen has columns.
 7. A screen with a tab bar opens nothing. The one inside does.
 8. An opened screen holds only content: no header and no tab bar.
-9. A sheet opens only a dialog, and a dialog opens nothing.
+9. A sheet opens only a dialog, and a dialog opens nothing. In both, only the very last element may be primary.
 10. Only the outermost screen holds a notice.
 11. An item of a submenu has no menu, and neither has an action in a dialog or a notice.
 12. In one menu every item has an icon, or none has an image.

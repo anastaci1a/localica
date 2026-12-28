@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.skin.android
 
 import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.Flow
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Recipe
@@ -13,8 +14,7 @@ import org.junit.Test
 
 class PlainSkinTest {
     private val materials = PlainSkin.materials
-    private val surfaces =
-        listOf(materials.content, materials.floating, materials.opened, materials.onFloating)
+    private val surfaces = listOf(materials.content, materials.floating, materials.opened)
     private val opens = listOf(Kind.Menu, Kind.Sheet, Kind.Dialog, Kind.Notice)
     private val either = listOf(true, false)
     private val contexts =
@@ -24,8 +24,19 @@ class PlainSkinTest {
                     either.flatMap { enabled ->
                         either.flatMap { selected ->
                             Sort.entries.flatMap { sort ->
-                                either.map {
-                                    Context(container, surface, role, enabled, selected, sort, it)
+                                either.flatMap { tile ->
+                                    either.map {
+                                        Context(
+                                            container,
+                                            surface,
+                                            role,
+                                            enabled,
+                                            selected,
+                                            sort,
+                                            tile,
+                                            it,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -67,6 +78,15 @@ class PlainSkinTest {
                 assertEquals(name, kind in opens && onPage, recipe.material == materials.opened)
                 assertEquals(name, kind in opens && !onPage, recipe.material == materials.content)
             }
+        }
+    }
+
+    @Test
+    fun theWordsOfAButtonStandInAPill() {
+        for (context in contexts.filter { it.container == GroupKind.Toolbar }) {
+            val recipe = PlainSkin.recipe(Kind.Action, context)
+            val alone = context.icon && recipe.parts?.flow == Flow.Icon
+            assertTrue("$context", alone || recipe.fill != null)
         }
     }
 }

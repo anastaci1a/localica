@@ -85,6 +85,12 @@ class ProblemsTest {
         count(1, over(Screen(Id("dialog"), "Dialog", listOf(toolbar))))
         count(1, over(Screen(Id("dialog"), "Dialog", navigation = tabs())))
         count(1, over(Screen(Id("outer"), "Outer")))
+        val main = List(2) { Action(Id("$it"), "Main", role = Role.Primary) }
+        for ((faults, actions) in
+            listOf(main.take(1), main, main.take(1) + toolbar.elements).withIndex()) {
+            val ends = Toolbar(Id("ends"), actions)
+            count(minOf(faults, 1), over(Screen(Id("dialog"), "Dialog", content = listOf(ends))))
+        }
         val opens = over(Screen(Id("dialog"), "Dialog")).opens
         count(1, Screen(Id("outer"), "Outer", navigation = tabs(), opens = opens))
     }

@@ -1133,10 +1133,12 @@ class OpensTest : Shown() {
         val before = bounds("Row 1")
         for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
             describe(opened(kind), 4)
-            // The box of the sheet has not reached this yet. The dialog is whole from the start.
-            tap { DpOffset(left + 24.dp, bottom - 8.dp) }
+            // The box of the sheet has not reached OK yet. The dialog is whole from the start.
+            tap { DpOffset(left + 24.dp, bottom - 24.dp) }
             if (kind == Kind.Sheet) heard(Dismissed(Id("Sheet"))) else heard()
             describe(open, 60)
+            touch("OK") { click() }
+            heard(Tapped(Id("OK")))
             // From above it, but below the bar, which would keep the finger.
             compose.onRoot().performTouchInput {
                 swipeUp(startY = (thing().top - 8.dp).toPx())
@@ -1182,24 +1184,28 @@ class OpensTest : Shown() {
     }
 
     @Test
-    fun everyActionIsReachedWhenAThingIsTallerThanItsRoom() {
+    fun theTitleAndTheFinalActionsStayWhileTheRestScrolls() {
         showOpen()
         // A tab ends at the system's bar.
         val end = bounds("One").bottom
         for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
             open = opened(kind, 40)
-            compose.onNodeWithTag("thing").performScrollToNode(hasText("OK"))
+            val ends = { listOf("$kind", "OK").map(::bounds) }
+            val before = ends()
+            front.performScrollToNode(hasText("Slider"))
+            assertEquals(before, ends())
             assertTrue(bounds("OK").bottom <= end)
+            assertTrue(bounds("Slider").bottom <= bounds("OK").top)
             touch("OK") { click() }
             heard(Tapped(Id("OK")))
             // Another in its place starts at its own top, and its size travels.
             open = opened(kind, 40, "Next")
             compose.onNodeWithText("Next").assertExists()
-            val before = thing().top
+            val top = thing().top
             describe(opened(kind))
-            assertEquals(before, thing().top)
+            assertEquals(top, thing().top)
             compose.mainClock.autoAdvance = true
-            assertTrue(thing().top > before)
+            assertTrue(thing().top > top)
             // The dialog keeps away from the edge of the window, and the sheet does not.
             val window = compose.onRoot().getUnclippedBoundsInRoot()
             assertEquals(kind == Kind.Sheet, thing().bottom == window.bottom)
@@ -1207,6 +1213,24 @@ class OpensTest : Shown() {
             val ok = bounds("OK")
             val below = minOf(thing().bottom, end) - ok.bottom
             assertEquals((ok.left - thing().left).value, below.value, 1f)
+        }
+    }
+
+    @Test
+    fun finalActionsShareARowOrAreStackedWithTheLastOnTop() {
+        showOpen()
+        open = Dialog(Screen(Id("none"), "None", content = listOf(buttons(emptyList()))))
+        compose.onNodeWithText("None").assertExists()
+        val long = "Words that are too long for one half"
+        for (names in listOf(listOf("No", "Yes"), listOf("No", long), listOf("No", "Or", "Yes"))) {
+            open = Dialog(Screen(Id("ask"), "Ask", content = listOf(buttons(names))))
+            val pills = names.map(::bounds)
+            val (first, last) = pills.first() to pills.last()
+            for (pill in pills) assertEquals(first.width.value, pill.width.value, 1f)
+            val room = listOf(first.left - thing().left, thing().right - last.right)
+            for (side in room) assertEquals(skin.spacing.edge.value, side.value, 1f)
+            assertEquals(names == listOf("No", "Yes"), first.right < last.left)
+            assertEquals(first.left == last.left, last.bottom < first.top)
         }
     }
 
@@ -1468,7 +1492,6 @@ class NoticeTest : Shown() {
         for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
             open = opened(kind, 40)
             notice = deleted
-            front.performScrollToNode(hasText("OK"))
             val high = bounds("OK").bottom
             assertTrue(high < said().top)
             for (name in listOf("OK", "Undo")) touch(name) { click() }

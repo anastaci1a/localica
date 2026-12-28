@@ -3,6 +3,7 @@ package io.github.anastaci1a.localica.ui.skin
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Sort
 
@@ -49,6 +50,7 @@ data class Context(
     val selected: Boolean = false,
     val sort: Sort = Sort.Value,
     val tile: Boolean = false,
+    val icon: Boolean = false,
 )
 
 /**
@@ -142,16 +144,18 @@ private fun elementRecipe(
         Layout(flow, Lettering(title, color), Lettering(skin.text.caption, colors.quiet))
     return when (context.container) {
         GroupKind.Toolbar -> {
-            val onPage = context.surface == skin.materials.content
+            // In a bar, where an icon needs no pill (P2.10).
+            val alone = context.icon && context.surface == skin.materials.floating
             val primary = context.role == Role.Primary
             Recipe(
-                material = if (onPage) skin.materials.floating else skin.materials.onFloating,
+                material =
+                    skin.materials.floating.takeIf { context.surface == skin.materials.content },
                 shape = skin.shapes.control,
-                fill = if (primary) accentFill else null,
+                fill = if (primary) accentFill else colors.fill.takeUnless { alone },
                 parts =
                     parts(
-                        if (onPage) Flow.Line else Flow.Icon,
-                        skin.text.label,
+                        if (alone) Flow.Icon else Flow.Line,
+                        skin.text.label.copy(textAlign = TextAlign.Center),
                         if (primary) colors.onAccent else color,
                     ),
             )

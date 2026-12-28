@@ -10,7 +10,7 @@ Material has no scroll bar for Android, so the thumb has the sizes of its drag h
 
 The arrow that marks a submenu is `KeyboardArrowRight` of Material Icons, under the Apache License 2.0.
 
-No surface has an outline: the colors alternate. What opens on the page is one step of Material's container colors above the bars and the buttons. What opens over a sheet has the color of the page again.
+No surface has an outline: the colors alternate. What opens on the page is one step of Material's container colors above the bars. What opens over a sheet has the color of the page again.
 
 Material's steps are small, so an edge can be faint. A menu differs little from a bar in light. In dark, so does what opens over a sheet from what is dimmed: a dialog from the sheet and the page, and the part of a menu beside the sheet from the page.
 
@@ -26,7 +26,7 @@ A sheet, a dialog and a notice hold their controls `spacing.edge` from the side,
 | Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                                                                                                                                                                                  |
 | Always true      | Each color, text style and number is a public default of Material 3 1.4.0 or copied from the Material name beside it, for the sheen that of Wear Compose Material 3 1.5.6. The shapes are Compose's and Material's, and a control's corner is half of `touch`, so a tall button keeps its words whole. No number is invented (P8.3) |
 | Relies on        | Material: its ripple can be made outside composition, and is black in both tones unless it is given a color. The skin gives it the text's color. It keeps inside a rectangle by itself                                                                                                                                              |
-| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt) runs every recipe it can give, and checks the order in which a page appears                                                                                                                                          |
+| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt) runs every recipe it can give, and checks that the words of a button stand in a pill and the order in which a page appears                                                                                           |
 | How it is judged | By eye on a phone: both tones, the text styles, the pressed look, the movement, the sheet, the dialog, the menu, the notice, their edges and the veil, the sheen, the order in which a page appears, and how long the scroll bar and a notice stay                                                                                  |
 
 ## Usage

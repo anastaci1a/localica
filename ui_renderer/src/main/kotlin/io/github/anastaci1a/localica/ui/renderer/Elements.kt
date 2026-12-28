@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -44,6 +45,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
@@ -54,7 +60,11 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Flow
@@ -63,7 +73,6 @@ import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Layout
 import io.github.anastaci1a.localica.ui.skin.Lettering
 import io.github.anastaci1a.localica.ui.skin.Material
-import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.ElementList
@@ -74,6 +83,7 @@ import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Image
 import io.github.anastaci1a.localica.ui.spec.Live
+import io.github.anastaci1a.localica.ui.spec.PageGroup
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Picture
 import io.github.anastaci1a.localica.ui.spec.Screen
@@ -86,15 +96,13 @@ import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 import kotlin.math.roundToInt
 
-private fun Modifier.head(skin: Skin) = padding(skin.spacing.edge).semantics { heading() }
-
 /** Compose keeps seven elements of each type to use them again. So many types keep a window. */
 private const val TYPES = 3
 
 /**
- * The title and the groups of [screen] on [surface], as rows or as tiles, scrolled as [list] says:
- * the page, and each thing that opens. It leaves [room] around them, and [top] stands in for the
- * title. While it [passes], no line in view stays.
+ * The groups in the [content] of [screen] on [surface], as rows or as tiles, scrolled as [list]
+ * says: the page, and each thing that opens. It leaves [room] around them, and [top] comes first.
+ * While it [passes], no line in view stays.
  */
 @Composable
 internal fun Page(
@@ -105,10 +113,10 @@ internal fun Page(
     modifier: Modifier = Modifier,
     passes: () -> Boolean = { false },
     surface: Material = stage.skin.materials.content,
-    top: (@Composable () -> Unit)? = null,
+    content: List<PageGroup> = screen.content,
+    top: @Composable () -> Unit = {},
 ) {
     val skin = stage.skin
-    val title = Lettering(skin.text.title, skin.colors.text)
     val heading = Lettering(skin.text.heading, skin.colors.quiet)
     // Derived, so a finger on a slider lays the page out only when it changes the number.
     val columns by
@@ -133,13 +141,16 @@ internal fun Page(
                 content(Modifier.animateItem(move(), move(), move()))
             }
         // Not the id alone, which in a notice is also that of its words.
-        line(screen.id.value to null) {
-            if (top != null) top() else Words(screen.title, title, stage.appearance, it.head(skin))
-        }
-        for (group in screen.content) {
+        line(screen.id.value to null) { top() }
+        for (group in content) {
             group.title?.let { words ->
                 line(group.id.value) {
-                    Words(words, heading, stage.appearance, it.head(skin))
+                    Words(
+                        words,
+                        heading,
+                        stage.appearance,
+                        it.padding(skin.spacing.edge).semantics { heading() },
+                    )
                 }
             }
             if (group is Toolbar) {
@@ -182,6 +193,82 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
                 }
             }
         }
+    }
+}
+
+/**
+ * Lays the final actions of a thing that opened over its whole width: two in a row if the words of
+ * each fit its half, else one on the other with the last on top. See docs/opening.md.
+ */
+private class Finals(val gap: Dp) : MeasurePolicy {
+    override fun MeasureScope.measure(
+        measurables: List<Measurable>,
+        constraints: Constraints,
+    ): MeasureResult {
+        val gap = gap.roundToPx()
+        val whole = constraints.maxWidth
+        val half = (whole - gap) / 2
+        val row =
+            measurables.size == 2 &&
+                measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= half }
+        val pills = measurables.map { it.measure(Constraints.fixedWidth(if (row) half else whole)) }
+        val tall = if (row) pills.maxOf { it.height } else pills.sumOf { it.height + gap } - gap
+        return layout(whole, tall) {
+            var top = 0
+            if (row) pills.forEachIndexed { at, pill -> pill.placeRelative(at * (half + gap), 0) }
+            else
+                for (pill in pills.asReversed()) {
+                    pill.place(0, top)
+                    top += pill.height + gap
+                }
+        }
+    }
+}
+
+/**
+ * A thing that opened, on [surface]: its [title], what scrolls, and its final actions. Without a
+ * [title] it has no final actions either, and all of it scrolls.
+ */
+@Composable
+internal fun Thing(
+    screen: Screen,
+    title: TextStyle?,
+    surface: Material,
+    stage: Stage,
+    modifier: Modifier,
+) {
+    val skin = stage.skin
+    val edge = skin.spacing.edge
+    val last =
+        (screen.content.lastOrNull() as? Toolbar)?.takeIf { title != null && it.elements.any() }
+    Column(modifier.padding(top = skin.spacing.gap)) {
+        if (title != null) {
+            val lettering = Lettering(title, skin.colors.text)
+            val head = Modifier.padding(edge).semantics { heading() }
+            Words(screen.title, lettering, stage.appearance, head)
+        }
+        Page(
+            screen,
+            key(screen.id.value) { rememberLazyGridState() },
+            stage,
+            // A button at the bottom corner is as far from below as from the side (P2.9).
+            PaddingValues(bottom = if (last == null) edge else 0.dp),
+            Modifier.weight(1f, fill = false),
+            surface = surface,
+            content = screen.content - listOfNotNull(last),
+        )
+        if (last != null)
+            Layout(
+                {
+                    for (at in last.elements.indices) {
+                        key(last.elements[at].id) {
+                            ElementView(last, at, Context(GroupKind.Toolbar, surface), stage)
+                        }
+                    }
+                },
+                Modifier.verticalScroll(rememberScrollState()).padding(edge),
+                Finals(skin.spacing.gap),
+            )
     }
 }
 
@@ -282,7 +369,13 @@ private fun ElementView(
     val element = group.elements[at].now(stage.live)
     val (kind, context) =
         when (element) {
-            is Action -> Kind.Action to place.copy(role = element.role, enabled = element.enabled)
+            is Action ->
+                Kind.Action to
+                    place.copy(
+                        role = element.role,
+                        enabled = element.enabled,
+                        icon = element.image is Icon,
+                    )
             is Switch ->
                 Kind.Switch to
                     place.copy(

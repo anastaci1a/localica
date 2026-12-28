@@ -64,12 +64,10 @@ private val sheen = CubicBezierEasing(a = 0.3f, b = 0f, c = 0.7f, d = 1f)
 
 private val cascade = 300.milliseconds // MotionTokens.DurationMedium2
 
-/** A surface in one flat color, or in none. It answers a finger with Material's ripple. */
-private class Flat(private val own: Shade?) : Material {
-    override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier {
-        val shade = fill ?: own ?: return clip(shape)
-        return clip(shape).background(shade.at(appearance.tone))
-    }
+/** A surface in one flat color. It answers a finger with Material's ripple. */
+private class Flat(private val own: Shade) : Material {
+    override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
+        clip(shape).background((fill ?: own).at(appearance.tone))
 
     // Material's ripple without a color is black in both tones, so the tone's text color is named.
     override fun touch(appearance: Appearance): Indication =
@@ -98,7 +96,6 @@ object PlainSkin : Skin {
             content = Flat(shade { it.surface }),
             floating = Flat(shade { it.surfaceContainer }),
             opened = Flat(shade { it.surfaceContainerHigh }), // DialogTokens.ContainerColor
-            onFloating = Flat(null),
             // ScrimTokens.ContainerColor, ContainerOpacity
             veil = Flat(shade { it.scrim.copy(alpha = 0.32f) }),
         )
@@ -120,7 +117,8 @@ object PlainSkin : Skin {
             accent = shade { it.primary },
             onAccent = shade { it.onPrimary },
             fill = shade { it.outlineVariant },
-            destructive = shade { it.error },
+            // PaletteTokens.Error30 in light: Error40 is too weak on the fill of a button.
+            destructive = Shade(dark.errorContainer, dark.error),
             // FilledButtonTokens.DisabledLabelTextOpacity
             disabled = shade { it.onSurface.copy(alpha = 0.38f) },
         )

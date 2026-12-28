@@ -63,6 +63,7 @@ private fun MutableList<String>.opened(each: Presentation) {
     val name = shows.id.value
     val next = shows.opens
     val sheet = each is Sheet
+    val elements = shows.content.flatMap { it.elements }
     rule(
         shows.header.isEmpty() && shows.navigation == null,
         "The opened screen $name holds more than content.",
@@ -72,8 +73,12 @@ private fun MutableList<String>.opened(each: Presentation) {
         "The opened screen $name opens something, which only a sheet may, and only a dialog.",
     )
     rule(
-        sheet || shows.content.flatMap { it.elements }.none { it is Action && it.menu.any() },
+        sheet || elements.none { it is Action && it.menu.any() },
         "An action in the dialog $name has a menu.",
+    )
+    rule(
+        elements.dropLast(1).none { it is Action && it.role == Role.Primary },
+        "The opened screen $name has a primary action that is not its last element.",
     )
 }
 

@@ -47,14 +47,13 @@ interface Skin {
 }
 
 /**
- * The surfaces: the page, what floats over it, what has [opened] over it, what lies on either, and
- * the [veil] that dims what a sheet or a dialog covers.
+ * The surfaces: the page, what floats over it, what has [opened] over it, and the [veil] that dims
+ * what a sheet or a dialog covers.
  */
 data class Materials(
     val content: Material,
     val floating: Material,
     val opened: Material,
-    val onFloating: Material,
     val veil: Material,
 )
 

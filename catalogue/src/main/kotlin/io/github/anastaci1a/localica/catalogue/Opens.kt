@@ -132,9 +132,12 @@ private fun sheet(state: State) =
                             percent(volume(state)),
                             withMenu("menu.sheet", "A row with a menu"),
                             Action(Id("sheet.ask"), "Close with a question"),
-                            Action(Id("sheet.done"), "Done"),
                         ),
-                )
+                ),
+                Toolbar(
+                    id = Id("sheet.actions"),
+                    elements = listOf(Action(Id("sheet.done"), "Done", role = Role.Primary)),
+                ),
             ),
         opens =
             if (state.asks) {
@@ -176,7 +179,7 @@ internal val closeSheet =
                     elements =
                         listOf(
                             Action(Id("close.keep"), "Keep it open"),
-                            Action(Id("close.confirm"), "Close"),
+                            Action(Id("close.confirm"), "Close", role = Role.Primary),
                         ),
                 )
             ),

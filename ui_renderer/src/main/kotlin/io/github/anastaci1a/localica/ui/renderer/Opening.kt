@@ -15,11 +15,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -43,6 +41,7 @@ import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrain
@@ -87,6 +86,14 @@ internal class Opened(
             Kind.Sheet -> skin.sheet to skin.spacing.sheet
             Kind.Notice -> skin.notice to skin.spacing.notice
             else -> skin.dialog to skin.spacing.dialog
+        }
+
+    /** The style of its title, or null for a menu and a notice, which show none. */
+    val title =
+        when (kind) {
+            Kind.Sheet -> skin.text.title
+            Kind.Dialog -> skin.text.body.copy(fontWeight = FontWeight.Bold)
+            else -> null
         }
 
     /** The way to the edge that it rests near, as long as the room it keeps to an edge. */
@@ -175,13 +182,13 @@ private fun Modifier.at(spot: Ref<Spot>, over: Boolean, lead: Lead, owner: () ->
         }
     }
 
-/** Takes every touch inside a thing, and lets none do anything while it is [closing] (P6.3). */
-private fun Modifier.dead(closing: Boolean): Modifier =
-    pointerInput(closing) {
+/** Takes every touch inside a thing, and lets none do anything while it is [deaf] (P6.3, P6.8). */
+private fun Modifier.dead(deaf: Boolean): Modifier =
+    pointerInput(deaf) {
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (closing) event.changes.forEach { it.consume() }
+                if (deaf) event.changes.forEach { it.consume() }
             }
         }
     }
@@ -252,6 +259,7 @@ internal fun Opening(
     var kept by remember { mutableStateOf(wanted) }
     // What is described from the start is shown at rest. A menu never is.
     var open by remember { mutableStateOf(wanted != null && wanted.kind != Kind.Menu) }
+    var stands by remember { mutableStateOf(open) }
     // After the frame that first shows it, so a new thing is first shown closed and then travels.
     SideEffect {
         if (wanted != null) kept = wanted
@@ -261,7 +269,6 @@ internal fun Opening(
     val shown = opened.shows
     val from = opened.source
     val menu = opened.kind == Kind.Menu
-    val plain = opened.kind in listOf(Kind.Menu, Kind.Notice)
     val skin = stage.skin
     val goal = { if (open) 1f else 0f }
     val closed = remember { Ref<Origin>() }
@@ -274,6 +281,7 @@ internal fun Opening(
             edge = opened.edge(),
             onRest = {
                 closed.value = null
+                stands = it == 1f
                 if (it == 0f && wanted == null) {
                     kept = null
                     onClosed()
@@ -281,7 +289,7 @@ internal fun Opening(
             },
         )
     val beside = wanted?.let { { stage.onEvent(Dismissed(shown.id)) } }
-    Veil(!plain, stage, goal, beside.takeUnless { opened.kind == Kind.Notice })
+    Veil(opened.title != null, stage, goal, beside.takeUnless { opened.kind == Kind.Notice })
     val box =
         with(opened.surface) {
             Modifier.fillMaxSize()
@@ -292,21 +300,11 @@ internal fun Opening(
         }
     val inside =
         box.then(modifier)
-            .dead(wanted == null)
+            .dead(wanted == null || opened.kind == Kind.Dialog && !stands)
             .read(opened, beside.takeUnless { covered })
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
     if (menu) Rows(shown.content.single(), opened.surface, stage, lead, inside)
-    else
-        Page(
-            shown,
-            key(shown.id.value) { rememberLazyGridState() },
-            stage,
-            // A button at the bottom corner is as far from below as from the side (P2.9).
-            skin.spacing.run { PaddingValues(top = gap, bottom = edge) },
-            inside,
-            surface = opened.surface,
-            top = if (plain) ({}) else null,
-        )
+    else Thing(shown, opened.title, opened.surface, stage, inside)
 }
 
 /** Takes the touches beside a thing: [onTap], or none without that. It [dims] what lies behind. */
