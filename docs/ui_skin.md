@@ -137,7 +137,7 @@ A preview color belongs to the picture and is the same in light and dark. The fi
 3. Where `enabled` is false, words, thumbs and marks are `disabled`, and `accent` as a fill becomes `fill`.
 4. A slider's track is drawn twice: whole and not selected, and selected inside it up to the thumb. The whole one crops the other.
 5. A scroll thumb is selected while a finger holds it, and the mark of a submenu on the row that leads back.
-6. A thing answers a finger with the `touch` of its material, or of the context's surface if it has none.
+6. A thing answers a finger with the `touch` of its material, or of the context's surface if it has none. What the surface does is in its `rest`.
 7. What the types forbid, such as a switch in a toolbar, is drawn as its group is.
 8. A rectangle with neither material nor fill is not clipped. There the `touch` keeps inside by itself.
 9. What opens over a sheet is `content` again (P2.5), so things on it look as on the page.

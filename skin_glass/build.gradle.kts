@@ -10,4 +10,5 @@ dependencies {
     api(project(":ui_skin"))
     implementation(project(":skin_android"))
     implementation(libs.compose.foundation)
+    testImplementation(libs.junit)
 }

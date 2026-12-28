@@ -14,6 +14,8 @@ Each item has a picture of its own. They come from 300 files that take turns, an
 
 Glass is for judging the [floating surface](skin_glass.md) by eye. It has the size of a button, of a pill, of a card and of half a page, over the list of Items. One column puts rows below it, and more put pictures there. The plain skin shows its own surface in the same places.
 
+Each piece answers a tap and a hold as its skin does.
+
 "Slow pictures" on the Controls tab makes the app wait before it reads one. The first 150 files then come within the time that the plain skin waits, and the others later. The list opens once while the app runs. To see that again, end the app and switch this on anew.
 
 On every tab the title lies large at the top of the page. As the page is scrolled it moves up with it, gets smaller and comes to rest in the bar. A scroll bar shows where the page is, and a finger on its thumb takes the page anywhere.

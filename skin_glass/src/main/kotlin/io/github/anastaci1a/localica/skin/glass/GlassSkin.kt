@@ -65,9 +65,13 @@ private object Plain : Skin by PlainSkin {
         )
 }
 
+// In iOS a menu only lights up around the finger. A notice stays as it is.
+private val glows = Glass(::lights)
+private val still = Glass(answer = null)
+
 /** The plain skin in Inter, with glass for what floats or opens. See docs/skin_glass.md. */
 object GlassSkin : Skin by Plain {
-    override val materials = PlainSkin.materials.copy(floating = Glass(), opened = Glass())
+    override val materials = PlainSkin.materials.copy(floating = Floating, opened = Glass(::swells))
 
     override val spacing =
         PlainSkin.spacing.copy(
@@ -86,8 +90,14 @@ object GlassSkin : Skin by Plain {
         // The header is no glass, and neither is a button that scrolls with the page.
         val plain = context.container == GroupKind.Toolbar && context.surface != materials.floating
         val recipe = defaultRecipe(if (plain) Plain else this, kind, context)
-        if (context.container != GroupKind.TabBar) return recipe
-        val material = if (context.selected) Chosen else recipe.material
-        return recipe.copy(material = material, shape = CircleShape)
+        val tabs = context.container == GroupKind.TabBar
+        val material =
+            when {
+                tabs && context.selected -> Chosen
+                kind == Kind.Menu && recipe.material == materials.opened -> glows
+                kind == Kind.Notice -> still
+                else -> recipe.material
+            }
+        return recipe.copy(material, if (tabs) CircleShape else recipe.shape)
     }
 }

@@ -4,7 +4,7 @@ The skin of Apple's glass. All that floats or opens over a page is glass. The wo
 
 ## Purpose
 
-Glass is one [material](ui_skin.md#purpose) for every size and every rounded shape. It shows the page below it, blurred, bent at the edge and in other colors, with a line of light along the edge. All that differs between a small and a large piece follows from its shorter side.
+Glass is one [material](ui_skin.md#purpose) for every size and every rounded shape. It shows the page below it, blurred, bent at the edge and in other colors, with a line of light along the edge. All that differs at rest between a small and a large piece follows from its shorter side. Under a finger it [lights up and swells](#under-a-finger).
 
 | Surface                                             | Is                                                                                                                          |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -17,16 +17,16 @@ Glass is one [material](ui_skin.md#purpose) for every size and every rounded sha
 
 Its six text styles have the [sizes, line heights and weights of iOS](#the-text-styles), in a [font](#the-font) that is like Apple's.
 
-| Contract line    | `GlassSkin`                                                                                                                                                                                                                                                                                                             |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Give what floats or opens the look of Apple's glass, the tab bar its place, and the words the size, the weight and the length of Apple's                                                                                                                                                                                |
-| Given            | The shape and size of the surface, the phone's tone, whether the phone asks for solid surfaces, and what lies behind                                                                                                                                                                                                    |
-| Can be           | Glass in light or dark, or solid                                                                                                                                                                                                                                                                                        |
-| Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                                                                                                                                                                      |
-| Always true      | What it does not draw itself is the plain skin's, so no value stands twice. Each number has its source below, and none is rounded. A surface is solid below Android 13 and where the phone asks for that                                                                                                                |
-| Relies on        | Android 13: `RuntimeShader`, and a layer is drawn again when one it shows has changed. Compose: a `GraphicsLayer` draws its record as often as asked, and holds commands, no pixels. A font listed in the weight asked for is never made bold. A line has the height that is set for it only if its style trims nothing |
-| How it is proven | `BarsTest` in [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the width of the bar, the places of the tabs, the end of the page, and the change of the skin while a page is scrolled                                                                 |
-| How it is judged | By eye on a phone, in both tones, over words and over pictures, and the font in every text style. The frame time is measured on a phone, in the release build                                                                                                                                                           |
+| Contract line    | `GlassSkin`                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Give what floats or opens the look of Apple's glass, the tab bar its place, and the words the size, the weight and the length of Apple's                                                                                                                                                                                                                                                                          |
+| Given            | The shape and size of the surface, the phone's tone, whether the phone asks for solid surfaces, what lies behind, and the finger on it                                                                                                                                                                                                                                                                            |
+| Can be           | Glass in light or dark, at rest or under a finger, or solid                                                                                                                                                                                                                                                                                                                                                       |
+| Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                                                                                                                                                                                                                                                                |
+| Always true      | What it does not draw itself is the plain skin's, so no value stands twice. Each number has its source below, and none is rounded. A surface is solid below Android 13 and where the phone asks for that, and then answers as the plain one. It takes no touch from what lies on it or a scroll                                                                                                                   |
+| Relies on        | Android 13: `RuntimeShader`, and a layer is drawn again when one it shows has changed. Compose: a `GraphicsLayer` draws its record as often as asked, and holds commands, no pixels. A font listed in the weight asked for is never made bold. A line has the height that is set for it only if its style trims nothing                                                                                           |
+| How it is proven | [`TouchTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/TouchTest.kt): how glass follows a finger inside and outside itself. `BarsTest` in [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the width of the bar, the places of the tabs, the end of the page, and the change of the skin while a page is scrolled |
+| How it is judged | By eye on a phone, in both tones, over words and over pictures, and the font in every text style. The frame time is measured on a phone, in the release build                                                                                                                                                                                                                                                     |
 
 ### How glass is drawn
 
@@ -46,11 +46,43 @@ The edge light recolors what is ready below it. That is the color the program ha
 
 The mark of the chosen tab is no pass. It recolors the glass below it by blending. A mark that reads the glass as a layer makes the program run twice in a frame.
 
+### Under a finger
+
+The skin says once which glass answers. No screen and no element does it by itself.
+
+| Glass                                       | Answers with                                                                                | Model            |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------- |
+| What floats, the tab bar, a sheet, a dialog | Both lights and the swelling, as one piece                                                  | 2.11.1, 2.11.19  |
+| A menu                                      | The light around the finger, at half strength                                               | "Which surfaces" |
+| A notice                                    | Nothing                                                                                     | "Which surfaces" |
+| A thing on what floats                      | In light 0.75 of it is left at once, and it is back after 0.47 s. In dark it stays as it is | 2.11.19, 2.11.20 |
+
+The surface watches the finger from its `rest`, and keeps what it did in its node. Only the first finger counts until all are up. A touch that becomes a scroll goes on as a press.
+
+The glass, its shadow and all that lies on it are drawn larger, around the middle, and the page behind is not. The lights lie over the words, inside the outline. They paint nothing white: a second program makes the colors it finds brighter and stronger.
+
+That program needs the glass and its words in one more layer, as large as the glass. The layer is there only while a light is. A light that still fades when the next one comes costs one more pass. At rest there is neither.
+
+L is the longer side of the glass and M the shorter. A spring is given by its damping and its response in seconds.
+
+| What                | Value                                                                                                                                                                  | Model            |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Swelling            | L grows by 16, and from L = 120 on by 16 to 4 for M from 44 to 160                                                                                                     | 2.11.3           |
+| Pull                | Longer along the travel, narrower across and shifted along it, each by the travel over 2000, or over 6000 to 24000 from L = 120 on. Inside the glass a quarter of that | 2.11.5           |
+| Spring, held        | 0.625 and 0.262. From L = 120 on 0.262 to 0.314 for L from 44 to 160                                                                                                   | 2.11.4           |
+| Spring, after       | 0.375 and 0.4. From L = 120 on to 0.6 and 0.36 for L from 44 to 160                                                                                                    | 2.11.4           |
+| Light over all      | Full, and from L = 120 on full to none for M from 44 to 160                                                                                                            | 2.11.7           |
+| Light at the finger | 0.75 M around it, at most 80. Full, and from L = 120 on 0.3 to 0.2                                                                                                     | 2.11.7, 2.11.13  |
+| Their colors        | Gray and color of what is there, each times a factor                                                                                                                   | 2.11.10, 2.11.11 |
+| They come           | On 1 and 0.1                                                                                                                                                           | 2.11.12          |
+| After 50 of travel  | The light at the finger has half its strength and twice its size, on 1 and 0.5                                                                                         | 2.11.14          |
+| They leave          | On 1 and 0.5, the one at the finger growing to four times its size                                                                                                     | 2.11.16          |
+
 ### Where the values come from
 
 Two sources, and the second wins where they differ. "Model" is a row of the [model of the glass](https://github.com/anastaci1a/liquid-glass). "Reading" is what was read from iOS 26 (23G90) after it. A length there is taken as a dp here.
 
-M is the shorter side of the glass. "From 48 to 160" means that the value goes evenly from one to the other while M does, and stays there beyond.
+"From 48 to 160" means that the value goes evenly from one to the other while M does, and stays there beyond.
 
 | What         | Value                                                                              | Source                                  |
 | ------------ | ---------------------------------------------------------------------------------- | --------------------------------------- |
@@ -110,6 +142,16 @@ Neither Android nor Compose sets the optical size, so each style sets it to its 
 
 Each of these has the plainest value until it is known:
 
+- How the light at the finger falls off to its edge is not known (G42). Here it does so smoothly from the middle on.
+- The lights take the brightness behind the glass as unknown (G34).
+- A group of buttons is taken as one in the bar at the top (G36), and a notice as a banner (G38).
+- What floats dims its things like the words of one glass button. An icon among several may dim to 0.2 in light and 0.4 in dark (2.11.19, G35).
+- How a row and a tab on glass dim is not known. Here they do as a button.
+- The dimming ends when the finger slides off. In dark Apple mixes a tenth of white into the words, which is left out here.
+- A thing on a sheet, a dialog or a menu has the touch of the plain skin besides the light.
+- Glass also answers under a button that is switched off. In iOS it does not (2.12.11).
+- A new press goes on from the place and speed of the last one (G40).
+- Glass does not stretch when it is itself moved (2.11.6, G41), and a menu has no pulse.
 - The blur was fitted for M = 48 alone (G15). Apple's grows with M by the same share, but its shape at other sizes is not known.
 - Above M = 64, glass on iOS also takes color from far around it (2.1.10). It is left out: its second, much wider blur is not known.
 - Apple says that large glass is more opaque. No value for that is known (G4).

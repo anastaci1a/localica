@@ -120,8 +120,9 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
 
 /**
  * What floats at one [side] of the window, over the page, which gets no touch through it (P6.5).
- * Its surface reaches under the system's bar, unless the skin lets the tabs float, and [modifier]
- * is for the surface alone. The [content] is told what it lies on.
+ * Its surface reaches under the system's bar, unless the skin lets the tabs float. It holds the
+ * tabs, and lies behind the buttons of the header, where [modifier] moves it alone. The [content]
+ * is told what it lies on.
  */
 @Composable
 internal fun Bar(
@@ -140,8 +141,11 @@ internal fun Bar(
         else
             Modifier.windowInsetsPadding(insets.union(WindowInsets(margin, 0.dp, margin, margin)))
                 .wrapContentWidth()
-    Box(floats.pointerInput(Unit) {}, propagateMinConstraints = true) {
-        Box(Modifier.matchParentSize().then(modifier).surface(recipe, stage.appearance))
+    val surface = modifier.surface(recipe, stage.appearance)
+    val holds = group == GroupKind.TabBar
+    val whole = floats.pointerInput(Unit) {}.then(if (holds) surface else Modifier)
+    Box(whole, propagateMinConstraints = true) {
+        if (!holds) Box(Modifier.matchParentSize().then(surface))
         FlowRow(
             Modifier.windowInsetsPadding(insets),
             Arrangement.End,
