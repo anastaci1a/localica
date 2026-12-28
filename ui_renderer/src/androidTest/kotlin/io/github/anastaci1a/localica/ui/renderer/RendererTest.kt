@@ -307,7 +307,8 @@ class BarsTest : Shown() {
         scrollTo(60)
         val before = bounds("Row 60")
         skin = GlassSkin
-        assertEquals(before, bounds("Row 60"))
+        // How long its words are is up to the font.
+        assertEquals(before, bounds("Row 60").copy(right = before.right))
         scrollTo(101)
         val tabs = List(3) { bounds("Tab $it") }
         assertTrue(bounds("Row 99").bottom <= tabs[0].top - 4.dp)
