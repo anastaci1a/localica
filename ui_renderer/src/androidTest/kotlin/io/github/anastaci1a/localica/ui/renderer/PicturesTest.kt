@@ -70,9 +70,14 @@ class PicturesTest : Shown() {
 
     private fun settle() = repeat(60) { nextFrame() }
 
+    /** On the main thread, as in the app: under the rule the page goes on where this is called. */
+    private fun CompletableDeferred<ImageBitmap?>.give(image: ImageBitmap?) {
+        compose.runOnUiThread { complete(image) }
+    }
+
     private fun come(row: String, color: Int, side: Int = 1000) {
         val image = ImageBitmap(side, side).apply { asAndroidBitmap().eraseColor(color) }
-        files.getValue(row).complete(image)
+        files.getValue(row).give(image)
         nextFrame()
     }
 
@@ -99,7 +104,7 @@ class PicturesTest : Shown() {
         nextFrame()
         val rows = files.keys.toList()
         // One is broken.
-        files.getValue("1").complete(null)
+        files.getValue("1").give(null)
         for (row in rows - "0" - "1") come(row, Color.RED)
         assertFalse(reads("0"))
         assertEquals(0, pixels(Color.RED))
@@ -186,7 +191,7 @@ class PicturesTest : Shown() {
         come("199", Color.RED)
         repeat(8) { nextFrame() }
         assertEquals(0, pixels(Color.RED))
-        for (file in files.values) file.complete(null)
+        for (file in files.values) file.give(null)
         repeat(20) { nextFrame() }
         assertTrue(pixels(Color.RED) > 0)
     }
