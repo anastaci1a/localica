@@ -77,6 +77,7 @@ import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Shade
+import io.github.anastaci1a.localica.ui.skin.Shapes
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
@@ -1044,7 +1045,10 @@ class OpensTest : Shown() {
     private var skin by mutableStateOf(Found(Place.Beside))
 
     /** Marks what opens and its veil, so that they are found while they close and are not read. */
-    private class Found(override val menu: Place) : Skin by PlainSkin {
+    private class Found(
+        override val menu: Place,
+        override val shapes: Shapes = PlainSkin.shapes,
+    ) : Skin by PlainSkin {
         override val materials =
             PlainSkin.materials.run {
                 copy(opened = Tagged(opened, "thing"), veil = Tagged(veil, "veil"))
@@ -1273,6 +1277,52 @@ class OpensTest : Shown() {
     }
 
     @Test
+    fun whatOpensKeepsOneRoomAroundItsLettersThatFollowsItsCorner() {
+        var screen by mutableStateOf(Screen(Id("none"), "None"))
+        show({ skin }) { screen }
+        val square = PlainSkin.shapes.copy(sheet = RectangleShape, dialog = RectangleShape)
+        for ((shapes, room) in listOf(PlainSkin.shapes to 23f, square to 16f)) {
+            skin = Found(Place.Beside, shapes)
+            for ((kind, answers) in
+                listOf(Kind.Sheet, Kind.Dialog, Kind.Notice).map { it to false } +
+                    (Kind.Notice to true)) {
+                val name = "H $kind $room $answers".uppercase()
+                screen =
+                    if (kind == Kind.Notice)
+                        Screen(
+                            Id("page"),
+                            "Page",
+                            notice = Notice(Id(name), name, answers = answers),
+                        )
+                    else Screen(Id("page"), "Page", opens = opened(kind, name = name))
+                val node = compose.onNodeWithText(name, useUnmergedTree = true)
+                val pixels = node.captureToImage().toPixelMap()
+                val inked =
+                    (0 until pixels.height).filter { y ->
+                        (0 until pixels.width).any { pixels[it, y] != pixels[0, 0] }
+                    }
+                val (box, words) = thing() to node.getUnclippedBoundsInRoot()
+                val (above, below) =
+                    with(compose.density) {
+                        inked.first().toDp() to (pixels.height - 1 - inked.last()).toDp()
+                    }
+                val rooms =
+                    listOf(
+                        words.left - box.left,
+                        box.right - words.right,
+                        words.top + above - box.top,
+                        box.bottom - words.bottom + below,
+                    )
+                val spare = PlainSkin.spacing.touch - (box.bottom - box.top - rooms[2] - rooms[3])
+                val high = if (answers) maxOf(room, spare.value / 2) else room
+                // Final actions end a sheet and a dialog.
+                val asked = listOf(room, room, high, high).take(if (kind == Kind.Notice) 4 else 3)
+                for ((least, side) in asked.zip(rooms)) assertEquals(name, least, side.value, 1f)
+            }
+        }
+    }
+
+    @Test
     fun aMenuReportsOnlyWhatWasChosenAndBackGoesUpOneStep() {
         showOpen()
         // It opens when the finger lifts, however long that takes.
@@ -1294,7 +1344,7 @@ class OpensTest : Shown() {
     @Test
     fun aMenuStandsInColumnsAndTheWayBackLiesWhereTheItemWas() {
         show({ Marked }) { page(owner("Row")) }
-        val (edge, icon) = PlainSkin.spacing.run { edge to icon }
+        val icon = PlainSkin.spacing.icon
         for (side in LayoutDirection.entries) {
             direction = side
             fun DpRect.at(start: Boolean) =
@@ -1306,7 +1356,8 @@ class OpensTest : Shown() {
                     compose.onNodeWithTag("${Kind.SubmenuMark}", true).getUnclippedBoundsInRoot()
                 assertEquals(icon.value, mark.width.value, 1f)
                 val gap = (bounds(marked).at(start) - mark.at(start)).value
-                assertEquals(edge.value, abs(gap), 1f)
+                // The room in a corner of 24 dp.
+                assertEquals(18.3f, abs(gap), 1f)
                 assertEquals(words(other), words(marked))
             }
             touch("Row") { click() }
@@ -1447,6 +1498,8 @@ class OpensTest : Shown() {
 class NoticeTest : Shown() {
     private val deleted = Notice(Id("Deleted"), "Deleted", action("Undo"))
 
+    private val answers = Notice(deleted.id, deleted.title, deleted.action, answers = true)
+
     private var notice by mutableStateOf<Notice?>(deleted)
 
     private var open by mutableStateOf<Presentation?>(null)
@@ -1494,16 +1547,20 @@ class NoticeTest : Shown() {
             Offset(left.value, top.value)
         }
 
-    /** Slides a finger on [words] by each of [steps] in dp, and looks where the notice is. */
+    /**
+     * Slides a finger by each of [steps] in dp, and looks where the notice is. It starts on
+     * [words], or [from] dp below their middle.
+     */
     private fun slide(
         vararg steps: Pair<Int, Int>,
         stops: Boolean = true,
         words: String = "Undo",
+        from: Int = 0,
     ): Offset {
         settle()
         compose.mainClock.autoAdvance = false
         touch(words) {
-            down(center)
+            down(center + Offset(0f, from.dp.toPx()))
             for ((x, y) in steps) move(x, y)
         }
         if (stops) compose.mainClock.advanceTimeBy(100)
@@ -1570,11 +1627,15 @@ class NoticeTest : Shown() {
 
     @Test
     fun aNoticeFollowsAFingerAndLeavesTheWayItWasSentFarOrFastEnough() {
+        notice = answers
         showNotice()
         val rests = at()
-        for ((x, y) in listOf(-1 to 0, 1 to 0, 0 to 1)) for (step in listOf(15, 17)) {
+        // On the button, on the words, which answer too, and beside both.
+        val ways = mapOf(0 to (-1 to 0), -45 to (1 to 0), 32 to (0 to 1))
+        for ((from, to) in ways) for (step in listOf(15, 17)) {
+            val (x, y) = to
             val way = Offset(x.toFloat(), y.toFloat())
-            val held = slide(*Array(3) { x * step to y * step }, stops = step == 17)
+            val held = slide(*Array(3) { x * step to y * step }, stops = step == 17, from = from)
             assertEquals(0f, (rests + way * (3f * step) - held).getDistance(), 1f)
             touch("Undo") { up() }
             assertEquals(listOf(Dismissed(deleted.id)), events.toList())
@@ -1584,7 +1645,7 @@ class NoticeTest : Shown() {
             assertTrue("$gone", gone.x * x + gone.y * y > 0)
             settle()
             events.clear()
-            notice = deleted
+            notice = answers
             assertEquals(rests, at())
         }
         // Further down than it is high.
@@ -1633,7 +1694,7 @@ class NoticeTest : Shown() {
 
     @Test
     fun aNoticeCanAnswerATapAndAScreenReaderCanSendItAway() {
-        notice = Notice(deleted.id, deleted.title, deleted.action, answers = true)
+        notice = answers
         showNotice()
         for (name in listOf("Deleted", "Undo")) touch(name) { click() }
         spoken.performSemanticsAction(SemanticsActions.Dismiss)

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -41,10 +43,11 @@ import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrain
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
@@ -59,6 +62,7 @@ import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Sheet
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * A screen that is open over the surface [under] it, the element it opened from, and its look and
@@ -88,13 +92,23 @@ internal class Opened(
             else -> skin.dialog to skin.spacing.dialog
         }
 
-    /** The style of its title, or null for a menu and a notice, which show none. */
-    val title =
-        when (kind) {
-            Kind.Sheet -> skin.text.title
-            Kind.Dialog -> skin.text.body.copy(fontWeight = FontWeight.Bold)
-            else -> null
-        }
+    /** How its title looks, or null for a menu and a notice, which show none. */
+    val title = recipe.parts?.title.takeUnless { kind == Kind.Notice }
+
+    /** How a text in it looks, or null for a menu, which has none. */
+    val texts = recipe.parts?.run { copy(title = quiet) }
+
+    /**
+     * The room its words keep on every side: the corner of the words is a `spacing.edge` from the
+     * round one, as a button is. Without one radius at the top it is that edge.
+     */
+    @Composable
+    fun room(): Dp {
+        val corner = (recipe.shape as? CornerBasedShape)?.run { topStart.takeIf { it == topEnd } }
+        val radius = with(LocalDensity.current) { corner?.toPx(Size.Zero, this)?.toDp() ?: 0.dp }
+        val edge = skin.spacing.edge
+        return edge + (radius - edge).coerceAtLeast(0.dp) * (1 - 1 / sqrt(2f))
+    }
 
     /** The way to the edge that it rests near, as long as the room it keeps to an edge. */
     @Composable
@@ -303,8 +317,9 @@ internal fun Opening(
             .dead(wanted == null || opened.kind == Kind.Dialog && !stands)
             .read(opened, beside.takeUnless { covered })
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-    if (menu) Rows(shown.content.single(), opened.surface, stage, lead, inside)
-    else Thing(shown, opened.title, opened.surface, stage, inside)
+    val own = stage.copy(room = opened.room(), texts = opened.texts)
+    if (menu) Rows(shown.content.single(), opened.surface, own, lead, inside)
+    else Thing(shown, opened.title, opened.surface, own, inside)
 }
 
 /** Takes the touches beside a thing: [onTap], or none without that. It [dims] what lies behind. */

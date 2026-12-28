@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 29348
+budget = 29666
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -53,9 +53,9 @@ names = ["Appearance", "Colors", "Context", "Flow", "GroupKind", "Kind", "Layout
 deps = ["ui_spec"]
 public = ["name:Appearance", "name:Colors", "name:Context", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Materials", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:defaultRecipe"]
 uses = ["name:Role", "name:Sort"]
-budget = 1663
+budget = 1731
 page = "docs/ui_skin.md"
-stamp = "c42861eae25ce202e90f1dbce8b2aec836d3e68898c1de1cb054962daad0fe64"
+stamp = "85ff5f1a9ab35bb012fd58bcc8e9ea783a075825c2db47d92178e16ba2005ead"
 
 [components.skin_android]
 role = "skin-android"
@@ -98,7 +98,7 @@ names = ["Pictures", "Renderer"]
 deps = ["skin_android", "skin_glass", "ui_skin", "ui_spec"]
 public = ["name:Pictures", "name:Renderer"]
 uses = ["name:PlainSkin", "name:GlassSkin", "name:Appearance", "name:Context", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Skin", "name:Tone", "name:Way", "name:defaultRecipe", "name:Action", "name:Changed", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Group", "name:Icon", "name:Id", "name:Image", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Presentation", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar"]
-budget = 17541
+budget = 18156
 testexcess = 187
 page = "docs/ui_renderer.md"
-stamp = "1fb37b122be7d510cecf6e8879f9b8d8018bd125abc93d44dfaa4356d2eea553"
+stamp = "3306eddb840a082b8a2d4619f2752a38d8272f0eff615f6ad0949662981001b0"

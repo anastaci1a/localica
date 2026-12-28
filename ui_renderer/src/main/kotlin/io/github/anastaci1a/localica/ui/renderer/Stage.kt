@@ -1,7 +1,13 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import android.graphics.Paint
+import android.graphics.Rect as Bounds
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.paddingFromBaseline
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,7 +18,16 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.resolveAsTypeface
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.GroupKind
+import io.github.anastaci1a.localica.ui.skin.Layout
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
@@ -23,13 +38,17 @@ import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
+import io.github.anastaci1a.localica.ui.spec.Picture
+import io.github.anastaci1a.localica.ui.spec.Switch
+import io.github.anastaci1a.localica.ui.spec.Text
 
 /**
  * What everything on the screen is given. [back] is the word for the way back. [live] holds the
  * value of each control that a finger has, and only as long as it has it (P3.3). [places] holds
  * where each element in view lies, for what opens from it. [opens] is told the action whose menu a
  * tap asks for, with its group and place. In a menu it is null: there such an action leads into its
- * submenu or back.
+ * submenu or back. [room] is what the words in a list keep to its sides, and [texts] how a text
+ * looks in what opened, and the words of a notice.
  */
 internal data class Stage(
     val skin: Skin,
@@ -43,6 +62,8 @@ internal data class Stage(
     val arrival: Arrival = Arrival(LazyGridState(), { skin }, { false }, opens = false),
     /** One painter for each icon file, because each keeps the picture it drew, in one size. */
     val icons: MutableMap<Icon, Painter> = mutableMapOf(),
+    val room: Dp = skin.spacing.edge,
+    val texts: Layout? = null,
     val opens: ((Action, Id, Int) -> Unit)?,
 )
 
@@ -63,6 +84,54 @@ internal fun Recipe.eased(stage: Stage): Recipe {
     val goal = fill?.at(stage.appearance.tone) ?: return this
     val color by animateColorAsState(goal, stage.skin.motion.move())
     return copy(fill = Shade(color, color))
+}
+
+/** How high a capital is, which its font says and the line does not. */
+@Composable
+internal fun TextStyle.capital(): Dp {
+    val font by
+        LocalFontFamilyResolver.current.resolveAsTypeface(
+            fontFamily,
+            fontWeight ?: FontWeight.Normal,
+        )
+    return with(LocalDensity.current) {
+        val paint =
+            Paint().apply {
+                typeface = font
+                textSize = fontSize.toPx()
+            }
+        Bounds().also { paint.getTextBounds("H", 0, 1, it) }.height().toDp()
+    }
+}
+
+/**
+ * The height and the room of [element] inside its box. The words of a list keep [Stage.room] to its
+ * sides, and those of the [first] row in this style and of the [last] row the same above and below
+ * their letters.
+ */
+@Composable
+internal fun Modifier.room(
+    element: Element,
+    container: GroupKind,
+    stage: Stage,
+    first: TextStyle?,
+    last: Boolean,
+): Modifier {
+    val spacing = stage.skin.spacing
+    val side =
+        if (container == GroupKind.List) stage.room
+        else if (container == GroupKind.TabBar) spacing.tabs.edge else spacing.edge
+    // A switch and a picture end below the words beside them.
+    val low = last && (element is Switch || (element as? Action)?.image is Picture)
+    // No finger taps a text, so at an end it is only as high as its room asks.
+    val least = if (element is Text && (first != null || last)) 0.dp else spacing.touch
+    return heightIn(least)
+        .then(if (first != null && last) Modifier.wrapContentHeight() else Modifier)
+        .paddingFromBaseline(
+            first?.let { stage.room + it.capital() } ?: Dp.Unspecified,
+            if (last) stage.room else Dp.Unspecified,
+        )
+        .padding(side, spacing.gap, side, if (low) stage.room else spacing.gap)
 }
 
 /** The surface of [recipe]: its material, or its flat fill if it has none, or none at all. */

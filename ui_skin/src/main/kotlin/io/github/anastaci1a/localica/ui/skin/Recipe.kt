@@ -55,9 +55,10 @@ data class Context(
 
 /**
  * How one kind looks in one context. A null [material] means it lies directly on its surface, and
- * [fill] is then a flat color in [shape]. Null [parts] means it has none, as a track or a thumb. A
- * recipe without any of them draws nothing. No field is for one kind alone: a value that only one
- * kind needs has its name in the basics. See docs/ui_skin.md.
+ * [fill] is then a flat color in [shape]. Null [parts] means it has none, as a track or a thumb.
+ * Those of what opens are its title and the texts in it, and a menu has neither. A recipe without
+ * any of them draws nothing. No field is for one kind alone: a value that only one kind needs has
+ * its name in the basics. See docs/ui_skin.md.
  */
 data class Recipe(
     val material: Material? = null,
@@ -103,10 +104,10 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
         Recipe(shape = skin.shapes.control, fill = context.either(on, off))
     return when (kind) {
         Kind.Bar -> Recipe(skin.materials.floating, skin.shapes.bar)
-        Kind.Menu -> Recipe(skin.materials.over(context.surface), skin.shapes.menu)
-        Kind.Sheet -> Recipe(skin.materials.over(context.surface), skin.shapes.sheet)
+        Kind.Menu,
+        Kind.Sheet,
         Kind.Dialog,
-        Kind.Notice -> Recipe(skin.materials.over(context.surface), skin.shapes.dialog)
+        Kind.Notice -> openedRecipe(skin, kind, context.surface, colors)
         Kind.SwitchTrack,
         Kind.SliderTrack -> part(accentFill, colors.fill)
         Kind.SwitchThumb -> part(colors.onAccent, colors.quiet)
@@ -130,6 +131,25 @@ private fun <T> Context.either(on: T, off: T) = if (selected) on else off
 
 /** What opens over [surface]: glass lies on content, never on glass (P2.5). */
 private fun Materials.over(surface: Material) = if (surface == content) opened else content
+
+/**
+ * What opens over [surface]. Its parts are its title and the texts in it, and a menu has neither.
+ */
+private fun openedRecipe(skin: Skin, kind: Kind, surface: Material, colors: Colors): Recipe {
+    val body = Lettering(skin.text.body, colors.text)
+    val middle = body.copy(skin.text.body.copy(textAlign = TextAlign.Center))
+    val (shape, parts) =
+        when (kind) {
+            Kind.Menu -> skin.shapes.menu to null
+            Kind.Sheet ->
+                skin.shapes.sheet to
+                    Layout(Flow.Stack, Lettering(skin.text.title, colors.text), body)
+            Kind.Dialog ->
+                skin.shapes.dialog to Layout(Flow.Stack, middle, middle.copy(color = colors.quiet))
+            else -> skin.shapes.dialog to Layout(Flow.Stack, middle, middle)
+        }
+    return Recipe(skin.materials.over(surface), shape, parts = parts)
+}
 
 /** An element looks as its group does, which holds one kind alone unless it is a list. */
 private fun elementRecipe(

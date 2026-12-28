@@ -15,9 +15,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -61,7 +61,6 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -103,7 +102,7 @@ private const val TYPES = 3
 /**
  * The groups in the [content] of [screen] on [surface], as rows or as tiles, scrolled as [list]
  * says: the page, and each thing that opens. It leaves [room] around them, and [top] comes first.
- * While it [passes], no line in view stays.
+ * While it [passes], no line in view stays. Its rows may be the [first] or the [last] of a thing.
  */
 @Composable
 internal fun Page(
@@ -115,6 +114,8 @@ internal fun Page(
     passes: () -> Boolean = { false },
     surface: Material = stage.skin.materials.content,
     content: List<PageGroup> = screen.content,
+    first: Boolean = false,
+    last: Boolean = false,
     top: @Composable () -> Unit = {},
 ) {
     val skin = stage.skin
@@ -150,7 +151,7 @@ internal fun Page(
                         words,
                         heading,
                         stage.appearance,
-                        it.padding(skin.spacing.edge).semantics { heading() },
+                        it.padding(stage.room, skin.spacing.edge).semantics { heading() },
                     )
                 }
             }
@@ -169,7 +170,15 @@ internal fun Page(
                     { it % TYPES },
                 ) {
                     val place = Context(GroupKind.List, surface, tile = tile)
-                    ElementView(group, it, place, own, Modifier.animateItem(move(), move(), move()))
+                    ElementView(
+                        group,
+                        it,
+                        place,
+                        own,
+                        Modifier.animateItem(move(), move(), move()),
+                        first && group == content.first() && it == 0,
+                        last && group == content.last() && it == group.elements.lastIndex,
+                    )
                 }
             }
         }
@@ -241,36 +250,41 @@ private class Finals(val gap: Dp) : MeasurePolicy {
 }
 
 /**
- * A thing that opened, on [surface]: its [title], what scrolls, and its final actions. Without a
- * [title] it has no final actions either, and all of it scrolls.
+ * A thing that opened, on [surface]: its [title] if it has one, what scrolls, and its final
+ * actions.
  */
 @Composable
 internal fun Thing(
     screen: Screen,
-    title: TextStyle?,
+    title: Lettering?,
     surface: Material,
     stage: Stage,
     modifier: Modifier,
 ) {
     val skin = stage.skin
     val edge = skin.spacing.edge
-    val last =
-        (screen.content.lastOrNull() as? Toolbar)?.takeIf { title != null && it.elements.any() }
-    Column(modifier.padding(top = skin.spacing.gap)) {
-        if (title != null) {
-            val lettering = Lettering(title, skin.colors.text)
-            val head = Modifier.padding(edge).semantics { heading() }
-            Words(screen.title, lettering, stage.appearance, head)
-        }
+    val last = (screen.content.lastOrNull() as? Toolbar)?.takeIf { it.elements.any() }
+    Column(modifier) {
+        if (title != null)
+            Words(
+                screen.title,
+                title,
+                stage.appearance,
+                Modifier.fillMaxWidth()
+                    .paddingFromBaseline(top = stage.room + title.style.capital())
+                    .padding(stage.room, 0.dp, stage.room, edge)
+                    .semantics { heading() },
+            )
         Page(
             screen,
             key(screen.id.value) { rememberLazyGridState() },
             stage,
-            // A button at the bottom corner is as far from below as from the side (P2.9).
-            PaddingValues(bottom = if (last == null) edge else 0.dp),
+            PaddingValues(),
             Modifier.weight(1f, fill = false),
             surface = surface,
             content = screen.content - listOfNotNull(last),
+            first = title == null,
+            last = last == null,
         )
         if (last != null)
             Layout(
@@ -281,6 +295,7 @@ internal fun Thing(
                         }
                     }
                 },
+                // A button at the bottom corner is as far from below as from the side (P2.9).
                 Modifier.verticalScroll(rememberScrollState()).padding(edge),
                 Finals(skin.spacing.gap),
             )
@@ -328,12 +343,7 @@ internal fun Rows(
     val leads = items.any { it.menu.isNotEmpty() }
     val (wide, tall) = with(LocalDensity.current) { lead.item.size.toDpSize() }
     val still = modifier.offset { IntOffset(0, (lead.item.top - lead.down.value).roundToInt()) }
-    Column(
-        still
-            .width(IntrinsicSize.Max)
-            .verticalScroll(lead.scroll)
-            .padding(vertical = stage.skin.spacing.gap)
-    ) {
+    Column(still.width(IntrinsicSize.Max).verticalScroll(lead.scroll)) {
         for ((at, item) in items.withIndex()) {
             @Composable
             fun Cell(marked: Boolean) {
@@ -357,6 +367,8 @@ internal fun Rows(
                     place,
                     stage,
                     if (at == 0) says.sizeIn(wide, tall) else says,
+                    first = at == 0,
+                    last = at == items.lastIndex,
                     before = { if (back && item.image == null) Cell(marked = at == 0) },
                     after = { if (leads) Cell(marked = item.menu.isNotEmpty()) },
                 )
@@ -367,7 +379,8 @@ internal fun Rows(
 
 /**
  * The element [at] a place of [group] as its recipe in [place] says: its surface, what it answers,
- * its parts and its control. In a line [before] and [after] stand at its ends.
+ * its parts and its control. In a line [before] and [after] stand at its ends. The [first] and the
+ * [last] of a thing that opened keep the stage's room above and below their letters.
  */
 @Composable
 private fun ElementView(
@@ -376,6 +389,8 @@ private fun ElementView(
     place: Context,
     stage: Stage,
     modifier: Modifier = Modifier,
+    first: Boolean = false,
+    last: Boolean = false,
     before: @Composable () -> Unit = {},
     after: @Composable () -> Unit = {},
 ) {
@@ -403,10 +418,9 @@ private fun ElementView(
             is Following -> return
         }
     val recipe = skin.recipe(kind, context)
-    val parts = recipe.parts ?: return
+    // Only a notice has texts and a first row, its words, which look the same if they answer.
+    val parts = stage.texts?.takeIf { first || element is Text } ?: recipe.parts ?: return
     val touch = (recipe.material ?: place.surface).touch(appearance)
-    val edge =
-        if (place.container == GroupKind.TabBar) skin.spacing.tabs.edge else skin.spacing.edge
     val box =
         modifier
             .surface(recipe, appearance)
@@ -414,8 +428,7 @@ private fun ElementView(
             .answers(element, touch, stage.onEvent) {
                 stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
             }
-            .heightIn(skin.spacing.touch)
-            .padding(edge, skin.spacing.gap)
+            .room(element, place.container, stage, parts.title.style.takeIf { first }, last)
     DisposableEffect(element.id) { onDispose { stage.places -= element.id } }
     if (parts.flow == Flow.Stack) {
         Column(box, Arrangement.Center) {
@@ -479,9 +492,11 @@ private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: S
     val image = action?.image
     val alone = image is Icon && layout.flow == Flow.Icon
     val subtitle = action?.subtitle ?: (element as? Switch)?.subtitle
+    // As wide as its row, so that a skin can center it.
+    val width = if (layout == stage.texts) Modifier.fillMaxWidth() else Modifier
     @Composable
     fun part(words: String, lettering: Lettering) =
-        Words(words, lettering, appearance, Modifier.barred(element.id, image, stage))
+        Words(words, lettering, appearance, width.barred(element.id, image, stage))
     when (image) {
         is Icon ->
             Image(

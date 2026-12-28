@@ -16,7 +16,7 @@ Material's steps are small, so an edge can be faint. A menu differs little from 
 
 What waits has the sheen of Material's placeholder for watches: a band of the text's color crosses the page from corner to corner in 0.8 s, and then rests for 1.2 s. A page waits as long as one crossing. It then appears from the top at the start side along the diagonals, within 0.3 s.
 
-A sheet, a dialog and a notice hold their controls `spacing.edge` from the side, and their corners are rounder by as much (P2.9). A menu has a control's corner, for its rows reach its edge. A bar is square.
+A sheet, a dialog and a notice hold their buttons `spacing.edge` from the side, and their corners are rounder by as much (P2.9). A menu has a control's corner, for its rows reach its edge. A bar is square.
 
 | Contract line    | `PlainSkin`                                                                                                                                                                                                                                                                                                                         |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
