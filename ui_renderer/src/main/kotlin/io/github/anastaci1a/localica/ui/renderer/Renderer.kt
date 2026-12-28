@@ -24,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.spec.Action
@@ -106,7 +108,7 @@ fun Renderer(
     // What something covers is not read.
     val read = if (closes == null) Modifier else Modifier.clearAndSetSemantics {}
     Noticed(screen.notice, stage) { bar, raised ->
-        Framed(read.recorded(over.appearance.behind), bar, raised) { room ->
+        Framed(read.recorded(over.appearance.behind), bar, raised, skin.motion) { room ->
             // Compose keeps the scroll place of a screen that is not shown: RendererTest.
             places.SaveableStateProvider(shown.id.value) {
                 val trail = remember { Trail() }
@@ -168,16 +170,13 @@ private fun Modifier.paper(stage: Stage): Modifier =
 private fun Noticed(
     notice: Notice?,
     stage: Stage,
-    content: @Composable (bar: MutableState<Dp>, raised: PaddingValues) -> Unit,
+    content: @Composable (bar: MutableState<Dp>, raised: State<Dp>) -> Unit,
 ) {
     val skin = stage.skin
     val bar = remember { mutableStateOf(0.dp) }
     var tall by remember { mutableStateOf(0.dp) }
-    val lift by
-        animateDpAsState(
-            if (notice == null) 0.dp else bar.value + skin.spacing.edge + tall,
-            skin.motion.move(),
-        )
+    val raised =
+        rememberUpdatedState(if (notice == null) 0.dp else bar.value + skin.spacing.edge + tall)
     val screen = notice?.run {
         val words = if (answers) Action(id, title) else Text(id, title)
         val button = action?.let { Toolbar(id, listOf(it)) }
@@ -193,26 +192,16 @@ private fun Noticed(
     val sent by rememberUpdatedState { notice?.let { stage.onEvent(Dismissed(it.id)) } }
     val held =
         if (notice == null) measured else measured.slides(slide, skin.spacing.touch) { sent() }
-    val above = remember { floor { bar.value } }
     val over = stage.over()
     // It stands still, and so sees each move of a finger. Compose drops one that nothing sees, and
     // the notice moves with the finger: RendererTest.
     Box(Modifier.pointerInput(Unit) {}) {
-        Box(Modifier.recorded(over.appearance.behind)) {
-            // The skin's spring may swing below 0, which no padding may.
-            content(bar, remember { floor { maxOf(lift, 0.dp) } })
-        }
-        Opening(shown, over, above, covered = false, held, pull = { slide.by }, inside = Thing)
+        Box(Modifier.recorded(over.appearance.behind)) { content(bar, raised) }
+        Opening(shown, over, bar, covered = false, held, pull = { slide.by }, inside = Thing)
     }
     // One that a finger was on has its whole time again.
     if (notice != null && !slide.touched) Timed(notice, stage)
 }
-
-/** Room at the bottom as high as [height], which is read while a thing is measured. */
-private fun floor(height: () -> Dp): PaddingValues =
-    object : PaddingValues by PaddingValues() {
-        override fun calculateBottomPadding() = height()
-    }
 
 /** Reports once that the time of [notice] is up, however often it is described meanwhile. */
 @Composable
@@ -261,18 +250,19 @@ private fun clear(room: PaddingValues): BringIntoViewSpec {
 private fun Framed(
     modifier: Modifier,
     bar: MutableState<Dp>,
-    raised: PaddingValues,
+    raised: State<Dp>,
+    motion: Motion,
     content: @Composable (room: PaddingValues) -> Unit,
 ) {
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
     var top by remember { mutableStateOf(0.dp) }
+    val lift by animateDpAsState(raised.value, motion.move())
     val room =
         remember(sides) {
             object : PaddingValues by sides {
                 override fun calculateTopPadding() = top
 
-                override fun calculateBottomPadding() =
-                    maxOf(bar.value, raised.calculateBottomPadding())
+                override fun calculateBottomPadding() = maxOf(bar.value, lift)
             }
         }
     Layout({ content(room) }, modifier.fillMaxSize()) { things, constraints ->

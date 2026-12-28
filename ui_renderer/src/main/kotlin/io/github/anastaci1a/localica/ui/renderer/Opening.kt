@@ -1,5 +1,7 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -17,12 +19,15 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -63,6 +68,7 @@ import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlinx.coroutines.launch
 
 /**
  * What sets one kind that opens apart: where in the window it rests, and how wide it is at most. If
@@ -270,16 +276,16 @@ private fun Modifier.rests(
 /**
  * The one way anything opens and closes (P7.1). It shows the screen that is [wanted], coming from
  * its source or, without one, from the edge it rests near, and keeps showing it while it closes,
- * until [onClosed]. It looks and rests as the skin says for its kind, above the [floor]. What is
- * [covered] is not read. [modifier] is laid inside its box, which a finger may [pull] from its
- * place, and [inside] lays out what lies in it. Beside its source or over it, it lies lower by
- * [down]. See docs/opening.md.
+ * until [onClosed]. It looks and rests as the skin says for its kind. It moves with the [floor] it
+ * lies above, but not while it closes. What is [covered] is not read. [modifier] is laid inside its
+ * box, which a finger may [pull] from its place, and [inside] lays out what lies in it. Beside its
+ * source or over it, it lies lower by [down]. See docs/opening.md.
  */
 @Composable
 internal fun Opening(
     wanted: Opened?,
     stage: Stage,
-    floor: PaddingValues,
+    floor: State<Dp>,
     covered: Boolean,
     modifier: Modifier = Modifier,
     pull: () -> Offset = { Offset.Zero },
@@ -302,6 +308,19 @@ internal fun Opening(
     val goal = { if (open) 1f else 0f }
     val closed = remember { Ref<Origin>() }
     val spot = remember(skin.menu) { Ref<Spot>() }
+    // First read in the layout, for before that the bar below a notice has no height.
+    val lift by remember { lazy { Animatable(floor.value, Dp.VectorConverter) } }
+    if (wanted != null)
+        LaunchedEffect(skin) {
+            snapshotFlow { floor.value }
+                .collect { launch { lift.animateTo(it, skin.motion.move()) } }
+        }
+    val raised = remember {
+        object : PaddingValues by PaddingValues() {
+            // The skin's spring may swing below 0, which no padding may.
+            override fun calculateBottomPadding() = maxOf(lift.value, 0.dp)
+        }
+    }
     val way =
         Way(
             other = { origin(closed.value, from, stage.seen(from)).also { closed.value = it }.box },
@@ -323,9 +342,9 @@ internal fun Opening(
     val box =
         with(opened.surface) {
             Modifier.fillMaxSize()
-                .padding(floor)
-                .consumeWindowInsets(floor)
-                .rests(opened, floor, spot, down) { stage.seen(from) }
+                .padding(raised)
+                .consumeWindowInsets(raised)
+                .rests(opened, raised, spot, down) { stage.seen(from) }
                 .appear(opened.recipe.shape, over.appearance, skin.motion, way)
         }
     inside(

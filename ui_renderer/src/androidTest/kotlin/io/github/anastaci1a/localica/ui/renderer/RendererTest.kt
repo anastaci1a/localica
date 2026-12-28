@@ -1609,7 +1609,22 @@ class NoticeTest : Shown() {
             notice = null
             open = opened(kind, rows)
             val rests = bounds("OK").bottom
+            // It is not read while it closes.
+            val button = compose.onNodeWithText("OK", useUnmergedTree = true)
+            val tops = mutableListOf<Float>()
+            fun step() {
+                nextFrame()
+                tops += button.getUnclippedBoundsInRoot().top.value
+            }
+            compose.mainClock.autoAdvance = false
+            open = null
             notice = deleted
+            repeat(5) { step() }
+            assertEquals("$kind $rows", tops.sorted(), tops)
+            open = opened(kind, rows)
+            step()
+            assertEquals(tops[4], tops[5], 5f)
+            compose.mainClock.autoAdvance = true
             val lowest = said().top - PlainSkin.spacing.edge * 2
             assertEquals(minOf(rests, lowest).value, bounds("OK").bottom.value, 1f)
             for (name in listOf("OK", "Undo")) touch(name) { click() }
