@@ -259,7 +259,8 @@ internal fun Opening(
         key(shown.id.value) { rememberLazyGridState() },
         stage,
         opened.surface,
-        PaddingValues(vertical = skin.spacing.gap),
+        // A button at the bottom corner is as far from below as from the side (P2.9).
+        skin.spacing.run { PaddingValues(top = gap, bottom = if (menu) gap else edge) },
         box.dead(wanted == null)
             .read(shown.title, beside.takeUnless { covered })
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),

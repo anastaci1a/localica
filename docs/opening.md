@@ -21,7 +21,7 @@ An app describes a sheet or a dialog with [`opens`](ui_spec.md#purpose), and it 
 
 The skin chooses once for each kind [where it rests](ui_skin.md#interface): beside its source, over it, or at one spot of the window. A sheet and a dialog always rest at a spot, for they may have no source.
 
-In the plain skin a dialog rests in the middle, and a sheet at the bottom edge of the window, over the tab bar. The content of a sheet there ends above the system's bar.
+In the plain skin a sheet rests in the middle, and a dialog at the bottom. If a skin puts a sheet at the bottom, it lies at the edge of the window, and its content ends above the system's bar.
 
 All else stays a `spacing.edge` inside the safe area, but what lies over its source only inside the safe area. Each is as wide as the skin says and as tall as its content, but at least as large as a source it lies over, where the window allows it.
 

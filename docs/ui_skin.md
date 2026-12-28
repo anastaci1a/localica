@@ -17,14 +17,14 @@ A skin gives six basics and three places (P2.1 of the [principles](principles.md
 | How it is proven | By the types: a skin without a basic or a place, a `Shade` without a dark value and a composable function in a skin do not fit the contract       |
 | How it is judged | By eye on a phone                                                                                                                                 |
 
-| Basic       | Holds                                                                                                                                                                                                                               |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `materials` | `content` for the page, `floating` for bars and for buttons on the page, `opened` for sheets, dialogs and menus, `onFloating` for what lies on any of these but a button, `veil` for what dims what lies behind a sheet or a dialog |
-| `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom, `sheet`, `dialog` and `menu` for what opens                                                                                                        |
-| `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                                            |
-| `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                        |
-| `spacing`   | Every size and gap, also those of a switch, a slider and a scroll bar, and the widest a sheet, a dialog and a menu get                                                                                                              |
-| `motion`    | How things travel, how a fill goes to another color, and how long a scroll bar stays                                                                                                                                                |
+| Basic       | Holds                                                                                                                                                                                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `materials` | `content` for the page, `floating` for bars and for buttons on the page, `opened` for sheets, dialogs and menus on the page, `onFloating` for what lies on any of these but a button, `veil` for what dims what lies behind a sheet or a dialog |
+| `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom, `sheet`, `dialog` and `menu` for what opens                                                                                                                    |
+| `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                                                        |
+| `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                                    |
+| `spacing`   | Every size and gap, also those of a switch, a slider and a scroll bar, and the widest a sheet, a dialog and a menu get                                                                                                                          |
+| `motion`    | How things travel, how a fill goes to another color, and how long a scroll bar stays                                                                                                                                                            |
 
 What opens has two places: its own, where it is laid out once, and the one it comes from. A `Way` says where the other place is and which of the two it should be at. The material draws everything between them with `appear`.
 
@@ -95,10 +95,10 @@ In the second way the part goes up with `goal` until its movement starts, so tha
 | `SliderThumb`                | Anywhere | None                                          | `control`                       | `accent`                             | None                                    | None                                                             |
 | `ScrollThumb`                | Anywhere | None                                          | `control`                       | `text` if selected, else `quiet`     | None                                    | None                                                             |
 | `Bar`                        | Anywhere | `floating`                                    | `bar`                           | None                                 | None                                    | None                                                             |
-| `Menu`, `Sheet`, `Dialog`    | Anywhere | `opened`                                      | `menu`, `sheet`, `dialog`       | None                                 | None                                    | None                                                             |
+| `Menu`, `Sheet`, `Dialog`    | Anywhere | `opened` on the page, else `content`          | `menu`, `sheet`, `dialog`       | None                                 | None                                    | None                                                             |
 | Anything else                | Anywhere | None                                          | Rectangle, `control` for a tile | None                                 | `Line`, `Stack` for a slider and a tile | `body` in `text`, or in `destructive` if so                      |
 
-1. "On a bar" means on any surface but `materials.content`, so also on what opens. A skin therefore gives page and bar as two materials, even if they look alike.
+1. "On a bar" means on any surface but `materials.content`, so also on `opened`. A skin therefore gives page and bar as two materials, even if they look alike.
 2. A subtitle and a detail are `caption` in `quiet`.
 3. Where `enabled` is false, words and thumbs are `disabled`, and `accent` as a fill becomes `fill`.
 4. A slider's track is drawn twice: whole and not selected, and selected inside it up to the thumb. The whole one crops the other.
@@ -106,6 +106,7 @@ In the second way the part goes up with `goal` until its movement starts, so tha
 6. A thing answers a finger with the `touch` of its material, or of the context's surface if it has none.
 7. What the types forbid, such as a switch in a toolbar, is drawn as its group is.
 8. A rectangle with neither material nor fill is not clipped. There the `touch` keeps inside by itself.
+9. What opens over a sheet is `content` again (P2.5), so things on it look as on the page.
 
 The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb look:
 

@@ -37,6 +37,7 @@ Eight principles carry everything else. Every rule below follows from one of the
 | P2.6 | A control on a sheet keeps one style for the sheet's whole life. Glass controls in front of a sheet are there only while it has settled and no finger holds it, both. They appear last, the way glass appears by itself in the skin, mounted inside the sheet, and they leave inside it.                  |
 | P2.7 | In a menu the icon comes before the label.                                                                                                                                                                                                                                                                |
 | P2.8 | Only the glass engine uses low-level drawing, and only with a measurement that shows the need.                                                                                                                                                                                                            |
+| P2.9 | Round corners inside one another share a center: the outer radius is the inner one and the gap between them, and none is below 0. This holds at a corner where the gap is the same on both sides. Elsewhere a thing keeps its own corner.                                                                 |
 
 ## P3. The description wins
 

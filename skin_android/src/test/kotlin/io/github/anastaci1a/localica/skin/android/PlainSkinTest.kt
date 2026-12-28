@@ -51,10 +51,12 @@ class PlainSkinTest {
                         off.containsAll(listOf(recipe.fill, title, recipe.parts?.quiet?.color)),
                     )
                 }
-                if (context.surface != materials.content && kind != Kind.Bar) {
+                val onPage = context.surface == materials.content
+                if (!onPage && kind != Kind.Bar) {
                     assertNotEquals(name, materials.floating, recipe.material)
                 }
-                assertEquals(name, kind in opens, recipe.material == materials.opened)
+                assertEquals(name, kind in opens && onPage, recipe.material == materials.opened)
+                assertEquals(name, kind in opens && !onPage, recipe.material == materials.content)
             }
         }
     }

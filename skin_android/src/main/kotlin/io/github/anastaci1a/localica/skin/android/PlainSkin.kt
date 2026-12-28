@@ -4,13 +4,9 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -47,16 +43,11 @@ private fun shade(of: (ColorScheme) -> Color) = Shade(of(light), of(dark))
 
 private val onSurface = shade { it.onSurface }
 
-/**
- * A surface in one flat color, or in none, perhaps with an [outline]. It answers a finger with
- * Material's ripple.
- */
-private class Flat(private val own: Shade?, private val outline: Shade? = null) : Material {
+/** A surface in one flat color, or in none. It answers a finger with Material's ripple. */
+private class Flat(private val own: Shade?) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier {
         val shade = fill ?: own ?: return clip(shape)
-        val flat = clip(shape).background(shade.at(appearance.tone))
-        val line = OutlinedTextFieldDefaults.UnfocusedBorderThickness
-        return if (outline == null) flat else flat.border(line, outline.at(appearance.tone), shape)
+        return clip(shape).background(shade.at(appearance.tone))
     }
 
     // Material's ripple without a color is black in both tones, so the tone's text color is named.
@@ -73,25 +64,10 @@ object PlainSkin : Skin {
         Materials(
             content = Flat(shade { it.surface }),
             floating = Flat(shade { it.surfaceContainer }),
-            // It can lie on another of the same color, so it has an outline.
-            opened = Flat(shade { it.surfaceContainer }, outline = shade { it.outline }),
+            opened = Flat(shade { it.surfaceContainerHigh }), // DialogTokens.ContainerColor
             onFloating = Flat(null),
             // ScrimTokens.ContainerColor, ContainerOpacity
             veil = Flat(shade { it.scrim.copy(alpha = 0.32f) }),
-        )
-
-    override val shapes =
-        Shapes(
-            control = RoundedCornerShape(24.dp), // half of touch
-            bar = RectangleShape,
-            menu = ShapeDefaults.ExtraSmall, // MenuTokens.ContainerShape
-            // SheetBottomTokens.DockedContainerShape, which is ShapeTokens.CornerExtraLargeTop
-            sheet =
-                ShapeDefaults.ExtraLarge.copy(
-                    bottomStart = ZeroCornerSize,
-                    bottomEnd = ZeroCornerSize,
-                ),
-            dialog = ShapeDefaults.ExtraLarge, // DialogTokens.ContainerShape
         )
 
     override val text =
@@ -110,7 +86,7 @@ object PlainSkin : Skin {
             quiet = shade { it.onSurfaceVariant },
             accent = shade { it.primary },
             onAccent = shade { it.onPrimary },
-            fill = shade { it.surfaceContainerHighest },
+            fill = shade { it.outlineVariant },
             destructive = shade { it.error },
             // FilledButtonTokens.DisabledLabelTextOpacity
             disabled = shade { it.onSurface.copy(alpha = 0.38f) },
@@ -133,6 +109,12 @@ object PlainSkin : Skin {
             dialog = 560.dp, // DialogMaxWidth in AlertDialog.kt
         )
 
+    private val control = RoundedCornerShape(spacing.touch / 2)
+    private val holder = RoundedCornerShape(spacing.touch / 2 + spacing.edge) // P2.9
+
+    override val shapes =
+        Shapes(control, bar = RectangleShape, menu = control, sheet = holder, dialog = holder)
+
     override val motion =
         object : Motion {
             override val stay = 1500.milliseconds // BasicTooltipDefaults.TooltipDuration
@@ -142,8 +124,7 @@ object PlainSkin : Skin {
                 spring(dampingRatio = 0.9f, stiffness = 700f)
         }
 
-    // Where DropdownMenu, ModalBottomSheet and AlertDialog lie.
     override val menu = Place.Beside
-    override val sheet = Place.Fixed(BiasAlignment(0f, 1f))
-    override val dialog = Place.Fixed(BiasAlignment(0f, 0f))
+    override val sheet = Place.Fixed(BiasAlignment(0f, 0f))
+    override val dialog = Place.Fixed(BiasAlignment(0f, 1f))
 }

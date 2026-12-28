@@ -16,7 +16,7 @@ Opens is for what opens. "Open a sheet" opens a sheet with the Wi-Fi switch and 
 
 | Try                                                 | What to see                                                                               |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Open a sheet                                        | It grows out of its row to the bottom edge, over the tab bar, and the page dims           |
+| Open a sheet                                        | It grows out of its row to the middle of the window, and the page dims                    |
 | Move its switch or its slider                       | They work as on the Controls tab, and a text follows. Controls then shows the same values |
 | Done, a tap beside it, Back                         | It shrinks back into its row                                                              |
 | Close with a question                               | A dialog opens over the sheet. Back closes the dialog first and then the sheet            |

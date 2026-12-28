@@ -99,9 +99,9 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
         Recipe(shape = skin.shapes.control, fill = if (context.selected) on else off)
     return when (kind) {
         Kind.Bar -> Recipe(skin.materials.floating, skin.shapes.bar)
-        Kind.Menu -> Recipe(skin.materials.opened, skin.shapes.menu)
-        Kind.Sheet -> Recipe(skin.materials.opened, skin.shapes.sheet)
-        Kind.Dialog -> Recipe(skin.materials.opened, skin.shapes.dialog)
+        Kind.Menu -> Recipe(skin.materials.over(context.surface), skin.shapes.menu)
+        Kind.Sheet -> Recipe(skin.materials.over(context.surface), skin.shapes.sheet)
+        Kind.Dialog -> Recipe(skin.materials.over(context.surface), skin.shapes.dialog)
         Kind.SwitchTrack,
         Kind.SliderTrack -> part(accentFill, colors.fill)
         Kind.SwitchThumb -> part(colors.onAccent, colors.quiet)
@@ -115,6 +115,9 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
         Kind.Text -> elementRecipe(skin, kind, context, colors, accentFill)
     }
 }
+
+/** What opens over [surface]: glass lies on content, never on glass (P2.5). */
+private fun Materials.over(surface: Material) = if (surface == content) opened else content
 
 /** An element looks as its group does, which holds one kind alone unless it is a list. */
 private fun elementRecipe(

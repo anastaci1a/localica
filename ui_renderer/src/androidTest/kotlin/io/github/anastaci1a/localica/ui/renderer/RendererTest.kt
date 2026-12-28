@@ -973,6 +973,10 @@ class OpensTest : Shown() {
                 copy(opened = Tagged(opened, "thing"), veil = Tagged(veil, "veil"))
             }
 
+        // The other way round, for only a sheet at the bottom reaches the edge of the window.
+        override val sheet = PlainSkin.dialog
+        override val dialog = PlainSkin.sheet
+
         // That of the plain skin reads its own materials, not these.
         override fun recipe(kind: Kind, context: Context) = defaultRecipe(this, kind, context)
     }
@@ -1133,6 +1137,10 @@ class OpensTest : Shown() {
             // The dialog keeps away from the edge of the window, and the sheet does not.
             val window = compose.onRoot().getUnclippedBoundsInRoot()
             assertEquals(kind == Kind.Sheet, thing().bottom == window.bottom)
+            // As far from the side as from below, so its corner shares a center (P2.9).
+            val ok = bounds("OK")
+            val below = minOf(thing().bottom, end) - ok.bottom
+            assertEquals((ok.left - thing().left).value, below.value, 1f)
         }
     }
 

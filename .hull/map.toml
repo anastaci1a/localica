@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 23989
+budget = 24076
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -53,9 +53,9 @@ names = ["Appearance", "Colors", "Context", "Flow", "GroupKind", "Kind", "Layout
 deps = ["ui_spec"]
 public = ["name:Appearance", "name:Colors", "name:Context", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Materials", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:Tone", "name:Way", "name:defaultRecipe"]
 uses = ["name:Role", "name:Sort"]
-budget = 1362
+budget = 1377
 page = "docs/ui_skin.md"
-stamp = "c36780095fe352785ff81fce8fd7a9e577e825939a8bd99b86b8b699477d9c2b"
+stamp = "cc2326eb0b6ebd0f0cc0079faf53251164ab6a6d4a86e4a6d9dd00e2257f16dd"
 
 [components.skin_android]
 role = "skin-android"
@@ -68,9 +68,9 @@ names = ["PlainSkin"]
 deps = ["ui_skin", "ui_spec"]
 public = ["name:PlainSkin"]
 uses = ["name:Appearance", "name:Colors", "name:Context", "name:GroupKind", "name:Kind", "name:Material", "name:Materials", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:Role", "name:Sort"]
-budget = 774
+budget = 748
 page = "docs/skin_android.md"
-stamp = "82450db42e1d12517ca92f61d97da3698e981a8bf78e5aad1928e1a0a8f5c07a"
+stamp = "c414470085a7ade1e1bb06d02c71e5a8718099c3b217a1341ee2df24059aaa93"
 
 [components.ui_renderer]
 role = "ui-renderer"
@@ -83,7 +83,7 @@ names = ["Renderer"]
 deps = ["skin_android", "ui_skin", "ui_spec"]
 public = ["name:Renderer"]
 uses = ["name:PlainSkin", "name:Appearance", "name:Context", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Skin", "name:Tone", "name:Way", "name:defaultRecipe", "name:Action", "name:Changed", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Group", "name:Icon", "name:Id", "name:Live", "name:Pick", "name:Presentation", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar"]
-budget = 12263
+budget = 12302
 testexcess = 204
 page = "docs/ui_renderer.md"
-stamp = "d81e78f5598e512c4516e54914f0fa2d0d8197416152d582e513044b35145972"
+stamp = "3a6300bf4aa972dd55a6cb9a3175213a5b301185dc975c62b927e5aeb2dc3e50"
