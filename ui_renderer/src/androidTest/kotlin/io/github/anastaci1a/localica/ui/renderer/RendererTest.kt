@@ -12,7 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.AccessibilityManager
@@ -30,6 +32,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -57,6 +60,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
@@ -175,7 +179,9 @@ private fun TouchInjectionScope.move(x: Int, y: Int, finger: Int = 0) =
 internal object Marked : Skin by PlainSkin {
     private class Mark(private val name: String) : Material by PlainSkin.materials.content {
         override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
-            testTag(name)
+            with(PlainSkin.materials.content) {
+                testTag(name).rest(RectangleShape, fill, appearance)
+            }
     }
 
     override fun recipe(kind: Kind, context: Context) =
@@ -359,6 +365,18 @@ class BarsTest : Shown() {
         val end = thumbAfter(10000f)
         assertEquals((start.top - top).value, (bounds("One").top - end.bottom).value, 1f)
         assertTrue(thumbAfter(-20f).bottom < end.bottom)
+    }
+
+    @Test
+    fun theScrollThumbLiesInFrontOfTheHeadersSurfaceOnItsWay() {
+        show({ Marked }) { page() }
+        fun colorsAfter(way: Dp): Set<Int> {
+            scrollBy(with(compose.density) { way.toPx() })
+            return bar.captureToImage().toPixelMap().buffer.toSet()
+        }
+        // Half of the room of the title, then more than all of it.
+        val halfway = colorsAfter(30.dp)
+        assertEquals(colorsAfter(100.dp), halfway)
     }
 
     @Test

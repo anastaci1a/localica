@@ -133,8 +133,9 @@ private suspend fun PointerInputScope.grip(trail: Trail, list: LazyGridState) = 
 }
 
 /**
- * Shows [page] with a scroll bar at its end side. It is there while the page moves or a finger is
- * on it, and the skin's time longer. See docs/ui_renderer.md.
+ * Shows [page] with a scroll bar in front of it, at its end side. It is there while the page moves
+ * or a finger is on it, and the skin's time longer. The modifier is for what scrolls in [page], and
+ * hears the fingers there. See docs/ui_renderer.md.
  */
 @Composable
 internal fun ScrollBar(
@@ -142,7 +143,7 @@ internal fun ScrollBar(
     trail: Trail,
     stage: Stage,
     room: PaddingValues,
-    page: @Composable () -> Unit,
+    page: @Composable (Modifier) -> Unit,
 ) {
     val motion = stage.skin.motion
     var visible by remember { mutableStateOf(false) }
@@ -164,12 +165,11 @@ internal fun ScrollBar(
             }
         }
     LaunchedEffect(trail) { trail.follow(list) }
-    Box(watch.pointerInput(trail) { grip(trail, list) }) {
-        page()
+    page(watch.pointerInput(trail) { grip(trail, list) })
+    Box(contentAlignment = Alignment.TopEnd) {
         // A thumb that cannot be seen is not there, so it takes no finger either.
         if (shown > 0f) {
-            val place = Modifier.align(Alignment.TopEnd).padding(room)
-            ScrollThumb(list, trail, stage, place.graphicsLayer { alpha = shown })
+            ScrollThumb(list, trail, stage, Modifier.padding(room).graphicsLayer { alpha = shown })
         }
     }
 }

@@ -98,8 +98,8 @@ fun Renderer(screen: Screen, skin: Skin, pictures: Pictures, onEvent: (Event) ->
                 val list = rememberLazyGridState(prefetchStrategy = trail)
                 Back(list, skin, closes)
                 CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
-                    ScrollBar(list, trail, stage, room) {
-                        Page(shown, list, stage, room, Modifier.fillMaxSize(), trail::passes) {
+                    ScrollBar(list, trail, stage, room) { fingers ->
+                        Page(shown, list, stage, room, fingers, trail::passes) {
                             // The large title has a room as high as the bar, so it is docked when
                             // the page has moved by that. Read while measured, so never late.
                             val above = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
@@ -110,9 +110,9 @@ fun Renderer(screen: Screen, skin: Skin, pictures: Pictures, onEvent: (Event) ->
                                 ) {}
                             }
                         }
+                        Header(shown, list, stage)
                     }
                 }
-                Header(shown, list, stage)
             }
             Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, stage, Modifier) { floor ->
                 for (tabs in screens.mapNotNull { it.navigation }) Strip(tabs, floor, stage)
@@ -206,9 +206,9 @@ private fun clear(room: PaddingValues): BringIntoViewSpec {
 }
 
 /**
- * Lays the first thing in [content] over the whole window, and the other two over it, at the top
- * and at the bottom. The first is given the room to leave for them, and for what is [raised]. The
- * height of the last is kept in [bar].
+ * Lays the things in [content] over each other: one that fills the window, one at the top, another
+ * that fills the window, and one at the bottom. Those that fill it are given the room to leave for
+ * the other two, and for what is [raised]. The height of the last is kept in [bar].
  */
 @Composable
 private fun Framed(
@@ -228,16 +228,19 @@ private fun Framed(
                     maxOf(bar.value, raised.calculateBottomPadding())
             }
         }
-    Layout({ content(room) }, modifier.fillMaxSize()) { (page, header, tabs), constraints ->
+    Layout({ content(room) }, modifier.fillMaxSize()) { things, constraints ->
+        val (page, header, front) = things
         // The page reads the room while it is measured, so the bars come first: RendererTest.
         val above = header.measure(constraints.copy(minHeight = 0))
-        val below = tabs.measure(constraints.copy(minHeight = 0))
+        val below = things.last().measure(constraints.copy(minHeight = 0))
         top = above.height.toDp()
         bar.value = below.height.toDp()
         val whole = page.measure(constraints)
+        val over = front.measure(constraints)
         layout(whole.width, whole.height) {
             whole.place(0, 0)
             above.place(0, 0)
+            over.place(0, 0)
             below.place(0, whole.height - below.height)
         }
     }
