@@ -104,16 +104,16 @@ internal fun MenuOpen.after(event: Event): Pair<MenuOpen?, Event?> {
  */
 private class Lead(val scroll: ScrollState, val item: Rect, val down: State<Float>)
 
-/** The [Lead] of a menu, which shows the submenu of the item [id] if it is [inside] one. */
+/** The [Lead] of a menu that shows the submenu of the item [inside], or none if that is null. */
 @Composable
-private fun lead(id: Id, inside: Boolean, stage: Stage): Lead {
+private fun lead(inside: Id?, stage: Stage): Lead {
     val own = rememberScrollState()
-    val scroll = if (inside) rememberScrollState() else own
+    val scroll = if (inside != null) rememberScrollState() else own
     // Until the submenu is laid out, what has this id is still the item.
     val item =
-        if (inside)
+        if (inside != null)
             remember {
-                stage.places.getValue(id).boundsInParent().translate(0f, -own.value.toFloat())
+                stage.places.getValue(inside).boundsInParent().translate(0f, -own.value.toFloat())
             }
         else Rect.Zero
     return Lead(scroll, item, animateFloatAsState(item.top, stage.skin.motion.move()))
@@ -189,7 +189,7 @@ internal fun Menus(
     for (each in shown) {
         key(each.owner.id) {
             val screen = each.screen(stage.back)
-            val lead = lead(screen.id, each.submenu != null, stage)
+            val lead = lead(each.submenu, stage)
             val opened = Opened(Kind.Menu, screen, under, stage.skin, each.owner.id)
             Opening(
                 opened.takeIf { each == menu },
