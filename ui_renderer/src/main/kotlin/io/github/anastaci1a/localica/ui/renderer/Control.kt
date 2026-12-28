@@ -41,11 +41,12 @@ private fun finger(element: Element, place: Float, stage: Stage): Finger {
     val slider = element as? Slider
     val toFinger = slider != null && slider.sort != Sort.Level
     var start by remember { mutableFloatStateOf(0f) }
-    return Finger(
-        onTravel = { travel, at ->
+    return stage.finger(
+        element.id,
+        value = { travel, at ->
             if (element.id !in live) start = place
             val value = if (toFinger) at else start + travel
-            live[element.id] = stepped(value.coerceIn(0f, 1f), slider?.steps ?: 0)
+            stepped(value.coerceIn(0f, 1f), slider?.steps ?: 0)
         },
         onEnd = { inside, furthest ->
             val event =
@@ -56,7 +57,6 @@ private fun finger(element: Element, place: Float, stage: Stage): Finger {
                     }
                 else slider?.setTo(live.getValue(element.id))
             if (inside != null) event?.let(stage.onEvent)
-            live.remove(element.id)
         },
     )
 }

@@ -22,7 +22,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -31,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -145,12 +143,11 @@ internal fun ElementView(
     val box =
         modifier
             .surface(recipe, appearance)
-            .onPlaced { stage.places[element.id] = it }
+            .onPlaced(stage.placed(element.id))
             .answers(element, touch, stage.onEvent) {
                 stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
             }
             .room(element, place.container, stage, parts.title.style.takeIf { first }, last)
-    DisposableEffect(element.id) { onDispose { stage.places -= element.id } }
     if (parts.flow == Flow.Stack) {
         Column(box, Arrangement.Center) {
             Parts(element, parts, Modifier, stage)
@@ -225,7 +222,7 @@ private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: S
     when (image) {
         is Icon ->
             Image(
-                stage.icons.getOrPut(image) { painterResource(image.resource) },
+                stage.painter(image),
                 contentDescription = if (alone) element.label else null,
                 Modifier.requiredSize(skin.spacing.icon),
                 colorFilter = ColorFilter.tint(layout.title.color.at(appearance.tone)),

@@ -8,7 +8,7 @@ The test does not see what the compiler copies or drops, such as a constant, an 
 | ---------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Fingers    | `Sideways.kt`, `Slide.kt`   | Reads what one finger does and tells its caller what it meant                                                     | nothing                                                                  |
 | Pictures   | `Arrival.kt`, `Pictures.kt` | Keeps the pictures of the app up to a bound, shows one in a place that never waits for it, and lets a page appear | nothing                                                                  |
-| Stage      | `Stage.kt`                  | Is what every part that draws is given, with the ways to draw from it                                             | Pictures                                                                 |
+| Stage      | `Stage.kt`                  | Is what every part that draws is given, with the ways to draw from it                                             | Fingers, Pictures                                                        |
 | Controls   | `Control.kt`                | Shows a switch or a slider and moves its thumb                                                                    | Fingers, Stage                                                           |
 | Elements   | `Elements.kt`               | Shows one element, or those of a toolbar or a tab bar side by side                                                | Controls, Pictures, Stage                                                |
 | Page       | `Page.kt`                   | Lays the groups of a screen out as rows or tiles that scroll                                                      | Elements, Pictures, Stage                                                |
@@ -22,3 +22,5 @@ The test does not see what the compiler copies or drops, such as a constant, an 
 A part tells one that stands below it through a function it is given, as a tap tells `Renderer` that a menu is wanted.
 
 Renderer makes what parts share, and one part writes each piece: Controls a value under a finger, Elements the places and the icons, Renderer the open menu. The app makes the pictures, each page its own arrival, and Scroll bar says whether the page passes.
+
+In the stage the values, the places and the icons are private, and one function writes each. The compiler does not check which part calls it, or what a part does with a map it made itself.

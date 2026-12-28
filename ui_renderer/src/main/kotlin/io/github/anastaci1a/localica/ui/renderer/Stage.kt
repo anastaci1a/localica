@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.resolveAsTypeface
@@ -52,29 +54,55 @@ import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Text
 
 /**
- * What everything on the screen is given. [back] is the word for the way back. [live] holds the
- * value of each control that a finger has, and only as long as it has it (P3.3). [places] holds
- * where each element in view lies, for what opens from it. [opens] is told the action whose menu a
- * tap asks for, with its group and place. In a menu it is null: there such an action leads into its
- * submenu or back. [room] is what the words in a list keep to its sides, and [texts] how a text
- * looks in what opened, and the words of a notice.
+ * What everything on the screen is given. [opens] is told the action whose menu a tap asks for,
+ * with its group and place. In a menu it is null: there such an action leads into its submenu or
+ * back. [room] is what the words in a list keep to its sides, and [texts] how a text looks in what
+ * opened, and the words of a notice.
  */
 internal data class Stage(
     val skin: Skin,
     val appearance: Appearance,
     val pictures: Pictures,
-    val back: String,
-    val live: MutableMap<Id, Float>,
-    val places: MutableMap<Id, LayoutCoordinates>,
+    private val held: MutableMap<Id, Float>,
+    private val lies: MutableMap<Id, LayoutCoordinates>,
     val onEvent: (Event) -> Unit,
     /** Each page puts its own in the place of this one, with which a bar shows all at once. */
     val arrival: Arrival = Arrival(LazyGridState(), { skin }, { false }, opens = false),
-    /** One painter for each icon file, because each keeps the picture it drew, in one size. */
-    val icons: MutableMap<Icon, Painter> = mutableMapOf(),
+    private val icons: MutableMap<Icon, Painter> = mutableMapOf(),
     val room: Dp = skin.spacing.edge,
     val texts: Layout? = null,
     val opens: ((Action, Id, Int) -> Unit)?,
-)
+) {
+    /** The value of each control that a finger has, and only as long as it has it (P3.3). */
+    val live: Map<Id, Float> = held
+
+    /** Where each element in view lies, for what opens from it. */
+    val places: Map<Id, LayoutCoordinates> = lies
+
+    /** A finger that gives the control [id] its [value], which [onEnd] still finds in [live]. */
+    fun finger(
+        id: Id,
+        value: (travel: Float, at: Float) -> Float,
+        onEnd: (inside: Boolean?, furthest: Float) -> Unit,
+    ) =
+        Finger(
+            onTravel = { travel, at -> held[id] = value(travel, at) },
+            onEnd = { inside, furthest ->
+                onEnd(inside, furthest)
+                held -= id
+            },
+        )
+
+    /** Is told where the element [id] lies, and keeps it as long as that is there. */
+    @Composable
+    fun placed(id: Id): (LayoutCoordinates) -> Unit {
+        DisposableEffect(id) { onDispose { lies -= id } }
+        return { lies[id] = it }
+    }
+
+    /** One painter for each icon file, because each keeps the picture it drew, in one size. */
+    @Composable fun painter(icon: Icon) = icons.getOrPut(icon) { painterResource(icon.resource) }
+}
 
 /** This stage for a surface that lies over what is [recorded] in a layer of its own. */
 @Composable

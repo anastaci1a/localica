@@ -86,8 +86,8 @@ fun Renderer(
     // The open menu, which the description does not show (P3.1).
     var menu by remember { mutableStateOf<MenuOpen?>(null) }
     val stage =
-        remember(skin, appearance, pictures, back, onEvent) {
-            Stage(skin, appearance, pictures, back, live, spots, onEvent) { owner, group, at ->
+        remember(skin, appearance, pictures, onEvent) {
+            Stage(skin, appearance, pictures, live, spots, onEvent) { owner, group, at ->
                 menu = MenuOpen(owner, group, at)
             }
         }
@@ -134,7 +134,7 @@ fun Renderer(
             Floats(screens, stage)
         }
         Opening(sheet, over, raised, covered = menu != null || dialog != null, inside = Thing)
-        Menus(open, innermost?.surface ?: page, over, raised) { event ->
+        over.Menus(open, back, innermost?.surface ?: page, raised) { event ->
             menu?.after(event)?.let { (next, heard) ->
                 menu = next
                 heard?.let(onEvent)

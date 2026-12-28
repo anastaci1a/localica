@@ -171,26 +171,26 @@ private fun Rows(menu: Opened, stage: Stage, lead: Lead, modifier: Modifier) {
 /**
  * The open [menu], and those that still close. Each owner has its own [Opening], so the menu of one
  * never goes over to another. It lies on [under] and above the [floor], and [onEvent] is told what
- * its rows report.
+ * its rows report. The row that leads back from a submenu is called [back].
  */
 @Composable
-internal fun Menus(
+internal fun Stage.Menus(
     menu: MenuOpen?,
+    back: String,
     under: Material,
-    stage: Stage,
     floor: State<Dp>,
     onEvent: (Event) -> Unit,
 ) {
-    val rows = remember(stage, onEvent) { stage.copy(onEvent = onEvent, opens = null) }
+    val rows = remember(this, onEvent) { copy(onEvent = onEvent, opens = null) }
     var kept by remember { mutableStateOf(emptyList<MenuOpen>()) }
     // The open one is the last, so it lies over the others.
     val shown = kept.filter { it.owner.id != menu?.owner?.id } + listOfNotNull(menu)
     SideEffect { kept = shown }
     for (each in shown) {
         key(each.owner.id) {
-            val screen = each.screen(stage.back)
-            val lead = lead(each.submenu, stage)
-            val opened = Opened(Kind.Menu, screen, under, stage.skin, each.owner.id)
+            val screen = each.screen(back)
+            val lead = lead(each.submenu, this)
+            val opened = Opened(Kind.Menu, screen, under, skin, each.owner.id)
             Opening(
                 opened.takeIf { each == menu },
                 rows,

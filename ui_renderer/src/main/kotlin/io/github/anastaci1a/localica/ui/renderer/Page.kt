@@ -28,8 +28,9 @@ private const val TYPES = 3
 
 /**
  * The groups in the [content] of [screen] on [surface], as rows or as tiles, scrolled as [list]
- * says: the page, and each thing that opens. It leaves [room] around them, and [top] comes first.
- * While it [passes], no line in view stays. Its rows may be the [first] or the [last] of a thing.
+ * says: the page, and what scrolls in a sheet, a dialog and a notice. It leaves [room] around them,
+ * and [top] comes first. While it [passes], no line in view stays. Its rows may be the [first] or
+ * the [last] of a thing.
  */
 @Composable
 internal fun Page(
@@ -37,7 +38,7 @@ internal fun Page(
     list: LazyGridState,
     stage: Stage,
     room: PaddingValues,
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
     passes: () -> Boolean = { false },
     surface: Material = stage.skin.materials.content,
     content: List<PageGroup> = screen.content,
