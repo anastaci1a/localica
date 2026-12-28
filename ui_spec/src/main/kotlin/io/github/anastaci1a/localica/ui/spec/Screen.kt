@@ -3,8 +3,17 @@ package io.github.anastaci1a.localica.ui.spec
 /** Names one thing. The same id is the same thing wherever it is shown (P4.1). */
 @JvmInline value class Id(val value: String)
 
-/** A picture the app supplies, named by its drawable resource number. See docs/ui_spec.md. */
-@JvmInline value class Icon(val resource: Int)
+/** What an action shows beside its words. */
+sealed interface Image
+
+/** A drawable of the app, named by its resource number. See docs/ui_spec.md. */
+@JvmInline value class Icon(val resource: Int) : Image
+
+/**
+ * A picture that the app reads when it is asked for, such as a cover. Only the app understands its
+ * [name], and one that changes gets a new name. See docs/ui_spec.md.
+ */
+@JvmInline value class Picture(val name: String) : Image
 
 /**
  * One screen: its name and what each of its areas holds. A screen with a tab bar as its

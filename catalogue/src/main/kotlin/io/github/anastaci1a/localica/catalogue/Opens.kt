@@ -85,7 +85,7 @@ private fun withMenu(id: String, label: String, icon: Icon? = null) =
     Action(
         id = Id(id),
         label = label,
-        icon = icon,
+        image = icon,
         menu =
             listOf(
                 Action(Id("$id.copy"), "Copy"),
@@ -102,7 +102,7 @@ private fun withMenu(id: String, label: String, icon: Icon? = null) =
                 Action(
                     id = Id("$id.delete"),
                     label = "Delete",
-                    icon = Icon(R.drawable.delete),
+                    image = Icon(R.drawable.delete),
                     role = Role.Destructive,
                 ),
             ),

@@ -115,6 +115,7 @@ data class Spacing(
     val gap: Dp,
     val touch: Dp,
     val icon: Dp,
+    val picture: Dp,
     val switch: DpSize,
     val thumb: Dp,
     val track: Dp,

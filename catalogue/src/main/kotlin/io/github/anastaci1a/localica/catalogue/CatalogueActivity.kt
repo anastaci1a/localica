@@ -24,9 +24,10 @@ class CatalogueActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val pictures = (application as CatalogueApplication).pictures
         setContent {
             var state by rememberSaveable { mutableStateOf(State()) }
-            Renderer(catalogue(state), PlainSkin) { state = next(state, it) }
+            Renderer(catalogue(state), PlainSkin, pictures) { state = next(state, it) }
         }
     }
 }

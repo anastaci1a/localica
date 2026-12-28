@@ -9,11 +9,11 @@ A screen is a value (P1.1 of the [principles](principles.md)). It has areas, an 
 | Contract line    | The description                                                                                                                                                                                                         |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Job              | Say what is on a screen and what each thing is called                                                                                                                                                                   |
-| Given            | Ids, words, icons and values from the app                                                                                                                                                                               |
+| Given            | Ids, words, icons, names of pictures and values from the app                                                                                                                                                            |
 | Can be           | A screen with a header and content, or one with a tab bar and the chosen tab's screen inside. The one that shows may open a sheet or a dialog, and the sheet a dialog. The outermost may hold a notice                  |
 | Reports          | An `Event` when a finger is done, none while it moves (P3.3), and one when a notice's time is up                                                                                                                        |
 | Always true      | It names no look. A slider's value lies between 0 and 1. A part appears at most once, and only on a kind that has it                                                                                                    |
-| Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, and each event is answered                                                                                                         |
+| Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, a picture that changes gets a new name, and each event is answered                                                                 |
 | How it is proven | By the types. `Group`, `Element` and `Event` are sealed, parts and areas are named fields, the content, a header, a toolbar and a tab bar take only what belongs there, and a slider's constructor refuses other values |
 | How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else                                                            |
 
@@ -158,7 +158,9 @@ A group's elements may be any `List`. An app with many thousand things gives a l
 | Name           | What it is                                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------------ |
 | `Id`           | The name of one thing                                                                                        |
-| `Icon`         | A picture the app supplies, named by its drawable number                                                     |
+| `Image`        | What an action shows beside its words: one of the two below                                                  |
+| `Icon`         | A drawable of the app, named by its number                                                                   |
+| `Picture`      | What the app reads when it is asked for, such as a cover. Only the app understands its name                  |
 | `Screen`       | A title, a header of toolbars, content, perhaps a tab bar as navigation, what it opens, and perhaps a notice |
 | `Presentation` | What a screen opens                                                                                          |
 | `Sheet`        | An opened screen, and perhaps its source                                                                     |

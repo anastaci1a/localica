@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -51,8 +53,10 @@ import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Group
+import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Pick
+import io.github.anastaci1a.localica.ui.spec.Picture
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Switch
@@ -252,22 +256,35 @@ private fun Modifier.answers(
         else -> this
     }
 
-/** What [element] shows inside its surface: its icon and its words. [modifier] is for the words. */
+/**
+ * What [element] shows inside its surface: its image and its words. [modifier] is for the words.
+ */
 @Composable
 private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: Stage) {
     val skin = stage.skin
     val appearance = stage.appearance
     val action = element as? Action
-    val icon = action?.icon
-    val alone = icon != null && layout.flow == Flow.Icon
+    val image = action?.image
+    val alone = image is Icon && layout.flow == Flow.Icon
     val subtitle = action?.subtitle ?: (element as? Switch)?.subtitle
-    icon?.let {
-        Image(
-            stage.icons.getOrPut(it) { painterResource(it.resource) },
-            contentDescription = if (alone) element.label else null,
-            Modifier.requiredSize(skin.spacing.icon),
-            colorFilter = ColorFilter.tint(layout.title.color.at(appearance.tone)),
-        )
+    when (image) {
+        is Icon ->
+            Image(
+                stage.icons.getOrPut(image) { painterResource(image.resource) },
+                contentDescription = if (alone) element.label else null,
+                Modifier.requiredSize(skin.spacing.icon),
+                colorFilter = ColorFilter.tint(layout.title.color.at(appearance.tone)),
+            )
+        is Picture ->
+            PictureView(
+                image,
+                stage.pictures,
+                skin.colors.fill.at(appearance.tone),
+                skin.motion,
+                if (layout.flow == Flow.Stack) Modifier.fillMaxWidth().aspectRatio(1f)
+                else Modifier.requiredSize(skin.spacing.picture),
+            )
+        null -> Unit
     }
     if (alone) return
     Column(modifier) {

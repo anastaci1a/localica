@@ -31,6 +31,7 @@ import io.github.anastaci1a.localica.ui.spec.Live
 internal data class Stage(
     val skin: Skin,
     val appearance: Appearance,
+    val pictures: Pictures,
     val live: MutableMap<Id, Float>,
     val places: MutableMap<Id, LayoutCoordinates>,
     val onEvent: (Event) -> Unit,

@@ -59,19 +59,20 @@ import kotlinx.coroutines.launch
 
 /**
  * Shows [screen] in [skin], filling the window, and reports each finished touch through [onEvent].
- * It is the only composable an app calls. Both may change at any moment. See docs/ui_renderer.md.
+ * It is the only composable an app calls. All of these may change at any moment. See
+ * docs/ui_renderer.md.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
+fun Renderer(screen: Screen, skin: Skin, pictures: Pictures, onEvent: (Event) -> Unit) {
     val appearance = Appearance(if (isSystemInDarkTheme()) Tone.Dark else Tone.Light)
     val live = remember { mutableStateMapOf<Id, Float>() }
     val spots = remember { mutableMapOf<Id, LayoutCoordinates>() }
     // The open menu, which the description does not show (P3.1).
     var menu by remember { mutableStateOf<MenuOpen?>(null) }
     val stage =
-        remember(skin, appearance, onEvent) {
-            Stage(skin, appearance, live, spots, onEvent) { owner, group, at ->
+        remember(skin, appearance, pictures, onEvent) {
+            Stage(skin, appearance, pictures, live, spots, onEvent) { owner, group, at ->
                 menu = MenuOpen(owner, group, at)
             }
         }
@@ -93,7 +94,7 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
         Framed(with(page) { read.rest(RectangleShape, null, appearance) }, bar, raised) { room ->
             // Compose keeps the scroll place of a screen that is not shown: RendererTest.
             places.SaveableStateProvider(shown.id.value) {
-                val trail = remember { Trail() }
+                val trail = remember { Trail(pictures.passes) }
                 val list = rememberLazyGridState(prefetchStrategy = trail)
                 Back(list, skin, closes)
                 CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {

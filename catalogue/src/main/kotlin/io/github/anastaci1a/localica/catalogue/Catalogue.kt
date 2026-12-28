@@ -11,6 +11,7 @@ import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Pick
+import io.github.anastaci1a.localica.ui.spec.Picture
 import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Slider
@@ -110,7 +111,7 @@ private val buttons =
                 Action(
                     id = Id("button.delete"),
                     label = "Delete",
-                    icon = Icon(R.drawable.delete),
+                    image = Icon(R.drawable.delete),
                     role = Role.Destructive,
                 ),
                 Action(Id("button.off"), "Switched off", enabled = false),
@@ -172,7 +173,7 @@ private fun rows(state: State) =
                 Action(
                     id = Id("row.full"),
                     label = "A row with everything",
-                    icon = Icon(R.drawable.star),
+                    image = Icon(R.drawable.star),
                     subtitle = "And a second line",
                     detail = "12",
                 ),
@@ -216,7 +217,7 @@ private object LongList : AbstractList<Element>() {
         Action(
             id = Id("item.$index"),
             label = "Item ${index + 1}",
-            icon = Icon(R.drawable.star),
+            image = Picture("$index"),
             subtitle = "A second line",
         )
 }

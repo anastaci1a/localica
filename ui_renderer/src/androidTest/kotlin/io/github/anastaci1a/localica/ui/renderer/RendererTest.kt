@@ -196,12 +196,14 @@ open class Shown {
 
     protected val events = mutableStateListOf<Event>()
 
+    protected open val pictures = Pictures(1) { _, _ -> null }
+
     protected var direction by mutableStateOf(LayoutDirection.Ltr)
 
     protected fun show(skin: () -> Skin = { PlainSkin }, screen: () -> Screen) =
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                Renderer(screen(), skin()) { events += it }
+                Renderer(screen(), skin(), pictures) { events += it }
             }
         }
 
@@ -319,7 +321,11 @@ class BarsTest : Shown() {
         val rows = list(actions(0..99))
         compose.setContent {
             input = LocalInputModeManager.current
-            Renderer(tabs("One", Screen(Id("page"), "Page", content = listOf(rows))), PlainSkin) {
+            Renderer(
+                tabs("One", Screen(Id("page"), "Page", content = listOf(rows))),
+                PlainSkin,
+                pictures,
+            ) {
                 events += it
             }
         }
@@ -359,7 +365,11 @@ class BarsTest : Shown() {
         var left = 0
         compose.setContent {
             BackHandler { left++ }
-            Renderer(Screen(Id("list"), "List", content = listOf(rows(0..99))), PlainSkin) {}
+            Renderer(
+                Screen(Id("list"), "List", content = listOf(rows(0..99))),
+                PlainSkin,
+                pictures,
+            ) {}
         }
         fun page() = compose.onNode(hasScrollToIndexAction()).getUnclippedBoundsInRoot()
         val whole = page()
@@ -940,6 +950,7 @@ class RendererTest : Shown() {
                     Renderer(
                         tabs("One", Screen(Id("page"), "Page", content = content)),
                         PlainSkin,
+                        pictures,
                     ) {}
                 }
             }
@@ -1289,6 +1300,7 @@ class NoticeTest : Shown() {
             Renderer(
                 Screen(app.id, app.title, navigation = app.navigation, notice = notice),
                 Marked,
+                pictures,
             ) {
                 events += it
             }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridPrefetchScope
 import androidx.compose.foundation.lazy.grid.LazyGridPrefetchStrategy
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,11 +38,14 @@ private fun LazyGridLayoutInfo.ahead(index: Int): List<Int> {
 
 /**
  * Lets a page come after its thumb. The page goes to the finger's place when the lines there are
- * built, which Compose does in the time that frames leave. See docs/ui_renderer.md.
+ * built, which Compose does in the time that frames leave. The page [passes] while no line in view
+ * stays at the place it goes to next. See docs/ui_renderer.md.
  */
 @OptIn(ExperimentalFoundationApi::class)
-internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetchStrategy()) :
-    LazyGridPrefetchStrategy by own {
+internal class Trail(
+    private val passes: MutableState<Boolean>,
+    private val own: LazyGridPrefetchStrategy = LazyGridPrefetchStrategy(),
+) : LazyGridPrefetchStrategy by own {
     // Compose gives it to its callbacks alone.
     private lateinit var builder: LazyGridPrefetchScope
 
@@ -87,7 +91,8 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
     /** Takes [list] to the places of the finger, always to the newest. */
     suspend fun follow(list: LazyGridState) {
         // Both, or a drag to the place of the last one would not be seen.
-        snapshotFlow { finger to page }.collect { (to, at) -> if (to != at) go(list, to) }
+        snapshotFlow { finger to page }
+            .collect { (to, at) -> if (to != at) go(list, to) else passes.value = false }
     }
 
     private suspend fun go(list: LazyGridState, to: Float) {
@@ -101,6 +106,9 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
                     info.ahead(
                         index + info.visibleItemsInfo.first().index - list.firstVisibleItemIndex
                     )
+                }
+                ?.also {
+                    passes.value = it.size > info.visibleItemsInfo.run { last().row - first().row }
                 }
                 .orEmpty()
                 .map { builder.scheduleLinePrefetch(it) { left-- } }

@@ -98,6 +98,7 @@ object PlainSkin : Skin {
             gap = ButtonDefaults.IconSpacing,
             touch = 48.dp, // the default of LocalMinimumInteractiveComponentSize
             icon = 24.dp, // ListTokens.ListItemLeadingIconSize
+            picture = 56.dp, // ListTokens.ListItemLeadingImageWidth
             switch = DpSize(52.dp, 32.dp), // SwitchTokens.TrackWidth, TrackHeight
             thumb = 24.dp, // SwitchTokens.SelectedHandleWidth
             track = 16.dp, // SliderTokens.ActiveTrackHeight

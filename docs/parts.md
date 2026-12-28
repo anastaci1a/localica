@@ -1,21 +1,22 @@
 # The parts of the renderer
 
-The [renderer](ui_renderer.md) is one module of nine parts. A part uses exactly the parts in its row, and all of them stand above it, so there is no circle. [`PartsTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/PartsTest.kt) holds the compiled code to this table. Another use needs the same approval as a dependency in `.hull/map.toml`.
+The [renderer](ui_renderer.md) is one module of ten parts. A part uses exactly the parts in its row, and all of them stand above it, so there is no circle. [`PartsTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/PartsTest.kt) holds the compiled code to this table. Another use needs the same approval as a dependency in `.hull/map.toml`.
 
 The test does not see what the compiler copies or drops, such as a constant, an inline function or a type alias.
 
-| Part       | Files                      | Its one job                                                                         | Uses                                          |
-| ---------- | -------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------- |
-| Fingers    | `Sideways.kt`              | Reads what one finger does and tells its caller what it meant                       | nothing                                       |
-| Stage      | `Stage.kt`                 | Is what every part that draws is given, with the ways to draw from it               | nothing                                       |
-| Controls   | `Control.kt`               | Shows a switch or a slider and moves its thumb                                      | Fingers, Stage                                |
-| Page       | `Elements.kt`              | Shows a screen: its title, its groups and each element                              | Controls, Stage                               |
-| Scroll bar | `ScrollBar.kt`, `Trail.kt` | Shows where a page is and lets a finger move it                                     | Stage                                         |
-| Bars       | `Header.kt`                | Shows the header and what floats at an edge of the window                           | Page, Stage                                   |
-| Opening    | `Opening.kt`               | Brings one screen out of its source and back                                        | Page, Stage                                   |
-| Menus      | `MenuOpen.kt`              | Says what the open menu shows and hears, and opens it                               | Opening, Stage                                |
-| Renderer   | `Renderer.kt`              | Lays the parts over each other, keeps what they share, answers Back, times a notice | Bars, Menus, Opening, Page, Scroll bar, Stage |
+| Part       | Files                      | Its one job                                                                                   | Uses                                                    |
+| ---------- | -------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Fingers    | `Sideways.kt`              | Reads what one finger does and tells its caller what it meant                                 | nothing                                                 |
+| Pictures   | `Pictures.kt`              | Keeps the pictures of the app up to a bound, and shows one in a place that never waits for it | nothing                                                 |
+| Stage      | `Stage.kt`                 | Is what every part that draws is given, with the ways to draw from it                         | Pictures                                                |
+| Controls   | `Control.kt`               | Shows a switch or a slider and moves its thumb                                                | Fingers, Stage                                          |
+| Page       | `Elements.kt`              | Shows a screen: its title, its groups and each element                                        | Controls, Pictures, Stage                               |
+| Scroll bar | `ScrollBar.kt`, `Trail.kt` | Shows where a page is and lets a finger move it                                               | Stage                                                   |
+| Bars       | `Header.kt`                | Shows the header and what floats at an edge of the window                                     | Page, Stage                                             |
+| Opening    | `Opening.kt`               | Brings one screen out of its source and back                                                  | Page, Stage                                             |
+| Menus      | `MenuOpen.kt`              | Says what the open menu shows and hears, and opens it                                         | Opening, Stage                                          |
+| Renderer   | `Renderer.kt`              | Lays the parts over each other, keeps what they share, answers Back, times a notice           | Bars, Menus, Opening, Page, Pictures, Scroll bar, Stage |
 
 A part tells one that stands below it through a function it is given, as a tap tells `Renderer` that a menu is wanted.
 
-Renderer makes what parts share, and one part writes each piece: Controls a value under a finger, Page the places and the icons, Renderer the open menu.
+Renderer makes what parts share, and one part writes each piece: Controls a value under a finger, Page the places and the icons, Renderer the open menu. The app makes the pictures, and Scroll bar writes there whether the page passes.

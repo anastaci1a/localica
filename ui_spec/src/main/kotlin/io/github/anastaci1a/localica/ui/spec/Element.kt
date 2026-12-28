@@ -17,7 +17,7 @@ sealed interface Element {
 data class Action(
     override val id: Id,
     override val label: String,
-    val icon: Icon? = null,
+    val image: Image? = null,
     val subtitle: String? = null,
     val detail: String? = null,
     val role: Role = Role.Normal,
