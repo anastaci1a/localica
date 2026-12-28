@@ -37,6 +37,7 @@ data class State(
     val sheet: Boolean = false,
     val asks: Boolean = false,
     val deleted: Boolean = false,
+    val note: Note? = null,
     val chosen: String? = null,
 ) : Serializable {
     private companion object {
@@ -48,6 +49,13 @@ enum class Tab {
     Controls,
     Items,
     Opens,
+}
+
+/** The notices, of which the app shows one at a time (P4.5). */
+enum class Note {
+    Deleted,
+    First,
+    Second,
 }
 
 /** The whole app: a tab bar, and the screen of the chosen tab inside. */
@@ -71,6 +79,7 @@ fun catalogue(state: State): Screen =
                         Tab.Opens -> opens(state)
                     },
             ),
+        notice = state.note?.let(::notice),
     )
 
 private const val PERCENT = 100
@@ -224,8 +233,17 @@ fun next(state: State, event: Event): State =
             }
         is Changed -> changed(state, event.source.value, event.value)
         is Dismissed ->
-            // A sheet that closes takes its dialog along (P3.4).
-            state.copy(sheet = state.sheet && event.source != Id("sheet"), asks = false)
+            when (event.source) {
+                // A sheet that closes takes its dialog along (P3.4).
+                Id("sheet") -> state.copy(sheet = false, asks = false)
+                // There is no clock here, so the end of the first brings the second.
+                catalogue(state).notice?.id ->
+                    state.copy(note = Note.Second.takeIf { state.note == Note.First })
+                deleteRow.id,
+                closeSheet.id -> state.copy(asks = false)
+                // The time of a notice that was replaced or undone may still end.
+                else -> state
+            }
     }
 
 private fun tapped(state: State, id: String): State =
@@ -235,16 +253,7 @@ private fun tapped(state: State, id: String): State =
         "tab.opens" -> state.copy(tab = Tab.Opens)
         "reset" -> State()
         "row.count" -> state.copy(taps = state.taps + 1)
-        "open.sheet" -> state.copy(sheet = true)
-        "sheet.done",
-        "close.confirm" -> state.copy(sheet = false, asks = false)
-        "sheet.ask",
-        "open.delete" -> state.copy(asks = true)
-        "close.keep",
-        "delete.cancel" -> state.copy(asks = false)
-        "delete.confirm" -> state.copy(asks = false, deleted = true)
-        "open.restore" -> state.copy(deleted = false)
-        else -> if (id.startsWith("menu.")) state.copy(chosen = id) else state
+        else -> tappedInOpens(state, id)
     }
 
 private fun changed(state: State, slider: String, value: Float): State =

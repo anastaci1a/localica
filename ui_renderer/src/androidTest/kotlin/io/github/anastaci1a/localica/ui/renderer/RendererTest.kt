@@ -15,10 +15,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.AccessibilityManager
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -81,6 +84,7 @@ import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
+import io.github.anastaci1a.localica.ui.spec.Notice
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Presentation
 import io.github.anastaci1a.localica.ui.spec.Screen
@@ -201,14 +205,14 @@ open class Shown {
             }
         }
 
-    protected fun scrollTo(place: Int) =
-        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(place)
+    /** The page, or what lies over it. The other list is that of a notice. */
+    protected val front = compose.onAllNodes(hasScrollToIndexAction()).onFirst()
+
+    protected fun scrollTo(place: Int) = front.performScrollToIndex(place)
 
     /** Lets the page travel by [way] pixels. */
     protected fun scrollBy(way: Float) =
-        compose.onNode(hasScrollToIndexAction()).performSemanticsAction(SemanticsActions.ScrollBy) {
-            it(0f, way)
-        }
+        front.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, way) }
 
     /** The thumb of the scroll bar, where the skin is [Marked]. */
     protected val bar = compose.onNodeWithTag("${Kind.ScrollThumb}", true)
@@ -1254,5 +1258,101 @@ class OpensTest : Shown() {
         // A submenu is measured anew.
         touch("More") { click() }
         assertEquals(wide, thing().right)
+    }
+}
+
+class NoticeTest : Shown() {
+    private val deleted = Notice(Id("Deleted"), "Deleted", action("Undo"))
+
+    private var notice by mutableStateOf<Notice?>(deleted)
+
+    private var open by mutableStateOf<Presentation?>(null)
+
+    private val stays = PlainSkin.motion.noticeStays.inWholeMilliseconds
+
+    /** A phone that is set to give twice the time to act. */
+    private val patient =
+        object : AccessibilityManager {
+            override fun calculateRecommendedTimeoutMillis(
+                originalTimeoutMillis: Long,
+                containsIcons: Boolean,
+                containsText: Boolean,
+                containsControls: Boolean,
+            ) = if (containsControls) 2 * originalTimeoutMillis else originalTimeoutMillis
+        }
+
+    private fun showNotice() = compose.setContent {
+        CompositionLocalProvider(LocalAccessibilityManager provides patient) {
+            val rows = list(List(60) { owner("Row $it") })
+            val page = Screen(Id("page"), "Page", content = listOf(rows), opens = open)
+            val app = tabs("One", page)
+            Renderer(
+                Screen(app.id, app.title, navigation = app.navigation, notice = notice),
+                Marked,
+            ) {
+                events += it
+            }
+        }
+    }
+
+    /** What is said by itself. */
+    private fun said() =
+        compose
+            .onNode(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            )
+            .getUnclippedBoundsInRoot()
+
+    private fun pass(time: Long, vararg heard: String) {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(time)
+        assertEquals(heard.map { Dismissed(Id(it)) }, events.toList())
+    }
+
+    @Test
+    fun theTimeOfANoticeCountsOnceAndAnotherHasItsOwn() {
+        showNotice()
+        pass(stays)
+        notice = Notice(deleted.id, "In other words", deleted.action)
+        pass(stays / 2)
+        pass(stays, "Deleted")
+        notice = Notice(Id("Next"), "Next")
+        pass(stays * 2, "Deleted", "Next")
+    }
+
+    @Test
+    fun aNoticeBlocksNothingAndHidesNeitherTheTabsNorTheEndOfThePage() {
+        showNotice()
+        assertTrue(said().bottom < bounds("One").top)
+        touch("One") { click() }
+        scrollBy(100_000f)
+        assertTrue(bounds("Row 59").bottom <= said().top)
+        assertTrue(bar.getUnclippedBoundsInRoot().bottom <= said().top)
+        // Back brings the page to its top. The menu stays when the notice goes.
+        pressBack()
+        touch("Row 1") { click() }
+        touch("Undo") { click() }
+        notice = null
+        compose.onNodeWithText("Copy").assertExists()
+        pressBack()
+        lacks("Copy")
+        assertEquals(listOf(Tapped(Id("One")), Tapped(Id("Undo"))), events.toList())
+    }
+
+    @Test
+    fun aNoticeAndWhatOpensHideNoButtonOfEachOther() {
+        showNotice()
+        for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
+            open = opened(kind, 40)
+            notice = deleted
+            front.performScrollToNode(hasText("OK"))
+            val high = bounds("OK").bottom
+            assertTrue(high < said().top)
+            for (name in listOf("OK", "Undo")) touch(name) { click() }
+            assertEquals(listOf("OK", "Undo").map { Tapped(Id(it)) }, events.toList())
+            events.clear()
+            notice = null
+            assertTrue(bounds("OK").bottom > high)
+        }
     }
 }

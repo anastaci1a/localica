@@ -8,6 +8,7 @@ import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Pick
+import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Switched
@@ -24,14 +25,18 @@ class CatalogueTest {
     private val every =
         Tab.entries.map { used.copy(tab = it) } +
             listOf(opens.copy(asks = true), opens.copy(deleted = true)) +
+            Note.entries.map { opens.copy(note = it) } +
             listOf(false, true).map { opens.copy(sheet = true, asks = it) }
 
+    private fun screens(state: State): List<Screen> =
+        generateSequence(catalogue(state)) { it.navigation?.inside ?: it.opens?.shows }.toList()
+
     private fun elements(state: State): List<Element> =
-        generateSequence(catalogue(state)) { it.navigation?.inside ?: it.opens?.shows }
+        screens(state)
             .flatMap { it.header + it.content + listOfNotNull(it.navigation) }
             .flatMap { it.elements }
             .map { if (it is Following) it.live.of(it.live.rest) else it }
-            .toList()
+            .plus(listOfNotNull(catalogue(state).notice?.action))
 
     @Test
     fun noScreenHasAProblem() {
@@ -66,26 +71,41 @@ class CatalogueTest {
         assertEquals(mapOf("reset" to State(), "row.count" to used.copy(taps = 4)), answers)
     }
 
+    private fun State.after(tap: String): State {
+        val actions = elements(this).filterIsInstance<Action>()
+        assertTrue(tap, (actions + actions.flatMap { it.menu }).any { it.id == Id(tap) })
+        return next(this, Tapped(Id(tap)))
+    }
+
     @Test
     fun whatOpensClosesAgain() {
-        fun State.after(tap: String): State {
-            val actions = elements(this).filterIsInstance<Action>()
-            assertTrue(tap, (actions + actions.flatMap { it.menu }).any { it.id == Id(tap) })
-            return next(this, Tapped(Id(tap)))
-        }
+        fun State.dismissed() = next(this, Dismissed(screens(this).last().id))
         val sheet = opens.after("open.sheet")
         assertEquals(opens, sheet.after("sheet.done"))
+        assertEquals(opens, sheet.dismissed())
         val question = sheet.after("sheet.ask")
         assertEquals(sheet, question.after("close.keep"))
-        assertEquals(sheet, next(question, Dismissed(Id("dialog.close"))))
+        assertEquals(sheet, question.dismissed())
         assertEquals(opens, question.after("close.confirm"))
         assertEquals(opens, next(question, Dismissed(Id("sheet"))))
         val asked = opens.after("open.delete")
         assertEquals(opens, asked.after("delete.cancel"))
-        assertEquals(opens, next(asked, Dismissed(Id("dialog.delete"))))
+        assertEquals(opens, asked.dismissed())
         val deleted = asked.after("delete.confirm")
-        assertEquals(opens.copy(deleted = true), deleted)
+        assertEquals(opens.copy(deleted = true, note = Note.Deleted), deleted)
         assertEquals(opens, deleted.after("open.restore"))
         assertEquals("menu.sheet.copy", sheet.after("menu.sheet.copy").chosen)
+    }
+
+    @Test
+    fun aNoticeEndsWithItsTimeOrItsUndoAndLeavesWhatIsOpen() {
+        fun State.timeUp() = next(this, Dismissed(checkNotNull(catalogue(this).notice).id))
+        val deleted = opens.after("open.delete").after("delete.confirm")
+        assertEquals(opens, deleted.after("notice.undo"))
+        assertEquals(deleted.copy(note = null), deleted.timeUp())
+        val open = deleted.after("open.notices").after("open.sheet").after("sheet.ask")
+        // The time of the one it replaced may still end.
+        val late = next(open, Dismissed(Id("notice.deleted")))
+        assertEquals(open.copy(note = null), late.timeUp().timeUp())
     }
 }

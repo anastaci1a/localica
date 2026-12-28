@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -18,20 +19,26 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.GroupKind
@@ -39,10 +46,15 @@ import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.spec.Dismissed
+import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Id
+import io.github.anastaci1a.localica.ui.spec.Notice
 import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Text
+import io.github.anastaci1a.localica.ui.spec.Toolbar
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -77,41 +89,100 @@ fun Renderer(screen: Screen, skin: Skin, onEvent: (Event) -> Unit) {
         else innermost?.let { { onEvent(Dismissed(it.shows.id)) } }
     // What something covers is not read.
     val read = if (closes == null) Modifier else Modifier.clearAndSetSemantics {}
-    Framed(with(page) { read.fillMaxSize().rest(RectangleShape, null, appearance) }) { room ->
-        // Compose keeps the scroll place of a screen that is not shown: RendererTest.
-        places.SaveableStateProvider(shown.id.value) {
-            val trail = remember { Trail() }
-            val list = rememberLazyGridState(prefetchStrategy = trail)
-            Back(list, skin, closes)
-            CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
-                ScrollBar(list, trail, stage, room) {
-                    Page(shown, list, stage, page, room, Modifier.fillMaxSize()) {
-                        // The room of the large title is as high as the bar, so the title is docked
-                        // when the page has moved by it. Read while measured, so it is never late.
-                        val above = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
-                        Layout { _, _ ->
-                            layout(
-                                0,
-                                room.calculateTopPadding().roundToPx() - above.getTop(this),
-                            ) {}
+    Noticed(screen.notice, stage) { bar, raised ->
+        Framed(with(page) { read.rest(RectangleShape, null, appearance) }, bar, raised) { room ->
+            // Compose keeps the scroll place of a screen that is not shown: RendererTest.
+            places.SaveableStateProvider(shown.id.value) {
+                val trail = remember { Trail() }
+                val list = rememberLazyGridState(prefetchStrategy = trail)
+                Back(list, skin, closes)
+                CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
+                    ScrollBar(list, trail, stage, room) {
+                        Page(shown, list, stage, page, room, Modifier.fillMaxSize()) {
+                            // The large title has a room as high as the bar, so it is docked when
+                            // the page has moved by that. Read while measured, so never late.
+                            val above = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
+                            Layout { _, _ ->
+                                layout(
+                                    0,
+                                    room.calculateTopPadding().roundToPx() - above.getTop(this),
+                                ) {}
+                            }
                         }
                     }
                 }
+                Header(shown, list, stage)
             }
-            Header(shown, list, stage)
+            Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, stage, Modifier) { floor ->
+                for (tabs in screens.mapNotNull { it.navigation }) Strip(tabs, floor, stage)
+            }
         }
-        Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, stage, Modifier) { floor ->
-            for (tabs in screens.mapNotNull { it.navigation }) Strip(tabs, floor, stage)
+        Opening(sheet, stage, raised, covered = menu != null || dialog != null)
+        Menus(open, innermost?.surface ?: page, stage, raised) { event ->
+            menu?.after(event)?.let { (next, heard) ->
+                menu = next
+                heard?.let(onEvent)
+            }
         }
+        Opening(dialog, stage, raised, covered = menu != null)
     }
-    Opening(sheet, stage, covered = menu != null || dialog != null)
-    Menus(open, innermost?.surface ?: page, stage) { event ->
-        menu?.after(event)?.let { (next, heard) ->
-            menu = next
-            heard?.let(onEvent)
-        }
+}
+
+/**
+ * Shows [notice] in front of [content]. It rests on `bar`, the height of the tab bar, which
+ * [content] fills in. All else ends above `raised`, which reaches to the top of the notice.
+ */
+@Composable
+private fun Noticed(
+    notice: Notice?,
+    stage: Stage,
+    content: @Composable (bar: MutableState<Dp>, raised: PaddingValues) -> Unit,
+) {
+    val skin = stage.skin
+    val bar = remember { mutableStateOf(0.dp) }
+    var tall by remember { mutableStateOf(0.dp) }
+    val lift by
+        animateDpAsState(
+            if (notice == null) 0.dp else bar.value + skin.spacing.edge + tall,
+            skin.motion.move(),
+        )
+    // The skin's spring may swing below 0, which no padding may.
+    content(bar, remember { floor { maxOf(lift, 0.dp) } })
+    val screen = notice?.run {
+        val words = ElementList(id, listOf(Text(id, title)))
+        val button = action?.let { Toolbar(id, listOf(it)) }
+        Screen(id, title, content = listOfNotNull(words, button))
     }
-    Opening(dialog, stage, covered = menu != null)
+    val shown = screen?.let { Opened(Kind.Notice, it, null, skin.materials.content, skin) }
+    val density = LocalDensity.current
+    val measured = Modifier.onSizeChanged { tall = with(density) { it.height.toDp() } }
+    Opening(shown, stage, remember { floor { bar.value } }, covered = false, measured)
+    if (notice != null) Timed(notice, stage)
+}
+
+/** Room at the bottom as high as [height], which is read while a thing is measured. */
+private fun floor(height: () -> Dp): PaddingValues =
+    object : PaddingValues by PaddingValues() {
+        override fun calculateBottomPadding() = height()
+    }
+
+/** Reports once that the time of [notice] is up, however often it is described meanwhile. */
+@Composable
+private fun Timed(notice: Notice, stage: Stage) {
+    val hears by rememberUpdatedState(stage.onEvent)
+    val phone = LocalAccessibilityManager.current
+    LaunchedEffect(notice.id) {
+        val stays = stage.skin.motion.noticeStays.inWholeMilliseconds
+        // The phone's setting for more time to read and to act.
+        delay(
+            phone?.calculateRecommendedTimeoutMillis(
+                stays,
+                containsText = true,
+                containsControls = notice.action != null,
+            ) ?: stays
+        )
+        hears(Dismissed(notice.id))
+    }
 }
 
 /**
@@ -135,27 +206,33 @@ private fun clear(room: PaddingValues): BringIntoViewSpec {
 
 /**
  * Lays the first thing in [content] over the whole window, and the other two over it, at the top
- * and at the bottom. The first is given the room to leave for them.
+ * and at the bottom. The first is given the room to leave for them, and for what is [raised]. The
+ * height of the last is kept in [bar].
  */
 @Composable
-private fun Framed(modifier: Modifier, content: @Composable (room: PaddingValues) -> Unit) {
+private fun Framed(
+    modifier: Modifier,
+    bar: MutableState<Dp>,
+    raised: PaddingValues,
+    content: @Composable (room: PaddingValues) -> Unit,
+) {
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
     var top by remember { mutableStateOf(0.dp) }
-    var bottom by remember { mutableStateOf(0.dp) }
     val room =
         remember(sides) {
             object : PaddingValues by sides {
                 override fun calculateTopPadding() = top
 
-                override fun calculateBottomPadding() = bottom
+                override fun calculateBottomPadding() =
+                    maxOf(bar.value, raised.calculateBottomPadding())
             }
         }
-    Layout({ content(room) }, modifier) { (page, header, tabs), constraints ->
+    Layout({ content(room) }, modifier.fillMaxSize()) { (page, header, tabs), constraints ->
         // The page reads the room while it is measured, so the bars come first: RendererTest.
         val above = header.measure(constraints.copy(minHeight = 0))
         val below = tabs.measure(constraints.copy(minHeight = 0))
         top = above.height.toDp()
-        bottom = below.height.toDp()
+        bar.value = below.height.toDp()
         val whole = page.measure(constraints)
         layout(whole.width, whole.height) {
             whole.place(0, 0)

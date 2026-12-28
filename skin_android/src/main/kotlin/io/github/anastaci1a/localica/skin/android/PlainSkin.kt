@@ -107,6 +107,7 @@ object PlainSkin : Skin {
             menu = 280.dp, // DropdownMenuItemDefaultMaxWidth in Menu.kt
             sheet = 640.dp, // BottomSheetDefaults.SheetMaxWidth
             dialog = 560.dp, // DialogMaxWidth in AlertDialog.kt
+            notice = 600.dp, // ContainerMaxWidth in Snackbar.kt
         )
 
     private val control = RoundedCornerShape(spacing.touch / 2)
@@ -118,6 +119,7 @@ object PlainSkin : Skin {
     override val motion =
         object : Motion {
             override val stay = 1500.milliseconds // BasicTooltipDefaults.TooltipDuration
+            override val noticeStays = 4000.milliseconds // SnackbarDuration.Short, SnackbarHost.kt
 
             // StandardMotionTokens.SpringDefaultSpatialDamping, SpringDefaultSpatialStiffness
             override fun <T> move(): FiniteAnimationSpec<T> =
@@ -127,4 +129,5 @@ object PlainSkin : Skin {
     override val menu = Place.Beside
     override val sheet = Place.Fixed(BiasAlignment(0f, 0f))
     override val dialog = Place.Fixed(BiasAlignment(0f, 1f))
+    override val notice = dialog
 }

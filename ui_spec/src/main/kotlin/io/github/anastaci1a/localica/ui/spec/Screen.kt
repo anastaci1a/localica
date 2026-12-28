@@ -9,16 +9,25 @@ package io.github.anastaci1a.localica.ui.spec
 /**
  * One screen: its name and what each of its areas holds. A screen with a tab bar as its
  * [navigation] shows the screen inside that, and holds nothing else. Its own title is then not
- * shown. What it [opens] lies over it for as long as it is described (P3.1). See docs/ui_spec.md.
+ * shown. What it [opens] lies over it for as long as it is described (P3.1), and so does the
+ * [notice] of the outermost screen, over everything. See docs/ui_spec.md.
  */
 class Screen(
     val id: Id,
     val title: String,
     val header: List<Toolbar> = emptyList(),
-    val content: List<Group> = emptyList(),
+    val content: List<PageGroup> = emptyList(),
     val navigation: TabBar? = null,
     val opens: Presentation? = null,
+    val notice: Notice? = null,
 )
+
+/**
+ * A few words that something worked, and the one [action] that takes it back (P4.5, P7.4). Its time
+ * is up at [Dismissed]. One with another id is another notice, with its own time. See
+ * docs/ui_spec.md.
+ */
+class Notice(val id: Id, val title: String, val action: Action? = null)
 
 /**
  * A screen that lies open over the screen that names it. A tap beside it and Back report
@@ -45,6 +54,9 @@ sealed interface Group {
     val title: String?
 }
 
+/** A group that a page can hold: any but a tab bar. */
+sealed interface PageGroup : Group
+
 /**
  * A list. [elements] is asked for its size and for one element at a time, by place, so it may be
  * any list, however long. With [columns] they are tiles, so many side by side, and rows while that
@@ -55,14 +67,14 @@ class ElementList(
     override val elements: List<Element>,
     override val title: String? = null,
     val columns: Live<Int>? = null,
-) : Group
+) : PageGroup
 
 /** A toolbar, which holds only actions. See docs/ui_spec.md. */
 class Toolbar(
     override val id: Id,
     override val elements: List<Action>,
     override val title: String? = null,
-) : Group
+) : PageGroup
 
 /** A tab bar, with the screen of the chosen tab [inside]. See docs/ui_spec.md. */
 class TabBar(override val id: Id, override val elements: List<Pick>, val inside: Screen) : Group {

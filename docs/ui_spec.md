@@ -6,16 +6,16 @@ The language in which an app says what is on a screen. It is plain Kotlin data, 
 
 A screen is a value (P1.1 of the [principles](principles.md)). It has areas, an area has groups, and a group has elements. The group decides how its elements look, so an `Action` is a button in a toolbar and a row in a list.
 
-| Contract line    | The description                                                                                                                                                                                            |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say what is on a screen and what each thing is called                                                                                                                                                      |
-| Given            | Ids, words, icons and values from the app                                                                                                                                                                  |
-| Can be           | A screen with a header and content, or one with a tab bar and the chosen tab's screen inside. The one that shows may open a sheet or a dialog, and the sheet a dialog                                      |
-| Reports          | An `Event` when a finger is done, none while it moves (P3.3)                                                                                                                                               |
-| Always true      | It names no look. A slider's value lies between 0 and 1. A part appears at most once, and only on a kind that has it                                                                                       |
-| Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, and each event is answered                                                                                            |
-| How it is proven | By the types. `Group`, `Element` and `Event` are sealed, parts and areas are named fields, a header, a toolbar and a tab bar take only what belongs there, and a slider's constructor refuses other values |
-| How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else                                               |
+| Contract line    | The description                                                                                                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say what is on a screen and what each thing is called                                                                                                                                                                   |
+| Given            | Ids, words, icons and values from the app                                                                                                                                                                               |
+| Can be           | A screen with a header and content, or one with a tab bar and the chosen tab's screen inside. The one that shows may open a sheet or a dialog, and the sheet a dialog. The outermost may hold a notice                  |
+| Reports          | An `Event` when a finger is done, none while it moves (P3.3), and one when a notice's time is up                                                                                                                        |
+| Always true      | It names no look. A slider's value lies between 0 and 1. A part appears at most once, and only on a kind that has it                                                                                                    |
+| Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, and each event is answered                                                                                                         |
+| How it is proven | By the types. `Group`, `Element` and `Event` are sealed, parts and areas are named fields, the content, a header, a toolbar and a tab bar take only what belongs there, and a slider's constructor refuses other values |
+| How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else                                                            |
 
 A list may have `columns`: how many of its elements are side by side. At 1 they are rows, above that they are tiles. The number is live, so the page follows while a finger moves the slider that sets it.
 
@@ -35,6 +35,19 @@ A screen says with `opens` what lies open over it. How that comes and goes is up
 | How it is judged | By reading a screen                                                                                                                                         |
 
 A source that is not in view is no fault, and `problems` does not check it. The sheet then comes from the middle of its own place.
+
+The outermost screen says with `notice` that something worked. It is not one of the things a screen `opens`, because it blocks nothing and can be there together with one of them.
+
+| Contract line    | `Notice`                                                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Job              | Say in a few words that something worked, and offer to take it back (P7.4)                                                                                   |
+| Given            | An id, a title and perhaps one `Action`                                                                                                                      |
+| Can be           | With an action or without                                                                                                                                    |
+| Reports          | `Tapped` with the id of its action. `Dismissed` with its own id when its time is up                                                                          |
+| Always true      | There is one for the whole app (P4.5). It is there for as long as it is described (P3.1). Its time is counted once for its id, however often it is described |
+| Relies on        | The app: it answers `Dismissed`, or the notice stays. Another notice has another id                                                                          |
+| How it is proven | By the type, by the rules of `problems` below, and by the [renderer's tests](opening.md#a-notice)                                                            |
+| How it is judged | By reading a screen                                                                                                                                          |
 
 An `Action` may have a `menu`: a list of actions. A tap on it then opens the menu, and the app hears only the item that was chosen. It cannot open the menu or see that it is open (P3.1).
 
@@ -74,17 +87,17 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 | How it is proven | [`ProblemsTest`](../ui_spec/src/test/kotlin/io/github/anastaci1a/localica/ui/spec/ProblemsTest.kt)          |
 | How it is judged | Not by eye                                                                                                  |
 
-1. An id is used once: by a screen, a group, an element or an item of a menu.
-2. A label is not blank.
+1. An id is used once: by a screen, a group, an element, an item of a menu or a notice.
+2. No label is blank, and no title of a screen or a notice.
 3. Exactly one pick of a tab bar is selected.
 4. A list holds no pick.
-5. The content holds no tab bar.
-6. A screen with a tab bar has no header and no content, because they would not be shown.
-7. Only one list of a screen has columns.
-8. A screen with a tab bar opens nothing. The one inside does.
-9. An opened screen holds only content: no header and no tab bar.
-10. A sheet opens only a dialog, and a dialog opens nothing.
-11. An item of a submenu has no menu, and neither has an action in a dialog.
+5. A screen with a tab bar has no header and no content, because they would not be shown.
+6. Only one list of a screen has columns.
+7. A screen with a tab bar opens nothing. The one inside does.
+8. An opened screen holds only content: no header and no tab bar.
+9. A sheet opens only a dialog, and a dialog opens nothing.
+10. Only the outermost screen holds a notice.
+11. An item of a submenu has no menu, and neither has an action in a dialog or a notice.
 
 ## Usage
 
@@ -119,6 +132,12 @@ val question = Screen(Id("question"), "Forget this network?")
 val opens = Dialog(question)
 ```
 
+A notice is there while the state says so, and `Dismissed` changes that too:
+
+```kotlin
+val notice = Notice(Id("forgotten"), "The network is forgotten", Action(Id("undo"), "Undo"))
+```
+
 An action with a menu needs no state. `Tapped` names the chosen item:
 
 ```kotlin
@@ -136,34 +155,36 @@ A group's elements may be any `List`. An app with many thousand things gives a l
 
 ## Interface
 
-| Name           | What it is                                                                                    |
-| -------------- | --------------------------------------------------------------------------------------------- |
-| `Id`           | The name of one thing                                                                         |
-| `Icon`         | A picture the app supplies, named by its drawable number                                      |
-| `Screen`       | A title, a header of toolbars, content, perhaps a tab bar as navigation, and what it opens    |
-| `Presentation` | What a screen opens                                                                           |
-| `Sheet`        | An opened screen, and perhaps its source                                                      |
-| `Dialog`       | An opened screen without a source                                                             |
-| `Group`        | Elements that belong together: one of the three below                                         |
-| `ElementList`  | Any elements but picks, perhaps with columns                                                  |
-| `Toolbar`      | Actions, in the header or the content                                                         |
-| `TabBar`       | Picks, and the screen of the chosen one inside                                                |
-| `Element`      | One thing in a group: one of the six below                                                    |
-| `Action`       | Something to tap, perhaps with a menu. Reports `Tapped`                                       |
-| `Switch`       | On or off by itself. Reports `Switched`                                                       |
-| `Pick`         | One of its group. Reports `Tapped`                                                            |
-| `Slider`       | A value from 0 to 1, with a sort and perhaps steps. Reports `Changed`                         |
-| `Text`         | Words to read. Reports nothing                                                                |
-| `Following`    | An element that follows a slider or a switch                                                  |
-| `Live`         | What follows from a slider or a switch                                                        |
-| `Sort`         | What the value of a slider is: a plain value, a level or a progress                           |
-| `Role`         | What an action means: normal, primary or destructive                                          |
-| `Event`        | What the app hears: one of the four below, with the id of its element or of the opened screen |
-| `Tapped`       | An action, an item of a menu or a pick was tapped                                             |
-| `Switched`     | A switch was set to the other side                                                            |
-| `Changed`      | A slider was set to another value                                                             |
-| `Dismissed`    | An opened screen was asked to close                                                           |
-| `problems`     | The rules a screen breaks                                                                     |
+| Name           | What it is                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `Id`           | The name of one thing                                                                                        |
+| `Icon`         | A picture the app supplies, named by its drawable number                                                     |
+| `Screen`       | A title, a header of toolbars, content, perhaps a tab bar as navigation, what it opens, and perhaps a notice |
+| `Presentation` | What a screen opens                                                                                          |
+| `Sheet`        | An opened screen, and perhaps its source                                                                     |
+| `Dialog`       | An opened screen without a source                                                                            |
+| `Notice`       | Words that something worked, and perhaps one action                                                          |
+| `Group`        | Elements that belong together: one of the three below                                                        |
+| `PageGroup`    | A group that the content can hold: a list or a toolbar                                                       |
+| `ElementList`  | Any elements but picks, perhaps with columns                                                                 |
+| `Toolbar`      | Actions, in the header or the content                                                                        |
+| `TabBar`       | Picks, and the screen of the chosen one inside                                                               |
+| `Element`      | One thing in a group: one of the six below                                                                   |
+| `Action`       | Something to tap, perhaps with a menu. Reports `Tapped`                                                      |
+| `Switch`       | On or off by itself. Reports `Switched`                                                                      |
+| `Pick`         | One of its group. Reports `Tapped`                                                                           |
+| `Slider`       | A value from 0 to 1, with a sort and perhaps steps. Reports `Changed`                                        |
+| `Text`         | Words to read. Reports nothing                                                                               |
+| `Following`    | An element that follows a slider or a switch                                                                 |
+| `Live`         | What follows from a slider or a switch                                                                       |
+| `Sort`         | What the value of a slider is: a plain value, a level or a progress                                          |
+| `Role`         | What an action means: normal, primary or destructive                                                         |
+| `Event`        | What the app hears: one of the four below, with the id of its element, of the opened screen or of the notice |
+| `Tapped`       | An action, an item of a menu or a pick was tapped                                                            |
+| `Switched`     | A switch was set to the other side                                                                           |
+| `Changed`      | A slider was set to another value                                                                            |
+| `Dismissed`    | An opened screen was asked to close, or the time of a notice is up                                           |
+| `problems`     | The rules a screen breaks                                                                                    |
 
 ## Dependencies
 

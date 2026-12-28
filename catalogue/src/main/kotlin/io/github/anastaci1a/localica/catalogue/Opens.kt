@@ -5,6 +5,7 @@ import io.github.anastaci1a.localica.ui.spec.Dialog
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
+import io.github.anastaci1a.localica.ui.spec.Notice
 import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Sheet
@@ -40,7 +41,7 @@ fun opens(state: State): Screen =
                 ),
                 ElementList(
                     id = Id("opens.openers"),
-                    title = "Sheet and dialog",
+                    title = "Sheet, dialog and notice",
                     elements =
                         listOf(
                             Action(Id("open.sheet"), "Open a sheet"),
@@ -54,6 +55,11 @@ fun opens(state: State): Screen =
                                     role = Role.Destructive,
                                 )
                             },
+                            Action(
+                                id = Id("open.notices"),
+                                label = "Show two notices",
+                                subtitle = "Open a menu while the first one waits",
+                            ),
                             Text(
                                 Id("chosen"),
                                 "Chosen in a menu: ${state.chosen ?: "nothing yet"}",
@@ -137,7 +143,7 @@ private fun sheet(state: State) =
             },
     )
 
-private val deleteRow =
+internal val deleteRow =
     Screen(
         id = Id("dialog.delete"),
         title = "Delete this row?",
@@ -145,7 +151,7 @@ private val deleteRow =
             listOf(
                 ElementList(
                     id = Id("delete.words"),
-                    elements = listOf(Text(Id("delete.text"), "You can bring it back.")),
+                    elements = listOf(Text(Id("delete.text"), "A notice lets you undo it.")),
                 ),
                 Toolbar(
                     id = Id("delete.actions"),
@@ -158,7 +164,7 @@ private val deleteRow =
             ),
     )
 
-private val closeSheet =
+internal val closeSheet =
     Screen(
         id = Id("dialog.close"),
         title = "Close the sheet?",
@@ -174,3 +180,29 @@ private val closeSheet =
                 )
             ),
     )
+
+/** The notice for each [note], over every tab. */
+internal fun notice(note: Note) =
+    when (note) {
+        Note.Deleted ->
+            Notice(Id("notice.deleted"), "The row is deleted", Action(Id("notice.undo"), "Undo"))
+        Note.First -> Notice(Id("notice.first"), "The first of two notices")
+        Note.Second -> Notice(Id("notice.second"), "The second of two notices")
+    }
+
+/** The answer to a tap on what this tab describes, or on a notice. */
+internal fun tappedInOpens(state: State, id: String): State =
+    when (id) {
+        "open.sheet" -> state.copy(sheet = true)
+        "sheet.done",
+        "close.confirm" -> state.copy(sheet = false, asks = false)
+        "sheet.ask",
+        "open.delete" -> state.copy(asks = true)
+        "close.keep",
+        "delete.cancel" -> state.copy(asks = false)
+        "delete.confirm" -> state.copy(asks = false, deleted = true, note = Note.Deleted)
+        "notice.undo",
+        "open.restore" -> state.copy(deleted = false, note = null)
+        "open.notices" -> state.copy(note = Note.First)
+        else -> if (id.startsWith("menu.")) state.copy(chosen = id) else state
+    }

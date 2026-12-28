@@ -12,8 +12,9 @@ import kotlin.time.Duration
 
 /**
  * How everything looks and moves. A skin gives six basics, and a recipe for every kind follows from
- * them (P2.1). It also says once for the whole app where a [menu], a [sheet] and a [dialog] rest.
- * It holds no state and has no composable function (P2.3). See docs/ui_skin.md.
+ * them (P2.1). It also says once for the whole app where a [menu], a [sheet], a [dialog] and a
+ * [notice] rest, the notice at the bottom. It holds no state and has no composable function (P2.3).
+ * See docs/ui_skin.md.
  */
 interface Skin {
     val materials: Materials
@@ -25,6 +26,7 @@ interface Skin {
     val menu: Place
     val sheet: Place.Fixed
     val dialog: Place.Fixed
+    val notice: Place.Fixed
 
     /** How [kind] looks in [context]. A skin replaces this only where the default is not enough. */
     fun recipe(kind: Kind, context: Context): Recipe = defaultRecipe(this, kind, context)
@@ -105,8 +107,8 @@ data class Colors(
 )
 
 /**
- * Every size and gap a skin has. No recipe and no screen holds another one. A [menu], a [sheet] and
- * a [dialog] are that wide where the window allows it.
+ * Every size and gap a skin has. No recipe and no screen holds another one. A [menu], a [sheet], a
+ * [dialog] and a [notice] are that wide where the window allows it.
  */
 data class Spacing(
     val edge: Dp,
@@ -122,11 +124,13 @@ data class Spacing(
     val menu: Dp,
     val sheet: Dp,
     val dialog: Dp,
+    val notice: Dp,
 )
 
-/** How things travel, and how long a scroll bar stays. Times belong to the skin (P2.4). */
+/** How things travel, and how long a scroll bar and a notice stay. Times are the skin's (P2.4). */
 interface Motion {
     val stay: Duration
+    val noticeStays: Duration
 
     fun <T> move(): FiniteAnimationSpec<T>
 }

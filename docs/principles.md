@@ -2,16 +2,16 @@
 
 Eight principles carry everything else. Every rule below follows from one of them. A new case is settled by asking which principle it falls under, before any rule is added.
 
-| No. | Principle                                                 | What it means                                                                                                                       |
-| --- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| P1  | The app says what, never how                              | A screen is data: what things are and what they are called. It has no field for a size, a color, a material or a movement.          |
-| P2  | The skin says how, from a few basics                      | Look and feel are a skin, separate from the UI system. A skin gives six basics and three places, and everything above them follows. |
-| P3  | The description wins                                      | What is shown moves toward what the app describes. Nothing stays that the description does not contain.                             |
-| P4  | One thing stays one thing                                 | What has the same id is the same thing, wherever it is shown. What names the same place shares it.                                  |
-| P5  | Nothing jumps                                             | Every change starts from where things are and from how fast they move.                                                              |
-| P6  | A touch acts on what was seen, and a finger has one owner | Nothing is hit that was not under the finger when it landed, and no two things fight over one finger.                               |
-| P7  | One way for each thing                                    | Whatever happens in more than one place is built once and used everywhere.                                                          |
-| P8  | Proven, or judged by eye, never guessed                   | Each part says how we know it is right. Nothing is right because it was assumed.                                                    |
+| No. | Principle                                                 | What it means                                                                                                                      |
+| --- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| P1  | The app says what, never how                              | A screen is data: what things are and what they are called. It has no field for a size, a color, a material or a movement.         |
+| P2  | The skin says how, from a few basics                      | Look and feel are a skin, separate from the UI system. A skin gives six basics and four places, and everything above them follows. |
+| P3  | The description wins                                      | What is shown moves toward what the app describes. Nothing stays that the description does not contain.                            |
+| P4  | One thing stays one thing                                 | What has the same id is the same thing, wherever it is shown. What names the same place shares it.                                 |
+| P5  | Nothing jumps                                             | Every change starts from where things are and from how fast they move.                                                             |
+| P6  | A touch acts on what was seen, and a finger has one owner | Nothing is hit that was not under the finger when it landed, and no two things fight over one finger.                              |
+| P7  | One way for each thing                                    | Whatever happens in more than one place is built once and used everywhere.                                                         |
+| P8  | Proven, or judged by eye, never guessed                   | Each part says how we know it is right. Nothing is right because it was assumed.                                                   |
 
 ## P1. The app says what, never how
 
@@ -29,7 +29,7 @@ Eight principles carry everything else. Every rule below follows from one of the
 
 | No.  | Rule                                                                                                                                                                                                                                                                                                      |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P2.1 | Glass is one skin. A skin gives materials, shapes, text styles, colors, spacing and motion, and says once where every menu, every sheet and every dialog rests. A recipe for every kind follows from these, and a skin replaces a recipe only where the default is not good enough.                       |
+| P2.1 | Glass is one skin. A skin gives materials, shapes, text styles, colors, spacing and motion, and says once where every menu, every sheet, every dialog and every notice rests. A recipe for every kind follows from these, and a skin replaces a recipe only where the default is not good enough.         |
 | P2.2 | Touch, appearing and changing content belong to the material.                                                                                                                                                                                                                                             |
 | P2.3 | A skin remembers nothing, so it can be changed while something moves.                                                                                                                                                                                                                                     |
 | P2.4 | Times belong to the skin: the springs, the ease and time of an automatic scroll, and how long a hold takes, which the skin also shows as the lift.                                                                                                                                                        |

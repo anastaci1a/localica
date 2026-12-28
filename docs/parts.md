@@ -4,17 +4,17 @@ The [renderer](ui_renderer.md) is one module of nine parts. A part uses exactly 
 
 The test does not see what the compiler copies or drops, such as a constant, an inline function or a type alias.
 
-| Part       | Files                      | Its one job                                                           | Uses                                          |
-| ---------- | -------------------------- | --------------------------------------------------------------------- | --------------------------------------------- |
-| Fingers    | `Sideways.kt`              | Reads what one finger does and tells its caller what it meant         | nothing                                       |
-| Stage      | `Stage.kt`                 | Is what every part that draws is given, with the ways to draw from it | nothing                                       |
-| Controls   | `Control.kt`               | Shows a switch or a slider and moves its thumb                        | Fingers, Stage                                |
-| Page       | `Elements.kt`              | Shows a screen: its title, its groups and each element                | Controls, Stage                               |
-| Scroll bar | `ScrollBar.kt`, `Trail.kt` | Shows where a page is and lets a finger move it                       | Stage                                         |
-| Bars       | `Header.kt`                | Shows the header and what floats at an edge of the window             | Page, Stage                                   |
-| Opening    | `Opening.kt`               | Brings one screen out of its source and back                          | Page, Stage                                   |
-| Menus      | `MenuOpen.kt`              | Says what the open menu shows and hears, and opens it                 | Opening, Stage                                |
-| Renderer   | `Renderer.kt`              | Lays the parts over each other, keeps what they share, answers Back   | Bars, Menus, Opening, Page, Scroll bar, Stage |
+| Part       | Files                      | Its one job                                                                         | Uses                                          |
+| ---------- | -------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------- |
+| Fingers    | `Sideways.kt`              | Reads what one finger does and tells its caller what it meant                       | nothing                                       |
+| Stage      | `Stage.kt`                 | Is what every part that draws is given, with the ways to draw from it               | nothing                                       |
+| Controls   | `Control.kt`               | Shows a switch or a slider and moves its thumb                                      | Fingers, Stage                                |
+| Page       | `Elements.kt`              | Shows a screen: its title, its groups and each element                              | Controls, Stage                               |
+| Scroll bar | `ScrollBar.kt`, `Trail.kt` | Shows where a page is and lets a finger move it                                     | Stage                                         |
+| Bars       | `Header.kt`                | Shows the header and what floats at an edge of the window                           | Page, Stage                                   |
+| Opening    | `Opening.kt`               | Brings one screen out of its source and back                                        | Page, Stage                                   |
+| Menus      | `MenuOpen.kt`              | Says what the open menu shows and hears, and opens it                               | Opening, Stage                                |
+| Renderer   | `Renderer.kt`              | Lays the parts over each other, keeps what they share, answers Back, times a notice | Bars, Menus, Opening, Page, Scroll bar, Stage |
 
 A part tells one that stands below it through a function it is given, as a tap tells `Renderer` that a menu is wanted.
 

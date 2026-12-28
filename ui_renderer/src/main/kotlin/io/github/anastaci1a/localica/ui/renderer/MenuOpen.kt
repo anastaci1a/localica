@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -77,10 +78,17 @@ internal fun MenuOpen.after(event: Event): Pair<MenuOpen?, Event?> {
 
 /**
  * The open [menu], and those that still close. Each owner has its own [Opening], so the menu of one
- * never goes over to another. It lies on [under], and [onEvent] is told what its rows report.
+ * never goes over to another. It lies on [under] and above the [floor], and [onEvent] is told what
+ * its rows report.
  */
 @Composable
-internal fun Menus(menu: MenuOpen?, under: Material, stage: Stage, onEvent: (Event) -> Unit) {
+internal fun Menus(
+    menu: MenuOpen?,
+    under: Material,
+    stage: Stage,
+    floor: PaddingValues,
+    onEvent: (Event) -> Unit,
+) {
     val rows = remember(stage, onEvent) { stage.copy(onEvent = onEvent) }
     var owners by remember { mutableStateOf(emptyList<Id>()) }
     // The open one is the last, so it lies over the others.
@@ -90,7 +98,7 @@ internal fun Menus(menu: MenuOpen?, under: Material, stage: Stage, onEvent: (Eve
         key(owner) {
             val open = menu?.takeIf { it.owner.id == owner }?.screen()
             val wanted = open?.let { Opened(Kind.Menu, it, owner, under, stage.skin) }
-            Opening(wanted, rows, covered = false) { owners -= owner }
+            Opening(wanted, rows, floor, covered = false) { owners -= owner }
         }
     }
 }

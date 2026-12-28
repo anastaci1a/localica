@@ -20,7 +20,7 @@ class ProblemsTest {
 
     private fun outer(
         header: Toolbar? = null,
-        content: Group? = null,
+        content: PageGroup? = null,
         navigation: TabBar? = null,
     ) = Screen(Id("outer"), "Outer", listOfNotNull(header), listOfNotNull(content), navigation)
 
@@ -37,6 +37,8 @@ class ProblemsTest {
 
     @Test fun blankLabel() = count(1, outer(content = list(Text(Id("text"), " "))))
 
+    @Test fun blankTitle() = count(1, Screen(Id("outer"), " "))
+
     @Test
     fun tabBarWithoutOneSelectedPick() {
         for (picks in
@@ -46,8 +48,6 @@ class ProblemsTest {
     }
 
     @Test fun pickInList() = count(1, outer(content = list(pick("on", true))))
-
-    @Test fun tabBarInContent() = count(1, outer(content = tabs()))
 
     @Test
     fun columnsInMoreThanASingleList() {
@@ -99,6 +99,17 @@ class ProblemsTest {
         count(1, Screen(Id("outer"), "Outer", opens = Dialog(over)))
         count(1, outer(content = rows(item("more", item("deep", item("deeper"))))))
         count(2, outer(content = rows(item("owner", item("owner"), item(" ")))))
+    }
+
+    @Test
+    fun notices() {
+        fun with(id: String, title: String, action: Action = Action(Id("undo"), "Undo")) =
+            Screen(Id("outer"), "Outer", notice = Notice(Id(id), title, action))
+        count(0, with("notice", "Deleted"))
+        count(2, with("outer", " "))
+        count(1, with("notice", "Deleted", Action(Id("undo"), "Undo", menu = toolbar.elements)))
+        val inside = Screen(Id("inner"), "Inner", notice = Notice(Id("notice"), "Deleted"))
+        count(1, outer(navigation = tabs(inside)))
     }
 
     @Test

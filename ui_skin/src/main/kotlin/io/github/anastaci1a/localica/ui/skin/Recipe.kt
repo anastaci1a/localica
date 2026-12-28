@@ -25,6 +25,7 @@ enum class Kind {
     Menu,
     Sheet,
     Dialog,
+    Notice,
 }
 
 /** The group a thing is in, as the app describes it. See docs/ui_skin.md. */
@@ -101,7 +102,8 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
         Kind.Bar -> Recipe(skin.materials.floating, skin.shapes.bar)
         Kind.Menu -> Recipe(skin.materials.over(context.surface), skin.shapes.menu)
         Kind.Sheet -> Recipe(skin.materials.over(context.surface), skin.shapes.sheet)
-        Kind.Dialog -> Recipe(skin.materials.over(context.surface), skin.shapes.dialog)
+        Kind.Dialog,
+        Kind.Notice -> Recipe(skin.materials.over(context.surface), skin.shapes.dialog)
         Kind.SwitchTrack,
         Kind.SliderTrack -> part(accentFill, colors.fill)
         Kind.SwitchThumb -> part(colors.onAccent, colors.quiet)

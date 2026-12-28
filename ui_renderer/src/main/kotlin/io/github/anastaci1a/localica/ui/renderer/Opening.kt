@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -34,8 +35,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.Ref
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
@@ -159,17 +162,23 @@ private fun Modifier.dead(closing: Boolean): Modifier =
         }
     }
 
-/** A pane that a screen reader can dismiss as a tap [beside] it does, or nothing without that. */
-private fun Modifier.read(title: String, beside: (() -> Unit)?): Modifier =
-    if (beside == null) clearAndSetSemantics {}
-    else
-        semantics {
-            paneTitle = title
-            dismiss {
-                beside()
-                true
+/**
+ * What a screen reader is told of [opened]: a pane that it can dismiss as a tap [beside] it does,
+ * for a notice words that it says by itself, or nothing without [beside].
+ */
+private fun Modifier.read(opened: Opened, beside: (() -> Unit)?): Modifier =
+    when {
+        beside == null -> clearAndSetSemantics {}
+        opened.kind == Kind.Notice -> semantics { liveRegion = LiveRegionMode.Polite }
+        else ->
+            semantics {
+                paneTitle = opened.shows.title
+                dismiss {
+                    beside()
+                    true
+                }
             }
-        }
+    }
 
 /**
  * Where in the window a thing of this [kind] rests, as [skin] chose, and how wide it is. It keeps
@@ -188,6 +197,7 @@ private fun Modifier.rests(
         when (kind) {
             Kind.Menu -> skin.menu to spacing.menu
             Kind.Sheet -> skin.sheet to spacing.sheet
+            Kind.Notice -> skin.notice to spacing.notice
             else -> skin.dialog to spacing.dialog
         }
     val safe = safeDrawingPadding()
@@ -208,14 +218,16 @@ private fun Modifier.rests(
 /**
  * The one way anything opens and closes (P7.1). It shows the screen that is [wanted], coming from
  * its source, and keeps showing it while it closes, until [onClosed]. It looks and rests as the
- * skin says for its kind. A menu shows no title and dims nothing. What is [covered] is not read.
- * See docs/opening.md.
+ * skin says for its kind, above the [floor]. A menu and a notice show no title and dim nothing.
+ * What is [covered] is not read. [modifier] is laid inside its box. See docs/opening.md.
  */
 @Composable
 internal fun Opening(
     wanted: Opened?,
     stage: Stage,
+    floor: PaddingValues,
     covered: Boolean,
+    modifier: Modifier = Modifier,
     onClosed: () -> Unit = {},
 ) {
     var kept by remember { mutableStateOf(wanted) }
@@ -230,6 +242,7 @@ internal fun Opening(
     val shown = opened.shows
     val from = opened.source
     val menu = opened.kind == Kind.Menu
+    val plain = opened.kind in listOf(Kind.Menu, Kind.Notice)
     val skin = stage.skin
     val goal = { if (open) 1f else 0f }
     val closed = remember { Ref<Origin>() }
@@ -247,10 +260,12 @@ internal fun Opening(
             },
         )
     val beside = wanted?.let { { stage.onEvent(Dismissed(shown.id)) } }
-    Veil(!menu, stage, goal, beside)
+    Veil(!plain, stage, goal, beside.takeUnless { opened.kind == Kind.Notice })
     val box =
         with(opened.surface) {
             Modifier.fillMaxSize()
+                .padding(floor)
+                .consumeWindowInsets(floor)
                 .rests(opened.kind, skin, spot) { stage.seen(from) }
                 .appear(opened.recipe.shape, stage.appearance, skin.motion, way)
         }
@@ -261,14 +276,15 @@ internal fun Opening(
         opened.surface,
         // A button at the bottom corner is as far from below as from the side (P2.9).
         skin.spacing.run { PaddingValues(top = gap, bottom = if (menu) gap else edge) },
-        box.dead(wanted == null)
-            .read(shown.title, beside.takeUnless { covered })
+        box.then(modifier)
+            .dead(wanted == null)
+            .read(opened, beside.takeUnless { covered })
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
-        if (menu) ({}) else null,
+        if (plain) ({}) else null,
     )
 }
 
-/** Takes the touches beside a thing: [onTap], or none while closing. It [dims] what lies behind. */
+/** Takes the touches beside a thing: [onTap], or none without that. It [dims] what lies behind. */
 @Composable
 private fun Veil(dims: Boolean, stage: Stage, goal: () -> Float, onTap: (() -> Unit)?) {
     val tap by rememberUpdatedState(onTap)

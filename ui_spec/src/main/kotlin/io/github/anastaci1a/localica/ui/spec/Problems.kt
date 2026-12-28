@@ -11,13 +11,16 @@ fun problems(screen: Screen): List<String> = buildList {
     val screens = pages + opened.map { it.shows }
     val groups = screens.flatMap { it.header + it.content + listOfNotNull(it.navigation) }
     val items = groups.flatMap { it.elements }.filterIsInstance<Action>().flatMap { it.menu }
-    val last = items.flatMap { it.menu }
+    val last = items.flatMap { it.menu } + listOfNotNull(screen.notice?.action)
     val elements = groups.flatMap { it.elements } + items + last
-    val ids = screens.map { it.id } + groups.map { it.id } + elements.map { it.id }
+    val titles =
+        screens.map { it.id to it.title } + listOfNotNull(screen.notice?.run { id to title })
+    val ids = titles.map { it.first } + groups.map { it.id } + elements.map { it.id }
 
     for ((id, count) in ids.groupingBy { it }.eachCount()) {
         rule(count == 1, "The id ${id.value} is used $count times.")
     }
+    for ((id, title) in titles) rule(title.isNotBlank(), "The title of ${id.value} is blank.")
     for (element in elements) {
         rule(element.label.isNotBlank(), "The label of ${element.id.value} is blank.")
     }
@@ -32,8 +35,12 @@ fun problems(screen: Screen): List<String> = buildList {
         val name = each.id.value
         rule(each.opens == null, "The screen $name opens something beside the screen inside it.")
     }
+    for (each in screens.drop(1)) {
+        val name = each.id.value
+        rule(each.notice == null, "The screen $name holds a notice, which only the outermost may.")
+    }
     for (item in last) {
-        rule(item.menu.isEmpty(), "The item ${item.id.value} of a submenu has a menu.")
+        rule(item.menu.isEmpty(), "The action ${item.id.value} has a menu, which is one too deep.")
     }
     for (each in opened) opened(each)
     for (each in screens) areas(each)
@@ -66,7 +73,6 @@ private fun MutableList<String>.opened(each: Presentation) {
 /** The rules for what each area of a screen holds. */
 private fun MutableList<String>.areas(each: Screen) {
     val name = each.id.value
-    rule(each.content.none { it is TabBar }, "The content of $name holds a tab bar.")
     rule(
         each.content.count { it is ElementList && it.columns != null } <= 1,
         "The screen $name has columns in more than a single list.",

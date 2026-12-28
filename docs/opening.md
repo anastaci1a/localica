@@ -1,12 +1,12 @@
 # What opens
 
-How a sheet, a dialog and a menu open over a page, lie there and close. This is a part of the [renderer](ui_renderer.md), and it is the same for everything that opens (P7.1 of the [principles](principles.md)).
+How a sheet, a dialog, a menu and a notice open over a page, lie there and close. This is a part of the [renderer](ui_renderer.md), and it is the same for everything that opens (P7.1 of the [principles](principles.md)).
 
 ## The way out and back
 
-Everything that opens is a screen. A menu and a sheet grow out of the element they come from, their source, and shrink back into it. A dialog has none, so it grows from its own middle, as a sheet without a source does. The skin draws the [way between the two](ui_skin.md#purpose).
+Everything that opens is a screen. A menu and a sheet grow out of the element they come from, their source, and shrink back into it. A dialog and a notice have none, so they grow from their own middle, as a sheet without a source does. The skin draws the [way between the two](ui_skin.md#purpose).
 
-An app describes a sheet or a dialog with [`opens`](ui_spec.md#purpose), and it is open for as long as it is described. A menu is described on its owner, an action. The renderer opens and closes it by itself.
+An app describes a sheet or a dialog with [`opens`](ui_spec.md#purpose), and a notice with `notice`. Each is open for as long as it is described. A menu is described on its owner, an action. The renderer opens and closes it by itself.
 
 | Contract line    | What opens                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -14,18 +14,33 @@ An app describes a sheet or a dialog with [`opens`](ui_spec.md#purpose), and it 
 | Given            | What is open, or nothing: its kind, its screen, its source if it has one, and the surface it lies on                                                                                                                                                                                                                                                                                                                              |
 | Can be           | Closed, opening, open or closing, and turned round at any moment                                                                                                                                                                                                                                                                                                                                                                  |
 | Reports          | The events of its elements. `Dismissed` with its id for a tap beside it and for a screen reader's dismiss                                                                                                                                                                                                                                                                                                                         |
-| Always true      | Its closed end is its source while that is in view, and never jumps. What does not fit is reached by scrolling inside it. While it is open it is a pane with its title, and what it covers is not read                                                                                                                                                                                                                            |
+| Always true      | Its closed end is its source while that is in view, and never jumps. What does not fit is reached by scrolling inside it. While it is open, all but a notice is a pane with its title, and what that covers is not read                                                                                                                                                                                                           |
 | Relies on        | The skin's `appear`. Compose: a later sibling with pointer input takes the touch from those below, and what the first pass consumes reaches no control inside. A finger that lifts counts as a tap however far it went, unless its drag is taken                                                                                                                                                                                  |
 | How it is proven | [`OpeningTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/OpeningTest.kt): the closed end. [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the way from the source and back, a source that moved or is gone, two turns, and for a sheet and a dialog the touches, the pane, one taller than the window and another in its place |
 | How it is judged | By eye: the travel and the veil. By hand: turning it round, and what a screen reader says and where it goes                                                                                                                                                                                                                                                                                                                       |
 
-The skin chooses once for each kind [where it rests](ui_skin.md#interface): beside its source, over it, or at one spot of the window. A sheet and a dialog always rest at a spot, for they may have no source.
+The skin chooses once for each kind [where it rests](ui_skin.md#interface): beside its source, over it, or at one spot of the window. All but a menu always rest at a spot, for they may have no source.
 
-In the plain skin a sheet rests in the middle, and a dialog at the bottom. If a skin puts a sheet at the bottom, it lies at the edge of the window, and its content ends above the system's bar.
+In the plain skin a sheet rests in the middle, and a dialog and a notice at the bottom. If a skin puts a sheet at the bottom, it lies at the edge of the window, and its content ends above the system's bar.
 
 All else stays a `spacing.edge` inside the safe area, but what lies over its source only inside the safe area. Each is as wide as the skin says and as tall as its content, but at least as large as a source it lies over, where the window allows it.
 
-A dialog or a menu can lie over a sheet. Behind a sheet and a dialog lies a veil that dims. A menu dims nothing.
+A dialog or a menu can lie over a sheet. Behind a sheet and a dialog lies a veil that dims. A menu and a notice dim nothing.
+
+## A notice
+
+| Contract line    | A notice                                                                                                                                                                                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say that something worked, for a while, and offer to take it back                                                                                                                                                                                                                                   |
+| Given            | The [`notice`](ui_spec.md#purpose) of the outermost screen, the height of the tab bar, and the phone's setting for more time                                                                                                                                                                        |
+| Can be           | Closed, opening, open or closing                                                                                                                                                                                                                                                                    |
+| Reports          | `Tapped` of its action. `Dismissed` with its id, once, when its time is up                                                                                                                                                                                                                          |
+| Always true      | It lies in front of everything, and is reached and read whatever else is open. It takes only the touches on its box, and Back never closes it. It rests a `spacing.edge` above the tab bar. The room of the page, a sheet, a dialog and a menu end above it, so neither hides a button of the other |
+| Relies on        | The skin: it rests a notice at the bottom. Compose: `calculateRecommendedTimeoutMillis` knows the phone's setting, and a screen reader says a polite live region by itself when it comes or its words change                                                                                        |
+| How it is proven | `RendererTest`: its time, once for each id and longer where the phone asks for it, the tab bar, the last row and the scroll bar beside it, and its button and that of a sheet and a dialog                                                                                                          |
+| How it is judged | By eye: how it comes, and how what is open makes room. By hand: what a screen reader says                                                                                                                                                                                                           |
+
+What rests above the notice follows its top in the skin's movement, also after a turn. The page keeps its place unless it is at its end.
 
 ## A menu
 
@@ -91,3 +106,17 @@ A menu travels in the same way, and its owner is its source. The renderer alone 
 | Its owner is tapped while it closes                                   | It turns round where it is                                                                      |
 | Another owner is tapped while it closes                               | It goes on closing, and the other menu opens                                                    |
 | The phone is turned                                                   | It is forgotten                                                                                 |
+| A notice comes or goes                                                | It stays open, and moves only if it has no room where it is                                     |
+
+The app describes a notice and takes it away, and the renderer holds only its clock:
+
+| This happens                                | To a notice                                                                      |
+| ------------------------------------------- | -------------------------------------------------------------------------------- |
+| It is described anew, also with other words | It stays, and its time runs on                                                   |
+| Its action is tapped, or its time is up     | The app hears it. The notice stays until it is no longer described               |
+| It is tapped while it closes                | Nothing happens, also not below it                                               |
+| Another is described in its place           | The content is new at once, the size travels, and the time of the new one starts |
+| The tab or the screen changes               | It stays, and its time runs on                                                   |
+| A sheet, a dialog or a menu opens or closes | It stays in front, undimmed, and its time runs on                                |
+| The app is in the background                | Its time runs on                                                                 |
+| The phone is turned                         | It is shown at rest, and its time starts anew                                    |

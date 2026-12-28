@@ -15,7 +15,7 @@ class PlainSkinTest {
     private val materials = PlainSkin.materials
     private val surfaces =
         listOf(materials.content, materials.floating, materials.opened, materials.onFloating)
-    private val opens = listOf(Kind.Menu, Kind.Sheet, Kind.Dialog)
+    private val opens = listOf(Kind.Menu, Kind.Sheet, Kind.Dialog, Kind.Notice)
     private val either = listOf(true, false)
     private val contexts =
         GroupKind.entries.flatMap { container ->
