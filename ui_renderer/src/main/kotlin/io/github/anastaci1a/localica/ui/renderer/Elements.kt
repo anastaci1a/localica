@@ -1,9 +1,7 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Indication
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,9 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -27,44 +23,29 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.progressSemantics
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasurePolicy
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Context
@@ -95,7 +76,6 @@ import io.github.anastaci1a.localica.ui.spec.TabBar
 import io.github.anastaci1a.localica.ui.spec.Tapped
 import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
-import kotlin.math.roundToInt
 
 /** Compose keeps seven elements of each type to use them again. So many types keep a window. */
 private const val TYPES = 3
@@ -218,163 +198,6 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
         // A FlowRow rounds a gap below zero in two ways, and leaves pixels over at the end.
         tabs?.margin != null -> Row(inset, gap, content = elements)
         else -> FlowRow(inset, gap, Arrangement.spacedBy(spacing.gap)) { elements() }
-    }
-}
-
-/**
- * Lays the final actions of a thing that opened over its whole width: two in a row if the words of
- * each fit its half, else one on the other with the last on top. See docs/opening.md.
- */
-private class Finals(val gap: Dp) : MeasurePolicy {
-    override fun MeasureScope.measure(
-        measurables: List<Measurable>,
-        constraints: Constraints,
-    ): MeasureResult {
-        val gap = gap.roundToPx()
-        val whole = constraints.maxWidth
-        val half = (whole - gap) / 2
-        val row =
-            measurables.size == 2 &&
-                measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= half }
-        val pills = measurables.map { it.measure(Constraints.fixedWidth(if (row) half else whole)) }
-        val tall = if (row) pills.maxOf { it.height } else pills.sumOf { it.height + gap } - gap
-        return layout(whole, tall) {
-            var top = 0
-            if (row) pills.forEachIndexed { at, pill -> pill.placeRelative(at * (half + gap), 0) }
-            else
-                for (pill in pills.asReversed()) {
-                    pill.place(0, top)
-                    top += pill.height + gap
-                }
-        }
-    }
-}
-
-/**
- * A thing that opened, on [surface]: its [title] if it has one, what scrolls, and its final
- * actions.
- */
-@Composable
-internal fun Thing(
-    screen: Screen,
-    title: Lettering?,
-    surface: Material,
-    stage: Stage,
-    modifier: Modifier,
-) {
-    val skin = stage.skin
-    val edge = skin.spacing.edge
-    val last = (screen.content.lastOrNull() as? Toolbar)?.takeIf { it.elements.any() }
-    Column(modifier) {
-        if (title != null)
-            Words(
-                screen.title,
-                title,
-                stage.appearance,
-                Modifier.fillMaxWidth()
-                    .paddingFromBaseline(top = stage.room + title.style.capital())
-                    .padding(stage.room, 0.dp, stage.room, edge)
-                    .semantics { heading() },
-            )
-        Page(
-            screen,
-            key(screen.id.value) { rememberLazyGridState() },
-            stage,
-            PaddingValues(),
-            Modifier.weight(1f, fill = false),
-            surface = surface,
-            content = screen.content - listOfNotNull(last),
-            first = title == null,
-            last = last == null,
-        )
-        if (last != null)
-            Layout(
-                {
-                    for (at in last.elements.indices) {
-                        key(last.elements[at].id) {
-                            ElementView(last, at, Context(GroupKind.Toolbar, surface), stage)
-                        }
-                    }
-                },
-                // A button at the bottom corner is as far from below as from the side (P2.9).
-                Modifier.verticalScroll(rememberScrollState()).padding(edge),
-                Finals(skin.spacing.gap),
-            )
-    }
-}
-
-/**
- * How far a menu has moved [down], so that the row that leads back lies where the item was that led
- * there. [item] is the box in the menu of that item, and [scroll] is that of its rows.
- */
-internal class Lead(val scroll: ScrollState, val item: Rect, val down: State<Float>)
-
-/** The [Lead] of a menu, which shows the submenu of the item [id] if it is [inside] one. */
-@Composable
-internal fun lead(id: Id, inside: Boolean, stage: Stage): Lead {
-    val own = rememberScrollState()
-    val scroll = if (inside) rememberScrollState() else own
-    // Until the submenu is laid out, what has this id is still the item.
-    val item =
-        if (inside)
-            remember {
-                stage.places.getValue(id).boundsInParent().translate(0f, -own.value.toFloat())
-            }
-        else Rect.Zero
-    return Lead(scroll, item, animateFloatAsState(item.top, stage.skin.motion.move()))
-}
-
-/**
- * The rows of a menu, which is [group], on [surface]. All are built at once, so that the widest is
- * known. An icon, or the arrow of a first row that leads back, comes before the words, and the
- * arrow of an item that leads into a submenu after them. Each has a column in every row if one row
- * needs it. While the box moves by its [lead], the rows stand still in the window.
- */
-@Composable
-internal fun Rows(
-    group: Group,
-    surface: Material,
-    stage: Stage,
-    lead: Lead,
-    modifier: Modifier,
-) {
-    val place = Context(GroupKind.List, surface)
-    val items = group.elements.filterIsInstance<Action>()
-    val back = items.first().id == group.id
-    val leads = items.any { it.menu.isNotEmpty() }
-    val (wide, tall) = with(LocalDensity.current) { lead.item.size.toDpSize() }
-    val still = modifier.offset { IntOffset(0, (lead.item.top - lead.down.value).roundToInt()) }
-    Column(still.width(IntrinsicSize.Max).verticalScroll(lead.scroll)) {
-        for ((at, item) in items.withIndex()) {
-            @Composable
-            fun Cell(marked: Boolean) {
-                val context =
-                    place.copy(role = item.role, enabled = item.enabled, selected = back && at == 0)
-                val mark = stage.skin.recipe(Kind.SubmenuMark, context)
-                val drawn = if (marked) Modifier.surface(mark, stage.appearance) else Modifier
-                Box(drawn.size(stage.skin.spacing.icon))
-            }
-            val says = Modifier.semantics {
-                if (item.menu.isNotEmpty())
-                    expand {
-                        stage.onEvent(Tapped(item.id))
-                        true
-                    }
-            }
-            key(item.id) {
-                ElementView(
-                    group,
-                    at,
-                    place,
-                    stage,
-                    if (at == 0) says.sizeIn(wide, tall) else says,
-                    first = at == 0,
-                    last = at == items.lastIndex,
-                    before = { if (back && item.image == null) Cell(marked = at == 0) },
-                    after = { if (leads) Cell(marked = item.menu.isNotEmpty()) },
-                )
-            }
-        }
     }
 }
 
@@ -553,7 +376,7 @@ private fun Modifier.barred(id: Id, image: Image?, stage: Stage): Modifier {
 
 /** [words] in the color of the phone's tone. */
 @Composable
-private fun Words(
+internal fun Words(
     words: String,
     lettering: Lettering,
     appearance: Appearance,

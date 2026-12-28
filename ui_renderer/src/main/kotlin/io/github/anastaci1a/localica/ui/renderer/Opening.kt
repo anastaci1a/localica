@@ -23,8 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -97,9 +95,6 @@ internal class Opened(
     /** What lies on it lies on this. */
     val surface = recipe.material ?: under
 
-    /** Whether it shows a menu inside the menu of its source. */
-    val submenu = source != null && shows.id != source
-
     val manner =
         when (kind) {
             Kind.Menu -> Manner(skin.menu, skin.spacing.menu)
@@ -132,10 +127,10 @@ internal class Opened(
      */
     @Composable
     fun edge(): Offset {
-        val spot = (manner.place as? Place.Fixed)?.spot ?: return Offset.Zero
-        val (x, y) = spot.takeUnless { it == Alignment.Center } ?: BiasAlignment(0f, 1f)
+        val (x, y) = (manner.place as? Place.Fixed)?.spot ?: return Offset.Zero
+        val down = if (x == 0f && y == 0f) 1f else y
         val across = if (LocalLayoutDirection.current == LayoutDirection.Ltr) x else -x
-        return Offset(across, y) * with(LocalDensity.current) { skin.spacing.edge.toPx() }
+        return Offset(across, down) * with(LocalDensity.current) { skin.spacing.edge.toPx() }
     }
 }
 
@@ -179,9 +174,9 @@ private class Spot(val x: Edge, val top: Float, val least: IntSize)
  * Rests a menu at its [owner], inside the room it is given: its start edge on the owner's, else its
  * end edge. It lies below the owner, else above, or [over] its whole box. What it keeps to is
  * chosen once and held in [spot], so neither another size nor a page that scrolls makes it jump
- * (P5). Only its [lead] moves it.
+ * (P5). Only [down] moves it.
  */
-private fun Modifier.at(spot: Ref<Spot>, over: Boolean, lead: Lead, owner: () -> Rect?): Modifier =
+private fun Modifier.at(spot: Ref<Spot>, over: Boolean, down: () -> Float, owner: () -> Rect?) =
     layout { measurable, constraints ->
         val box = owner() ?: Rect.Zero
         val free = constraints.copy(minWidth = 0, minHeight = 0)
@@ -195,15 +190,15 @@ private fun Modifier.at(spot: Ref<Spot>, over: Boolean, lead: Lead, owner: () ->
             val sides = listOf(Edge(by.left, false), Edge(by.right, true))
             val across = if (layoutDirection == LayoutDirection.Ltr) sides else sides.reversed()
             val (below, above) = if (over) by.top to by.bottom else by.bottom to by.top
-            val down = listOf(Edge(below, false), Edge(above, true))
-            val top = down.fit(menu.height, tall).start(menu.height, tall)
+            val tops = listOf(Edge(below, false), Edge(above, true))
+            val top = tops.fit(menu.height, tall).start(menu.height, tall)
             return Spot(across.fit(menu.width, wide), top, least)
         }
         layout(wide, tall) {
             val at = spot.value ?: coordinates?.let(::choose) ?: return@layout
             spot.value = at
             val left = at.x.start(menu.width, wide)
-            val top = Edge(at.top + lead.down.value, false).start(menu.height, tall)
+            val top = Edge(at.top + down(), false).start(menu.height, tall)
             menu.place(left.roundToInt(), top.roundToInt())
         }
     }
@@ -245,15 +240,15 @@ private fun Modifier.rests(
     opened: Opened,
     floor: PaddingValues,
     spot: Ref<Spot>,
-    lead: Lead,
+    down: () -> Float,
     owner: () -> Rect?,
 ): Modifier {
     val spacing = opened.skin.spacing
     val safe = safeDrawingPadding()
     val rests =
         when (val place = opened.manner.place) {
-            Place.Beside -> safe.padding(spacing.edge).at(spot, over = false, lead, owner)
-            Place.Over -> safe.at(spot, over = true, lead, owner)
+            Place.Beside -> safe.padding(spacing.edge).at(spot, over = false, down, owner)
+            Place.Over -> safe.at(spot, over = true, down, owner)
             is Place.Fixed -> {
                 val low = opened.manner.reaches && place.spot.verticalBias == 1f
                 val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
@@ -277,7 +272,8 @@ private fun Modifier.rests(
  * its source or, without one, from the edge it rests near, and keeps showing it while it closes,
  * until [onClosed]. It looks and rests as the skin says for its kind, above the [floor]. What is
  * [covered] is not read. [modifier] is laid inside its box, which a finger may [pull] from its
- * place. See docs/opening.md.
+ * place, and [inside] lays out what lies in it. Beside its source or over it, it lies lower by
+ * [down]. See docs/opening.md.
  */
 @Composable
 internal fun Opening(
@@ -287,7 +283,9 @@ internal fun Opening(
     covered: Boolean,
     modifier: Modifier = Modifier,
     pull: () -> Offset = { Offset.Zero },
+    down: () -> Float = { 0f },
     onClosed: () -> Unit = {},
+    inside: @Composable (Opened, Stage, Modifier) -> Unit,
 ) {
     var kept by remember { mutableStateOf(wanted) }
     // What is described from the start is shown at rest. What has a source never is.
@@ -299,13 +297,11 @@ internal fun Opening(
         open = wanted != null
     }
     val opened = wanted ?: kept ?: return
-    val shown = opened.shows
     val from = opened.source
     val skin = stage.skin
     val goal = { if (open) 1f else 0f }
     val closed = remember { Ref<Origin>() }
     val spot = remember(skin.menu) { Ref<Spot>() }
-    val lead = lead(shown.id, opened.submenu, stage)
     val way =
         Way(
             other = { origin(closed.value, from, stage.seen(from)).also { closed.value = it }.box },
@@ -321,7 +317,7 @@ internal fun Opening(
                 }
             },
         )
-    val beside = wanted?.let { { stage.onEvent(Dismissed(shown.id)) } }
+    val beside = wanted?.let { { stage.onEvent(Dismissed(opened.shows.id)) } }
     val over = stage.over()
     Veil(opened.title != null, stage, over, goal, beside.takeIf { opened.manner.blocks })
     val box =
@@ -329,17 +325,17 @@ internal fun Opening(
             Modifier.fillMaxSize()
                 .padding(floor)
                 .consumeWindowInsets(floor)
-                .rests(opened, floor, spot, lead) { stage.seen(from) }
+                .rests(opened, floor, spot, down) { stage.seen(from) }
                 .appear(opened.recipe.shape, over.appearance, skin.motion, way)
         }
-    val inside =
+    inside(
+        opened,
+        stage.copy(room = opened.room(), texts = opened.texts),
         box.then(modifier)
             .dead(wanted == null || opened.manner.waits && !stands)
             .read(opened, beside.takeUnless { covered })
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-    val own = stage.copy(room = opened.room(), texts = opened.texts)
-    if (from != null) Rows(shown.content.single(), opened.surface, own, lead, inside)
-    else Thing(shown, opened.title, opened.surface, own, inside)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+    )
 }
 
 /**

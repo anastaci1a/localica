@@ -1478,6 +1478,12 @@ class OpensTest : Shown() {
         // A submenu is measured anew.
         touch("More") { click() }
         assertEquals(wide, thing().right)
+        // Its row is out of view, so it fades where it is.
+        val rest = tops()
+        compose.mainClock.autoAdvance = false
+        tap { DpOffset(left, bottom + 8.dp) }
+        describe(null, 3)
+        assertEquals(rest, tops())
     }
 }
 

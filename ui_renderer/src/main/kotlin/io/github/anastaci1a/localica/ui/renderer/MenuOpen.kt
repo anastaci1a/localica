@@ -1,13 +1,34 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.spec.Action
@@ -17,6 +38,7 @@ import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Tapped
+import kotlin.math.roundToInt
 
 /**
  * The menu the renderer holds open: its [owner], at a [place] of a [group], and the item whose
@@ -77,6 +99,76 @@ internal fun MenuOpen.after(event: Event): Pair<MenuOpen?, Event?> {
 }
 
 /**
+ * How far a menu has moved [down], so that the row that leads back lies where the item was that led
+ * there. [item] is the box in the menu of that item, and [scroll] is that of its rows.
+ */
+private class Lead(val scroll: ScrollState, val item: Rect, val down: State<Float>)
+
+/** The [Lead] of a menu, which shows the submenu of the item [id] if it is [inside] one. */
+@Composable
+private fun lead(id: Id, inside: Boolean, stage: Stage): Lead {
+    val own = rememberScrollState()
+    val scroll = if (inside) rememberScrollState() else own
+    // Until the submenu is laid out, what has this id is still the item.
+    val item =
+        if (inside)
+            remember {
+                stage.places.getValue(id).boundsInParent().translate(0f, -own.value.toFloat())
+            }
+        else Rect.Zero
+    return Lead(scroll, item, animateFloatAsState(item.top, stage.skin.motion.move()))
+}
+
+/**
+ * The rows of [menu]. All are built at once, so that the widest is known. An icon, or the arrow of
+ * a first row that leads back, comes before the words, and the arrow of an item that leads into a
+ * submenu after them. Each has a column in every row if one row needs it. While the box moves by
+ * its [lead], the rows stand still in the window.
+ */
+@Composable
+private fun Rows(menu: Opened, stage: Stage, lead: Lead, modifier: Modifier) {
+    val group = menu.shows.content.single()
+    val place = Context(GroupKind.List, menu.surface)
+    val items = group.elements.filterIsInstance<Action>()
+    val back = items.first().id == group.id
+    val leads = items.any { it.menu.isNotEmpty() }
+    val (wide, tall) = with(LocalDensity.current) { lead.item.size.toDpSize() }
+    val still = modifier.offset { IntOffset(0, (lead.item.top - lead.down.value).roundToInt()) }
+    Column(still.width(IntrinsicSize.Max).verticalScroll(lead.scroll)) {
+        for ((at, item) in items.withIndex()) {
+            @Composable
+            fun Cell(marked: Boolean) {
+                val context =
+                    place.copy(role = item.role, enabled = item.enabled, selected = back && at == 0)
+                val mark = stage.skin.recipe(Kind.SubmenuMark, context)
+                val drawn = if (marked) Modifier.surface(mark, stage.appearance) else Modifier
+                Box(drawn.size(stage.skin.spacing.icon))
+            }
+            val says = Modifier.semantics {
+                if (item.menu.isNotEmpty())
+                    expand {
+                        stage.onEvent(Tapped(item.id))
+                        true
+                    }
+            }
+            key(item.id) {
+                ElementView(
+                    group,
+                    at,
+                    place,
+                    stage,
+                    if (at == 0) says.sizeIn(wide, tall) else says,
+                    first = at == 0,
+                    last = at == items.lastIndex,
+                    before = { if (back && item.image == null) Cell(marked = at == 0) },
+                    after = { if (leads) Cell(marked = item.menu.isNotEmpty()) },
+                )
+            }
+        }
+    }
+}
+
+/**
  * The open [menu], and those that still close. Each owner has its own [Opening], so the menu of one
  * never goes over to another. It lies on [under] and above the [floor], and [onEvent] is told what
  * its rows report.
@@ -90,15 +182,25 @@ internal fun Menus(
     onEvent: (Event) -> Unit,
 ) {
     val rows = remember(stage, onEvent) { stage.copy(onEvent = onEvent, opens = null) }
-    var owners by remember { mutableStateOf(emptyList<Id>()) }
+    var kept by remember { mutableStateOf(emptyList<MenuOpen>()) }
     // The open one is the last, so it lies over the others.
-    val shown = menu?.owner?.id?.let { owners - it + it } ?: owners
-    SideEffect { owners = shown }
-    for (owner in shown) {
-        key(owner) {
-            val open = menu?.takeIf { it.owner.id == owner }?.screen(stage.back)
-            val wanted = open?.let { Opened(Kind.Menu, it, under, stage.skin, owner) }
-            Opening(wanted, rows, floor, covered = false) { owners -= owner }
+    val shown = kept.filter { it.owner.id != menu?.owner?.id } + listOfNotNull(menu)
+    SideEffect { kept = shown }
+    for (each in shown) {
+        key(each.owner.id) {
+            val screen = each.screen(stage.back)
+            val lead = lead(screen.id, each.submenu != null, stage)
+            val opened = Opened(Kind.Menu, screen, under, stage.skin, each.owner.id)
+            Opening(
+                opened.takeIf { each == menu },
+                rows,
+                floor,
+                covered = false,
+                down = { lead.down.value },
+                onClosed = { kept -= each },
+            ) { thing, own, box ->
+                Rows(thing, own, lead, box)
+            }
         }
     }
 }

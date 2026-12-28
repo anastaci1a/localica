@@ -131,14 +131,14 @@ fun Renderer(
             }
             Floats(screens, stage)
         }
-        Opening(sheet, over, raised, covered = menu != null || dialog != null)
+        Opening(sheet, over, raised, covered = menu != null || dialog != null, inside = Thing)
         Menus(open, innermost?.surface ?: page, over, raised) { event ->
             menu?.after(event)?.let { (next, heard) ->
                 menu = next
                 heard?.let(onEvent)
             }
         }
-        Opening(dialog, over, raised, covered = menu != null)
+        Opening(dialog, over, raised, covered = menu != null, inside = Thing)
     }
 }
 
@@ -202,7 +202,7 @@ private fun Noticed(
             // The skin's spring may swing below 0, which no padding may.
             content(bar, remember { floor { maxOf(lift, 0.dp) } })
         }
-        Opening(shown, over, above, covered = false, held, pull = { slide.by })
+        Opening(shown, over, above, covered = false, held, pull = { slide.by }, inside = Thing)
     }
     // One that a finger was on has its whole time again.
     if (notice != null && !slide.touched) Timed(notice, stage)

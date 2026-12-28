@@ -73,7 +73,7 @@ class ProblemsTest {
     fun whatOpens() {
         fun over(shows: Screen, opens: (Screen) -> Presentation = ::Dialog) =
             Screen(Id("outer"), "Outer", opens = opens(shows))
-        val sheet = { shows: Screen -> Sheet(shows) }
+        val sheet = ::Sheet
         val dialog = Screen(Id("dialog"), "Dialog", content = listOf(toolbar))
         for ((first, second, faults) in
             listOf(
