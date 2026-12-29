@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
 import androidx.compose.ui.node.DelegatingNode
@@ -172,8 +173,8 @@ internal class Press(var answer: (Size) -> Answer, var goal: () -> Float) :
     DelegatingNode(), TraversableNode {
     override val traverseKey = Press
 
-    /** What the glass draws above its lights. */
-    val marks = mutableSetOf<Marked>()
+    /** What the glass draws above its lights. Each is given what draws the glass below it. */
+    val marks = mutableSetOf<DrawScope.(DrawScope.() -> Unit) -> Unit>()
     val box = Animatable(Rect.Zero, Rect.VectorConverter)
     val broad = Animatable(0f)
     val lights = mutableStateListOf<Light>()

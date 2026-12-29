@@ -50,7 +50,7 @@ import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Tone
 import kotlin.math.pow
 
-// The source of every value here is in docs/skin_glass.md.
+// The source of every value here is in docs/skin_glass.md, and of a lens in docs/glass_controls.md.
 
 private val plain = PlainSkin.materials.floating
 private val solid =
@@ -154,9 +154,8 @@ private fun Modifier.glass(
     var at by mutableStateOf(Offset.Zero)
     return onGloballyPositioned { at = it.positionInRoot() }
         .drawWithCache {
-            val pane = Pane(this, appearance, fill)
+            val pane = Pane(this, fill) { appearance }
             val lit = obtainGraphicsLayer()
-            val lens by lazy { Pane(this, appearance) }
             onDrawWithContent {
                 val outline = shape.createOutline(size, layoutDirection, this)
                 // Without a size it is not rounded.
@@ -176,8 +175,7 @@ private fun Modifier.glass(
                 val dark = appearance.tone.dark
                 if (dark < 1f) shadow(glass, box, grows, alpha = 1 - dark)
                 val alone = pane.run { recorded(glass, box, at, seen) }
-                fun DrawScope.moved(what: DrawScope.() -> Unit) =
-                    translate(origin.x, origin.y) { scale(grows.x, grows.y, Offset.Zero, what) }
+                fun DrawScope.moved(what: DrawScope.() -> Unit) = placed(origin, grows, what)
                 val all: DrawScope.() -> Unit = {
                     alone()
                     moved { this@onDrawWithContent.drawContent() }
@@ -191,7 +189,7 @@ private fun Modifier.glass(
                             outline(glass, origin + it * grows - corner, density, grows)
                             colors(fill, appearance.tone)
                             setFloatUniform("dark", appearance.tone.dark)
-                            setFloatUniform("level", level(appearance.tone))
+                            setFloatUniform("level", appearance.tone.level)
                         }
                     lit.record(cut.size) { translate(-corner.x, -corner.y) { all() } }
                     drawn = { translate(corner.x, corner.y) { drawLayer(lit) } }
@@ -206,7 +204,7 @@ private fun Modifier.glass(
                         }
                     }
                 }
-                moved { for (mark in finger?.marks.orEmpty()) mark.run { lens(lens, below) } }
+                moved { for (mark in finger?.marks.orEmpty()) mark(below) }
             }
         }
 }
@@ -219,11 +217,11 @@ private fun Modifier.glass(
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class Pane(
     scope: CacheDrawScope,
-    private val appearance: Appearance,
     private val fill: Shade? = null,
+    private val appearance: () -> Appearance,
 ) {
     private val copy = scope.obtainGraphicsLayer()
-    val whole = scope.obtainGraphicsLayer()
+    private val whole = scope.obtainGraphicsLayer()
 
     private fun Density.blur(glass: RoundRect): Float {
         val short = glass.minDimension / density
@@ -246,32 +244,49 @@ internal class Pane(
         copy.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
         copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
             scale(scale = 0.5f, Offset.Zero) {
-                behind(appearance, seen.topLeft.toOffset())
+                behind(appearance(), seen.topLeft.toOffset())
             }
         }
-        return shown(glass, box, seen.toRect().translate(-at), regular) {
+        Programs.glass.setFloatUniform("clear", 0f, 0f, 0f, 0f)
+        return shown(glass, box, seen.toRect().translate(-at)) {
             scale(scale = 2f, Offset.Zero) { drawLayer(copy) }
         }
     }
 
-    /** The glass over [content], which fills [seen]. The words of a lens lie right below that. */
-    fun DrawScope.shown(
+    /**
+     * Draws a lens of [clear] glass at its [lift] over [content], which is told what it fills. The
+     * words of the lens lie right below that.
+     */
+    fun DrawScope.lens(
+        glass: RoundRect,
+        box: Rect,
+        clear: Clear,
+        lift: Float,
+        content: DrawScope.(seen: Rect) -> Unit,
+    ) {
+        val seen = box.roundToIntRect().toRect()
+        whole.alpha = clear.glass(lift)
+        clear.run { Programs.glass.setFloatUniform("clear", high, far, lift, words) }
+        shown(glass, box, seen, rows = if (clear.words > 0) 2 else 1) { content(seen) }()
+    }
+
+    /** The glass over [content], which fills the first of its [rows] of the size of [seen]. */
+    private fun DrawScope.shown(
         glass: RoundRect,
         box: Rect,
         seen: Rect,
-        clear: Clear,
+        rows: Int = 1,
         content: DrawScope.() -> Unit,
     ): DrawScope.() -> Unit {
         val grows = glass.grows(box)
+        val tone = appearance().tone
         Programs.glass.outline(glass, box.center - seen.topLeft, density, grows)
         Programs.glass.setFloatUniform("seen", seen.width, seen.height)
-        Programs.glass.colors(fill, appearance.tone)
-        Programs.glass.setFloatUniform("dark", appearance.tone.dark)
-        clear.run { Programs.glass.setFloatUniform("clear", high, far, lift, words) }
+        Programs.glass.colors(fill, tone)
+        Programs.glass.setFloatUniform("dark", tone.dark)
         whole.renderEffect =
             RenderEffect.createRuntimeShaderEffect(Programs.glass, "blurred")
                 .asComposeRenderEffect()
-        val rows = if (clear.words > 0) 2 else 1
         whole.record(Size(seen.width, seen.height * rows).roundToIntSize(), content)
         return {
             // Android runs the program only as far as the clip.
@@ -283,12 +298,19 @@ internal class Pane(
 }
 
 /**
- * The numbers of a lens of clear glass at its [lift]. It bends what lies behind it so [high] and so
- * [far], and its [words], if it has any, so high. These are shares of its shorter side.
+ * The numbers of a lens of clear glass. It bends what lies behind it so [high] and so [far], and
+ * its [words], if it has any, so high. These are shares of its shorter side.
  */
-internal class Clear(val high: Float, val far: Float, val lift: Float, val words: Float = 0f)
+internal class Clear(val high: Float, val far: Float, val words: Float = 0f) {
+    /** How strong the glass is at this [lift]. */
+    fun glass(lift: Float) = (SOONER * lift).coerceIn(0f, 1f)
+}
 
-private val regular = Clear(high = 0f, far = 0f, lift = 0f)
+internal val overPage = Clear(high = 0.18f, far = -0.5f)
+internal val overBar = Clear(high = 0.1f, far = -0.25f, words = 0.16f)
+
+// How much sooner a lens is all glass.
+private const val SOONER = 4
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun DrawScope.shadow(glass: RoundRect, box: Rect, grows: Offset, alpha: Float) {
@@ -301,6 +323,10 @@ private fun DrawScope.shadow(glass: RoundRect, box: Rect, grows: Offset, alpha: 
 /** What lies below the surfaces of the window, seen [from] a place in it. */
 internal fun DrawScope.behind(appearance: Appearance, from: Offset) =
     translate(-from.x, -from.y) { drawLayer(appearance.behind) }
+
+/** Draws [what] with its corner [at] a place and as much larger as it [grows]. */
+internal inline fun DrawScope.placed(at: Offset, grows: Offset, what: DrawScope.() -> Unit) =
+    translate(at.x, at.y) { scale(grows.x, grows.y, Offset.Zero, what) }
 
 /** How much wider and how much taller [box] is than this. */
 internal fun RoundRect.grows(box: Rect) = Offset(box.width / width, box.height / height)
@@ -366,10 +392,11 @@ private fun RuntimeShader.colors(fill: Shade?, tone: Tone) {
 }
 
 /** The level of the light around a finger, on glass without a tint. */
-private fun level(tone: Tone): Float {
-    val bright = (tone as? Ground)?.bright ?: return lerp(start = 0.45f, stop = 0.85f, tone.dark)
-    return lerp(start = 0.9f, stop = 0.25f, bright.pow(x = 1.25f))
-}
+private val Tone.level: Float
+    get() {
+        val bright = (this as? Ground)?.bright ?: return lerp(start = 0.45f, stop = 0.85f, dark)
+        return lerp(start = 0.9f, stop = 0.25f, bright.pow(x = 1.25f))
+    }
 
 /** What every program begins with. Lengths are in dp, from the middle of the glass. */
 private const val EDGE =

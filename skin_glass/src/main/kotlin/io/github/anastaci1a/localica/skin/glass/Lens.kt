@@ -25,8 +25,6 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.toRect
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -36,8 +34,6 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.requireDensity
-import androidx.compose.ui.unit.roundToIntRect
-import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -80,13 +76,8 @@ private val feel =
         one = 2000,
     )
 
-// The bend of what lies behind a thumb, as shares of its shorter side.
-private const val HIGH = 0.18f
-private const val FAR = -0.5f
-
-// How much larger a lifted thumb is, and how much sooner a lens is all glass.
+// How much larger a lifted thumb is.
 private const val LIFTED = 0.55f
-private const val SOONER = 4
 
 // How long a tap lasts and how long it shows glass, in milliseconds. Its movement is written in
 // other seconds: so many on a spring, and so many straight back.
@@ -123,7 +114,7 @@ private class Lifted(private val source: InteractionSource, appearance: Appearan
     init {
         delegate(
             CacheDrawModifierNode {
-                val lens = Pane(this, appearance)
+                val lens = Pane(this) { appearance }
                 val pill = obtainGraphicsLayer()
                 // So that a layer that fades does not cut the shadow.
                 pill.compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -134,21 +125,15 @@ private class Lifted(private val source: InteractionSource, appearance: Appearan
                     val box = moves.stretched(Rect(center - large.center, large), size.width)
                     val glass = size.toRect().pill()
                     val grows = glass.grows(box)
-                    val seen = box.roundToIntRect().toRect()
-                    val corner = lies.positionInRoot() + seen.topLeft
-                    lens.whole.alpha = glass(lift)
-                    val alone = lens.run {
-                        shown(glass, box, seen, Clear(HIGH, FAR, lift)) {
+                    lens.run {
+                        lens(glass, box, overPage, lift) {
                             drawRect(PlainSkin.page.at(appearance.tone))
-                            behind(appearance, corner)
+                            behind(appearance, lies.positionInRoot() + it.topLeft)
                         }
                     }
-                    alone()
                     pill.alpha = (1 - lift).coerceIn(0f, 1f)
                     pill.record { this@onDrawWithContent.drawContent() }
-                    translate(box.left, box.top) {
-                        scale(grows.x, grows.y, Offset.Zero) { drawLayer(pill) }
-                    }
+                    placed(box.topLeft, grows) { drawLayer(pill) }
                 }
             }
         )
@@ -200,9 +185,6 @@ private fun jump(from: Float) = keyframes {
 private suspend fun Animatable<Float, *>.turn(held: Boolean, feel: Feel) {
     if (held) animateTo(1f, feel.up) else animateTo(0f, feel.down)
 }
-
-/** How strong the glass of a lens is at this [lift]. */
-internal fun glass(lift: Float) = (SOONER * lift).coerceIn(0f, 1f)
 
 /** This box with round ends. */
 internal fun Rect.pill() = RoundRect(this, CornerRadius(minDimension / 2))

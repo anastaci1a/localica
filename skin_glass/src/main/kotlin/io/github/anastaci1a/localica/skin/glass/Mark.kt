@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -23,8 +22,6 @@ import androidx.compose.ui.node.findNearestAncestor
 import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.roundToIntRect
-import androidx.compose.ui.unit.toRect
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import kotlin.math.abs
@@ -57,12 +54,6 @@ private val wider = 8.dp
 private val near = 8.dp
 private const val WORDS = 0.16f
 
-// The bend of the bar in the lens, as shares of the height of the lens, and how high that of the
-// words is.
-private const val HIGH = 0.1f
-private const val FAR = -0.25f
-private const val WORDS_HIGH = 0.16f
-
 /** Marks the chosen tab behind the words of all, and takes the mark to its [goal]. */
 internal data class Mark(
     private val goal: () -> Rect?,
@@ -92,10 +83,16 @@ internal class Marked(
     private val place by lazy { Animatable(goal()?.left ?: 0f) }
     private val moves = Held(this, feel) { place.value }
     private lateinit var words: GraphicsLayer
+    private lateinit var pane: Pane
+    private val lens: DrawScope.(DrawScope.() -> Unit) -> Unit = {
+        if (appearance.glassy) draws(it)
+    }
 
     init {
         delegate(
             CacheDrawModifierNode {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                    pane = Pane(this) { appearance }
                 words = obtainGraphicsLayer()
                 val two = obtainGraphicsLayer()
                 two.compositingStrategy = CompositingStrategy.Offscreen
@@ -117,7 +114,7 @@ internal class Marked(
                         val (quiet, accent) = PlainSkin.colors.run { quiet to accent }
                         drawRect(quiet.at(appearance.tone), blendMode = BlendMode.SrcIn)
                         pill(box, accent.at(appearance.tone), BlendMode.SrcIn)
-                        pill(box, Color.Black.copy(alpha = glass(lift)), BlendMode.DstOut)
+                        pill(box, Color.Black.copy(alpha = overBar.glass(lift)), BlendMode.DstOut)
                     }
                     drawLayer(two)
                 }
@@ -130,34 +127,31 @@ internal class Marked(
 
     /** Draws the lens over the [bar], which [below] draws, with the words of the tabs in it. */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun DrawScope.lens(pane: Pane, below: DrawScope.() -> Unit) {
+    private fun DrawScope.draws(below: DrawScope.() -> Unit) {
         val lift = moves.lift.value
         val goal = goal()
         val bar = bar
         if (lift == 0f || goal == null || bar == null) return
         val large = large(goal)
         val box = moves.stretched(large)
-        val seen = box.roundToIntRect().toRect()
         val grows = moves.stretch.value * (1 + WORDS * lift)
         val (x, y) = bar.requireLayoutCoordinates().localPositionOf(requireLayoutCoordinates())
-        val alone = pane.run {
-            shown(large.pill(), box, seen, Clear(HIGH, FAR, lift, WORDS_HIGH)) {
-                translate(box.center.x - seen.left, box.center.y - seen.top + seen.height) {
-                    scale(grows.x, grows.y, Offset.Zero) {
+        translate(x, y) {
+            pane.run {
+                lens(large.pill(), box, overBar, lift) { seen ->
+                    placed(box.center - seen.topLeft + Offset(0f, seen.height), grows) {
                         translate(-large.center.x, -large.center.y) { drawLayer(words) }
                     }
-                }
-                drawRect(
-                    PlainSkin.colors.accent.at(appearance.tone),
-                    blendMode = BlendMode.SrcIn,
-                )
-                clipRect(bottom = seen.height) {
-                    translate(-x - seen.left, -y - seen.top, below)
+                    drawRect(
+                        PlainSkin.colors.accent.at(appearance.tone),
+                        blendMode = BlendMode.SrcIn,
+                    )
+                    clipRect(bottom = seen.height) {
+                        translate(-x - seen.left, -y - seen.top, below)
+                    }
                 }
             }
         }
-        pane.whole.alpha = glass(lift)
-        translate(x, y) { alone() }
     }
 
     override fun onAttach() {
@@ -184,13 +178,13 @@ internal class Marked(
         }
 
     override fun onDetach() {
-        bar?.marks -= this
+        bar?.marks -= lens
     }
 
     /** Lets the glass below it draw the lens. */
     fun join() {
         bar = findNearestAncestor(Press) as Press?
-        bar?.marks += this
+        bar?.marks += lens
     }
 }
 
