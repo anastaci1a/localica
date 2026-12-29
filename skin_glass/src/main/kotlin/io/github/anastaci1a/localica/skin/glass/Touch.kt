@@ -4,12 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,26 +15,17 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
-import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.node.TraversableNode
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
-import io.github.anastaci1a.localica.ui.skin.Appearance
-import io.github.anastaci1a.localica.ui.skin.Tone
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sign
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.launch
 
 // The source of every value here is in docs/skin_glass.md.
@@ -199,48 +186,4 @@ internal fun Answer.edges(size: Size, travel: Offset, inside: Offset, density: F
     val tall = size.height * (grown + y - x) / 2
     return Rect(-wide, -tall, wide, tall)
         .translate(sign(travel.x) * x * size.width, sign(travel.y) * y * size.height)
-}
-
-// How much is left of a thing that dims.
-private const val LEFT = 0.75f
-
-/**
- * How a thing on glass answers a press: in light it dims at once to what is [left], and is back a
- * moment after. The glass below it does the rest. What is no press it answers as in the plain skin.
- */
-internal data class Dims(private val appearance: Appearance, private val left: Float = LEFT) :
-    IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): DelegatableNode =
-        Dimmed(interactionSource, appearance, left)
-}
-
-private class Dimmed(
-    private val source: InteractionSource,
-    private val appearance: Appearance,
-    private val left: Float,
-) : DelegatingNode(), LayoutModifierNode {
-    private val alpha = Animatable(1f)
-
-    init {
-        val others =
-            object : InteractionSource {
-                override val interactions = source.interactions.filterNot { it is PressInteraction }
-            }
-        delegate((plain.touch(appearance) as IndicationNodeFactory).create(others))
-    }
-
-    override fun onAttach() {
-        coroutineScope.launch {
-            source.interactions.filterIsInstance<PressInteraction>().collect {
-                if (it is PressInteraction.Press)
-                    alpha.snapTo(if (appearance.tone == Tone.Dark) 1f else left)
-                else launch { alpha.animateTo(1f, tween(durationMillis = 470)) }
-            }
-        }
-    }
-
-    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints) =
-        measurable.measure(constraints).run {
-            layout(width, height) { placeWithLayer(0, 0) { alpha = this@Dimmed.alpha.value } }
-        }
 }

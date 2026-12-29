@@ -84,8 +84,12 @@ private object Plain : Skin by PlainSkin {
 }
 
 // In iOS a menu only lights up around the finger. A notice stays as it is.
-private val glows = Glass(::lights)
+private val glows = Glass(::lights, menuRow)
 private val still = Glass(answer = null)
+
+// A menu and a dialog over glass are none, but answer as if they were.
+private val flatMenu = Flat(menuRow)
+private val flatDialog = Flat(row)
 
 // The words on the tint, and the tint and the words of a button that is switched off. The first two
 // follow from the luma of the accent.
@@ -102,14 +106,11 @@ private val off =
     )
 
 /**
- * A button. One that floats has glass of its own if it has a fill in its default recipe, as words
+ * A button that floats. It has glass of its own if it has a fill in its default [recipe], as words
  * and the primary action do. Only that action keeps the fill, as a tint.
  */
-private fun button(context: Context): Recipe {
-    // One that scrolls with the page is no glass.
-    if (context.surface != Floating) return defaultRecipe(Plain, Kind.Action, context)
+private fun button(recipe: Recipe, context: Context): Recipe {
     val primary = context.role == Role.Primary
-    val recipe = defaultRecipe(GlassSkin, Kind.Action, context)
     val fill = recipe.fill
     return recipe.copy(
         material = if (fill == null) null else if (context.enabled) Floating else still,
@@ -122,6 +123,16 @@ private fun button(context: Context): Recipe {
             },
     )
 }
+
+/** A row, or a button, which is no glass where it scrolls with the page or lies in what opens. */
+private fun action(recipe: Recipe, context: Context): Recipe =
+    when {
+        context.container != GroupKind.Toolbar -> recipe
+        context.surface == Floating -> button(recipe, context)
+        context.surface != GlassSkin.materials.content -> recipe.copy(AlertButton)
+        context.role == Role.Primary -> recipe.copy(filledButton)
+        else -> recipe.copy(grayButton)
+    }
 
 // The colors of a switch and a slider. The source of every value is in docs/glass_controls.md.
 private val switchOff =
@@ -176,7 +187,8 @@ private fun control(kind: Kind, context: Context): Recipe {
 
 /** The plain skin in Inter, with glass for what floats or opens. See docs/skin_glass.md. */
 object GlassSkin : Skin by Plain {
-    override val materials = PlainSkin.materials.copy(floating = Floating, opened = Glass(::swells))
+    override val materials =
+        PlainSkin.materials.copy(content = Flat(row), floating = Floating, opened = Glass(::swells))
 
     override val spacing =
         PlainSkin.spacing.copy(
@@ -220,26 +232,25 @@ object GlassSkin : Skin by Plain {
         }
 
     override fun recipe(kind: Kind, context: Context): Recipe {
-        if (kind == Kind.Action && context.container == GroupKind.Toolbar) return button(context)
-        val recipe =
-            when (kind) {
-                Kind.SwitchTrack,
-                Kind.SwitchThumb,
-                Kind.SliderTrack,
-                Kind.SliderThumb -> control(kind, context)
-                else -> defaultRecipe(this, kind, context)
-            }
+        val recipe = defaultRecipe(this, kind, context)
+        val page = context.surface == materials.content
         val tabs = context.container == GroupKind.TabBar
-        val material =
-            when {
-                // The buttons of the header are glass, which shows only what lies behind the bar.
-                kind == Kind.Bar -> if (tabs) recipe.material else null
-                tabs -> Bare
-                kind == Kind.Menu && recipe.material == materials.opened -> glows
-                kind == Kind.Notice -> still
-                else -> recipe.material
-            }
-        return recipe.copy(material, if (tabs) CircleShape else recipe.shape)
+        return when (kind) {
+            Kind.SwitchTrack,
+            Kind.SwitchThumb,
+            Kind.SliderTrack,
+            Kind.SliderThumb -> control(kind, context)
+            Kind.Action -> action(recipe, context)
+            // The buttons of the header are glass, which shows only what lies behind the bar.
+            Kind.Bar -> if (tabs) recipe.copy(shape = CircleShape) else recipe.copy(material = null)
+            // The rows of a list that floats answer as those of a sheet.
+            Kind.Float ->
+                if (context.container == GroupKind.List) recipe.copy(materials.opened) else recipe
+            Kind.Menu -> recipe.copy(if (page) glows else flatMenu)
+            Kind.Dialog -> if (page) recipe else recipe.copy(flatDialog)
+            Kind.Notice -> recipe.copy(still)
+            else -> if (tabs) recipe.copy(Bare, CircleShape) else recipe
+        }
     }
 
     override fun Modifier.mark(

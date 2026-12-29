@@ -1,0 +1,168 @@
+package io.github.anastaci1a.localica.skin.glass
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Ease
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.HoverInteraction
+import androidx.compose.foundation.interaction.Interaction
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import io.github.anastaci1a.localica.skin.android.PlainSkin
+import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.Material
+import io.github.anastaci1a.localica.ui.skin.Shade
+import io.github.anastaci1a.localica.ui.skin.Tone
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+
+// The source of every value here is in docs/glass_presses.md.
+
+/**
+ * What a press makes of a thing. It lays a [gray] below the words, [inset] from the sides, as
+ * [blend] says, and leaves the share [light] or [dark] of the words. That [comes], and [goes] when
+ * the finger lifts or [ends] when it slides off or scrolls.
+ */
+internal data class Pressed(
+    val comes: AnimationSpec<Float> = snap(),
+    val goes: AnimationSpec<Float> = snap(),
+    val ends: AnimationSpec<Float> = goes,
+    val light: Float = 1f,
+    val dark: Float = 1f,
+    val gray: Shade = Shade(Color.Transparent, Color.Transparent),
+    val blend: BlendMode = BlendMode.SrcOver,
+    val inset: Dp = 0.dp,
+    val corner: Dp = 0.dp,
+)
+
+private val soft = tween<Float>(durationMillis = 250, easing = Ease)
+
+internal val row =
+    Pressed(
+        goes = soft,
+        ends = snap(),
+        gray =
+            Shade(
+                Color(red = 209, green = 209, blue = 214),
+                Color(red = 58, green = 58, blue = 60),
+            ),
+    )
+internal val menuRow =
+    Pressed(
+        comes = swing(damping = 1f, response = 0.3f),
+        goes = swing(damping = 1f, response = 0.3f),
+        gray = Shade(Color.Black.copy(alpha = 0.084f), Color.White.copy(alpha = 0.12f)),
+        inset = 10.dp,
+        corner = 22.dp,
+    )
+internal val onGlass = Pressed(goes = tween(durationMillis = 470), light = 0.75f)
+
+/** The surface of the page, on which a thing answers as [pressed] says. */
+internal open class Flat(private val pressed: Pressed) : Material by PlainSkin.materials.content {
+    override fun touch(appearance: Appearance): Indication = Presses(pressed, appearance.tone)
+}
+
+// A fill of which the page shows a quarter, or that is mixed with white.
+private fun fades(white: Float) =
+    Shade(PlainSkin.page.light.copy(alpha = 0.25f), Color.White.copy(alpha = white))
+
+internal val grayButton = Flat(Pressed(goes = soft, light = 0.75f, gray = fades(white = 0.05f)))
+internal val filledButton =
+    Flat(Pressed(goes = soft, light = 0.75f, dark = 0.75f, gray = fades(white = 0.2f)))
+
+/** A button in what opens. The gray takes its fill away, in a layer, so that the glass stays. */
+internal object AlertButton :
+    Flat(
+        Pressed(
+            comes = tween(durationMillis = 100),
+            goes = tween(durationMillis = 100),
+            gray = Color.Black.copy(alpha = 0.6f).let { Shade(it, it) },
+            blend = BlendMode.DstOut,
+        )
+    ) {
+    override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
+        with(PlainSkin.materials.content) {
+            graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .rest(shape, fill, appearance)
+        }
+}
+
+/** Answers a press as [pressed] says, and a keyboard's focus and a pointer as Material does. */
+internal data class Presses(private val pressed: Pressed, private val tone: Tone) :
+    IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource) =
+        PressNode(interactionSource, pressed, tone)
+}
+
+internal class PressNode(
+    private val source: InteractionSource,
+    private val pressed: Pressed,
+    private val tone: Tone,
+) : Modifier.Node(), DrawModifierNode {
+    private val press = Animatable(0f)
+    private val others = mutableStateListOf<Interaction>()
+
+    override fun onAttach() {
+        coroutineScope.launch {
+            source.interactions.collect {
+                when (it) {
+                    // A quick tap lets go at once, and is still seen.
+                    is PressInteraction.Press -> press.animateTo(1f, pressed.comes)
+                    is PressInteraction.Release -> back(pressed.goes)
+                    is PressInteraction.Cancel -> back(pressed.ends)
+                    is FocusInteraction.Focus,
+                    is HoverInteraction.Enter -> others += it
+                    is FocusInteraction.Unfocus -> others -= it.focus
+                    is HoverInteraction.Exit -> others -= it.enter
+                }
+            }
+        }
+    }
+
+    // It starts before the next press is read, which then ends it and not the other way round.
+    private fun back(spec: AnimationSpec<Float>) =
+        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) { press.animateTo(0f, spec) }
+
+    override fun ContentDrawScope.draw() {
+        val inset = pressed.inset.toPx()
+        drawRoundRect(
+            pressed.gray.at(tone),
+            Offset(inset, 0f),
+            Size(size.width - 2 * inset, size.height),
+            CornerRadius(pressed.corner.toPx()),
+            alpha = press.value,
+            blendMode = pressed.blend,
+        )
+        val left = lerp(1f, if (tone == Tone.Dark) pressed.dark else pressed.light, press.value)
+        if (left == 1f) drawContent()
+        else
+            drawIntoCanvas {
+                it.saveLayer(size.toRect(), Paint().apply { alpha = left })
+                drawContent()
+                it.restore()
+            }
+        if (others.isNotEmpty()) drawRect(PlainSkin.colors.text.at(tone), alpha = 0.1f)
+    }
+}

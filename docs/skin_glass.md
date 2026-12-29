@@ -1,6 +1,6 @@
 # Glass skin
 
-The skin of Apple's glass. All that floats or opens over a page is glass. The words are in Inter, and [switches and sliders](glass_controls.md) have Apple's shapes and colors. Everything else is the [plain skin](skin_android.md).
+The skin of Apple's glass. All that floats or opens over a page is glass. The words are in Inter, and [switches and sliders](glass_controls.md) have Apple's shapes and colors. Rows and buttons answer [a press](glass_presses.md) as in iOS. Everything else is the [plain skin](skin_android.md).
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Glass is one [material](ui_skin.md#purpose) for every size and every rounded sha
 | The chosen tab                                       | The glass below it in other colors, so no second glass. Under a finger a [lens](glass_controls.md#the-mark-of-the-tab-bar) of clear glass |
 | A sheet, a dialog, a menu, a notice                  | Glass, in the plain skin's shape and travel. What opens over a sheet has the surface of the page, so no glass lies on glass               |
 | The bar of the header                                | None, so that its buttons are glass over the [edge of the page](glass_buttons.md#the-edge-of-the-page)                                    |
-| A button that scrolls with its page                  | The plain skin's                                                                                                                          |
+| A button that scrolls with its page                  | The plain skin's, until it is [pressed](glass_presses.md)                                                                                 |
 | Rows, tiles and the page                             | Never glass, because they are the content                                                                                                 |
 | The thumb of a switch or a slider on the page        | [Clear glass](glass_controls.md#under-a-finger) while it is held                                                                          |
 
@@ -26,7 +26,7 @@ Its six text styles have the [sizes, line heights and weights of iOS](#the-text-
 | Given            | The shape and size of the surface, the phone's tone, whether the phone asks for solid surfaces, what lies behind, and the finger on it                                                                                                                                                                                                                                                                            |
 | Can be           | Glass in light or dark, at rest or under a finger, or solid                                                                                                                                                                                                                                                                                                                                                       |
 | Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                                                                                                                                                                                                                                                                |
-| Always true      | What it does not draw itself is the plain skin's, so no value stands twice. Each number has its source below, and none is rounded. A surface is solid below Android 13 and where the phone asks for that, and then answers as the plain one. It takes no touch from what lies on it or a scroll                                                                                                                   |
+| Always true      | What it does not draw itself is the plain skin's, so no value stands twice. Each number has its source below, and none is rounded. A surface is solid below Android 13 and where the phone asks for that, and then stays still. It takes no touch from what lies on it or a scroll                                                                                                                                |
 | Relies on        | Android 13: `RuntimeShader`, and a layer is drawn again when one it shows has changed. Compose: a `GraphicsLayer` draws its record as often as asked, and holds commands, no pixels. A font listed in the weight asked for is never made bold. A line has the height that is set for it only if its style trims nothing                                                                                           |
 | How it is proven | [`TouchTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/TouchTest.kt): how glass follows a finger inside and outside itself. `BarsTest` in [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the width of the bar, the places of the tabs, the end of the page, and the change of the skin while a page is scrolled |
 | How it is judged | By eye on a phone, in both tones, over words and over pictures, and the font in every text style. The frame time is measured on a phone, in the release build                                                                                                                                                                                                                                                     |
@@ -51,15 +51,14 @@ The mark of the chosen tab is no pass at rest. It recolors the glass below it by
 
 ### Under a finger
 
-The skin says once which glass answers. No screen and no element does it by itself.
+The skin says once which glass answers. No screen and no element does it by itself. What lies on the glass answers [in its own way](glass_presses.md).
 
-| Glass                                       | Answers with                                                                                | Model            |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------- |
-| What floats, the tab bar, a sheet, a dialog | Both lights and the swelling, as one piece                                                  | 2.11.1, 2.11.19  |
-| A menu                                      | The light around the finger, at half strength                                               | "Which surfaces" |
-| A notice                                    | Nothing                                                                                     | "Which surfaces" |
-| A tab                                       | Nothing. The [mark](glass_controls.md#the-mark-of-the-tab-bar) of the bar answers           | 2.16.4           |
-| A thing on what floats                      | In light 0.75 of it is left at once, and it is back after 0.47 s. In dark it stays as it is | 2.11.19, 2.11.20 |
+| Glass                                       | Answers with                                                                      | Model            |
+| ------------------------------------------- | --------------------------------------------------------------------------------- | ---------------- |
+| What floats, the tab bar, a sheet, a dialog | Both lights and the swelling, as one piece                                        | 2.11.1, 2.11.19  |
+| A menu                                      | The light around the finger, at half strength                                     | "Which surfaces" |
+| A notice                                    | Nothing                                                                           | "Which surfaces" |
+| A tab                                       | Nothing. The [mark](glass_controls.md#the-mark-of-the-tab-bar) of the bar answers | 2.16.4           |
 
 The surface watches the finger from its `rest`, and keeps what it did in its node. Only the first finger counts until all are up. A touch that becomes a scroll goes on as a press.
 
@@ -149,10 +148,6 @@ Each of these has the plainest value until it is known:
 
 - That the light has no limit before the mix was read, not seen on a screen (G87). A light that still fades is cut at white below the next.
 - A group of buttons at the bottom answers as one in the bar at the top (G36), and a notice as a banner (G38).
-- What floats dims its things like the words of one glass button. An icon among several may dim to 0.2 in light and 0.4 in dark (2.11.19, G35).
-- How a row on glass dims is not known. Here it does as a button.
-- The dimming ends when the finger slides off. In dark Apple mixes a tenth of white into the words, which is left out here.
-- A thing on a sheet, a dialog or a menu has the touch of the plain skin besides the light.
 - A new press goes on from the place and speed of the last one (G40).
 - Glass does not stretch when it is itself moved (2.11.6, G41), and a menu has no pulse.
 - The blur was fitted for M = 48 alone (G15). Apple's grows with M by the same share, but its shape at other sizes is not known.

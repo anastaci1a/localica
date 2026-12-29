@@ -1,6 +1,6 @@
 # Glass buttons
 
-How the buttons of the header and those that float over a page are put together, as a part of the [glass skin](skin_glass.md). A button that scrolls with its page is the plain skin's.
+How the buttons of the header and those that float over a page are put together, as a part of the [glass skin](skin_glass.md). A button that scrolls with its page is the plain skin's, and [a press](glass_presses.md) does to it what it does in iOS.
 
 ## The rule
 

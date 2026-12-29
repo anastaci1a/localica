@@ -1,0 +1,57 @@
+# Glass presses
+
+What a finger does to rows and buttons, as a part of the [glass skin](skin_glass.md). Nothing there has a ripple. What the glass itself does is [on its own page](skin_glass.md#under-a-finger), and shows besides.
+
+## The rule
+
+The material a thing lies on says how it answers. One indication serves them all, and each kind is a set of values for it: a gray below the words, how much is left of the words, and the times.
+
+| Thing                           | Where                                                                   | Answers as                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| A row, a tile, a switch, a pick | On the page, in a sheet, a dialog or a notice, or in a list that floats | A row of a list                                                                |
+| An item                         | In a menu                                                               | A row of a menu                                                                |
+| A button                        | On the page                                                             | A gray button                                                                  |
+| The primary action              | On the page                                                             | A filled button                                                                |
+| Any button                      | In a sheet, a dialog or a notice                                        | A pill of an alert                                                             |
+| A button with or without words  | On glass that floats                                                    | Words on glass                                                                 |
+| A tab                           | In the tab bar                                                          | Nothing, because its [mark](glass_controls.md#the-mark-of-the-tab-bar) answers |
+
+A tile cuts the gray with its own corner. On a solid surface all of this is the same, but for a button there that floats: without the light of the glass a press would not show in dark, so it answers as a filled button.
+
+At rest nothing is drawn for this. Only a button in what opens is in a layer, so that its fill can fade and the glass below it stays. While a finger rests nothing moves, so no frame is drawn for it.
+
+## The values
+
+Where there are two values, the first is for light and the second for dark. The last column is a row in the [model of the glass](https://github.com/anastaci1a/liquid-glass). A length there is taken as a dp here.
+
+| Kind               | A press makes                                                                                  | Comes                    | Goes                               | Model                     |
+| ------------------ | ---------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------- | ------------------------- |
+| A row of a list    | A gray over the whole row, (209, 209, 214) and (58, 58, 60)                                    | At once                  | At once, and after a tap in 0.25 s | 2.19.1 to 2.19.8          |
+| A row of a menu    | A shape behind it, black at 0.084 and white at 0.12, 10 in from the sides, with a corner of 22 | On a spring of 1 and 0.3 | On the same                        | 2.19.1 to 2.19.6, 2.19.12 |
+| A gray button      | Words times 0.75, in light only. Fill times 0.75, or with white at 0.05                        | At once                  | In 0.25 s                          | 2.19.5, 2.19.6, 2.19.11   |
+| A filled button    | Words times 0.75. Fill times 0.75, or with white at 0.2                                        | At once                  | In 0.25 s                          | 2.19.5, 2.19.6, 2.19.11   |
+| A pill of an alert | Fill times 0.4, words as they are                                                              | In 0.1 s                 | In 0.1 s                           | 2.9.6, 2.19.1 to 2.19.6   |
+| Words on glass     | Words times 0.75, in light only                                                                | At once                  | In 0.47 s                          | 2.11.19, 2.11.20          |
+
+What has a keyboard's focus or a pointer over it has the color of the text at 0.1 on it, as in Material.
+
+## What is open
+
+These are our own choices, because iOS has no such thing or it was not read:
+
+- A button in a sheet is a pill of an alert, because the final actions stand there (G32). In iOS a sheet has gray buttons too (2.19.14).
+- A button in a notice is such a pill too, and a row on glass that floats is one of a sheet.
+- A button on a solid surface that floats is a filled button, also a plain one. In iOS without glass a plain one is a gray button (2.7.2).
+- The gray of a row fades in 0.25 s after a tap. In iOS it stays while a page opens, and fades with the way back (2.19.9).
+- For that the renderer would have to know which row opened a page, and to have a way back that takes time.
+
+These are simpler than in iOS:
+
+- The wait in what scrolls is Android's 0.1 s and the next frames, not 0.15 s (2.19.4).
+- A finger that slides off its thing has let go of it for good, and does so at the edge of the touch area, not 70 outside (2.19.8).
+- Dark words get no white mixed in: 0.1 on a gray button (2.19.11), and the same on glass.
+- An icon among several on one glass dims as words do, not to 0.2 and 0.4 (2.11.19, G35).
+- The gray of a menu is a flat color, not a matrix on what lies below (2.19.12, G8).
+- An item that keeps its menu open loses the gray on the spring, not after 0.1 s (2.19.9).
+- The fill of a gray button at rest is the plain skin's, not Apple's see-through gray (2.19.11).
+- No press ticks (G93).

@@ -50,7 +50,7 @@ import io.github.anastaci1a.localica.ui.skin.Tone
 
 // The source of every value here is in docs/skin_glass.md.
 
-internal val plain = PlainSkin.materials.floating
+private val plain = PlainSkin.materials.floating
 private val solid =
     Shade(
         Color(red = 0.98f, green = 0.98f, blue = 0.98f),
@@ -60,9 +60,13 @@ private val solid =
 /**
  * Glass of any size and any rounded shape. It is solid where the phone asks for that or is too old.
  * What floats and what opens have one each, because a recipe tells the two apart. Under a finger it
- * does what [answer] says for its size in dp, or nothing. A fill is its tint.
+ * does what [answer] says for its size in dp, or nothing, and what lies on it is [pressed]. A fill
+ * is its tint.
  */
-internal open class Glass(private val answer: ((Size) -> Answer)?) : Material {
+internal open class Glass(
+    private val answer: ((Size) -> Answer)?,
+    private val pressed: Pressed = row,
+) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         if (appearance.solid || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
             with(plain) {
@@ -77,15 +81,15 @@ internal open class Glass(private val answer: ((Size) -> Answer)?) : Material {
                 .then(if (answer == null) Modifier else Finger(press, answer))
         }
 
-    override fun touch(appearance: Appearance): Indication = plain.touch(appearance)
+    override fun touch(appearance: Appearance): Indication = Presses(pressed, appearance.tone)
 }
 
-/** The glass of what floats. What lies on it dims under a finger, unless it is solid. */
-internal object Floating : Glass(::swells) {
+/** The glass of what floats. A solid one has no light, so what lies on it answers more strongly. */
+internal object Floating : Glass(::swells, onGlass) {
     override fun touch(appearance: Appearance): Indication =
         if (appearance.solid || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
-            super.touch(appearance)
-        else Dims(appearance)
+            filledButton.touch(appearance)
+        else super.touch(appearance)
 }
 
 /** What a tab lies on. It is no glass and does not dim, because the [Mark] answers the finger. */
@@ -93,7 +97,7 @@ internal object Bare : Material by Floating {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         clip(shape)
 
-    override fun touch(appearance: Appearance): Indication = Dims(appearance, left = 1f)
+    override fun touch(appearance: Appearance): Indication = Presses(Pressed(), appearance.tone)
 }
 
 // The densities between which the blur was fitted, and the radius in the middle.
