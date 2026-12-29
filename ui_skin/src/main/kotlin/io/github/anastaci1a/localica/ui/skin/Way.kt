@@ -1,7 +1,7 @@
 package io.github.anastaci1a.localica.ui.skin
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -30,7 +30,10 @@ import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import kotlinx.coroutines.launch
 
 /**
@@ -84,7 +87,7 @@ internal fun Modifier.grow(
             drawIntoCanvas { it.withSaveLayer(around, paint) { drawContent() } }
         }
         .rest(cut)
-        .animateContentSize(motion.move())
+        .layout { measurable, constraints -> with(cut.thing) { fit(measurable, constraints) } }
 }
 
 /** The default of [Skin.travel]: moved and scaled by a layer, and faded without another place. */
@@ -141,6 +144,12 @@ private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
     var now by mutableStateOf(first)
     val open = Animatable(first.way.goal())
 
+    // What its content alone has changed of its size since it was first laid out. The rest is
+    // [given].
+    private val size = Animatable(IntOffset.Zero, IntOffset.VectorConverter)
+    private var given = IntOffset.Zero
+    private var room = IntOffset.Zero
+
     override fun onAttach() {
         coroutineScope.launch {
             snapshotFlow { now.way.goal() }
@@ -165,6 +174,27 @@ private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
         }
     }
 
+    /** Lets another size of the content travel. What the room gives or takes is there at once. */
+    fun MeasureScope.fit(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val thing = measurable.measure(constraints)
+        val full = IntOffset(thing.width, thing.height)
+        val last = size.targetValue + given
+        val next = IntOffset(constraints.maxWidth, constraints.maxHeight)
+        given =
+            IntOffset(
+                roomed(last.x, full.x, room.x, next.x),
+                roomed(last.y, full.y, room.y, next.y),
+            ) - size.targetValue
+        room = next
+        val goal = full - given
+        if (goal != size.targetValue)
+            coroutineScope.launch { size.animateTo(goal, now.motion.move()) }
+        val shown = size.value + given
+        return layout(constraints.constrainWidth(shown.x), constraints.constrainHeight(shown.y)) {
+            thing.placeRelative(0, 0)
+        }
+    }
+
     /** The box at this moment of the thing whose place is [own]. */
     fun box(own: Rect): Rect {
         val at = open.value
@@ -178,3 +208,7 @@ private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
         translationY = box.top - own.top + pull.y
     }
 }
+
+/** The length that a thing of [last], now [full], has by its room alone, which went [from] [to]. */
+private fun roomed(last: Int, full: Int, from: Int, to: Int): Int =
+    (if (last < from) last else maxOf(last, full)).coerceAtMost(to)

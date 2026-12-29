@@ -41,11 +41,13 @@ A part of the header has two places too, large and docked, and no material. The 
 | Can be           | At either place or anywhere between, turned round at any moment by another goal, and pulled aside by a finger all the while                                                                                                                                                      |
 | Reports          | `onRest` with the goal, each time the thing comes to rest                                                                                                                                                                                                                        |
 | Always true      | It is first shown at its first goal. A turn starts from where the thing is, with the speed it has (P5.1). A touch gets in only inside the box of the moment (P6.3). By default it ends as at `rest`. Another size of its content travels too. No frame makes a new shape or clip |
-| Relies on        | Compose: `animateTo` keeps the speed of the travel it ends. A layer is drawn anew when a state it read changes, without layout. One that clips takes a touch only inside its outline. `animateContentSize` starts from the present size                                          |
+| Relies on        | Compose: `animateTo` keeps the speed of the travel it ends. A layer is drawn anew when a state it read changes, without layout. One that clips takes a touch only inside its outline.                                                                                            |
 | How it is proven | [`WayTest`](../ui_skin/src/test/kotlin/io/github/anastaci1a/localica/ui/skin/WayTest.kt): the box. [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the other place, the turn, the touch and another size      |
 | How it is judged | By eye: the cut, the fade and the movement, in light and dark                                                                                                                                                                                                                    |
 
-The default moves the corner of the box and fades. It gives `rest` the thing's outline in the size of the box, but never larger than the thing itself. So `rest` has to cut the content and the touches to its shape. It never scales the content (P5.3). Another size travels, and the content is new at once.
+The default moves the corner of the box and fades. It gives `rest` the thing's outline in the size of the box, but never larger than the thing itself. So `rest` has to cut the content and the touches to its shape. It never scales the content (P5.3).
+
+Another size of the content travels. What its room gives or takes is there at once.
 
 Without another place the thing is whole all the way. It goes by the way's `edge`: `spacing.edge` long, toward the edge of the window it rests near, which in the middle is the one below.
 

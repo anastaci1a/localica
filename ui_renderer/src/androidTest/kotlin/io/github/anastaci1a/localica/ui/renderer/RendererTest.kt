@@ -1646,7 +1646,15 @@ class NoticeTest : Shown() {
             for (name in listOf("OK", "Undo")) touch(name) { click() }
             assertEquals(listOf("OK", "Undo").map { Tapped(Id(it)) }, events.toList())
             events.clear()
+            compose.mainClock.autoAdvance = false
+            tops.clear()
             notice = null
+            repeat(5) { step() }
+            open = null
+            repeat(5) { step() }
+            assertEquals("$kind $rows", tops.sorted(), tops)
+            open = opened(kind, rows)
+            compose.mainClock.autoAdvance = true
             assertEquals(rests, bounds("OK").bottom)
         }
     }
