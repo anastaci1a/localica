@@ -248,6 +248,9 @@ interface Motion {
 
     /** How a switch goes over to its other side without a finger. */
     fun <T> cross(): FiniteAnimationSpec<T> = move()
+
+    /** How the track of a switch gets its color when it goes [on] or off. */
+    fun <T> track(on: Boolean): FiniteAnimationSpec<T> = cross()
 }
 
 /**

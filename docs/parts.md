@@ -42,7 +42,7 @@ In the stage the values, the places and the icons are private, and one function 
 | Part    | Files          | Its one job                                                                              | Uses                                                  |
 | ------- | -------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Meter   | `Meter.kt`     | Measures how bright strips of the page are                                               | Layers                                                |
-| Touch   | `Touch.kt`     | Has the springs of iOS, and what a finger does to glass                                  | nothing                                               |
+| Touch   | `Touch.kt`     | Has the springs and the blur of iOS, and what a finger does to glass                     | nothing                                               |
 | Edge    | `Edge.kt`      | Lets the page end below the bars, and says what tone they have                           | Layers, Meter, Touch                                  |
 | Presses | `Pressed.kt`   | Fills or dims what a finger presses                                                      | Blends, Layers, Touch                                 |
 | Glass   | `Glass.kt`     | Draws glass: regular or clear, with its edge light, its shadow and the light of a finger | Edge, Layers, Presses, Shaders, Touch                 |

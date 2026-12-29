@@ -3,12 +3,9 @@ package io.github.anastaci1a.localica.skin.glass
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.DragInteraction
@@ -24,6 +21,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -34,6 +32,8 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.requireDensity
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -41,23 +41,40 @@ import kotlin.math.pow
 import kotlin.math.sign
 import kotlin.math.tanh
 import kotlin.time.Duration.Companion.nanoseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 // The source of every value here is in docs/glass_controls.md.
 
-/** Makes a thumb a lens of clear glass while it is dragged or tapped, where the phone can. */
-internal data class Lens(private val appearance: Appearance) : IndicationNodeFactory {
+/** How [large] a thumb is as a lens, and its glass when its shorter side is [least] at a lift. */
+internal class Thumb(val large: DpSize, val clear: (least: Float, lift: Float) -> Clear)
+
+internal val ofSwitch =
+    Thumb(DpSize(58.dp, 38.33.dp)) { least, lift ->
+        Clear(
+            high = 36 / least,
+            far = lerp(start = 50f, stop = 9f, lift) / least,
+            blur = lerp(start = 6f, stop = 0f, lift) / SOFTENS,
+        )
+    }
+
+internal val ofSlider = Thumb(DpSize(57.35.dp, 37.2.dp)) { _, _ -> overPage }
+
+/** Makes a [thumb] a lens of clear glass while it is dragged or pressed, where the phone can. */
+internal data class Lens(private val thumb: Thumb, private val appearance: Appearance) :
+    IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode =
-        if (appearance.glassy) Lifted(interactionSource, appearance)
+        if (appearance.glassy) Lifted(interactionSource, thumb, appearance)
         else object : Modifier.Node() {}
 }
 
 /**
  * How a lens moves: [up], [down], and how it [stretches], between two [scales] beyond which it soon
- * ends, when it gets faster by [one] dp per second and second, or by more or less.
+ * ends, when it gets faster by [one] dp per second and second, or by more or less. One that turns
+ * on its way gets a push, [upPush] or [downPush] in seconds.
  */
 internal class Feel(
     val up: SpringSpec<Float>,
@@ -65,26 +82,23 @@ internal class Feel(
     val stretches: SpringSpec<Offset>,
     val scales: ClosedFloatingPointRange<Float>,
     val one: Int,
+    val upPush: Float = 0f,
+    val downPush: Float = 0f,
 )
 
-private val feel =
+internal val thumbFeel =
     Feel(
         up = swing(damping = 0.625f, response = 0.27f),
         down = swing(damping = 0.7f, response = 0.5f),
         stretches = swing(damping = 0.56f, response = 0.444f),
         scales = 0.9f..1.1f,
         one = 2000,
+        upPush = 0.032f,
+        downPush = 0.016f,
     )
 
-// How much larger a lifted thumb is.
-private const val LIFTED = 0.55f
-
-// How long a tap lasts and how long it shows glass, in milliseconds. Its movement is written in
-// other seconds: so many on a spring, and so many straight back.
-private const val TAP = 470
-private const val SHOWN = 265
-private const val RISE = 0.27f
-private const val FALL = 0.4f
+// How long a thumb is a lens at the least, in milliseconds.
+internal const val SHORTEST = 220
 
 // How much wider and how much lower a lens gets, and how far it runs ahead, as a share of what it
 // gets narrower.
@@ -105,10 +119,13 @@ private val even = Offset(1f, 1f)
 
 /** At rest it draws the thumb and nothing else. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private class Lifted(private val source: InteractionSource, appearance: Appearance) :
-    DelegatingNode(), LayoutAwareModifierNode {
-    private val moves = Held(this, feel) { lies.positionInParent().x }
-    private val growth = Animatable(0f)
+private class Lifted(
+    private val source: InteractionSource,
+    thumb: Thumb,
+    appearance: Appearance,
+) : DelegatingNode(), LayoutAwareModifierNode {
+    private val moves = Held(this, thumbFeel) { lies.positionInParent().x }
+    private val up = MutableStateFlow(false)
     private lateinit var lies: LayoutCoordinates
 
     init {
@@ -121,19 +138,19 @@ private class Lifted(private val source: InteractionSource, appearance: Appearan
                 onDrawWithContent {
                     val lift = moves.lift.value
                     if (lift == 0f) return@onDrawWithContent drawContent()
-                    val large = size * (1 + LIFTED * growth.value)
+                    val grown = if (moves.pace().scaleFactor > 0f) lift else 0f
+                    val large = lerp(size, thumb.large.toSize(), grown)
                     val box = moves.stretched(Rect(center - large.center, large), size.width)
-                    val glass = size.toRect().pill()
-                    val grows = glass.grows(box)
                     lens.run {
-                        lens(glass, box, overPage, lift) {
+                        val clear = thumb.clear(large.minDimension / density, lift)
+                        lens(large.toRect().pill(), box, clear, lift) {
                             drawRect(PlainSkin.page.at(appearance.tone))
                             behind(appearance, lies.positionInRoot() + it.topLeft)
                         }
                     }
                     pill.alpha = (1 - lift).coerceIn(0f, 1f)
                     pill.record { this@onDrawWithContent.drawContent() }
-                    placed(box.topLeft, grows) { drawLayer(pill) }
+                    placed(box.topLeft, size.toRect().pill().grows(box)) { drawLayer(pill) }
                 }
             }
         )
@@ -145,45 +162,31 @@ private class Lifted(private val source: InteractionSource, appearance: Appearan
 
     override fun onAttach() {
         coroutineScope.launch {
+            var shortest: Job? = null
             source.interactions.collectLatest {
-                moves.led = it is DragInteraction.Start
-                if (it is PressInteraction.Release) return@collectLatest tap()
-                coroutineScope.launch { growth.turn(moves.led, feel) }
-                moves.hold(moves.led)
+                if (it is DragInteraction) moves.led = it is DragInteraction.Start
+                if (moves.led || it is PressInteraction.Press) {
+                    // Unlike a delay it keeps the pace that the phone gives animations.
+                    if (!up.value)
+                        shortest = coroutineScope.launch {
+                            animate(0f, 1f, animationSpec = tween(SHORTEST)) { _, _ -> }
+                        }
+                    up.value = true
+                } else {
+                    shortest?.join()
+                    up.value = false
+                }
             }
         }
-    }
-
-    private suspend fun tap() {
-        coroutineScope.launch { growth.animateTo(0f, jump(growth.value)) }
-        moves.stretch(even)
-        moves.lift(true)
-        // Unlike a delay it keeps the pace that the phone gives animations.
-        animate(0f, 1f, animationSpec = tween(SHOWN)) { _, _ -> }
-        moves.lift(false)
+        coroutineScope.launch { up.collectLatest(moves::hold) }
     }
 }
 
-/** The growth of a thumb that is tapped at [from]: up and straight back, in one ease out. */
-private fun jump(from: Float) = keyframes {
-    val spring =
-        TargetBasedAnimation(
-            swing(response = 0.5f),
-            Float.VectorConverter,
-            from,
-            1f,
-        )
-    fun up(time: Float) = spring.getValueFromNanos(time.toDouble().seconds.inWholeNanoseconds)
-    durationMillis = TAP
-    for (now in 0 until TAP step 2) {
-        val time = (RISE + FALL) * EaseOut.transform(now / TAP.toFloat())
-        val value = if (time < RISE) up(time) else lerp(up(RISE), 0f, (time - RISE) / FALL)
-        value at now
-    }
-}
-
-private suspend fun Animatable<Float, *>.turn(held: Boolean, feel: Feel) {
-    if (held) animateTo(1f, feel.up) else animateTo(0f, feel.down)
+internal suspend fun Animatable<Float, *>.turn(held: Boolean, feel: Feel) {
+    val goal = if (held) 1f else 0f
+    val spring = if (held) feel.up else feel.down
+    val push = if (!isRunning) 0f else if (held) feel.upPush else feel.downPush
+    animateTo(goal, spring, velocity + push * spring.stiffness * (goal - targetValue))
 }
 
 /** This box with round ends. */
@@ -228,7 +231,7 @@ internal class Held(
         if (lifted && pace().scaleFactor > 0f) stretch() else stretch(even)
     }
 
-    fun lift(up: Boolean) {
+    private fun lift(up: Boolean) {
         // Not a child, so that the next one goes on from its place and speed.
         node.coroutineScope.launch { lift.turn(up, feel) }
     }
@@ -257,7 +260,7 @@ internal class Held(
         }
     }
 
-    fun stretch(to: Offset) {
+    private fun stretch(to: Offset) {
         node.coroutineScope.launch(pace()) { stretch.animateTo(to, feel.stretches) }
     }
 

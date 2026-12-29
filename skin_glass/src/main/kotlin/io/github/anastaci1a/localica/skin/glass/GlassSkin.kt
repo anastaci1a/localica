@@ -148,15 +148,15 @@ private val sliderTrack = Shade(Color.Black.copy(alpha = 0.1f), Color.White.copy
 private val switchThumb = Shade(Color.White, Color.White.copy(alpha = 0.85f))
 private val sliderThumb = Shade(Color.White, Color.White)
 
-/** The thumb of a switch. */
-private open class Pill : Material by PlainSkin.materials.content {
-    override fun touch(appearance: Appearance): Indication = Lens(appearance)
+/** The pill of a [thumb]. */
+private open class Pill(private val thumb: Thumb) : Material by PlainSkin.materials.content {
+    override fun touch(appearance: Appearance): Indication = Lens(thumb, appearance)
 }
 
-private val pill = Pill()
+private val pill = Pill(ofSwitch)
 
 /** The thumb of a slider, whose shadow tells it from a white surface. */
-private object Raised : Pill() {
+private object Raised : Pill(ofSlider) {
     private val shadow =
         Shadow(radius = 5.dp / SOFTENS, Color.Black, offset = DpOffset(0.dp, 1.dp), alpha = 0.14f)
 
@@ -201,8 +201,8 @@ object GlassSkin : Skin by Plain {
     override val spacing =
         PlainSkin.spacing.copy(
             dialog = 320.dp,
-            switch = DpSize(68.dp, 30.dp),
-            thumb = DpSize(38.dp, 25.dp),
+            switch = DpSize(63.dp, 28.dp),
+            thumb = DpSize(37.dp, 24.dp),
             track = 6.dp,
             line = 7.dp,
             menuEnds = 10.dp,
@@ -238,7 +238,10 @@ object GlassSkin : Skin by Plain {
 
     override val motion =
         object : Motion by PlainSkin.motion {
-            override fun <T> cross(): FiniteAnimationSpec<T> = swing(response = 0.47f)
+            override fun <T> cross(): FiniteAnimationSpec<T> = swing(response = 0.3f)
+
+            override fun <T> track(on: Boolean): FiniteAnimationSpec<T> =
+                swing(response = if (on) 0.68f else 0.4f)
         }
 
     // Not beside the skin: the file is ready before the text styles are.

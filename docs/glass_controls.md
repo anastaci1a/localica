@@ -8,7 +8,7 @@ At rest nothing here is glass. A white pill lies on a flat track, in the switch 
 
 Under a finger the pill grows and turns into a lens of clear glass. The lens bends the track and its color, and [stretches](#the-stretch) as the thumb gets faster. No light follows the finger (2.16.4). When the finger is gone, the pill comes back.
 
-A quick tap on a switch is one short movement: the thumb crosses as glass, swells once and lands as a pill, without a stretch.
+A tap on a switch does the same: the thumb crosses as glass and lands as a pill. A switch that the app changes only slides.
 
 In a sheet, a dialog or a menu the thumb stays a white pill (P2.5, 1.4.14). So it does on a phone that draws no glass, or asks for solid surfaces.
 
@@ -18,12 +18,12 @@ Where there are two values, the first is for light and the second for dark. The 
 
 | What                    | Value                                                    | Model          |
 | ----------------------- | -------------------------------------------------------- | -------------- |
-| Switch                  | 68 wide, 30 high, a capsule                              | 2.15.1         |
+| Switch                  | 63 wide, 28 high, a capsule                              | 2.15.1         |
 | Its track, off          | (120, 120, 128) at 0.16 and 0.32                         | 2.15.2         |
-| Its thumb               | 38 by 25, 2.5 from the edge, white at 1 and 0.85         | 2.15.1, 2.15.3 |
+| Its thumb               | 37 by 24, 2 from the edge, white at 1 and 0.85           | 2.15.1, 2.15.3 |
 | Track of a slider       | 6 high, from side to side, black at 0.1 and white at 0.1 | 2.15.4, 2.15.5 |
 | Track of a playback bar | 7 high                                                   | 2.15.8         |
-| Thumb of a slider       | White in both                                            | 2.15.5         |
+| Thumb of a slider       | As large as that of a switch, white in both              | 2.15.4, 2.15.5 |
 | Its shadow              | Black at 0.14, 1 down, a Gaussian of 5                   | 2.15.5         |
 | Switched off            | Each color at half its strength, and no shadow           | 2.15.9         |
 
@@ -31,32 +31,21 @@ Where there are two values, the first is for light and the second for dark. The 
 
 A spring is given by its damping and its response in seconds. M is the shorter side of the thumb.
 
-| What              | Value                                                                                                     | Model  |
-| ----------------- | --------------------------------------------------------------------------------------------------------- | ------ |
-| Growth            | 1.55 times, around its middle                                                                             | 2.16.2 |
-| It becomes glass  | On 0.625 and 0.27, and all of it is there after a quarter of the way                                      | 2.16.3 |
-| It becomes a pill | On 0.7 and 0.5                                                                                            | 2.16.3 |
-| Stretch           | Wider by 0.15 and lower by 0.25 for each 2000 per second and second to the right, the reverse to the left | 2.16.5 |
-| Its limit         | A tenth, and beyond it at most a fifteenth more                                                           | 2.16.5 |
-| Its spring        | 0.56 and 0.444, toward the mean of the last frames, where a new one counts 0.3 at 120 per second          | 2.16.5 |
-| Its shift         | 0.2 of the width it loses, times how wide it is as a share                                                | 2.16.5 |
-| A switch crosses  | On 1 and 0.47, with the color of its track                                                                | 2.16.6 |
+| What               | Value                                                                                                     | Model  |
+| ------------------ | --------------------------------------------------------------------------------------------------------- | ------ |
+| Growth of a switch | To 58 by 38.33, around the middle of the thumb, with the glass                                            | 2.16.2 |
+| Growth of a slider | 1.55 times, in the same way                                                                               | 2.16.2 |
+| It becomes glass   | On 0.625 and 0.27, and all of it is there after a quarter of the way                                      | 2.16.3 |
+| It becomes a pill  | On 0.7 and 0.5, and 0.22 s after it began to be glass at the soonest                                      | 2.16.3 |
+| A turn on its way  | Adds to its speed what the new spring does in 0.032 s up, or in 0.016 s down                              | 2.16.3 |
+| Stretch            | Wider by 0.15 and lower by 0.25 for each 2000 per second and second to the right, the reverse to the left | 2.16.5 |
+| Its limit          | A tenth, and beyond it at most a fifteenth more                                                           | 2.16.5 |
+| Its spring         | 0.56 and 0.444, toward the mean of the last frames, where a new one counts 0.3 at 120 per second          | 2.16.5 |
+| Its shift          | 0.2 of the width it loses, times how wide it is as a share                                                | 2.16.5 |
+| A switch crosses   | On 1 and 0.3                                                                                              | 2.16.8 |
+| Its track          | Gets its color on 1 and 0.68, and loses it on 1 and 0.4                                                   | 2.16.8 |
 
-A quick tap on a switch has these instead. A touch is one if it is shorter than 0.2 s and stays where it is.
-
-| What        | Value                                                                                                           | Model  |
-| ----------- | --------------------------------------------------------------------------------------------------------------- | ------ |
-| Timeline    | 0.47 s after the finger lifts, ease out. It runs through 0.67 s of the growth below                             | 2.16.8 |
-| Growth      | On 1 and 0.5 towards 1.55 times until 0.27, and straight back until 0.67. So it is about 1.47 times at the most | 2.16.8 |
-| It is glass | Until 0.75 of the timeline, which is 0.265 s                                                                    | 2.16.8 |
-
-The model names no numbers for that spring. These are the ones SwiftUI has when none are given, and they lead to the same 1.47.
-
-The model does not say how the touch joins the timeline. Our own choice is that nothing jumps:
-
-- The growth goes on from what the thumb has. After 0.1 s of touch, or in the middle of another tap, the top is a little higher.
-- It becomes glass and a pill again on the springs above.
-- If the app says no, the thumb stays, and a change that comes later still counts as the answer to that tap.
+A tap on a switch runs the same way as a hold, only shorter: it becomes glass when the press begins, and a pill again when the finger is gone, but not before the shortest time is over. [`LensTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/LensTest.kt) holds the code to the times that the model computes for a tap.
 
 ### The stretch
 
@@ -100,24 +89,31 @@ On a phone that draws no glass the flat mark slides, and each word keeps its col
 
 It is the [one glass](skin_glass.md#how-glass-is-drawn) with these numbers of its own:
 
-| What                     | Value                                                                                                           | Model  |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------- | ------ |
-| Blur                     | None in the mark. In a thumb a ring inside the outline, see below                                               | 2.3.26 |
-| Inner bend, over the bar | 0.1 M high, 0.25 M far                                                                                          | 2.3.3  |
-| Inner bend, over a track | 0.18 M high, 0.5 M far                                                                                          | 2.3.3  |
-| Bend of the words        | 0.16 M high, 0.25 M far, growing with the lift                                                                  | 2.3.27 |
-| Outer bend               | None                                                                                                            | 2.3.5  |
-| Face                     | The color and 0.1 · (1 − its luma) in both tones over a track, and the color alone over the bar                 | 2.3.7  |
-| Shadow                   | None around it while it is lifted                                                                               | 2.16.3 |
-| Shadow inside            | Black at 0.12, 7 down, a Gaussian of 3, all growing with the lift, and with the thumb                           | 2.3.28 |
-| Edge light, top left     | The gray of what is there 0.3 times and 0.2 more, its color 1.2 times                                           | 2.3.10 |
-| Edge light, bottom right | Half as strong as on other glass. White in light. In dark the gray 0.5 times and 0.75 more, its color 1.5 times | 2.3.10 |
+| What                        | Value                                                                                                           | Model          |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------- |
+| Blur                        | None in the mark. In a slider a ring inside the outline, see below. In a switch all of it, 6 to 0 with the lift | 2.3.26, 2.3.29 |
+| Inner bend, over the bar    | 0.1 M high, 0.25 M far                                                                                          | 2.3.3          |
+| Inner bend, over a slider   | 0.18 M high, 0.5 M far                                                                                          | 2.3.3          |
+| Outward bend, over a switch | 36 high, and 50 to 9 far with the lift. It has no other                                                         | 2.3.29         |
+| Bend of the words           | 0.16 M high, 0.25 M far, growing with the lift                                                                  | 2.3.27         |
+| Outer bend                  | None                                                                                                            | 2.3.5          |
+| Face                        | The color and 0.1 · (1 − its luma) in both tones over a track, and the color alone over the bar                 | 2.3.7          |
+| Shadow                      | None around it while it is lifted                                                                               | 2.16.3         |
+| Shadow inside               | Black at 0.12, 7 down, a Gaussian of 3, all growing with the lift                                               | 2.3.28         |
+| Edge light, top left        | The gray of what is there 0.3 times and 0.2 more, its color 1.2 times                                           | 2.3.10         |
+| Edge light, bottom right    | Half as strong as on other glass. White in light. In dark the gray 0.5 times and 0.75 more, its color 1.5 times | 2.3.10         |
 
-The outline of a thumb is sharp, and so is its middle. Between them, most of all 3 inside, each pixel is the mean of four places around it. They are 1 - d / 10 away, before the thumb grows, where d is the depth and the length of the bend there together.
+The lens of a switch fetches what it shows from further out, so the track looks lower in it and its edge is seen. How it is lit is open in the model (G99). It has the face, the edge light and the shadow of a slider, by our own choice.
+
+What it shows is recorded as far around it as it bends, also where it is stretched, and is blurred in a layer of its own. A blur chained to the program ends at the clip, and what the bend took from beyond that was black.
+
+That layer costs one blur in a frame, and only while the lens grows or shrinks, because at its full size it has none. `RendererTest` holds that the lens is never darker than its edge light.
+
+The outline of a slider's thumb is sharp, and so is its middle. Between them, most of all 3 inside, each pixel is the mean of four places around it. They are 1 - d / 10 away, where d is the depth and the length of the bend there together.
 
 The four places are our own choice. A softened copy comes a little closer to Apple's blur, but takes another layer in every frame.
 
-At its edge the colors come apart. The lens as it is by then, with the plain page around it, is read seven more times along a shift. Red comes from the one end, green from the middle and blue from the other end.
+At its edge the colors come apart, but not in a switch (2.3.22). The lens as it is by then, with the plain page around it, is read seven more times along a shift. Red comes from the one end, green from the middle and blue from the other end.
 
 | What                 | Value                                                                                        | Model  |
 | -------------------- | -------------------------------------------------------------------------------------------- | ------ |
@@ -138,24 +134,21 @@ These depart from iOS. The first two hold in every skin, by decision of the owne
 
 - A playback bar and the volume have no thumb. The round outline of the track cuts what fills it.
 - A finger that rests on a slider takes it, and a switch changes while it slides.
-- A slider has the thumb of a switch, which is 1 wider and 1 higher than its own (2.15.4). So a skin names one size.
 - The volume is 6 high like any slider, not 7 (2.15.8).
 - A control that is switched off fades color by color, not as one picture (2.15.9). So the track shows a little through the thumb.
 - A slider has no marks for its steps and no pictures at its ends (2.15.7).
 - A held thumb is under the finger at once, where Apple's switch flips after 25 of travel (2.16.6).
-- The thumb of a switch grows around its middle, not outward (2.16.2).
 - A slider that is tapped shows no lens, because its value is there at once.
-- A switch that the app changes crosses as a held lens does, and so it does after a longer tap.
-- The pill fades with the lift in both, not in 0.2 s of its own, and glass has no shortest time (2.16.3).
+- In a list a press begins after Compose's 0.1 s, not after 0.15 s (2.16.1).
+- The track of a switch changes its color as a whole, not along a strip that moves with the thumb (G98).
+- A switch stretches with the numbers of a slider. Its own are 2020 for 2000, and 0.894 and 1.102 for its limits (2.16.5).
 - A slider does not stretch past its ends, is not thrown, and does not cling to its steps (2.16.11 to 2.16.13).
 - Nothing here is felt as a tick (2.16.9, 2.16.14).
 - A track without a thumb does not grow while it is held (2.15.8).
-- The ring of blur in the thumb of a slider is 1.55 times as large, as in a switch (2.3.26).
 - The edge light at the bottom right is as wide as the other. Apple's is 200° and not 90° (2.3.10).
 - Both edge lights fade to 0.3 over their depth as on other glass, not to nothing (2.3.10).
 - The accent does not color the edge light (2.3.10).
 - The colors come apart also where the phone asks for less motion (2.3.31).
-- The shadow inside the thumb of a slider is 1.55 times as large, as in a switch (2.3.28).
 - The lens of the tab bar has no shadow around it (2.3.8).
 - It bends the page together with the bar, where Apple bends the page alone once before (2.3.29).
 - It has the edge light of a thumb, not one of its own (2.3.10).
@@ -164,6 +157,5 @@ These depart from iOS. The first two hold in every skin, by decision of the owne
 - The stretch is not measured anew after a gap above 0.05 s, which only a stutter has (2.10.6).
 - The stretch is measured without the lens's own shift, which would change it by less than 0.01 (2.10.6).
 - Compose counts a spring in whole milliseconds. So after a tap at three times the time the mark gets 0.94 wide, not 0.92.
-- A switch that crosses without a finger is told of a drag, so its stretch keeps the time of the clock (up to 0.05 off).
 - A finger that lifts at the edge of the window chooses a tab, where Apple's may be on its way home (2.10.10).
 - The lens of a thumb sees neither the words of the row nor the color of a row that is pressed.

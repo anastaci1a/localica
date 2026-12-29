@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import android.content.res.Configuration
 import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -35,6 +36,7 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -1165,12 +1167,12 @@ class RendererTest : Shown() {
     }
 
     @Test
-    fun onlyAQuickTapOnASwitchReleasesItsThumb() {
+    fun aFingerOnASwitchIsToldToItsThumbAndTheAppIsNot() {
         var on by mutableStateOf(false)
-        val told = mutableListOf<Interaction>()
+        val heard = mutableListOf<Interaction>()
         val thumb =
             object : Material by PlainSkin.materials.content {
-                override fun touch(appearance: Appearance) = Heard(told)
+                override fun touch(appearance: Appearance) = Heard(heard)
             }
         val skin =
             object : Skin by PlainSkin {
@@ -1180,13 +1182,12 @@ class RendererTest : Shown() {
                     }
             }
         show({ skin }) { page(Switch(Id("Switch"), "Switch", on)) }
-        fun releases(act: () -> Unit): Boolean {
-            told.clear()
+        fun told(act: () -> Unit): List<Any> {
+            heard.clear()
             act()
             on = !on
             compose.waitForIdle()
-            assertTrue(told.last() is DragInteraction.Stop)
-            return told.any { it is PressInteraction.Release }
+            return heard.map { it::class }
         }
         fun hold(time: Long) =
             touch("Switch") {
@@ -1194,11 +1195,12 @@ class RendererTest : Shown() {
                 advanceEventTime(time)
                 up()
             }
-        assertTrue(releases { hold(50) })
-        assertTrue(releases { hold(150) })
-        assertFalse(releases { hold(250) })
-        assertTrue(releases { touch("Switch") { click(centerLeft) } })
-        assertFalse(releases {})
+        val tap = listOf(PressInteraction.Press::class, PressInteraction.Release::class)
+        assertEquals(tap, told { hold(50) })
+        assertEquals(tap, told { touch("Switch") { click(centerLeft) } })
+        val drag = listOf(DragInteraction.Start::class, DragInteraction.Stop::class)
+        assertEquals(drag, told { hold(150) }.filter(drag::contains))
+        assertEquals(emptyList<Any>(), told {})
     }
 
     @Test
@@ -1226,6 +1228,30 @@ class RendererTest : Shown() {
         touch("Switch") { cancel() }
         on(true)
         assertEquals(emptyList<Event>(), events.toList())
+    }
+
+    /** What a lens takes from outside its picture is black. */
+    @Test
+    fun theLensOfASwitchShowsNoEdgeOfItsPicture() {
+        compose.setContent {
+            val light = Configuration(LocalConfiguration.current)
+            light.uiMode = Configuration.UI_MODE_NIGHT_NO
+            CompositionLocalProvider(LocalConfiguration provides light) {
+                val switch = Switch(Id("Switch"), "Switch", false)
+                Renderer(page(switch), GlassSkin, pictures, "Back") {}
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        touch("Switch") { click() }
+        val darkest =
+            List(40) {
+                nextFrame()
+                val row = compose.onNodeWithText("Switch").captureToImage()
+                val end = row.width / 4
+                row.toPixelMap(row.width - end, width = end).buffer.minOf { Color(it).green }
+            }
+        // The edge light over the track is the darkest, with 0.5.
+        assertTrue("$darkest", darkest.all { it > 0.45f })
     }
 
     @Test

@@ -41,6 +41,9 @@ import kotlinx.coroutines.launch
 internal fun <T> swing(damping: Float = 1f, response: Float): SpringSpec<T> =
     spring(damping, (2 * PI.toFloat() / response).pow(2))
 
+// Android blurs by this much of a radius, iOS by all of it.
+internal const val SOFTENS = 0.577f
+
 /** The spring of an alert, and of the glass that comes with it. */
 internal fun <T> calm(): SpringSpec<T> = swing(response = 0.275f)
 

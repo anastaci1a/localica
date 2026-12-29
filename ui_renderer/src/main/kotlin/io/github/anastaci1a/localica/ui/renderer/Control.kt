@@ -6,7 +6,6 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -74,40 +72,29 @@ private fun finger(element: Element, place: Float, stage: Stage): Finger {
     )
 }
 
-/** Keeps in [tap] the press of the last touch if it was a quick tap. */
-internal fun Modifier.keeping(tap: MutableState<PressInteraction.Press?>) =
-    pointerInput(Unit) { taps { tap.value = it } }
-
-/**
- * What the material of a thumb is told: of a drag while it is [held] or [crosses] without a finger,
- * and of a release too if it crosses after a [tap].
- */
+/** What the material of a thumb is told: what its [row] is, and of a drag while it is [held]. */
 @Composable
-private fun told(
-    held: Boolean,
-    crosses: Boolean,
-    tap: MutableState<PressInteraction.Press?>,
-): InteractionSource {
+private fun told(held: Boolean, row: InteractionSource): InteractionSource {
     val source = remember { MutableInteractionSource() }
-    val lifted = held || crosses
-    val press = tap.value.takeIf { crosses }
-    LaunchedEffect(crosses) { if (!crosses) tap.value = null }
-    DisposableEffect(lifted, press) {
+    LaunchedEffect(row) { row.interactions.collect(source::emit) }
+    DisposableEffect(held) {
         val drag = DragInteraction.Start()
-        if (lifted) source.tryEmit(drag)
-        press?.let { source.tryEmit(PressInteraction.Release(it)) }
-        onDispose { if (lifted) source.tryEmit(DragInteraction.Stop(drag)) }
+        if (held) source.tryEmit(drag)
+        onDispose { if (held) source.tryEmit(DragInteraction.Stop(drag)) }
     }
     return source
 }
 
-/** The track and thumb of a switch or a slider. Its value is a finger's, or the described one. */
+/**
+ * The track and thumb of a switch or a slider in its [row]. Its value is a finger's, or the
+ * described one.
+ */
 @Composable
 internal fun Control(
     element: Element,
     context: Context,
     stage: Stage,
-    tap: MutableState<PressInteraction.Press?>,
+    row: InteractionSource,
 ) {
     val slides = element is Slider
     val rest =
@@ -138,7 +125,7 @@ internal fun Control(
         room.pointerInput(context.enabled, direction, spacing) {
             if (context.enabled) sideways(direction, spacing.thumb.width, slides) { finger }
         }
-    val source = told(held != null, held == null && place != rest, tap)
+    val source = told(held != null, row)
     Box(touch, BiasAlignment(2 * place - 1, 0f)) { Parts(place, source, slides, context, stage) }
 }
 
@@ -160,7 +147,8 @@ private fun Parts(
     val below = if (lens == null) Modifier else Modifier.recorded(over.behind, inside = true)
     if (slides) Line(place, context, stage, below)
     else {
-        val track = skin.recipe(Kind.SwitchTrack, context).eased(stage, skin.motion.cross())
+        val track =
+            skin.recipe(Kind.SwitchTrack, context).eased(stage, skin.motion.track(context.selected))
         Box(Modifier.requiredSize(spacing.switch).then(below).surface(track, stage.appearance))
     }
     Box(

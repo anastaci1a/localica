@@ -3,7 +3,7 @@ package io.github.anastaci1a.localica.ui.renderer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -23,9 +23,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -170,19 +168,19 @@ internal fun ElementView(
     // Only a notice has texts and a first row, its words, which look the same if they answer.
     val parts = stage.texts?.takeIf { first || element is Text } ?: recipe.parts ?: return
     val touch = (recipe.material ?: place.surface).touch(appearance)
-    val tap = remember { mutableStateOf<PressInteraction.Press?>(null) }
+    val source = remember { MutableInteractionSource() }
     val box =
         modifier
             .surface(recipe, appearance)
             .onPlaced(stage.placed(element.id))
-            .answers(element, touch, tap, stage.onEvent) {
+            .answers(element, touch, source, stage.onEvent) {
                 stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
             }
             .room(element, place.container, stage, parts.title, first = first, last = last)
     if (parts.flow == Flow.Stack) {
         Column(box, Arrangement.Center) {
             Parts(element, parts, Modifier, stage)
-            Control(element, context, stage, tap)
+            Control(element, context, stage, source)
         }
     } else {
         Row(
@@ -197,7 +195,7 @@ internal fun ElementView(
                 else Modifier.weight(1f, fill = context.container == GroupKind.List)
             before()
             Parts(element, parts, rest, stage)
-            Control(element, context, stage, tap)
+            Control(element, context, stage, source)
             after()
         }
     }
@@ -205,12 +203,12 @@ internal fun ElementView(
 
 /**
  * What a finger and a screen reader can do with [element], a drag aside. A tap on an action with a
- * menu [opens] it and reports nothing, and a quick one on a switch is kept in [tap].
+ * menu [opens] it and reports nothing. What presses a switch is told to its [source].
  */
 private fun Modifier.answers(
     element: Element,
     touch: Indication,
-    tap: MutableState<PressInteraction.Press?>,
+    source: MutableInteractionSource,
     onEvent: (Event) -> Unit,
     opens: (Action) -> Unit,
 ): Modifier =
@@ -220,10 +218,9 @@ private fun Modifier.answers(
                 if (element.menu.isEmpty()) onEvent(Tapped(element.id)) else opens(element)
             }
         is Switch ->
-            toggleable(element.selected, null, touch, element.enabled, Role.Switch) {
-                    onEvent(Switched(element.id, it))
-                }
-                .keeping(tap)
+            toggleable(element.selected, source, touch, element.enabled, Role.Switch) {
+                onEvent(Switched(element.id, it))
+            }
         is Pick ->
             selectable(element.selected, null, touch, role = Role.Tab) {
                 onEvent(Tapped(element.id))

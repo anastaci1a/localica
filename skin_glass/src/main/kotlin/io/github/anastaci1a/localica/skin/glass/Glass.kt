@@ -212,7 +212,7 @@ private fun Modifier.glass(
 /**
  * The glass alone, over what lies behind it. That goes first into a copy of half the size that is
  * blurred, and then into a layer of full size, over which the program runs. Both hold only what the
- * glass can show. A lens has the second alone.
+ * glass can show. In a lens the copy has the full size.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class Pane(
@@ -264,10 +264,17 @@ internal class Pane(
         lift: Float,
         content: DrawScope.(seen: Rect) -> Unit,
     ) {
-        val seen = box.roundToIntRect().toRect()
+        val reach = clear.far.coerceAtLeast(0f) * glass.minDimension
+        val seen =
+            box.inflate(glass.grows(box).run { reach * maxOf(x, y) }).roundToIntRect().toRect()
         whole.alpha = clear.glass(lift)
         clear.run { Programs.glass.setFloatUniform("clear", high, far, lift, words) }
-        shown(glass, box, seen, rows = if (clear.words > 0) 2 else 1) { content(seen) }()
+        val rows = if (clear.words > 0) 2 else 1
+        val blur = clear.blur * density
+        // Chained below the program it would end where the lens does, and the bend reaches further.
+        copy.renderEffect = if (blur > 0f) BlurEffect(blur, blur, TileMode.Clamp) else null
+        copy.record(Size(seen.width, seen.height * rows).roundToIntSize()) { content(seen) }
+        shown(glass, box, seen, rows) { drawLayer(copy) }()
     }
 
     /** The glass over [content], which fills the first of its [rows] of the size of [seen]. */
@@ -298,10 +305,16 @@ internal class Pane(
 }
 
 /**
- * The numbers of a lens of clear glass. It bends what lies behind it so [high] and so [far], and
- * its [words], if it has any, so high. These are shares of its shorter side.
+ * The numbers of a lens of clear glass. It bends what lies behind it so [high] and so [far], inward
+ * if that is less than 0, and its [words], if it has any, so high. These are shares of its shorter
+ * side. One that bends outward splits no colors, and has a [blur] in dp in place of the ring.
  */
-internal class Clear(val high: Float, val far: Float, val words: Float = 0f) {
+internal class Clear(
+    val high: Float,
+    val far: Float,
+    val words: Float = 0f,
+    val blur: Float = 0f,
+) {
     /** How strong the glass is at this [lift]. */
     fun glass(lift: Float) = (SOONER * lift).coerceIn(0f, 1f)
 }
@@ -448,8 +461,8 @@ private const val SHADOW =
 
 /**
  * The glass. In this order: the two bends, the face with its fill, the tint, and the edge light,
- * which reads the color that is ready here. Clear glass has one bend, and its two lights differ. It
- * splits the colors at its edge, and has its words and a shadow over the light.
+ * which reads the color that is ready here. Clear glass has one bend, and its two lights differ. If
+ * it bends inward it splits the colors at its edge. It has its words and a shadow over the light.
  */
 private const val GLASS =
     """
@@ -493,7 +506,7 @@ private const val GLASS =
         float2 ring = max(1 - (near.z - inward) / 10, 0) * dp;
         float2 a = ring * float2(1, 0.333333);
         float2 b = ring * float2(-0.333333, 1);
-        float3 color = clear.w > 0
+        float3 color = clear.w > 0 || clear.y > 0
             ? behind(bent)
             : 0.25 * (behind(bent + a) + behind(bent - a) + behind(bent + b) + behind(bent - b));
         if (clear.w == 0) color += 0.1 - 0.1 * luma(color);
@@ -514,7 +527,7 @@ private const val GLASS =
         float3 color;
         if (clear.x > 0) {
             color = lens(pixel);
-            float split = 1 - depth / (0.2 * least);
+            float split = clear.y > 0 ? 0 : 1 - depth / (0.2 * least);
             if (split > 0) {
                 // Mostly along the edge, and longer along the longer side.
                 float2 wide = size + 2 * least / 19;

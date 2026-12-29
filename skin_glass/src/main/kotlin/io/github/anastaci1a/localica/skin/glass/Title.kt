@@ -23,9 +23,6 @@ import androidx.compose.ui.unit.dp
 
 // The source of every value here is in docs/glass_buttons.md.
 
-// Android blurs by this much of a radius, iOS by all of it.
-internal const val SOFTENS = 0.577f
-
 // How far below its place the small title comes from, and the blur it comes out of.
 private val lower = 15.dp
 private val blur = 4.dp / SOFTENS
