@@ -23,14 +23,16 @@ A skin gives six basics and four places (P2.1 of the [principles](principles.md)
 | `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom, `sheet`, `dialog` and `menu` for what opens, `submenu` and `back` for the [marks in a menu](opening.md#a-menu). A notice has that of a dialog |
 | `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                                       |
 | `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                   |
-| `spacing`   | Every size and gap, how the tabs lie in their bar and buttons over a page, the sizes of a switch, a slider and a scroll bar, how wide a sheet, a dialog and a notice are, and the most a menu is                               |
+| `spacing`   | Every size and gap, how the tabs lie in their bar and buttons in a header or over a page, the sizes of a switch, a slider and a scroll bar, how wide a sheet, a dialog and a notice are, and the most a menu is                |
 | `motion`    | How things travel, how a fill goes to another color, how long a scroll bar and a notice stay, and how a page appears                                                                                                           |
 
 A surface is drawn for an `Appearance`. It says what the phone is set to, and has what lies behind the surface as a layer to draw from. The renderer records [what lies there](opening.md#what-lies-behind). A material that shows nothing of it leaves it alone.
 
 A tab bar reaches the edges of the window. With a `margin` in `spacing.tabs` it floats: it ends that far from them, in the middle, is as wide as its tabs need, and keeps them on one line. The page runs under it either way.
 
-Buttons that float over a page lie as `spacing.floats` says. One whose recipe has a `material` on `floating` lies on that alone. The others next to each other share one surface, that of `Float`. So the skin alone says which belong together, and in the default recipe all of a toolbar do.
+Buttons in the header lie as `spacing.header` says, and those that float over a page as `spacing.floats` does. In the header they lie on the surface of its bar, if it has one.
+
+Else they lie on the page, as those that float do. One whose recipe has a `material` on `floating` lies on that alone. The others next to each other share one surface, that of `Float`. So the skin alone says which belong together, and in the default recipe all of a toolbar do.
 
 What opens has two places: its own, where it is laid out once, and the one it comes from. A `Way` says where the other place is, which of the two it should be at, and how far a finger has pulled it from there. The material draws everything between them with `appear`.
 
@@ -86,6 +88,12 @@ A skin that replaces `travel` decides the whole way, for the title and for the s
 - By its own time: watch `goal` in a modifier node, as the default of `appear` does, and start a movement when it passes a place of the page.
 
 In the second way the part goes up with `goal` until its movement starts, so that it lies in the page.
+
+### Where a page ends
+
+With `fade` a skin lets the page go out of sight at the bars, in place of a surface under them. By default the page stays as it is.
+
+The skin is told how far the bars reach at that moment, or zero where there is none, and what scrolls the page. When the fade comes, how fast and how it looks is its own. It draws on the page, below all bars, so what [lies behind](opening.md#what-lies-behind) a bar has the fade too.
 
 ### What waits
 
@@ -184,7 +192,7 @@ val surface =
 
 | Name            | What it is                                                                                                                                                                            |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `filter` and `travel`                                                                                    |
+| `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `filter`, `travel` and `fade`                                                                            |
 | `Materials`     | The three surfaces and the veil                                                                                                                                                       |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                                                                                 |
 | `Way`           | The way between two places: the `other` one or else the `edge`, the `goal`, a finger's `pull` and `onRest`                                                                            |
@@ -194,7 +202,7 @@ val surface =
 | `TextStyles`    | The text styles, without a color                                                                                                                                                      |
 | `Colors`        | The colors, named by what they are for                                                                                                                                                |
 | `Spacing`       | The sizes and gaps                                                                                                                                                                    |
-| `Buttons`       | How buttons that float over a page lie                                                                                                                                                |
+| `Buttons`       | How buttons in a header or over a page lie                                                                                                                                            |
 | `Tabs`          | How tabs lie in their bar, and whether it floats                                                                                                                                      |
 | `Motion`        | How things travel, how long a scroll bar and a notice stay, and how long a page waits and in which order it appears                                                                   |
 | `Appearance`    | What the phone is set to, its tone and whether surfaces are solid, and what lies behind a surface                                                                                     |

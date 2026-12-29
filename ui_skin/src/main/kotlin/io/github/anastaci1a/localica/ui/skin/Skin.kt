@@ -2,6 +2,7 @@ package io.github.anastaci1a.localica.ui.skin
 
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.Indication
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -46,6 +47,18 @@ interface Skin {
      * one. A skin replaces this to move the part its own way (P2.2). See docs/ui_skin.md.
      */
     fun Modifier.travel(way: Way): Modifier = carry(way)
+
+    /**
+     * Lets the page, which this draws, go out of sight at the bars over it while it is moved by
+     * [scroll]. They reach as far as [top] and [bottom] say, which are zero without a bar. By
+     * default the page stays as it is. See docs/ui_skin.md.
+     */
+    fun Modifier.fade(
+        top: () -> Dp,
+        bottom: () -> Dp,
+        scroll: ScrollableState,
+        tone: Tone,
+    ): Modifier = this
 }
 
 /**
@@ -138,13 +151,14 @@ data class Spacing(
     val dialog: Dp,
     val notice: Dp,
     val tabs: Tabs = Tabs(edge, gap),
+    val header: Buttons = Buttons(touch, edge, edge, gap, apart = 0.dp, margin = 0.dp),
     val floats: Buttons = Buttons(touch, edge, edge, gap, apart = edge, margin = edge),
 )
 
 /**
- * How buttons lie that float over a page: at least [height] high, with [alone] beside an icon that
- * has a surface to itself. Those that share one have [side] beside them and are [gap] apart. The
- * surfaces are [apart] from each other, and [margin] from the sides of the window.
+ * How buttons lie in a header or float over a page: at least [height] high, with [alone] beside an
+ * icon that has a surface to itself. Those that share one have [side] beside them and are [gap]
+ * apart. The surfaces are [apart] from each other, and [margin] from the sides of the window.
  */
 data class Buttons(
     val height: Dp,

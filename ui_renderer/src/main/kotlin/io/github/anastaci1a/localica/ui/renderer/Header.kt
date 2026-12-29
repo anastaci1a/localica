@@ -65,7 +65,7 @@ internal fun large(docked: Rect, grown: Float, top: Float, right: Boolean): Rect
 /**
  * The bar at the top, with the one title of [shown]. The title is laid out docked, on one line. The
  * skin carries it to its large place in the room at the top of the page, and back as [list] is
- * scrolled; the surface of the bar comes with it (P2.2).
+ * scrolled; the surface of the bar, if it has one, comes with it (P2.2).
  */
 @Composable
 internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
@@ -113,7 +113,7 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
                 ),
                 maxLines = 1,
             )
-            for (group in shown.header) Strip(group, floor, stage)
+            for (group in shown.header) Pieces(group, floor, spacing.header, stage)
         }
     }
 }
@@ -143,12 +143,14 @@ internal fun Bar(
                 .wrapContentWidth()
     val surface = modifier.surface(recipe, stage.appearance)
     val holds = group == GroupKind.TabBar
+    val buttons = stage.skin.spacing.header
     val whole = floats.pointerInput(Unit) {}.then(if (holds) surface else Modifier)
     Box(whole, propagateMinConstraints = true) {
         if (!holds) Box(Modifier.matchParentSize().then(surface))
         FlowRow(
-            Modifier.windowInsetsPadding(insets),
-            Arrangement.End,
+            Modifier.windowInsetsPadding(insets).padding(end = if (holds) 0.dp else buttons.margin),
+            Arrangement.spacedBy(buttons.apart, Alignment.End),
+            Arrangement.spacedBy(buttons.apart),
             itemVerticalAlignment = Alignment.CenterVertically,
             content = { content(recipe.material ?: page) },
         )
@@ -174,7 +176,7 @@ internal fun Floats(screens: List<Screen>, stage: Stage) {
         FlowRow(room.padding(horizontal = buttons.margin), gap, gap) {
             for (group in floats) {
                 key(group.id) {
-                    if (group is Toolbar) Pieces(group, recipe, buttons, stage)
+                    if (group is Toolbar) Pieces(group, page, buttons, stage)
                     else {
                         // The page gets no touch through it (P6.5).
                         Column(Modifier.surface(recipe, stage.appearance).pointerInput(Unit) {}) {

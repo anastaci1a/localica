@@ -91,9 +91,11 @@ private fun arrow(direction: LayoutDirection) = GenericShape { size, now ->
  * no recipe.
  */
 object PlainSkin : Skin {
+    val page = shade { it.surface }
+
     override val materials =
         Materials(
-            content = Flat(shade { it.surface }),
+            content = Flat(page),
             floating = Flat(shade { it.surfaceContainer }),
             opened = Flat(shade { it.surfaceContainerHigh }), // DialogTokens.ContainerColor
             // ScrimTokens.ContainerColor, ContainerOpacity

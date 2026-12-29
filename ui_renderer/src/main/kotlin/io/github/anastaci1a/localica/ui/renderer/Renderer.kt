@@ -116,15 +116,14 @@ fun Renderer(
                 Back(list, skin, closes)
                 CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
                     ScrollBar(list, trail, stage, room) { fingers ->
-                        Page(shown, list, stage, room, fingers.paper(stage), trail::passes) {
+                        val paper = fingers.paper(screens, list, stage, room, bar)
+                        Page(shown, list, stage, room, paper, trail::passes) {
                             // The large title has a room as high as the bar, so it is docked when
                             // the page has moved by that. Read while measured, so never late.
-                            val above = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
+                            val above = WindowInsets.safeDrawing
                             Layout { _, _ ->
-                                layout(
-                                    0,
-                                    room.calculateTopPadding().roundToPx() - above.getTop(this),
-                                ) {}
+                                val top = room.calculateTopPadding().roundToPx()
+                                layout(0, top - above.getTop(this)) {}
                             }
                         }
                         Header(shown, list, stage)
@@ -156,11 +155,27 @@ private fun appearance(): Appearance {
     )
 }
 
-/** The surface of the page. It is recorded, with all that lies on it. */
-private fun Modifier.paper(stage: Stage): Modifier =
-    with(stage.skin.materials.content) {
-        recorded(stage.appearance.behind).rest(RectangleShape, null, stage.appearance).fillMaxSize()
+/**
+ * The surface of the page, which [list] moves. The skin lets it fade at the header, which is as
+ * high as [room] says at the top, and at what [bar] measures, if [screens] put anything there. It
+ * is recorded, with all that lies on it.
+ */
+private fun Modifier.paper(
+    screens: List<Screen>,
+    list: LazyGridState,
+    stage: Stage,
+    room: PaddingValues,
+    bar: State<Dp>,
+): Modifier {
+    val (tone, _, behind) = stage.appearance
+    val holds = screens.size > 1 || screens.last().floats.isNotEmpty()
+    val bottom = { if (holds) bar.value else 0.dp }
+    val page =
+        with(stage.skin) { recorded(behind).fade(room::calculateTopPadding, bottom, list, tone) }
+    return with(stage.skin.materials.content) {
+        page.rest(RectangleShape, null, stage.appearance).fillMaxSize()
     }
+}
 
 /**
  * Shows [notice] in front of [content]. It rests on `bar`, the height of the tab bar, which

@@ -37,7 +37,7 @@ A surface can show [what lies behind it](ui_skin.md#purpose), so the renderer re
 
 | Surface                      | What is recorded for it                                                |
 | ---------------------------- | ---------------------------------------------------------------------- |
-| A bar and what floats        | The page                                                               |
+| A bar and what floats        | The page, as the skin lets it [fade](ui_skin.md#where-a-page-ends)     |
 | A sheet, a dialog and a menu | The page with its bars, what floats over it, and the veil of the thing |
 | A notice                     | All of the window but the notice                                       |
 

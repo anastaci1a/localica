@@ -10,10 +10,11 @@ Glass is one [material](ui_skin.md#purpose) for every size and every rounded sha
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | The tab bar, which floats as a capsule               | Glass                                                                                                                       |
 | A list that [floats](ui_spec.md#purpose) over a page | Glass, in the plain skin's shape                                                                                            |
-| A button that floats                                 | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                       |
+| A button that floats, or is in the header            | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                       |
 | The chosen tab                                       | The glass below it in other colors, so no second glass                                                                      |
 | A sheet, a dialog, a menu, a notice                  | Glass, in the plain skin's shape and travel. What opens over a sheet has the surface of the page, so no glass lies on glass |
-| The header, and a button that scrolls with its page  | The plain skin's                                                                                                            |
+| The bar of the header                                | None, so that its buttons are glass over the [edge of the page](glass_buttons.md#the-edge-of-the-page)                      |
+| A button that scrolls with its page                  | The plain skin's                                                                                                            |
 | Rows, tiles and the page                             | Never glass, because they are the content                                                                                   |
 
 Its six text styles have the [sizes, line heights and weights of iOS](#the-text-styles), in a [font](#the-font) that is like Apple's.
@@ -145,7 +146,7 @@ Each of these has the plainest value until it is known:
 
 - How the light at the finger falls off to its edge is not known (G42). Here it does so smoothly from the middle on.
 - The lights take the brightness behind the glass as unknown (G34).
-- A group of buttons is taken as one in the bar at the top (G36), and a notice as a banner (G38).
+- A group of buttons at the bottom answers as one in the bar at the top (G36), and a notice as a banner (G38).
 - What floats dims its things like the words of one glass button. An icon among several may dim to 0.2 in light and 0.4 in dark (2.11.19, G35).
 - How a row and a tab on glass dim is not known. Here they do as a button.
 - The dimming ends when the finger slides off. In dark Apple mixes a tenth of white into the words, which is left out here.
@@ -157,7 +158,6 @@ Each of these has the plainest value until it is known:
 - Apple says that large glass is more opaque. No value for that is known (G4).
 - The variant is taken as regular (G16).
 - The edge light is cut at white, as on a screen without headroom (G12, G18).
-- There is no scroll edge effect under what floats.
 - Glass keeps the tone of the phone and does not follow what lies below it (G3).
 - The corners are round, without Apple's smoothness.
 - Beyond the edge of the window there is nothing to bend, so the last pixel goes on.

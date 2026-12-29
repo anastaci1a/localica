@@ -4,18 +4,18 @@ This page settles where documentation lives and how it is written. The structure
 
 ## Where things live
 
-| Place                   | Holds                                                                |
-| ----------------------- | -------------------------------------------------------------------- |
-| `README.md`             | What the project is, where it stands, and where to read on           |
-| `docs/principles.md`    | The principles and the rules that follow from them                   |
-| `docs/<owner>.md`       | One page per owner: its contracts and what it offers                 |
-| `docs/opening.md`       | What opens over a page, as a part of the renderer                    |
-| `docs/glass_buttons.md` | How buttons that float are put together, as a part of the glass skin |
-| `docs/loading.md`       | How a page and its pictures appear, as a part of the renderer        |
-| `docs/parts.md`         | The parts of the renderer and what each uses                         |
-| `CODING.md`             | How code is structured, formatted, linted, commented and tested      |
-| `DOCUMENTATION.md`      | This page                                                            |
-| `AGENTS.md`             | How a person or a coding agent works here                            |
+| Place                   | Holds                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| `README.md`             | What the project is, where it stands, and where to read on                              |
+| `docs/principles.md`    | The principles and the rules that follow from them                                      |
+| `docs/<owner>.md`       | One page per owner: its contracts and what it offers                                    |
+| `docs/opening.md`       | What opens over a page, as a part of the renderer                                       |
+| `docs/glass_buttons.md` | How buttons in the header and over a page are put together, as a part of the glass skin |
+| `docs/loading.md`       | How a page and its pictures appear, as a part of the renderer                           |
+| `docs/parts.md`         | The parts of the renderer and what each uses                                            |
+| `CODING.md`             | How code is structured, formatted, linted, commented and tested                         |
+| `DOCUMENTATION.md`      | This page                                                                               |
+| `AGENTS.md`             | How a person or a coding agent works here                                               |
 
 Each fact has one home. Another page links to it instead of repeating it.
 

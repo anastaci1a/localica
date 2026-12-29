@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.selection.selectable
@@ -109,13 +111,17 @@ internal fun pieces(alone: List<Boolean>): List<IntRange> {
 }
 
 /**
- * The buttons of [group] over the page, set out as [buttons] says. One whose recipe has a material
- * lies on that alone, and the others next to each other share the surface of [recipe].
+ * The buttons of [group] on [floor], set out as [buttons] says. On the page, one whose recipe has a
+ * material lies on that alone, and the others next to each other share a surface.
  */
 @Composable
-internal fun Pieces(group: Toolbar, recipe: Recipe, buttons: Buttons, stage: Stage) {
+internal fun Pieces(group: Toolbar, floor: Material, buttons: Buttons, stage: Stage) {
     val skin = stage.skin
-    val place = Context(GroupKind.Toolbar, recipe.material ?: skin.materials.content)
+    val recipe =
+        if (floor == skin.materials.content)
+            skin.recipe(Kind.Float, Context(GroupKind.Toolbar, floor))
+        else Recipe()
+    val place = Context(GroupKind.Toolbar, recipe.material ?: floor)
     val alone =
         group.elements.map {
             val own = place.copy(role = it.role, icon = it.image is Icon)
@@ -128,8 +134,9 @@ internal fun Pieces(group: Toolbar, recipe: Recipe, buttons: Buttons, stage: Sta
                 if (piece.first < piece.last) buttons.side
                 else if (first.image is Icon) buttons.alone else skin.spacing.edge
             val own = remember(stage, side) { stage.copy(button = DpSize(side, buttons.height)) }
-            val surface =
-                if (alone[piece.first]) Modifier else Modifier.surface(recipe, stage.appearance)
+            // A lower button takes a finger as far as this room, as Compose has it.
+            val room = Modifier.heightIn(skin.spacing.touch).wrapContentHeight()
+            val surface = if (alone[piece.first]) room else room.surface(recipe, stage.appearance)
             FlowRow(
                 // The page gets no touch through it (P6.5).
                 surface.pointerInput(Unit) {},

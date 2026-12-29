@@ -40,9 +40,9 @@ val page = with(skin.materials.content) { Modifier.rest(RectangleShape, null, ap
 
 ## Interface
 
-| Name        | What it is                                |
-| ----------- | ----------------------------------------- |
-| `PlainSkin` | The plain skin, a `Skin` without a recipe |
+| Name        | What it is                                                             |
+| ----------- | ---------------------------------------------------------------------- |
+| `PlainSkin` | The plain skin, a `Skin` without a recipe, and the color of its `page` |
 
 ## Dependencies
 

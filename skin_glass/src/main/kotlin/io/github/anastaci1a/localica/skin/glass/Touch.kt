@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
 // The source of every value here is in docs/skin_glass.md.
 
 /** iOS names a spring by its damping and its [response] in seconds. */
-private fun <T> swing(damping: Float, response: Float): SpringSpec<T> =
+internal fun <T> swing(damping: Float, response: Float): SpringSpec<T> =
     spring(damping, (2 * PI.toFloat() / response).pow(2))
 
 /**

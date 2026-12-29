@@ -1,6 +1,8 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -10,6 +12,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -25,6 +28,7 @@ import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tabs
 import io.github.anastaci1a.localica.ui.skin.TextStyles
+import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.spec.Role
 
@@ -92,7 +96,7 @@ private val off =
  * and the primary action do. Only that action keeps the fill, as a tint.
  */
 private fun button(context: Context): Recipe {
-    // One in the header or that scrolls with the page is no glass.
+    // One that scrolls with the page is no glass.
     if (context.surface != Floating) return defaultRecipe(Plain, Kind.Action, context)
     val primary = context.role == Role.Primary
     val recipe = defaultRecipe(GlassSkin, Kind.Action, context)
@@ -124,6 +128,15 @@ object GlassSkin : Skin by Plain {
                     hugged = 3,
                     margin = 21.dp,
                 ),
+            header =
+                Buttons(
+                    height = 44.dp,
+                    alone = 10.dp,
+                    side = 11.dp,
+                    gap = 8.dp,
+                    apart = 12.dp,
+                    margin = 16.dp,
+                ),
             floats =
                 Buttons(
                     height = 48.dp,
@@ -137,11 +150,12 @@ object GlassSkin : Skin by Plain {
 
     override fun recipe(kind: Kind, context: Context): Recipe {
         if (kind == Kind.Action && context.container == GroupKind.Toolbar) return button(context)
+        val recipe = defaultRecipe(this, kind, context)
         val tabs = context.container == GroupKind.TabBar
-        // The header is no glass.
-        val recipe = defaultRecipe(if (kind == Kind.Bar && !tabs) Plain else this, kind, context)
         val material =
             when {
+                // The buttons of the header are glass, which shows only what lies behind the bar.
+                kind == Kind.Bar && !tabs -> null
                 tabs && context.selected -> Chosen
                 kind == Kind.Menu && recipe.material == materials.opened -> glows
                 kind == Kind.Notice -> still
@@ -149,4 +163,11 @@ object GlassSkin : Skin by Plain {
             }
         return recipe.copy(material, if (tabs) CircleShape else recipe.shape)
     }
+
+    override fun Modifier.fade(
+        top: () -> Dp,
+        bottom: () -> Dp,
+        scroll: ScrollableState,
+        tone: Tone,
+    ) = then(Edges(top, bottom, scroll, tone))
 }
