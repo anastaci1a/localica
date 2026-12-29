@@ -58,16 +58,19 @@ private val solid =
 /**
  * Glass of any size and any rounded shape. It is solid where the phone asks for that or is too old.
  * What floats and what opens have one each, because a recipe tells the two apart. Under a finger it
- * does what [answer] says for its size in dp, or nothing.
+ * does what [answer] says for its size in dp, or nothing. A fill is its tint.
  */
 internal open class Glass(private val answer: ((Size) -> Answer)?) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         if (appearance.solid || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
-            with(plain) { rest(shape, solid, appearance) }
+            with(plain) {
+                val whole = rest(shape, solid, appearance)
+                if (fill == null) whole else whole.rest(shape, fill, appearance)
+            }
         else {
             val press = Ref<Press>()
             // Inside the clip, so that it takes no finger beside the glass.
-            glass(shape, appearance, press)
+            glass(shape, fill, appearance, press)
                 .clip(shape)
                 .then(if (answer == null) Modifier else Finger(press, answer))
         }
@@ -144,8 +147,14 @@ private fun blur(density: Float, grown: Float): Float {
  * has lights, both go into one more layer, which a second program lights.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun Modifier.glass(shape: Shape, appearance: Appearance, press: Ref<Press>): Modifier {
+private fun Modifier.glass(
+    shape: Shape,
+    fill: Shade?,
+    appearance: Appearance,
+    press: Ref<Press>,
+): Modifier {
     var at by mutableStateOf(Offset.Zero)
+    val tint = fill?.at(appearance.tone) ?: Color.Transparent
     return onGloballyPositioned { at = it.positionInRoot() }
         .drawWithCache {
             val copy = obtainGraphicsLayer()
@@ -176,6 +185,7 @@ private fun Modifier.glass(shape: Shape, appearance: Appearance, press: Ref<Pres
                 Programs.glass.outline(glass, box.center - offset, density, grows)
                 Programs.glass.setFloatUniform("seen", seen.width.toFloat(), seen.height.toFloat())
                 Programs.glass.setIntUniform("dark", if (appearance.tone == Tone.Dark) 1 else 0)
+                Programs.glass.setFloatUniform("tint", tint.red, tint.green, tint.blue, tint.alpha)
                 whole.renderEffect =
                     RenderEffect.createRuntimeShaderEffect(Programs.glass, "blurred")
                         .asComposeRenderEffect()
@@ -318,14 +328,31 @@ private const val SHADOW =
     """
 
 /**
- * The glass. In this order: the two bends, the face with its fill, and the edge light, which reads
- * the color that is ready here.
+ * The glass. In this order: the two bends, the face with its fill, the tint, and the edge light,
+ * which reads the color that is ready here.
  */
 private const val GLASS =
     """
     uniform shader blurred;
     uniform float2 seen;
     uniform int dark;
+    uniform float4 tint;
+
+    // The tones of the tint: the brighter the glass is without it, the brighter they are.
+    float3 tinted(float3 color) {
+        float y = luma(color);
+        float most = max(max(tint.r, tint.g), tint.b);
+        float least = min(min(tint.r, tint.g), tint.b);
+        float middle = (most + least) / 2;
+        if (most == least) return color - y + mix(0.95 * middle, 0.1 + 0.9 * middle, y);
+        // The tint at another lightness and saturation of HSL.
+        float light = (dark == 1 ? 1.1 : 0.6) * middle;
+        float strong = (dark == 1 ? 0.95 : 1.2) * (1 - abs(2 * light - 1)) / (1 - abs(2 * middle - 1));
+        float3 other = light + strong * (tint.rgb - middle);
+        return dark == 1
+            ? mix(tint.rgb, other, (y - 0.15) / 0.6)
+            : mix(other, tint.rgb, (y - 0.15) / 0.85);
+    }
 
     // Beyond the window there is nothing, so its last pixel goes on.
     float3 behind(float2 pixel) {
@@ -348,6 +375,7 @@ private const val GLASS =
 
         color = 0.6 * color + (dark == 1 ? 0.12 - 0.36 * luma(color) : 0.7 - 0.282 * luma(color));
         color = clamp(color, 0, 1);
+        if (tint.a > 0) color = mix(color, clamp(tinted(color), 0, 1), tint.a);
 
         float y = luma(color);
         float3 lit = dark == 1

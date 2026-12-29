@@ -4,10 +4,11 @@ import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
+import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 
-/** The floating surface in four sizes, over the page of Items: rows, or more of their pictures. */
+/** What floats, over the page of Items: rows, or more of their pictures. */
 fun glass(state: State) =
     Screen(
         id = Id("glass.page"),
@@ -17,6 +18,20 @@ fun glass(state: State) =
             listOf(
                 icons("button", R.drawable.star),
                 icons("pill", R.drawable.restart, R.drawable.star, R.drawable.delete),
+                Toolbar(
+                    id = Id("glass.words"),
+                    elements =
+                        listOf(
+                            Action(Id("glass.words.normal"), "Words"),
+                            Action(Id("glass.words.primary"), "Primary", role = Role.Primary),
+                            Action(
+                                Id("glass.words.off"),
+                                "Off",
+                                role = Role.Primary,
+                                enabled = false,
+                            ),
+                        ),
+                ),
                 rows("card", count = 1),
                 rows("half", count = 4),
             ),

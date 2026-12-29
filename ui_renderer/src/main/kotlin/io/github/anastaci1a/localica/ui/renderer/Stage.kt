@@ -34,6 +34,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.resolveAsTypeface
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -57,7 +58,8 @@ import io.github.anastaci1a.localica.ui.spec.Text
  * What everything on the screen is given. [opens] is told the action whose menu a tap asks for,
  * with its group and place. In a menu it is null: there such an action leads into its submenu or
  * back. [room] is what the words in a list keep to its sides, and [texts] how a text looks in what
- * opened, and the words of a notice.
+ * opened, and the words of a notice. A [button] is as high as that at least, and has its width to
+ * both sides.
  */
 internal data class Stage(
     val skin: Skin,
@@ -71,6 +73,7 @@ internal data class Stage(
     private val icons: MutableMap<Icon, Painter> = mutableMapOf(),
     val room: Dp = skin.spacing.edge,
     val texts: Layout? = null,
+    val button: DpSize = DpSize(skin.spacing.edge, skin.spacing.touch),
     val opens: ((Action, Id, Int) -> Unit)?,
 ) {
     /** The value of each control that a finger has, and only as long as it has it (P3.3). */
@@ -174,13 +177,13 @@ internal fun Modifier.room(
     val spacing = stage.skin.spacing
     val side =
         if (container == GroupKind.List) stage.room
-        else if (container == GroupKind.TabBar) spacing.tabs.edge else spacing.edge
+        else if (container == GroupKind.TabBar) spacing.tabs.edge else stage.button.width
     // A switch and a picture end below the words beside them.
     val low = last && (element is Switch || (element as? Action)?.image is Picture)
     // No finger taps a text, so in what opens it is only as high as its room asks, and what comes
     // before it leaves the room above.
     val close = element is Text && stage.texts != null
-    return heightIn(if (close) 0.dp else spacing.touch)
+    return heightIn(if (close) 0.dp else stage.button.height)
         .then(if (first != null && last) Modifier.wrapContentHeight() else Modifier)
         .paddingFromBaseline(
             first?.let { stage.room + it.capital() } ?: Dp.Unspecified,

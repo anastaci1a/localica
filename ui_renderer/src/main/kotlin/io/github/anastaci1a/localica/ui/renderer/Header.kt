@@ -156,9 +156,8 @@ internal fun Bar(
 }
 
 /**
- * What rests at the bottom of the last of [screens]: the groups that float over its page, each on a
- * surface of its own, and below them the tab bar around it, which gets its height first. A list
- * shows no title.
+ * What rests at the bottom of the last of [screens]: the groups that float over its page, and below
+ * them the tab bar around it, which gets its height first. A list shows no title.
  */
 @Composable
 internal fun Floats(screens: List<Screen>, stage: Stage) {
@@ -167,27 +166,27 @@ internal fun Floats(screens: List<Screen>, stage: Stage) {
     val recipe = skin.recipe(Kind.Float, Context(GroupKind.List, page))
     val surface = recipe.material ?: page
     val floats = screens.last().floats
+    val buttons = skin.spacing.floats
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-    val edge = skin.spacing.edge
-    val gap = Arrangement.spacedBy(edge)
+    val gap = Arrangement.spacedBy(buttons.apart)
     Column {
         val room = Modifier.weight(1f, fill = false).windowInsetsPadding(sides)
-        FlowRow(room.padding(horizontal = edge), gap, gap) {
+        FlowRow(room.padding(horizontal = buttons.margin), gap, gap) {
             for (group in floats) {
-                // The page gets no touch through it (P6.5).
-                val box = Modifier.surface(recipe, stage.appearance).pointerInput(Unit) {}
                 key(group.id) {
-                    Column(box) {
-                        if (group is Toolbar) Strip(group, surface, stage)
-                        else
+                    if (group is Toolbar) Pieces(group, recipe, buttons, stage)
+                    else {
+                        // The page gets no touch through it (P6.5).
+                        Column(Modifier.surface(recipe, stage.appearance).pointerInput(Unit) {}) {
                             for (at in group.elements.indices) {
                                 ElementView(group, at, Context(GroupKind.List, surface), stage)
                             }
+                        }
                     }
                 }
             }
         }
-        if (floats.isNotEmpty()) Spacer(Modifier.height(edge))
+        if (floats.isNotEmpty()) Spacer(Modifier.height(buttons.apart))
         Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) {
             Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, stage, Modifier) { floor ->
                 Column { screens.forEach { it.navigation?.let { Strip(it, floor, stage) } } }

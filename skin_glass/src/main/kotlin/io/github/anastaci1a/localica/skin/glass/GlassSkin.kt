@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.skin.glass
 
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -15,14 +16,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
+import io.github.anastaci1a.localica.ui.skin.Buttons
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Recipe
+import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tabs
 import io.github.anastaci1a.localica.ui.skin.TextStyles
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
+import io.github.anastaci1a.localica.ui.spec.Role
 
 /** Inter, in the cut for its [size], in the middle of its [line]. See docs/skin_glass.md. */
 @OptIn(ExperimentalTextApi::class)
@@ -69,6 +73,42 @@ private object Plain : Skin by PlainSkin {
 private val glows = Glass(::lights)
 private val still = Glass(answer = null)
 
+// The words on the tint, and the tint and the words of a button that is switched off. The first two
+// follow from the luma of the accent.
+private val onTint = Shade(Color.White, Color.Black)
+private val offTint =
+    Shade(
+        Color(red = 0.357f, green = 0.357f, blue = 0.357f, alpha = 0.45f),
+        Color(red = 0.773f, green = 0.773f, blue = 0.773f, alpha = 0.35f),
+    )
+private val off =
+    Shade(
+        Color(red = 60, green = 60, blue = 67, alpha = 77),
+        Color(red = 235, green = 235, blue = 245, alpha = 77),
+    )
+
+/**
+ * A button. One that floats has glass of its own if it has a fill in its default recipe, as words
+ * and the primary action do. Only that action keeps the fill, as a tint.
+ */
+private fun button(context: Context): Recipe {
+    // One in the header or that scrolls with the page is no glass.
+    if (context.surface != Floating) return defaultRecipe(Plain, Kind.Action, context)
+    val primary = context.role == Role.Primary
+    val recipe = defaultRecipe(GlassSkin, Kind.Action, context)
+    val fill = recipe.fill
+    return recipe.copy(
+        material = if (fill == null) null else if (context.enabled) Floating else still,
+        fill = if (!primary) null else if (context.enabled) fill else offTint,
+        parts =
+            recipe.parts?.run {
+                val style = if (primary) title.style.merge(Plain.text.heading) else title.style
+                val color = if (!context.enabled) off else if (primary) onTint else title.color
+                copy(title = title.copy(style, color))
+            },
+    )
+}
+
 /** The plain skin in Inter, with glass for what floats or opens. See docs/skin_glass.md. */
 object GlassSkin : Skin by Plain {
     override val materials = PlainSkin.materials.copy(floating = Floating, opened = Glass(::swells))
@@ -83,14 +123,23 @@ object GlassSkin : Skin by Plain {
                     least = DpSize(94.dp, 54.dp),
                     hugged = 3,
                     margin = 21.dp,
-                )
+                ),
+            floats =
+                Buttons(
+                    height = 48.dp,
+                    alone = 12.dp,
+                    side = 13.dp,
+                    gap = 4.dp,
+                    apart = 12.dp,
+                    margin = 28.dp,
+                ),
         )
 
     override fun recipe(kind: Kind, context: Context): Recipe {
-        // The header is no glass, and neither is a button that scrolls with the page.
-        val plain = context.container == GroupKind.Toolbar && context.surface != materials.floating
-        val recipe = defaultRecipe(if (plain) Plain else this, kind, context)
+        if (kind == Kind.Action && context.container == GroupKind.Toolbar) return button(context)
         val tabs = context.container == GroupKind.TabBar
+        // The header is no glass.
+        val recipe = defaultRecipe(if (kind == Kind.Bar && !tabs) Plain else this, kind, context)
         val material =
             when {
                 tabs && context.selected -> Chosen

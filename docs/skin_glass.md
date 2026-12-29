@@ -6,14 +6,15 @@ The skin of Apple's glass. All that floats or opens over a page is glass. The wo
 
 Glass is one [material](ui_skin.md#purpose) for every size and every rounded shape. It shows the page below it, blurred, bent at the edge and in other colors, with a line of light along the edge. All that differs at rest between a small and a large piece follows from its shorter side. Under a finger it [lights up and swells](#under-a-finger).
 
-| Surface                                             | Is                                                                                                                          |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| The tab bar, which floats as a capsule              | Glass                                                                                                                       |
-| What [floats](ui_spec.md#purpose) over a page       | Glass, in the plain skin's shape                                                                                            |
-| The chosen tab                                      | The glass below it in other colors, so no second glass                                                                      |
-| A sheet, a dialog, a menu, a notice                 | Glass, in the plain skin's shape and travel. What opens over a sheet has the surface of the page, so no glass lies on glass |
-| The header, and a button that scrolls with its page | The plain skin's                                                                                                            |
-| Rows, tiles and the page                            | Never glass, because they are the content                                                                                   |
+| Surface                                              | Is                                                                                                                          |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| The tab bar, which floats as a capsule               | Glass                                                                                                                       |
+| A list that [floats](ui_spec.md#purpose) over a page | Glass, in the plain skin's shape                                                                                            |
+| A button that floats                                 | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                       |
+| The chosen tab                                       | The glass below it in other colors, so no second glass                                                                      |
+| A sheet, a dialog, a menu, a notice                  | Glass, in the plain skin's shape and travel. What opens over a sheet has the surface of the page, so no glass lies on glass |
+| The header, and a button that scrolls with its page  | The plain skin's                                                                                                            |
+| Rows, tiles and the page                             | Never glass, because they are the content                                                                                   |
 
 Its six text styles have the [sizes, line heights and weights of iOS](#the-text-styles), in a [font](#the-font) that is like Apple's.
 
@@ -34,11 +35,11 @@ The renderer records [what lies behind](opening.md#what-lies-behind) each surfac
 
 1. The shadow, in light only. A small program works it out from the outline and lays it below the glass.
 2. A copy of the page below the glass and a little around it, at half size, and blurred. The glass reaches that far when it bends and blurs.
-3. The glass itself, by one program at full size. It bends the copy, colors it, lays the edge light on it and cuts the outline.
+3. The glass itself, by one program at full size. It bends the copy, colors it, lays the tint and the edge light on it and cuts the outline.
 
 While something opens, or a finger slides a notice, the glass is drawn anew in every frame, in the outline and at the place of the moment. So it never lags behind them.
 
-A program is told the size and the four corners of the glass, and works out everything else.
+A program is told the size, the four corners and the tint of the glass, and works out everything else.
 
 The third step is clipped to the glass, or Android runs the program over the whole window. The copy ends at the window, so a surface that is partly outside costs only the part in view.
 
@@ -149,7 +150,6 @@ Each of these has the plainest value until it is known:
 - How a row and a tab on glass dim is not known. Here they do as a button.
 - The dimming ends when the finger slides off. In dark Apple mixes a tenth of white into the words, which is left out here.
 - A thing on a sheet, a dialog or a menu has the touch of the plain skin besides the light.
-- Glass also answers under a button that is switched off. In iOS it does not (2.12.11).
 - A new press goes on from the place and speed of the last one (G40).
 - Glass does not stretch when it is itself moved (2.11.6, G41), and a menu has no pulse.
 - The blur was fitted for M = 48 alone (G15). Apple's grows with M by the same share, but its shape at other sizes is not known.
@@ -163,7 +163,7 @@ Each of these has the plainest value until it is known:
 - Beyond the edge of the window there is nothing to bend, so the last pixel goes on.
 - The width of a label is that of its words here, not of Apple's button.
 - The bottom margin counts the phone's own bar as Apple's home allowance.
-- The words have the colors of the plain skin.
+- The words have the colors of the plain skin, but not on a [button](glass_buttons.md) that is switched off or has a tint.
 - Only the size of `largeTitle` is drawn, so the large title is semibold.
 - The large title reaches up to 6 into the first row, and its letters can touch that row from about 1.5 times the text size on.
 - Apple's tab is 10 and medium below an icon, and its button on a page is regular, at 17 or 15. Both have `label` here.
@@ -190,6 +190,7 @@ Renderer(screen, if (glass) GlassSkin else PlainSkin, pictures) { state = next(s
 ## Dependencies
 
 - [`ui_skin`](ui_skin.md), for the contract it fulfils.
+- [`ui_spec`](ui_spec.md), for the role of a button.
 - [`skin_android`](skin_android.md), for everything but the glass and the words.
 
 ## Outputs

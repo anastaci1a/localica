@@ -12,7 +12,7 @@ Items is one list of 50,000 rows, to feel the scrolling and to measure it. The s
 
 Each item has a picture of its own. They come from 300 files that take turns, and the app makes a file when it is first asked for. The cells of a picture vary around one main color, which is its preview. About one in seven has no preview, and these do not line up in columns.
 
-Glass is for judging the [floating surface](skin_glass.md) by eye. It has the size of a button, of a pill, of a card and of half a page, over the list of Items. One column puts rows below it, and more put pictures there. The plain skin shows its own surface in the same places.
+Glass is for judging the [floating surface](skin_glass.md) by eye, over the list of Items: a button, a pill, words, a primary action also switched off, a card and half a page. One column puts rows below it, and more put pictures there. The plain skin shows its own surface in the same places.
 
 Each piece answers a tap and a hold as its skin does.
 
