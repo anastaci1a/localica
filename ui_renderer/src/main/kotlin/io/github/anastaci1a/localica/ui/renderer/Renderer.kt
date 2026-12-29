@@ -107,6 +107,7 @@ fun Renderer(
         else innermost?.let { { onEvent(Dismissed(it.shows.id)) } }
     // What something covers is not read.
     val read = if (closes == null) Modifier else Modifier.clearAndSetSemantics {}
+    val tabs = remember { mutableStateOf(0.dp) }
     Noticed(screen.notice, stage) { bar, raised ->
         Framed(read.recorded(over.appearance.behind), bar, raised, skin.motion) { room ->
             // Compose keeps the scroll place of a screen that is not shown: RendererTest.
@@ -116,7 +117,7 @@ fun Renderer(
                 Back(list, skin, closes)
                 CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
                     ScrollBar(list, trail, stage, room) { fingers ->
-                        val paper = fingers.paper(screens, list, stage, room, bar)
+                        val paper = fingers.paper(screens, list, stage, room, tabs)
                         Page(shown, list, stage, room, paper, trail::passes) {
                             // The large title has a room as high as the bar, so it is docked when
                             // the page has moved by that. Read while measured, so never late.
@@ -130,7 +131,7 @@ fun Renderer(
                     }
                 }
             }
-            Floats(screens, stage)
+            Floats(screens, stage, tabs)
         }
         Opening(sheet, over, raised, covered = menu != null || dialog != null, inside = Thing)
         over.Menus(open, back, innermost?.surface ?: page, raised) { event ->
@@ -157,19 +158,18 @@ private fun appearance(): Appearance {
 
 /**
  * The surface of the page, which [list] moves. The skin lets it fade at the header, which is as
- * high as [room] says at the top, and at what [bar] measures, if [screens] put anything there. It
- * is recorded, with all that lies on it.
+ * high as [room] says at the top, and at the tab bar, which is as high as [tabs], if [screens] have
+ * one. It is recorded, with all that lies on it.
  */
 private fun Modifier.paper(
     screens: List<Screen>,
     list: LazyGridState,
     stage: Stage,
     room: PaddingValues,
-    bar: State<Dp>,
+    tabs: State<Dp>,
 ): Modifier {
     val (tone, _, behind) = stage.appearance
-    val holds = screens.size > 1 || screens.last().floats.isNotEmpty()
-    val bottom = { if (holds) bar.value else 0.dp }
+    val bottom = { if (screens.size > 1) tabs.value else 0.dp }
     val page =
         with(stage.skin) { recorded(behind).fade(room::calculateTopPadding, bottom, list, tone) }
     return with(stage.skin.materials.content) {

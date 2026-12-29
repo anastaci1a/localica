@@ -35,14 +35,14 @@ At each bar a soft band of the page's color lies over the page, as wide as the w
 
 Both bars have one rule, and the band at the bottom is the one at the top turned round. The line is where the band has half its strength.
 
-| What               | Value                                                                                        | Model                     |
-| ------------------ | -------------------------------------------------------------------------------------------- | ------------------------- |
-| Color              | That of the page, at 0.85                                                                    | 2.18.3                    |
-| Edge               | A Gaussian of 18, from 54 inside the line to 54 outside, as a gradient with a stop at each 9 | 2.18.2                    |
-| Line at the top    | 10 above the lower edge of the header                                                        | 2.18.12, 2.18.13          |
-| Line at the bottom | The upper edge of the tab bar, or of what floats above it                                    | 2.18.12, 2.18.15, 2.18.16 |
-| It is there        | While the page goes on past the bar, so not at its very top or its very end                  | 2.18.17                   |
-| It comes and goes  | On a spring of 0.35 s without a bounce, of 0.2 s under a finger. A new page has it at once   | 2.18.18                   |
+| What               | Value                                                                                        | Model                      |
+| ------------------ | -------------------------------------------------------------------------------------------- | -------------------------- |
+| Color              | That of the page, at 0.85                                                                    | 2.18.3                     |
+| Edge               | A Gaussian of 18, from 54 inside the line to 54 outside, as a gradient with a stop at each 9 | 2.18.2                     |
+| Line at the top    | 10 above the lower edge of the header                                                        | 2.18.12, 2.18.13           |
+| Line at the bottom | The upper edge of the tab bar, whatever floats above it. Without a tab bar there is no band  | 2.18.10a, 2.18.12, 2.18.15 |
+| It is there        | While the page goes on past the bar, so not at its very top or its very end                  | 2.18.17                    |
+| It comes and goes  | On a spring of 0.35 s without a bounce, of 0.2 s under a finger. A new page has it at once   | 2.18.18                    |
 
 The band is two rectangles in the drawing of the page, so it needs no pass and no layer.
 
@@ -53,6 +53,7 @@ The band is two rectangles in the drawing of the page, so it needs no pass and n
 - For the same reason the light under a finger is as strong in a bar as elsewhere. In iOS it follows the brightness below the bar (2.11.11, 2.18.22, G34).
 - The band does not blur the page. In iOS it does, by 1 at most (2.18.9).
 - The large title docks above the band. In iOS it goes out of sight under it, like a row (2.18.14).
+- The band also springs when the page changes without a scroll. In iOS it is then there at once (2.18.18).
 - The band at the top comes with the first pixel, not once the page has moved by 10 (2.18.13).
 - Where the phone asks for solid surfaces, the band stays soft. In iOS it is then an even surface (2.18.10).
 - The header ends 16 from the side of the window, as the page does, and goes on in lines 12 apart. Both are our own choice.

@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -29,6 +30,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -36,6 +38,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Context
@@ -161,10 +164,11 @@ internal fun Bar(
 
 /**
  * What rests at the bottom of the last of [screens]: the groups that float over its page, and below
- * them the tab bar around it, which gets its height first. A list shows no title.
+ * them the tab bar around it, which gets its height first and tells it to [tabs]. A list shows no
+ * title.
  */
 @Composable
-internal fun Floats(screens: List<Screen>, stage: Stage) {
+internal fun Floats(screens: List<Screen>, stage: Stage, tabs: MutableState<Dp>) {
     val skin = stage.skin
     val page = skin.materials.content
     val recipe = skin.recipe(Kind.Float, Context(GroupKind.List, page))
@@ -191,11 +195,12 @@ internal fun Floats(screens: List<Screen>, stage: Stage) {
             }
         }
         if (floats.isNotEmpty()) Spacer(Modifier.height(buttons.apart))
-        Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) {
+        val density = LocalDensity.current
+        val measured = Modifier.onSizeChanged { tabs.value = with(density) { it.height.toDp() } }
+        Box(measured.fillMaxWidth(), propagateMinConstraints = true) {
             Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, stage, Modifier) { floor ->
                 // Without the text size of the phone.
-                val density = Density(LocalDensity.current.density)
-                CompositionLocalProvider(LocalDensity provides density) {
+                CompositionLocalProvider(LocalDensity provides Density(density.density)) {
                     Column { screens.forEach { it.navigation?.let { Strip(it, floor, stage) } } }
                 }
             }

@@ -95,7 +95,9 @@ In the second way the part goes up with `goal` until its movement starts, so tha
 
 With `fade` a skin lets the page go out of sight at the bars, in place of a surface under them. By default the page stays as it is.
 
-The skin is told how far the bars reach at that moment, or zero where there is none, and what scrolls the page. When the fade comes, how fast and how it looks is its own. It draws on the page, below all bars, so what [lies behind](opening.md#what-lies-behind) a bar has the fade too.
+The skin is told how far the header and the tab bar reach at that moment, or zero without a tab bar, and what scrolls the page. What floats is no bar, so the page stays as it is behind it.
+
+When the fade comes, how fast and how it looks is its own. It draws on the page, below all bars, so what [lies behind](opening.md#what-lies-behind) a bar has the fade too.
 
 ### What waits
 

@@ -51,8 +51,8 @@ interface Skin {
 
     /**
      * Lets the page, which this draws, go out of sight at the bars over it while it is moved by
-     * [scroll]. They reach as far as [top] and [bottom] say, which are zero without a bar. By
-     * default the page stays as it is. See docs/ui_skin.md.
+     * [scroll]. The header reaches as far as [top] says, and the tab bar as [bottom] does, which is
+     * zero without one. By default the page stays as it is. See docs/ui_skin.md.
      */
     fun Modifier.fade(
         top: () -> Dp,
