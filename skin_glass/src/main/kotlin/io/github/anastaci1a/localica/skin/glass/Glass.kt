@@ -545,7 +545,8 @@ private const val GLASS =
         } else {
             color = mix(
                 behind(pixel + bend(depth, min(0.25 * least, 20), -min(0.8 * least, 60)) * outward),
-                behind(pixel + bend(depth, 0.125 * least, 0.2 * least) * outward), 0.3);
+                behind(pixel + bend(depth, 0.125 * least, 0.2 * least) * outward),
+                0.3 * clamp((1 - depth) / one, 0, 1));
             color = 0.97 * (0.6 * color
                 + mix(0.7 - 0.282 * luma(color), 0.12 - 0.36 * luma(color), dark));
         }

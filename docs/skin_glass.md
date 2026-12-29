@@ -94,7 +94,7 @@ Two sources, and the second wins where they differ. "Model" is a row of the [mod
 | ------------ | ---------------------------------------------------------------------------------- | --------------------------------------- |
 | Blur         | One Gaussian at half size, by density, 1 to 3 times as wide for M from 48 to 160   | Model: S1b for M = 48, growing as 2.1.2 |
 | Inner bend   | 0.25 M high but at most 20, 0.8 M far but at most 60                               | Model: 2.1.3                            |
-| Outer bend   | 0.125 M high, 0.2 M far, a share of 0.3                                            | Model: 2.1.4                            |
+| Outer bend   | 0.125 M high, 0.2 M far, a share of 0.3 in the outermost point only                | Model: 2.1.4, the share: reading        |
 | Face, fill   | Multiplied into one line per tone, the same at every size, and then times 0.97     | Model: 2.1.5, 2.1.6, 2.1.13a            |
 | Edge light   | A line 1 wide that falls to 0.3, its colors, and two lights across from each other | Reading, instead of 2.1.11              |
 | Its spread   | 90° to each side, and 160° for M from 166 to 201.3                                 | Reading                                 |
