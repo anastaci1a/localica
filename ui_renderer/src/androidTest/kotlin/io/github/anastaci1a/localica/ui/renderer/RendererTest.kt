@@ -3,7 +3,9 @@ package io.github.anastaci1a.localica.ui.renderer
 import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -13,9 +15,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
@@ -507,6 +515,42 @@ class BarsTest : Shown() {
         // Half of the room of the title, then more than all of it.
         val halfway = colorsAfter(30.dp)
         assertEquals(colorsAfter(100.dp), halfway)
+    }
+
+    @Test
+    fun theMarkHasNoSeam() {
+        // Only rounding makes a seam, so it takes many, scaled as a held bar is. Their middles lie
+        // in the middle of a pixel, and half a step of the GPU, 1/256 of a pixel, beside it.
+        val swell = 1.03f
+        val middles =
+            List(1104) {
+                val beside = 22.5f + (it % 3 - 1) / 512f
+                Offset(it % 24 * 44 + beside, it / 24 * 44 + beside)
+            }
+        compose.setContent {
+            val behind = rememberGraphicsLayer()
+            val swells =
+                Modifier.graphicsLayer(swell, swell, transformOrigin = TransformOrigin(0f, 0f))
+            Box(Modifier.fillMaxSize().background(Color.Gray).then(swells)) {
+                middles.forEachIndexed { index, middle ->
+                    val size = Size(28f + index % 11, 28f + index % 13)
+                    val goal = Rect((middle - size.center) / swell, size / swell)
+                    val tone = if (index % 2 == 0) Tone.Light else Tone.Dark
+                    val look = Appearance(tone, solid = false, behind)
+                    Box(with(GlassSkin) { Modifier.mark({ goal }, { false }, look) })
+                }
+            }
+        }
+        val pixels = compose.onRoot().captureToImage().toPixelMap()
+        val seams = middles.filter {
+            val x = it.x.toInt()
+            val y = it.y.toInt()
+            (-12..12)
+                .flatMap { way -> listOf(pixels[x + way, y], pixels[x, y + way]) }
+                .distinct()
+                .size > 1
+        }
+        assertEquals(emptyList<Offset>(), seams)
     }
 
     @Test

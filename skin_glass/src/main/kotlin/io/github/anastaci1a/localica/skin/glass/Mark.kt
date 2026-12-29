@@ -196,5 +196,9 @@ internal class Marked(
     }
 }
 
-private fun DrawScope.pill(box: Rect, color: Color, mode: BlendMode) =
-    drawRoundRect(color, box.topLeft, box.size, box.pill().topLeftCornerRadius, blendMode = mode)
+// Skia draws the upper and the lower corners apart. If they had half the height, rounding could let
+// them overlap in a row, which is then blended more than once (`theMarkHasNoSeam`).
+private fun DrawScope.pill(box: Rect, color: Color, mode: BlendMode) {
+    val corner = box.deflate(delta = 0.1f).pill().topLeftCornerRadius
+    drawRoundRect(color, box.topLeft, box.size, corner, blendMode = mode)
+}
