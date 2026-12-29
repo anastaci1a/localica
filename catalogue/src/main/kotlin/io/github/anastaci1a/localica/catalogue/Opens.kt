@@ -147,7 +147,7 @@ private fun sheet(state: State) =
             },
     )
 
-internal val deleteRow =
+private val deleteRow =
     Screen(
         id = Id("dialog.delete"),
         title = "Delete this row?",
@@ -168,7 +168,7 @@ internal val deleteRow =
             ),
     )
 
-internal val closeSheet =
+private val closeSheet =
     Screen(
         id = Id("dialog.close"),
         title = "Close the sheet?",
@@ -210,4 +210,18 @@ internal fun tappedInOpens(state: State, id: String): State =
         "open.notices" -> state.copy(note = Note.First)
         "notice.first" -> state.copy(note = Note.Second)
         else -> if (id.startsWith("menu.")) state.copy(chosen = id) else state
+    }
+
+/** The answer when what opened, or a notice, was dismissed. */
+internal fun dismissed(state: State, id: Id): State =
+    when (id) {
+        // A sheet that closes takes its dialog along (P3.4).
+        Id("sheet") -> state.copy(sheet = false, asks = false)
+        // There is no clock here, so the end of the first brings the second.
+        catalogue(state).notice?.id ->
+            state.copy(note = Note.Second.takeIf { state.note == Note.First })
+        deleteRow.id,
+        closeSheet.id -> state.copy(asks = false)
+        // The time of a notice that was replaced or undone may still end.
+        else -> state
     }

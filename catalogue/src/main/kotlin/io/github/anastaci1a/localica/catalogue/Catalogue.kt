@@ -32,6 +32,8 @@ data class State(
     val sync: Boolean = false,
     val slow: Boolean = false,
     val glass: Boolean = false,
+    val phone: Boolean = true,
+    val pace: Pace = Pace.Same,
     val brightness: Float = 0.5f,
     val volume: Float = 0.5f,
     val song: Float = 0f,
@@ -102,7 +104,7 @@ fun controls(state: State): Screen =
                     elements = listOf(Action(Id("reset"), "Reset", Icon(R.drawable.restart))),
                 )
             ),
-        content = listOf(buttons, switches(state), sliders(state), rows(state)),
+        content = listOf(buttons, switches(state), sliders(state), speed(state), rows(state)),
     )
 
 private val buttons =
@@ -245,21 +247,11 @@ fun next(state: State, event: Event): State =
                 "sync" -> state.copy(sync = event.selected)
                 "slow" -> state.copy(slow = event.selected)
                 "glass" -> state.copy(glass = event.selected)
+                "phone" -> state.copy(phone = event.selected)
                 else -> state
             }
         is Changed -> changed(state, event.source.value, event.value)
-        is Dismissed ->
-            when (event.source) {
-                // A sheet that closes takes its dialog along (P3.4).
-                Id("sheet") -> state.copy(sheet = false, asks = false)
-                // There is no clock here, so the end of the first brings the second.
-                catalogue(state).notice?.id ->
-                    state.copy(note = Note.Second.takeIf { state.note == Note.First })
-                deleteRow.id,
-                closeSheet.id -> state.copy(asks = false)
-                // The time of a notice that was replaced or undone may still end.
-                else -> state
-            }
+        is Dismissed -> dismissed(state, event.source)
     }
 
 private fun tapped(state: State, id: String): State =
@@ -279,5 +271,6 @@ private fun changed(state: State, slider: String, value: Float): State =
         "volume" -> state.copy(volume = value)
         "song" -> state.copy(song = value)
         "columns" -> state.copy(columns = value)
+        "pace" -> state.copy(pace = pace(value))
         else -> state
     }
