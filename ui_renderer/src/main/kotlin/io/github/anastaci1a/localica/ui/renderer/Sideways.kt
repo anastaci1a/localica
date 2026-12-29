@@ -3,11 +3,15 @@ package io.github.anastaci1a.localica.ui.renderer
 import android.view.ViewConfiguration
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
+
+/** A touch shorter than this, in milliseconds, is a quick tap (2.16.8). */
+private const val QUICK = 200
 
 /**
  * Takes a finger that moves further sideways than up or down, or that rests. What it means is
@@ -66,6 +70,17 @@ internal suspend fun PointerInputScope.sideways(
         finger().onEnd(inside, furthest)
     }
 }
+
+/** Tells [onLift] of each touch when it lifts: its press if it was a quick tap, or null. */
+internal suspend fun PointerInputScope.taps(onLift: (PressInteraction.Press?) -> Unit) =
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var up = down
+        while (up.pressed) up = awaitPointerEvent().changes.first { it.id == down.id }
+        val quick = up.uptimeMillis - down.uptimeMillis < QUICK
+        val still = (up.position - down.position).getDistance() < viewConfiguration.touchSlop
+        onLift(if (quick && still) PressInteraction.Press(down.position) else null)
+    }
 
 /**
  * What a finger does. [onTravel] gets how far it has come towards the end side, from 0, and its

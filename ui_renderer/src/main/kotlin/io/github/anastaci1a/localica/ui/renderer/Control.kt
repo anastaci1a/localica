@@ -4,7 +4,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -70,9 +74,41 @@ private fun finger(element: Element, place: Float, stage: Stage): Finger {
     )
 }
 
+/** Keeps in [tap] the press of the last touch if it was a quick tap. */
+internal fun Modifier.keeping(tap: MutableState<PressInteraction.Press?>) =
+    pointerInput(Unit) { taps { tap.value = it } }
+
+/**
+ * What the material of a thumb is told: of a drag while it is [held] or [crosses] without a finger,
+ * and of a release too if it crosses after a [tap].
+ */
+@Composable
+private fun told(
+    held: Boolean,
+    crosses: Boolean,
+    tap: MutableState<PressInteraction.Press?>,
+): InteractionSource {
+    val source = remember { MutableInteractionSource() }
+    val lifted = held || crosses
+    val press = tap.value.takeIf { crosses }
+    LaunchedEffect(crosses) { if (!crosses) tap.value = null }
+    DisposableEffect(lifted, press) {
+        val drag = DragInteraction.Start()
+        if (lifted) source.tryEmit(drag)
+        press?.let { source.tryEmit(PressInteraction.Release(it)) }
+        onDispose { if (lifted) source.tryEmit(DragInteraction.Stop(drag)) }
+    }
+    return source
+}
+
 /** The track and thumb of a switch or a slider. Its value is a finger's, or the described one. */
 @Composable
-internal fun Control(element: Element, context: Context, stage: Stage) {
+internal fun Control(
+    element: Element,
+    context: Context,
+    stage: Stage,
+    tap: MutableState<PressInteraction.Press?>,
+) {
     val slides = element is Slider
     val rest =
         when (element) {
@@ -102,19 +138,15 @@ internal fun Control(element: Element, context: Context, stage: Stage) {
         room.pointerInput(context.enabled, direction, spacing) {
             if (context.enabled) sideways(direction, spacing.thumb.width, slides) { finger }
         }
-    Box(touch, BiasAlignment(2 * place - 1, 0f)) {
-        Parts(place, held != null || place != rest, slides, context, stage)
-    }
+    val source = told(held != null, held == null && place != rest, tap)
+    Box(touch, BiasAlignment(2 * place - 1, 0f)) { Parts(place, source, slides, context, stage) }
 }
 
-/**
- * The track and the thumb, whose material is told of a drag while it is [lifted]: under a finger,
- * or on its way without one.
- */
+/** The track and the thumb, whose material answers to [source]. */
 @Composable
 private fun Parts(
     place: Float,
-    lifted: Boolean,
+    source: InteractionSource,
     slides: Boolean,
     context: Context,
     stage: Stage,
@@ -131,9 +163,6 @@ private fun Parts(
         val track = skin.recipe(Kind.SwitchTrack, context).eased(stage, skin.motion.cross())
         Box(Modifier.requiredSize(spacing.switch).then(below).surface(track, stage.appearance))
     }
-    val source = remember { MutableInteractionSource() }
-    val drag = remember { DragInteraction.Start() }
-    LaunchedEffect(lifted) { source.emit(if (lifted) drag else DragInteraction.Stop(drag)) }
     Box(
         Modifier.indication(source, lens?.touch(over))
             .surface(thumb.eased(stage), stage.appearance)

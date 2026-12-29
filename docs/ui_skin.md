@@ -177,7 +177,7 @@ The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb l
 
 The track leaves `spacing.ends` free on both sides, half a thumb unless a skin says less.
 
-The material of such a thumb is told of a drag while a finger has the thumb, and while a switch crosses. Its `touch` finds the track in `Appearance.behind`. This is so only on the page, because the thumb may become glass (P2.5).
+The material of such a thumb is told of a drag while a finger has the thumb, and while a switch crosses. After a quick tap it is also told of a release, without its press. Its `touch` finds the track in `Appearance.behind`. This is so only on the page, because the thumb may become glass (P2.5).
 
 The thumb of a scroll bar has the size `spacing.scroll`, and `spacing.scrollHeld` while a finger holds it. These are the shortest lengths. Where more of the page is in view the thumb is longer, and grows by the same amount.
 

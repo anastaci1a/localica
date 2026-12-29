@@ -6,7 +6,9 @@ How a switch, a slider and the mark of the chosen tab look, as a part of the [gl
 
 At rest nothing here is glass. A white pill lies on a flat track, in the switch and in the slider alike. The accent is the color of a switch that is on, and of a slider up to the middle of its thumb.
 
-Under a finger the pill grows and turns into a lens of clear glass. The lens bends the track and its color, and stretches as the thumb gets faster. No light follows the finger (2.16.4). A switch that is tapped crosses as the same lens. When the finger is gone, the pill comes back.
+Under a finger the pill grows and turns into a lens of clear glass. The lens bends the track and its color, and stretches as the thumb gets faster. No light follows the finger (2.16.4). When the finger is gone, the pill comes back.
+
+A quick tap on a switch is one short movement: the thumb crosses as glass, swells once and lands as a pill, without a stretch.
 
 In a sheet, a dialog or a menu the thumb stays a white pill, because glass never lies on glass (P2.5, 1.4.14). So it does on a phone that draws no glass, or asks for solid surfaces.
 
@@ -39,6 +41,22 @@ A spring is given by its damping and its response in seconds. M is the shorter s
 | Its spring        | 0.56 and 0.444, toward the mean of the last frames, where a new one counts 0.3                            | 2.16.5 |
 | Its shift         | 0.2 of the width it loses                                                                                 | 2.16.5 |
 | A switch crosses  | On 1 and 0.47, with the color of its track                                                                | 2.16.6 |
+
+A quick tap on a switch has these instead. A touch is one if it is shorter than 0.2 s and stays where it is.
+
+| What        | Value                                                                                                           | Model  |
+| ----------- | --------------------------------------------------------------------------------------------------------------- | ------ |
+| Timeline    | 0.47 s after the finger lifts, ease out. It runs through 0.67 s of the growth below                             | 2.16.8 |
+| Growth      | On 1 and 0.5 towards 1.55 times until 0.27, and straight back until 0.67. So it is about 1.47 times at the most | 2.16.8 |
+| It is glass | Until 0.75 of the timeline, which is 0.265 s                                                                    | 2.16.8 |
+
+The model names no numbers for that spring. These are the ones SwiftUI has when none are given, and they lead to the same 1.47.
+
+The model does not say how the touch joins the timeline. Our own choice is that nothing jumps:
+
+- The growth goes on from what the thumb has. After 0.1 s of touch, or in the middle of another tap, the top is a little higher.
+- It becomes glass and a pill again on the springs above.
+- If the app says no, the thumb stays, and a change that comes later still counts as the answer to that tap.
 
 ### The mark of the tab bar
 
@@ -113,9 +131,8 @@ These depart from iOS. The first two hold in every skin, by decision of the owne
 - A slider has no marks for its steps and no pictures at its ends (2.15.7).
 - A held thumb is under the finger at once, where Apple's switch flips after 25 of travel (2.16.6).
 - The thumb of a switch grows around its middle, not outward (2.16.2).
-- A tap has no timeline of its own (2.16.8). The springs of the lift and of the crossing run together.
 - A slider that is tapped shows no lens, because its value is there at once.
-- A switch that the app changes crosses as a lens too.
+- A switch that the app changes crosses as a held lens does, and so it does after a longer tap.
 - The pill fades with the lift in both, not in 0.2 s of its own, and glass has no shortest time (2.16.3).
 - A slider does not stretch past its ends, is not thrown, and does not cling to its steps (2.16.11 to 2.16.13).
 - Nothing here is felt as a tick (2.16.9, 2.16.14).

@@ -3,7 +3,12 @@ package io.github.anastaci1a.localica.ui.renderer
 import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.Interaction
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredWidth
@@ -27,6 +32,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
@@ -120,6 +126,7 @@ import io.github.anastaci1a.localica.ui.spec.Toolbar
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.withSign
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -1103,6 +1110,53 @@ class RendererTest : Shown() {
         assertReported()
         drag(-16)
         assertReported(false)
+    }
+
+    /** Keeps what the material of a thumb is told. */
+    private data class Heard(val told: MutableList<Interaction>) : IndicationNodeFactory {
+        override fun create(interactionSource: InteractionSource): DelegatableNode =
+            object : Modifier.Node() {
+                override fun onAttach() {
+                    coroutineScope.launch { interactionSource.interactions.collect(told::add) }
+                }
+            }
+    }
+
+    @Test
+    fun onlyAQuickTapOnASwitchReleasesItsThumb() {
+        var on by mutableStateOf(false)
+        val told = mutableListOf<Interaction>()
+        val thumb =
+            object : Material by PlainSkin.materials.content {
+                override fun touch(appearance: Appearance) = Heard(told)
+            }
+        val skin =
+            object : Skin by PlainSkin {
+                override fun recipe(kind: Kind, context: Context) =
+                    PlainSkin.recipe(kind, context).let {
+                        if (kind == Kind.SwitchThumb) it.copy(material = thumb) else it
+                    }
+            }
+        show({ skin }) { page(Switch(Id("Switch"), "Switch", on)) }
+        fun releases(act: () -> Unit): Boolean {
+            told.clear()
+            act()
+            on = !on
+            compose.waitForIdle()
+            assertTrue(told.last() is DragInteraction.Stop)
+            return told.any { it is PressInteraction.Release }
+        }
+        fun hold(time: Long) =
+            touch("Switch") {
+                land()
+                advanceEventTime(time)
+                up()
+            }
+        assertTrue(releases { hold(50) })
+        assertTrue(releases { hold(150) })
+        assertFalse(releases { hold(250) })
+        assertTrue(releases { touch("Switch") { click(centerLeft) } })
+        assertFalse(releases {})
     }
 
     @Test
