@@ -3,6 +3,7 @@ package io.github.anastaci1a.localica.ui.renderer
 import android.graphics.Paint
 import android.graphics.Rect as Bounds
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -114,12 +116,17 @@ internal fun Stage.over(): Stage {
     return remember(this) { copy(appearance = appearance.copy(behind = behind)) }
 }
 
-/** Keeps in [layer] all that this draws, and its place in the window. */
-internal fun Modifier.recorded(layer: GraphicsLayer): Modifier = onGloballyPositioned {
-    layer.topLeft = it.positionInRoot().round()
-}
+/**
+ * Keeps in [layer] all that this draws, and its place in the window. What lies [inside] a list is
+ * moved without being drawn again, so it is drawn beside the layer, which has a place of its own.
+ */
+internal fun Modifier.recorded(layer: GraphicsLayer, inside: Boolean = false): Modifier =
+    onGloballyPositioned {
+        layer.topLeft = it.positionInRoot().round()
+    }
     .drawWithContent {
         layer.record { this@drawWithContent.drawContent() }
+        if (inside) return@drawWithContent drawContent()
         val (x, y) = layer.topLeft
         translate(-x.toFloat(), -y.toFloat()) { drawLayer(layer) }
     }
@@ -135,11 +142,14 @@ internal fun Element.now(live: Map<Id, Float>): Element =
 internal fun LayoutCoordinates?.whole(): Rect? =
     this?.takeIf { it.isAttached }?.boundsInWindow(clipBounds = false)
 
-/** This recipe with a fill that goes to its color in the skin's movement. */
+/** This recipe with a fill that goes to its color as the skin [moves] it. */
 @Composable
-internal fun Recipe.eased(stage: Stage): Recipe {
+internal fun Recipe.eased(
+    stage: Stage,
+    moves: AnimationSpec<Color> = stage.skin.motion.move(),
+): Recipe {
     val goal = fill?.at(stage.appearance.tone) ?: return this
-    val color by animateColorAsState(goal, stage.skin.motion.move())
+    val color by animateColorAsState(goal, moves)
     return copy(fill = Shade(color, color))
 }
 

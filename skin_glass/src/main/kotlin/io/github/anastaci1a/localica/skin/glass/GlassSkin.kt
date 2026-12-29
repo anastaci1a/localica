@@ -1,5 +1,7 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Modifier
@@ -29,6 +31,7 @@ import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
+import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
@@ -129,16 +132,21 @@ private val sliderTrack = Shade(Color.Black.copy(alpha = 0.1f), Color.White.copy
 private val switchThumb = Shade(Color.White, Color.White.copy(alpha = 0.85f))
 private val sliderThumb = Shade(Color.White, Color.White)
 
+/** The thumb of a switch. */
+private open class Pill : Material by PlainSkin.materials.content {
+    override fun touch(appearance: Appearance): Indication = Lens(appearance)
+}
+
+private val pill = Pill()
+
 /** The thumb of a slider, whose shadow tells it from a white surface. */
-private object Raised : Material by PlainSkin.materials.content {
+private object Raised : Pill() {
     // Android blurs by 0.577 of a radius, iOS by all of it.
     private val shadow =
         Shadow(radius = 5.dp / 0.577f, Color.Black, offset = DpOffset(0.dp, 1.dp), alpha = 0.14f)
 
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
-        with(PlainSkin.materials.content) {
-            dropShadow(shape, shadow).rest(shape, fill, appearance)
-        }
+        with(pill) { dropShadow(shape, shadow).rest(shape, fill, appearance) }
 }
 
 /** A part of a switch or a slider. One that is switched off is half as strong. */
@@ -155,7 +163,12 @@ private fun control(kind: Kind, context: Context): Recipe {
         }
     fun Color.half() = copy(alpha = alpha / 2)
     return recipe.copy(
-        material = Raised.takeIf { kind == Kind.SliderThumb && context.enabled },
+        material =
+            when (kind.takeIf { context.enabled }) {
+                Kind.SwitchThumb -> pill
+                Kind.SliderThumb -> Raised
+                else -> null
+            },
         fill = if (context.enabled) fill else Shade(fill.light.half(), fill.dark.half()),
     )
 }
@@ -199,6 +212,11 @@ object GlassSkin : Skin by Plain {
                     margin = 28.dp,
                 ),
         )
+
+    override val motion =
+        object : Motion by PlainSkin.motion {
+            override fun <T> cross(): FiniteAnimationSpec<T> = swing(damping = 1f, response = 0.47f)
+        }
 
     override fun recipe(kind: Kind, context: Context): Recipe {
         if (kind == Kind.Action && context.container == GroupKind.Toolbar) return button(context)

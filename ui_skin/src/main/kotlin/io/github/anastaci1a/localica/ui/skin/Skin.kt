@@ -203,6 +203,9 @@ interface Motion {
     fun turn(line: Int, column: Int, lines: Int, columns: Int): Duration
 
     fun <T> move(): FiniteAnimationSpec<T>
+
+    /** How a switch goes over to its other side without a finger. */
+    fun <T> cross(): FiniteAnimationSpec<T> = move()
 }
 
 /**

@@ -2,13 +2,18 @@ package io.github.anastaci1a.localica.ui.renderer
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -20,7 +25,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
-import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.spec.Changed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
@@ -73,13 +77,12 @@ internal fun Control(element: Element, context: Context, stage: Stage) {
         }
     val skin = stage.skin
     val spacing = skin.spacing
-    val track = skin.recipe(if (slides) Kind.SliderTrack else Kind.SwitchTrack, context)
     val held = stage.live[element.id]
     // Without a finger a switch travels, from where the finger left it.
     val settled =
         if (slides) rest
         else
-            animateFloatAsState(held ?: rest, if (held == null) skin.motion.move() else snap())
+            animateFloatAsState(held ?: rest, if (held == null) skin.motion.cross() else snap())
                 .value
     val place = held ?: settled
     val direction = LocalLayoutDirection.current
@@ -88,31 +91,61 @@ internal fun Control(element: Element, context: Context, stage: Stage) {
     val room =
         if (slides) Modifier.fillMaxWidth().height(spacing.touch)
         else
-            Modifier.surface(track.eased(stage), stage.appearance)
-                .size(spacing.switch)
+            Modifier.size(spacing.switch)
                 .padding((spacing.switch.height - spacing.thumb.height) / 2)
     val touch =
         room.pointerInput(context.enabled, direction, spacing) {
             if (context.enabled) sideways(direction, spacing.thumb.width, slides) { finger }
         }
     Box(touch, BiasAlignment(2 * place - 1, 0f)) {
-        if (slides) Line(place, track, context, stage)
-        val knob = if (slides) Kind.SliderThumb else Kind.SwitchThumb
-        Box(
-            Modifier.surface(skin.recipe(knob, context).eased(stage), stage.appearance)
-                .size(spacing.thumb)
-        )
+        Parts(place, held != null || place != rest, slides, context, stage)
     }
 }
 
-/** The [track] of a slider. It crops the piece that is filled up to [place]. */
+/**
+ * The track and the thumb, whose material is told of a drag while it is [lifted]: under a finger,
+ * or on its way without one.
+ */
 @Composable
-private fun Line(place: Float, track: Recipe, context: Context, stage: Stage) {
+private fun Parts(
+    place: Float,
+    lifted: Boolean,
+    slides: Boolean,
+    context: Context,
+    stage: Stage,
+) {
+    val skin = stage.skin
+    val spacing = skin.spacing
+    val thumb = skin.recipe(if (slides) Kind.SliderThumb else Kind.SwitchThumb, context)
+    // It may become glass, which never lies on glass (P2.5).
+    val lens = thumb.material.takeIf { context.surface == skin.materials.content }
+    val over = stage.over().appearance
+    val below = if (lens == null) Modifier else Modifier.recorded(over.behind, inside = true)
+    if (slides) Line(place, context, stage, below)
+    else {
+        val track = skin.recipe(Kind.SwitchTrack, context).eased(stage, skin.motion.cross())
+        Box(Modifier.requiredSize(spacing.switch).then(below).surface(track, stage.appearance))
+    }
+    val source = remember { MutableInteractionSource() }
+    val drag = remember { DragInteraction.Start() }
+    LaunchedEffect(lifted) { source.emit(if (lifted) drag else DragInteraction.Stop(drag)) }
+    Box(
+        Modifier.indication(source, lens?.touch(over))
+            .surface(thumb.eased(stage), stage.appearance)
+            .size(spacing.thumb)
+    )
+}
+
+/** The track of a slider. It crops the piece that is filled up to [place]. */
+@Composable
+private fun Line(place: Float, context: Context, stage: Stage, modifier: Modifier) {
     val spacing = stage.skin.spacing
+    val track = stage.skin.recipe(Kind.SliderTrack, context)
     val filled = stage.skin.recipe(Kind.SliderTrack, context.copy(selected = true))
     Box(
         Modifier.padding(horizontal = spacing.ends)
             .height(if (context.sort == Sort.Progress) spacing.line else spacing.track)
+            .then(modifier)
             .surface(track, stage.appearance)
             .fillMaxWidth()
     ) {

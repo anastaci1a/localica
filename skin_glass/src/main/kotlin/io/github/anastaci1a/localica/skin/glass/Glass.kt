@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -17,6 +18,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.boundingRect
+import androidx.compose.ui.geometry.minDimension
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
@@ -29,11 +31,11 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.Ref
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -114,6 +116,9 @@ private const val AT_MIDDLE = 5.755008753607619f
 private const val LEAST = 48f
 private const val LARGEST = 160f
 
+// Clear glass of any size blurs as if it had grown so far.
+private const val CLEAR = 0.25f
+
 // How far beyond itself glass shows the page: by the outer bend, as a share of the shorter side,
 // and by the blur, in its radii.
 private const val BENDS = 0.2f
@@ -139,9 +144,8 @@ private fun blur(density: Float, grown: Float): Float {
 }
 
 /**
- * Draws glass in [shape], which may be another one in every frame: its shadow, and over it what
- * lies behind. That goes first into a copy of half the size that is blurred, and then into a layer
- * of full size, over which the program runs. Both hold only what the glass can show of the page.
+ * Draws glass in [shape], which may be another one in every frame: its shadow, and over it the
+ * [Pane].
  *
  * The glass and what lies on it are drawn as large as the [press] has made them. Only while that
  * has lights, both go into one more layer, which a second program lights.
@@ -157,8 +161,7 @@ private fun Modifier.glass(
     val tint = fill?.at(appearance.tone) ?: Color.Transparent
     return onGloballyPositioned { at = it.positionInRoot() }
         .drawWithCache {
-            val copy = obtainGraphicsLayer()
-            val whole = obtainGraphicsLayer()
+            val pane = Pane(this, appearance, tint)
             val lit = obtainGraphicsLayer()
             onDrawWithContent {
                 val outline = shape.createOutline(size, layoutDirection, this)
@@ -172,29 +175,13 @@ private fun Modifier.glass(
                 val grows = Offset(box.width / glass.width, box.height / glass.height)
                 // Where the corner of the layout goes.
                 val origin = box.topLeft - rest.topLeft * grows
-                val short = rest.minDimension / density
-                val grown = ((short - LEAST) / (LARGEST - LEAST)).coerceIn(0f, 1f)
                 val page = appearance.behind.run { IntRect(topLeft, size) }
-                val blur = blur(density, grown)
-                val reach = BENDS * box.minDimension + BLURS * blur
-                val seen = box.translate(at).inflate(reach).roundToIntRect().intersect(page)
+                val seen = pane.run { sees(glass, box, at) }.intersect(page)
                 if (seen.isEmpty) return@onDrawWithContent drawContent()
-                val offset = seen.topLeft.toOffset() - at
                 if (appearance.tone == Tone.Light) shadow(glass, box, grows)
-                blurred(copy, appearance.behind, seen, blur)
-                Programs.glass.outline(glass, box.center - offset, density, grows)
-                Programs.glass.setFloatUniform("seen", seen.width.toFloat(), seen.height.toFloat())
-                Programs.glass.setIntUniform("dark", if (appearance.tone == Tone.Dark) 1 else 0)
-                Programs.glass.setFloatUniform("tint", tint.red, tint.green, tint.blue, tint.alpha)
-                whole.renderEffect =
-                    RenderEffect.createRuntimeShaderEffect(Programs.glass, "blurred")
-                        .asComposeRenderEffect()
-                whole.record(seen.size) { scale(scale = 2f, Offset.Zero) { drawLayer(copy) } }
+                val alone = pane.run { recorded(glass, box, at, seen) }
                 val all: DrawScope.() -> Unit = {
-                    // Android runs the program only as far as the clip.
-                    clipRect(box.left, box.top, box.right, box.bottom) {
-                        translate(offset.x, offset.y) { drawLayer(whole) }
-                    }
+                    alone()
                     translate(origin.x, origin.y) {
                         scale(grows.x, grows.y, Offset.Zero) {
                             this@onDrawWithContent.drawContent()
@@ -206,7 +193,10 @@ private fun Modifier.glass(
                 val cut = box.inflate(1f).roundToIntRect()
                 val corner = cut.topLeft.toOffset()
                 lit.renderEffect =
-                    finger.lit(appearance.tone, minOf(SPREAD * short, WIDEST)) {
+                    finger.lit(
+                        appearance.tone,
+                        minOf(SPREAD * rest.minDimension / density, WIDEST),
+                    ) {
                         outline(glass, origin + it * grows - corner, density, grows)
                     }
                 lit.record(cut.size) { translate(-corner.x, -corner.y) { all() } }
@@ -215,11 +205,64 @@ private fun Modifier.glass(
         }
 }
 
-private fun DrawScope.blurred(copy: GraphicsLayer, page: GraphicsLayer, seen: IntRect, by: Float) {
-    copy.renderEffect = BlurEffect(by, by, TileMode.Clamp)
-    copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
-        scale(scale = 0.5f, Offset.Zero) {
-            translate(-seen.left.toFloat(), -seen.top.toFloat()) { drawLayer(page) }
+/**
+ * The glass alone, over what lies behind it. That goes first into a copy of half the size that is
+ * blurred, and then into a layer of full size, over which the program runs. Both hold only what the
+ * glass can show. It is clear if it has a [ground], on which it sees what is behind.
+ */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+internal class Pane(
+    scope: CacheDrawScope,
+    private val appearance: Appearance,
+    private val tint: Color = Color.Transparent,
+    private val ground: Color? = null,
+) {
+    private val copy = scope.obtainGraphicsLayer()
+    val whole = scope.obtainGraphicsLayer()
+
+    private fun Density.blur(glass: RoundRect): Float {
+        val short = glass.minDimension / density
+        val grown = ((short - LEAST) / (LARGEST - LEAST)).coerceIn(0f, 1f)
+        return blur(density, if (ground == null) grown else CLEAR)
+    }
+
+    /** What [glass] that is drawn in [box] shows of the window, in which it lies [at] a place. */
+    fun Density.sees(glass: RoundRect, box: Rect, at: Offset): IntRect =
+        box.translate(at).inflate(BENDS * box.minDimension + BLURS * blur(glass)).roundToIntRect()
+
+    /** Records it, and gives what draws it, also into another layer. */
+    fun DrawScope.recorded(
+        glass: RoundRect,
+        box: Rect,
+        at: Offset,
+        seen: IntRect,
+    ): DrawScope.() -> Unit {
+        val blur = blur(glass)
+        copy.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
+        copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
+            if (ground != null) drawRect(ground)
+            scale(scale = 0.5f, Offset.Zero) {
+                translate(-seen.left.toFloat(), -seen.top.toFloat()) {
+                    drawLayer(appearance.behind)
+                }
+            }
+        }
+        val offset = seen.topLeft.toOffset() - at
+        val grows = Offset(box.width / glass.width, box.height / glass.height)
+        Programs.glass.outline(glass, box.center - offset, density, grows)
+        Programs.glass.setFloatUniform("seen", seen.width.toFloat(), seen.height.toFloat())
+        Programs.glass.setIntUniform("dark", if (appearance.tone == Tone.Dark) 1 else 0)
+        Programs.glass.setIntUniform("clear", if (ground == null) 0 else 1)
+        Programs.glass.setFloatUniform("tint", tint.red, tint.green, tint.blue, tint.alpha)
+        whole.renderEffect =
+            RenderEffect.createRuntimeShaderEffect(Programs.glass, "blurred")
+                .asComposeRenderEffect()
+        whole.record(seen.size) { scale(scale = 2f, Offset.Zero) { drawLayer(copy) } }
+        return {
+            // Android runs the program only as far as the clip.
+            clipRect(box.left, box.top, box.right, box.bottom) {
+                translate(offset.x, offset.y) { drawLayer(whole) }
+            }
         }
     }
 }
@@ -329,13 +372,14 @@ private const val SHADOW =
 
 /**
  * The glass. In this order: the two bends, the face with its fill, the tint, and the edge light,
- * which reads the color that is ready here.
+ * which reads the color that is ready here. Clear glass has one bend, and its two lights differ.
  */
 private const val GLASS =
     """
     uniform shader blurred;
     uniform float2 seen;
     uniform int dark;
+    uniform int clear;
     uniform float4 tint;
 
     // The tones of the tint: the brighter the glass is without it, the brighter they are.
@@ -368,12 +412,20 @@ private const val GLASS =
         if (inside == 0) return half4(0);
 
         float least = min(size.x, size.y);
-        float2 t = clamp(depth / float2(min(0.25 * least, 20), 0.125 * least), 0, 1);
-        float2 bend = float2(-min(0.8 * least, 60), 0.2 * least) * (1 - sqrt(t * (2 - t)));
+        float2 high = float2(min(0.25 * least, 20), 0.125 * least);
+        float2 far = float2(-min(0.8 * least, 60), 0.2 * least);
+        if (clear == 1) { high.x = 0.18 * least; far.x = -0.5 * least; }
+        float2 t = clamp(depth / high, 0, 1);
+        float2 bend = far * (1 - sqrt(t * (2 - t)));
         float2 outward = way * dp;
-        float3 color = mix(behind(pixel + bend.x * outward), behind(pixel + bend.y * outward), 0.3);
+        float3 color = behind(pixel + bend.x * outward);
 
-        color = 0.6 * color + (dark == 1 ? 0.12 - 0.36 * luma(color) : 0.7 - 0.282 * luma(color));
+        if (clear == 1) color = 0.1 + 0.9 * color;
+        else {
+            color = mix(color, behind(pixel + bend.y * outward), 0.3);
+            color = 0.6 * color
+                + (dark == 1 ? 0.12 - 0.36 * luma(color) : 0.7 - 0.282 * luma(color));
+        }
         color = clamp(color, 0, 1);
         if (tint.a > 0) color = mix(color, clamp(tinted(color), 0, 1), tint.a);
 
@@ -388,6 +440,11 @@ private const val GLASS =
         float wide = cos(mix(1.5707963, 2.7925268, grown(166, 201.3)));
         float along = dot(way, float2(0.7071));
         float light = (max(along - wide, 0) + max(-along - wide, 0)) / (1 - wide);
+        if (clear == 1 && along < 0) lit = 0.2 + 0.3 * y + 1.2 * (color - y);
+        else if (clear == 1) {
+            lit = dark == 1 ? 0.75 + 0.5 * y + 1.5 * (color - y) : float3(1);
+            light /= 2;
+        }
         color = mix(color, clamp(lit, 0, 1), line * light);
         return half4(half3(color * inside), inside);
     }

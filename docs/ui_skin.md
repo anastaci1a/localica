@@ -24,7 +24,7 @@ A skin gives six basics and four places (P2.1 of the [principles](principles.md)
 | `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                                       |
 | `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                   |
 | `spacing`   | Every size and gap, how the tabs lie in their bar and buttons in a header or over a page, the sizes of a switch, a slider and a scroll bar, how wide a sheet, a dialog and a notice are, and the most a menu is                |
-| `motion`    | How things travel, how a fill goes to another color, how long a scroll bar and a notice stay, and how a page appears                                                                                                           |
+| `motion`    | How things travel, how a switch crosses, how a fill goes to another color, how long a scroll bar and a notice stay, and how a page appears                                                                                     |
 
 A surface is drawn for an `Appearance`. It says what the phone is set to, and has what lies behind the surface as a layer to draw from. The renderer records [what lies there](opening.md#what-lies-behind). A material that shows nothing of it leaves it alone.
 
@@ -163,6 +163,8 @@ The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb l
 
 The track leaves `spacing.ends` free on both sides, half a thumb unless a skin says otherwise.
 
+The material of such a thumb is told of a drag while a finger has the thumb, and while a switch crosses. Its `touch` finds the track in `Appearance.behind`. This is so only on the page, because the thumb may become glass (P2.5).
+
 The thumb of a scroll bar has the size `spacing.scroll`, and `spacing.scrollHeld` while a finger holds it. These are the shortest lengths. Where more of the page is in view the thumb is longer, and grows by the same amount.
 
 A finger can take it in a box as high as the thumb and `spacing.touch` wide. The bar stays for `motion.stay` after the page has moved and the finger is gone.
@@ -206,7 +208,7 @@ val surface =
 | `Spacing`       | The sizes and gaps                                                                                                                                                                    |
 | `Buttons`       | How buttons in a header or over a page lie                                                                                                                                            |
 | `Tabs`          | How tabs lie in their bar, and whether it floats                                                                                                                                      |
-| `Motion`        | How things travel, how long a scroll bar and a notice stay, and how long a page waits and in which order it appears                                                                   |
+| `Motion`        | How things travel, how a switch crosses, how long a scroll bar and a notice stay, and how long a page waits and in which order it appears                                             |
 | `Appearance`    | What the phone is set to, its tone and whether surfaces are solid, and what lies behind a surface                                                                                     |
 | `Tone`          | Light or dark                                                                                                                                                                         |
 | `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, the mark of a submenu, a bar at the top or bottom, a group that floats, or a thing that opens |

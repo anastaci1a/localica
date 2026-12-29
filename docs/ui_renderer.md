@@ -152,7 +152,7 @@ What a finger means is decided when it lifts or comes to the touch slop, and at 
 
 Compose shows a press on a page after the same time, and elsewhere at once. Whether anything around a control scrolls it keeps to itself, so a slider that has no page to share its finger with waits too.
 
-While a finger has a switch, its colors, in the skin's movement, and what [follows](ui_spec.md#purpose) it change as the thumb crosses the middle.
+While a finger has a switch, its colors, in the skin's `cross` and `move`, and what [follows](ui_spec.md#purpose) it change as the thumb crosses the middle.
 
 When a finger lets go of a switch, the furthest it went from where it was taken decides:
 
