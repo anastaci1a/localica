@@ -12,7 +12,8 @@ Glass is one [material](ui_skin.md#purpose) for every size and every rounded sha
 | A list that [floats](ui_spec.md#purpose) over a page | Glass, in the plain skin's shape                                                                                                             |
 | A button that floats, or is in the header            | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                                        |
 | The chosen tab                                       | The glass below it in other colors, so no second glass. Under a finger a [lens](glass_controls.md#the-mark-of-the-tab-bar) of clear glass    |
-| A sheet, a dialog, a menu, a notice                  | Glass, in the plain skin's shape and travel. What opens over a sheet has the surface of the page, so no glass lies on glass                  |
+| A dialog                                             | Glass, which lies and moves as [Apple's alert](glass_alert.md)                                                                               |
+| A sheet, a menu, a notice                            | Glass, in the plain skin's shape and travel, also over a sheet                                                                               |
 | The bar of the header                                | None, so that its buttons and its [title](glass_buttons.md#the-title) lie over the [edge of the page](glass_buttons.md#the-edge-of-the-page) |
 | A button that scrolls with its page                  | The plain skin's, until it is [pressed](glass_presses.md)                                                                                    |
 | Rows, tiles and the page                             | Never glass, because they are the content                                                                                                    |
@@ -116,14 +117,14 @@ The tab bar has these of its own, all from the reading:
 
 Each style is the one iOS 26 (23G90) uses for the same words, at its default text size. Size and line height are in sp, so all words but those of a tab grow with the text size. The spacing is in em, and makes a line of Inter as long as Apple's. All values are from the reading.
 
-| Style        | Size, line height | Weight | Spacing | On iOS                           |
-| ------------ | ----------------- | ------ | ------- | -------------------------------- |
-| `largeTitle` | 34, 41            | 700    | 0.0019  | The large title of a page        |
-| `title`      | 17, 22            | 600    | −0.0109 | The title in a bar               |
-| `heading`    | 17, 22            | 600    | −0.0109 | The header of a section          |
-| `body`       | 17, 22            | 400    | −0.0207 | The title of a row               |
-| `label`      | 17, 22            | 500    | −0.0158 | A button in a bar or in an alert |
-| `caption`    | 15, 20            | 400    | −0.0156 | The second line of a row         |
+| Style        | Size, line height | Weight | Spacing | On iOS                                            |
+| ------------ | ----------------- | ------ | ------- | ------------------------------------------------- |
+| `largeTitle` | 34, 41            | 700    | 0.0019  | The large title of a page                         |
+| `title`      | 17, 22            | 600    | −0.0109 | The title in a bar or an alert                    |
+| `heading`    | 17, 22            | 600    | −0.0109 | The header of a section                           |
+| `body`       | 17, 22            | 400    | −0.0207 | The title of a row                                |
+| `label`      | 17, 22            | 500    | −0.0158 | A button in a bar or in an alert                  |
+| `caption`    | 15, 20            | 400    | −0.0156 | The second line of a row, the message of an alert |
 
 Half of the room that is left over in a line lies above the letters and half below, as on iOS. Inter's capitals then stand in the middle of the line.
 
@@ -168,7 +169,7 @@ Each of these has the plainest value until it is known:
 - The words have the colors of the plain skin, but not on a [button](glass_buttons.md) that is switched off or has a tint.
 - From about 1.3 times the text size on, the large title is higher than its room and reaches up beside the buttons.
 - Apple's tab is 10 and medium below an icon, and its button on a page is regular, at 17 or 15. Both have `label` here.
-- The title of a dialog is regular, and a value in a row is 15. Apple's are semibold and 17.
+- A value in a row is 15. Apple's is 17.
 - The spacing was read for English, at the default text size.
 - With the bold text of Android 12 and later, Compose adds 300 to the weight twice, so the words are at 900.
 - Compose keeps a font while the app runs, so another text size of the phone changes the cut only after a new start.

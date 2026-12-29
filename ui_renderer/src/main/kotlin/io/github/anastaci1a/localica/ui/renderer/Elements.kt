@@ -178,7 +178,7 @@ internal fun ElementView(
             .answers(element, touch, tap, stage.onEvent) {
                 stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
             }
-            .room(element, place.container, stage, parts.title.style.takeIf { first }, last)
+            .room(element, place.container, stage, parts.title, first = first, last = last)
     if (parts.flow == Flow.Stack) {
         Column(box, Arrangement.Center) {
             Parts(element, parts, Modifier, stage)
@@ -302,8 +302,8 @@ private fun Modifier.barred(id: Id, image: Image?, stage: Stage): Modifier {
 @Composable
 internal fun Title(words: String, lettering: Lettering, stage: Stage, modifier: Modifier) {
     val below = stage.skin.spacing.run { if (stage.texts == null) edge else gap }
-    val room = modifier.padding(stage.room, 0.dp, stage.room, below)
-    Words(words, lettering, stage.appearance, room.semantics { heading() })
+    val room = lettering.room ?: Modifier.padding(stage.room, 0.dp, stage.room, below)
+    Words(words, lettering, stage.appearance, modifier.then(room).semantics { heading() })
 }
 
 /** An [icon] in the [color] of its tone, which is read only while it is drawn. */

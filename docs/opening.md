@@ -6,7 +6,7 @@ How a sheet, a dialog, a menu and a notice open over a page, lie there and close
 
 Everything that opens is a screen. A menu grows out of the element it comes from, its source, and shrinks back into it. The skin draws the [way between the two](ui_skin.md#purpose).
 
-A sheet, a dialog and a notice have no source. Each is whole from the start, slides in a short way from the edge it rests near and fades in, and leaves the same way. In the middle of the window it comes from below.
+A sheet, a dialog and a notice have no source. Each is whole from the start. By default it slides in a short way from the edge it rests near and fades in, and leaves the same way. In the middle of the window it comes from below. A dialog in the glass skin [does otherwise](glass_alert.md).
 
 An app describes a sheet or a dialog with [`opens`](ui_spec.md#purpose), and a notice with `notice`. Each is open for as long as it is described. A menu is described on its owner, an action. The renderer opens and closes it by itself.
 
@@ -23,7 +23,7 @@ An app describes a sheet or a dialog with [`opens`](ui_spec.md#purpose), and a n
 
 The skin chooses once for each kind [where it rests](ui_skin.md#interface): beside its source, over it, or at one spot of the window. All but a menu always rest at a spot, for they have no source.
 
-In the plain skin a sheet rests in the middle, and a dialog and a notice at the bottom. If a skin puts a sheet at the bottom, it lies at the edge of the window, and its content ends above the system's bar.
+A sheet rests in the middle, and a notice at the bottom. A dialog is at the bottom in the plain skin, and in the middle in the glass skin. If a skin puts a sheet at the bottom, it lies at the edge of the window, and its content ends above the system's bar.
 
 All else stays a `spacing.edge` inside the safe area, but what lies over its source only inside the safe area.
 
@@ -35,13 +35,13 @@ A dialog or a menu can lie over a sheet. Behind a sheet and a dialog lies a veil
 
 A surface can show [what lies behind it](ui_skin.md#purpose), so the renderer records that for each one, and never the surface itself:
 
-| Surface                      | What is recorded for it                                                |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| A bar and what floats        | The page, as the skin lets it [fade](ui_skin.md#where-a-page-ends)     |
-| A sheet, a dialog and a menu | The page with its bars, what floats over it, and the veil of the thing |
-| A notice                     | All of the window but the notice                                       |
+| Surface                      | What is recorded for it                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| A bar and what floats        | The page, as the skin lets it [fade](ui_skin.md#where-a-page-ends)                                                        |
+| A sheet, a dialog and a menu | The page with its bars, what floats over it, and the veil of the thing. For the last two also an open sheet with its veil |
+| A notice                     | All of the window but the notice                                                                                          |
 
-A layer keeps commands and no pixels, so the same page can be in several of them. Glass is drawn once more for each other glass that shows it. Two things that travel at once, one opening and one closing, do not show each other.
+A layer keeps commands and no pixels, so the same page can be in several of them. Glass is drawn once more for each other glass that shows it. A dialog and a menu, or two menus, that travel at once do not show each other.
 
 ## Title, content and final actions
 
@@ -64,7 +64,7 @@ A menu shows no title and has no final actions, so all of it scrolls. A notice s
 
 The words in what opens keep one room at the left, at the right and at the top. At the top it counts to the letters, not to their line. Where words come last, it is also the room below their letters.
 
-The skin gives the corner and `spacing.edge`, and the room follows. It puts the corner of the words as far from the round one as a button is, a `spacing.edge`:
+A skin can give words a [room of their own](ui_skin.md#interface), as the glass skin does [in a dialog](glass_alert.md). Else it gives the corner and `spacing.edge`, and the room follows. It puts the corner of the words as far from the round one as a button is, a `spacing.edge`:
 
 $$
 \text{room} = \text{edge} + \max(\text{radius} - \text{edge}, 0) \cdot \left(1 - \frac{1}{\sqrt{2}}\right)

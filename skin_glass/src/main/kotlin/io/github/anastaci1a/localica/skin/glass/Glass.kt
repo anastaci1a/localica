@@ -61,12 +61,13 @@ private val solid =
 /**
  * Glass of any size and any rounded shape. It is solid where the phone asks for that or is too old.
  * What floats and what opens have one each, because a recipe tells the two apart. Under a finger it
- * does what [answer] says for its size in dp, or nothing, and what lies on it is [pressed]. A fill
- * is its tint.
+ * does what [answer] says for its size in dp, or nothing, and what lies on it is [pressed]. It
+ * starts larger and shrinks when its [goal] is first 1. A fill is its tint.
  */
 internal open class Glass(
     private val answer: ((Size) -> Answer)?,
     private val pressed: Pressed = row,
+    private val goal: () -> Float = { 1f },
 ) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         if (appearance.solid || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
@@ -79,7 +80,7 @@ internal open class Glass(
             // Inside the clip, so that it takes no finger beside the glass.
             glass(shape, fill, appearance, press)
                 .clip(shape)
-                .then(if (answer == null) Modifier else Finger(press, answer))
+                .then(if (answer == null) Modifier else Finger(press, answer, goal))
         }
 
     override fun touch(appearance: Appearance): Indication = Presses(pressed, appearance.tone)
@@ -158,8 +159,9 @@ private fun Modifier.glass(
                 val glass =
                     (outline as? Outline.Rounded)?.roundRect
                         ?: return@onDrawWithContent drawContent()
-                val moved = press.value?.box?.value ?: Rect.Zero
+                val finger = press.value
                 val rest = glass.boundingRect
+                val moved = finger?.moved(rest.size) ?: Rect.Zero
                 val box = Rect(rest.topLeft + moved.topLeft, rest.bottomRight + moved.bottomRight)
                 val grows = Offset(box.width / glass.width, box.height / glass.height)
                 // Where the corner of the layout goes.
@@ -176,7 +178,6 @@ private fun Modifier.glass(
                     alone()
                     moved { this@onDrawWithContent.drawContent() }
                 }
-                val finger = press.value
                 var drawn = all
                 if (finger != null && finger.lights.isNotEmpty()) {
                     val cut = box.inflate(1f).roundToIntRect()

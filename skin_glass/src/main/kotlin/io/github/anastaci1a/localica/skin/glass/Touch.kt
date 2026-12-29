@@ -31,6 +31,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sign
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 // The source of every value here is in docs/skin_glass.md.
@@ -117,6 +118,9 @@ private val far = 50.dp
 // How much less of a travel counts inside the glass.
 private const val INSIDE = 0.75f
 
+// How much larger an alert is when it comes.
+private const val LARGER = 0.2f
+
 /** The light around a finger, [at] a place in the glass. */
 internal class Light(at: Offset) {
     var at by mutableStateOf(at)
@@ -125,22 +129,28 @@ internal class Light(at: Offset) {
 }
 
 /** Gives the glass a finger, whose [press] it reads while it draws. */
-internal data class Finger(val press: Ref<Press>, val answer: (Size) -> Answer) :
-    ModifierNodeElement<Press>() {
-    override fun create() = Press(answer).also { press.value = it }
+internal data class Finger(
+    val press: Ref<Press>,
+    val answer: (Size) -> Answer,
+    val goal: () -> Float,
+) : ModifierNodeElement<Press>() {
+    override fun create() = Press(answer, goal).also { press.value = it }
 
     override fun update(node: Press) {
         node.answer = answer
+        node.goal = goal
         press.value = node
     }
 }
 
 /**
  * What a finger has done to the glass: how far each edge of its [box] is from rest, in pixels, the
- * strength of the [broad] light, and the [lights] around this finger and the ones before it. The
+ * strength of the [broad] light, and the [lights] around this finger and the ones before it. It
+ * also [arrives] once at its size at rest, when its [goal] is first 1, and never goes back. The
  * node holds it, so the skin holds nothing (P2.3).
  */
-internal class Press(var answer: (Size) -> Answer) : DelegatingNode(), TraversableNode {
+internal class Press(var answer: (Size) -> Answer, var goal: () -> Float) :
+    DelegatingNode(), TraversableNode {
     override val traverseKey = Press
 
     /** What the glass draws above its lights. */
@@ -148,6 +158,21 @@ internal class Press(var answer: (Size) -> Answer) : DelegatingNode(), Traversab
     val box = Animatable(Rect.Zero, Rect.VectorConverter)
     val broad = Animatable(0f)
     val lights = mutableStateListOf<Light>()
+    private val arrives = Animatable(goal())
+
+    override fun onAttach() {
+        coroutineScope.launch {
+            snapshotFlow { goal() }.first { it == 1f }
+            arrives.animateTo(1f, Alerts.move())
+        }
+    }
+
+    /** How far each edge of glass of [size] is from rest by both. */
+    fun moved(size: Size): Rect {
+        val wide = LARGER / 2 * (1 - arrives.value) * size.width
+        val tall = LARGER / 2 * (1 - arrives.value) * size.height
+        return box.value.run { Rect(left - wide, top - tall, right + wide, bottom + tall) }
+    }
 
     init {
         // It only watches, so what lies on the glass and a scroll get the finger as before.

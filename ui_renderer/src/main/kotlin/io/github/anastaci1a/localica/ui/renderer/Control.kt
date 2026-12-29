@@ -154,7 +154,7 @@ private fun Parts(
     val skin = stage.skin
     val spacing = skin.spacing
     val thumb = skin.recipe(if (slides) Kind.SliderThumb else Kind.SwitchThumb, context)
-    // It may become glass, which never lies on glass (P2.5).
+    // It may become glass, but only on the page (P2.5).
     val lens = thumb.material.takeIf { context.surface == skin.materials.content }
     val over = stage.over().appearance
     val below = if (lens == null) Modifier else Modifier.recorded(over.behind, inside = true)

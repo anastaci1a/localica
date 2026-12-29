@@ -109,33 +109,36 @@ fun Renderer(
     // What something covers is not read.
     val read = if (closes == null) Modifier else Modifier.clearAndSetSemantics {}
     val tabs = remember { mutableStateOf(0.dp) }
+    val above = stage.over()
     Noticed(screen.notice, stage) { bar, raised ->
-        Framed(read.recorded(over.appearance.behind), bar, raised, skin.motion) { room ->
-            // Compose keeps the scroll place of a screen that is not shown: RendererTest.
-            places.SaveableStateProvider(shown.id.value) {
-                val trail = remember { Trail() }
-                val list = rememberLazyGridState(prefetchStrategy = trail)
-                Back(list, skin, closes)
-                CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
-                    ScrollBar(list, trail, stage, room) { fingers ->
-                        val paper = fingers.paper(screens, list, stage, room, tabs)
-                        Page(shown, list, stage, room, paper, trail::passes) {
-                            Large(shown, list, stage, room)
+        Box(Modifier.recorded(above.appearance.behind)) {
+            Framed(read.recorded(over.appearance.behind), bar, raised, skin.motion) { room ->
+                // Compose keeps the scroll place of a screen that is not shown: RendererTest.
+                places.SaveableStateProvider(shown.id.value) {
+                    val trail = remember { Trail() }
+                    val list = rememberLazyGridState(prefetchStrategy = trail)
+                    Back(list, skin, closes)
+                    CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
+                        ScrollBar(list, trail, stage, room) { fingers ->
+                            val paper = fingers.paper(screens, list, stage, room, tabs)
+                            Page(shown, list, stage, room, paper, trail::passes) {
+                                Large(shown, list, stage, room)
+                            }
+                            Header(shown, list, stage)
                         }
-                        Header(shown, list, stage)
                     }
                 }
+                Floats(screens, stage, tabs)
             }
-            Floats(screens, stage, tabs)
+            Opening(sheet, over, raised, covered = menu != null || dialog != null, inside = Thing)
         }
-        Opening(sheet, over, raised, covered = menu != null || dialog != null, inside = Thing)
-        over.Menus(open, back, innermost?.surface ?: page, raised) { event ->
+        above.Menus(open, back, innermost?.surface ?: page, raised) { event ->
             menu?.after(event)?.let { (next, heard) ->
                 menu = next
                 heard?.let(onEvent)
             }
         }
-        Opening(dialog, over, raised, covered = menu != null, inside = Thing)
+        Opening(dialog, above, raised, covered = menu != null, inside = Thing)
     }
 }
 

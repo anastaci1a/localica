@@ -10,7 +10,7 @@ Under a finger the pill grows and turns into a lens of clear glass. The lens ben
 
 A quick tap on a switch is one short movement: the thumb crosses as glass, swells once and lands as a pill, without a stretch.
 
-In a sheet, a dialog or a menu the thumb stays a white pill, because glass never lies on glass (P2.5, 1.4.14). So it does on a phone that draws no glass, or asks for solid surfaces.
+In a sheet, a dialog or a menu the thumb stays a white pill (P2.5, 1.4.14). So it does on a phone that draws no glass, or asks for solid surfaces.
 
 ## The values
 

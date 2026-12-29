@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.skin
 
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
@@ -82,8 +83,11 @@ enum class Flow {
     Icon,
 }
 
-/** Words in one style and one color. */
-data class Lettering(val style: TextStyle, val color: Shade)
+/**
+ * Words in one style and one color. [room] is what they keep around them, or null for the room that
+ * the renderer gives all words there.
+ */
+data class Lettering(val style: TextStyle, val color: Shade, val room: Modifier? = null)
 
 /**
  * The recipe every skin has unless it gives its own, built from the six basics of [skin] alone.
@@ -132,7 +136,7 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
 
 private fun <T> Context.either(on: T, off: T) = if (selected) on else off
 
-/** What opens over [surface]: glass lies on content, never on glass (P2.5). */
+/** What opens over [surface], so that the two differ. */
 private fun Materials.over(surface: Material) = if (surface == content) opened else content
 
 /**

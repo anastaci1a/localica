@@ -130,16 +130,16 @@ A preview color belongs to the picture and is the same in light and dark. The fi
 
 `defaultRecipe` makes a recipe from the basics.
 
-| Contract line    | `defaultRecipe`                                                                                                                                                                                                                                                                                                   |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say how a kind looks when the skin does not say it itself                                                                                                                                                                                                                                                         |
-| Given            | A `Skin`, a `Kind` and a `Context`                                                                                                                                                                                                                                                                                |
-| Can be           | One of the rows below                                                                                                                                                                                                                                                                                             |
-| Reports          | A `Recipe`                                                                                                                                                                                                                                                                                                        |
-| Always true      | It answers for every kind in every context, and only the thumb of a slider that is no plain value draws nothing. Every kind and every group is named in it, so a new one does not compile until it has a look. Without `enabled` no color is `accent`. Off the page only `Bar` and `Float` are `floating` (P2.5). |
-| Relies on        | Nothing                                                                                                                                                                                                                                                                                                           |
-| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 44064 combinations, also that the words of a button stand in a pill (P2.10)                                                                                                              |
-| How it is judged | By eye, in the plain skin                                                                                                                                                                                                                                                                                         |
+| Contract line    | `defaultRecipe`                                                                                                                                                                                                                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say how a kind looks when the skin does not say it itself                                                                                                                                                                                                                                                  |
+| Given            | A `Skin`, a `Kind` and a `Context`                                                                                                                                                                                                                                                                         |
+| Can be           | One of the rows below                                                                                                                                                                                                                                                                                      |
+| Reports          | A `Recipe`                                                                                                                                                                                                                                                                                                 |
+| Always true      | It answers for every kind in every context, and only the thumb of a slider that is no plain value draws nothing. Every kind and every group is named in it, so a new one does not compile until it has a look. Without `enabled` no color is `accent`. Off the page only `Bar` and `Float` are `floating`. |
+| Relies on        | Nothing                                                                                                                                                                                                                                                                                                    |
+| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 44064 combinations, also that the words of a button stand in a pill (P2.10)                                                                                                       |
+| How it is judged | By eye, in the plain skin                                                                                                                                                                                                                                                                                  |
 
 | Kind                         | Where    | Material                             | Shape                              | Fill                                                                                    | Flow                                    | Title                                                            |
 | ---------------------------- | -------- | ------------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------- |
@@ -164,7 +164,7 @@ A preview color belongs to the picture and is the same in light and dark. The fi
 6. A thing answers a finger with the `touch` of its material, or of the context's surface if it has none. What the surface does is in its `rest`.
 7. What the types forbid, such as a switch in a toolbar, is drawn as its group is.
 8. A rectangle with neither material nor fill is not clipped. There the `touch` keeps inside by itself.
-9. What opens over a sheet is `content` again (P2.5), so things on it look as on the page.
+9. What opens over a sheet is `content` again, so the two differ and things on it look as on the page.
 10. The texts in a sheet, a dialog and a notice are `body` in `text`. Those of a dialog and a notice are centered, and those of a dialog `quiet`.
 
 The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb look:
@@ -177,7 +177,7 @@ The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb l
 
 The track leaves `spacing.ends` free on both sides, half a thumb unless a skin says less.
 
-The material of such a thumb is told of a drag while a finger has the thumb, and while a switch crosses. After a quick tap it is also told of a release, without its press. Its `touch` finds the track in `Appearance.behind`. This is so only on the page, because the thumb may become glass (P2.5).
+The material of such a thumb is told of a drag while a finger has the thumb, and while a switch crosses. After a quick tap it is also told of a release, without its press. Its `touch` finds the track in `Appearance.behind`. This is so only on the page, for only there may the thumb become glass (P2.5).
 
 The thumb of a scroll bar has the size `spacing.scroll`, and `spacing.scrollHeld` while a finger holds it. These are the shortest lengths. Where more of the page is in view the thumb is longer, and grows by the same amount.
 
@@ -232,7 +232,7 @@ val surface =
 | `Recipe`        | Material, shape, fill and the layout of the parts                                                                                                                                                   |
 | `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                                                                                                           |
 | `Flow`          | Side by side, one below the other, or the icon alone                                                                                                                                                |
-| `Lettering`     | A text style and a color. An icon takes the color of the title                                                                                                                                      |
+| `Lettering`     | A text style and a color, and the room around the words if it is not the renderer's. An icon takes the color of the title                                                                           |
 | `defaultRecipe` | The recipe that follows from the basics                                                                                                                                                             |
 
 ## Dependencies

@@ -5,6 +5,7 @@ import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Rect
@@ -90,9 +91,9 @@ private object Plain : Skin by PlainSkin {
 private val glows = Glass(::lights, menuRow)
 private val still = Glass(answer = null)
 
-// A menu and a dialog over glass are none, but answer as if they were.
-private val flatMenu = Flat(menuRow)
-private val flatDialog = Flat(row)
+private val alert = Alert { Glass(::swells, goal = it) }
+private val alertShape = RoundedCornerShape(34.dp)
+private val alertButton = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
 
 // The words on the tint, and the tint and the words of a button that is switched off. The first two
 // follow from the luma of the accent.
@@ -131,7 +132,11 @@ private fun action(recipe: Recipe, context: Context): Recipe =
     when {
         context.container != GroupKind.Toolbar -> recipe
         context.surface == Floating -> button(recipe, context)
-        context.surface != GlassSkin.materials.content -> recipe.copy(AlertButton)
+        context.surface != GlassSkin.materials.content ->
+            recipe.copy(
+                AlertButton,
+                parts = recipe.parts?.run { copy(title = title.copy(room = alertButton)) },
+            )
         context.role == Role.Primary -> recipe.copy(filledButton)
         else -> recipe.copy(grayButton)
     }
@@ -189,10 +194,16 @@ private fun control(kind: Kind, context: Context): Recipe {
 /** The plain skin in Inter, with glass for what floats or opens. See docs/skin_glass.md. */
 object GlassSkin : Skin by Plain {
     override val materials =
-        PlainSkin.materials.copy(content = Flat(row), floating = Floating, opened = Glass(::swells))
+        PlainSkin.materials.copy(
+            content = Flat(row),
+            floating = Floating,
+            opened = Glass(::swells),
+            veil = Alert { Dark },
+        )
 
     override val spacing =
         PlainSkin.spacing.copy(
+            dialog = 320.dp,
             switch = DpSize(68.dp, 30.dp),
             thumb = DpSize(38.dp, 25.dp),
             track = 6.dp,
@@ -232,9 +243,15 @@ object GlassSkin : Skin by Plain {
             override fun <T> cross(): FiniteAnimationSpec<T> = swing(damping = 1f, response = 0.47f)
         }
 
+    // Not beside the skin: the file is ready before the text styles are.
+    private val alertTitle = Modifier.words(text.title, above = 18.dp)
+    private val alertText = Modifier.words(text.caption, above = 0.dp)
+
+    // An alert lies in the middle, as the sheet of the plain skin does.
+    override val dialog = sheet
+
     override fun recipe(kind: Kind, context: Context): Recipe {
         val recipe = defaultRecipe(this, kind, context)
-        val page = context.surface == materials.content
         val tabs = context.container == GroupKind.TabBar
         return when (kind) {
             Kind.SwitchTrack,
@@ -247,8 +264,19 @@ object GlassSkin : Skin by Plain {
             // The rows of a list that floats answer as those of a sheet.
             Kind.Float ->
                 if (context.container == GroupKind.List) recipe.copy(materials.opened) else recipe
-            Kind.Menu -> recipe.copy(if (page) glows else flatMenu)
-            Kind.Dialog -> if (page) recipe else recipe.copy(flatDialog)
+            Kind.Menu -> recipe.copy(glows)
+            Kind.Dialog ->
+                recipe.copy(
+                    alert,
+                    alertShape,
+                    parts =
+                        recipe.parts?.run {
+                            copy(
+                                title = title.copy(text.title, room = alertTitle),
+                                quiet = quiet.copy(text.caption, room = alertText),
+                            )
+                        },
+                )
             Kind.Notice -> recipe.copy(still)
             else -> if (tabs) recipe.copy(Bare, CircleShape) else recipe
         }

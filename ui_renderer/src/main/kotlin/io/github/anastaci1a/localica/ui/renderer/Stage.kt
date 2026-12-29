@@ -43,6 +43,7 @@ import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Layout
+import io.github.anastaci1a.localica.ui.skin.Lettering
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
@@ -180,17 +181,18 @@ internal fun TextStyle.capital(): Dp {
 }
 
 /**
- * The height and the room of [element] inside its box. The words of a list keep [Stage.room] to its
- * sides, and those of the [first] row in this style and of the [last] row the same above and below
- * their letters.
+ * The height and the room of [element] inside its box. Its [words] without a room of their own keep
+ * [Stage.room] to the sides of a list. Those of the [first] and of the [last] row keep at least the
+ * same above and below their letters.
  */
 @Composable
 internal fun Modifier.room(
     element: Element,
     container: GroupKind,
     stage: Stage,
-    first: TextStyle?,
-    last: Boolean,
+    words: Lettering,
+    first: Boolean = false,
+    last: Boolean = false,
 ): Modifier {
     val spacing = stage.skin.spacing
     val side =
@@ -202,12 +204,20 @@ internal fun Modifier.room(
     // before it leaves the room above.
     val close = element is Text && stage.texts != null
     return heightIn(if (close) 0.dp else stage.button.height)
-        .then(if (first != null && last) Modifier.wrapContentHeight() else Modifier)
+        .then(if (first && last) Modifier.wrapContentHeight() else Modifier)
         .paddingFromBaseline(
-            first?.let { stage.room + it.capital() } ?: Dp.Unspecified,
+            if (first) stage.room + words.style.capital() else Dp.Unspecified,
             if (last) stage.room else Dp.Unspecified,
         )
-        .padding(side, if (close) 0.dp else spacing.gap, side, if (low) stage.room else spacing.gap)
+        .then(
+            words.room
+                ?: Modifier.padding(
+                    side,
+                    if (close) 0.dp else spacing.gap,
+                    side,
+                    if (low) stage.room else spacing.gap,
+                )
+        )
 }
 
 /** The surface of [recipe]: its material, or its flat fill if it has none, or none at all. */
