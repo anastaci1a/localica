@@ -3,6 +3,7 @@ package io.github.anastaci1a.localica.skin.glass
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Indication
 import androidx.compose.runtime.getValue
@@ -58,6 +59,11 @@ private val solid =
         Color(red = 0.08f, green = 0.08f, blue = 0.08f),
     )
 
+/** Whether a surface is glass: the phone can draw it and does not ask for a solid one. */
+@get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
+internal val Appearance.glassy
+    get() = !solid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
 /**
  * Glass of any size and any rounded shape. It is solid where the phone asks for that or is too old.
  * What floats and what opens have one each, because a recipe tells the two apart. Under a finger it
@@ -70,7 +76,7 @@ internal open class Glass(
     private val goal: () -> Float = { 1f },
 ) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
-        if (appearance.solid || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
+        if (!appearance.glassy)
             with(plain) {
                 val whole = rest(shape, solid, appearance)
                 if (fill == null) whole else whole.rest(shape, fill, appearance)
@@ -89,9 +95,7 @@ internal open class Glass(
 /** The glass of what floats. A solid one has no light, so what lies on it answers more strongly. */
 internal object Floating : Glass(::swells, onGlass) {
     override fun touch(appearance: Appearance): Indication =
-        if (appearance.solid || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
-            filledButton.touch(appearance)
-        else super.touch(appearance)
+        if (appearance.glassy) super.touch(appearance) else filledButton.touch(appearance)
 }
 
 /** What a tab lies on. It is no glass and does not dim, because the [Mark] answers the finger. */
@@ -163,7 +167,7 @@ private fun Modifier.glass(
                 val rest = glass.boundingRect
                 val moved = finger?.moved(rest.size) ?: Rect.Zero
                 val box = Rect(rest.topLeft + moved.topLeft, rest.bottomRight + moved.bottomRight)
-                val grows = Offset(box.width / glass.width, box.height / glass.height)
+                val grows = glass.grows(box)
                 // Where the corner of the layout goes.
                 val origin = box.topLeft - rest.topLeft * grows
                 val page = appearance.behind.run { IntRect(topLeft, size) }
@@ -197,7 +201,7 @@ private fun Modifier.glass(
                     scale(1 / grows.x, 1 / grows.y, Offset.Zero) {
                         translate(-origin.x, -origin.y) {
                             // The lens reaches beyond the glass.
-                            translate(-at.x, -at.y) { drawLayer(appearance.behind) }
+                            behind(appearance, at)
                             drawn()
                         }
                     }
@@ -242,9 +246,7 @@ internal class Pane(
         copy.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
         copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
             scale(scale = 0.5f, Offset.Zero) {
-                translate(-seen.left.toFloat(), -seen.top.toFloat()) {
-                    drawLayer(appearance.behind)
-                }
+                behind(appearance, seen.topLeft.toOffset())
             }
         }
         return shown(glass, box, seen.toRect().translate(-at), regular) {
@@ -260,7 +262,7 @@ internal class Pane(
         clear: Clear,
         content: DrawScope.() -> Unit,
     ): DrawScope.() -> Unit {
-        val grows = Offset(box.width / glass.width, box.height / glass.height)
+        val grows = glass.grows(box)
         Programs.glass.outline(glass, box.center - seen.topLeft, density, grows)
         Programs.glass.setFloatUniform("seen", seen.width, seen.height)
         Programs.glass.colors(fill, appearance.tone)
@@ -296,7 +298,14 @@ private fun DrawScope.shadow(glass: RoundRect, box: Rect, grows: Offset, alpha: 
     drawRect(ShaderBrush(Programs.shadow), shadow.topLeft, shadow.size, alpha)
 }
 
-internal operator fun Offset.times(by: Offset) = Offset(x * by.x, y * by.y)
+/** What lies below the surfaces of the window, seen [from] a place in it. */
+internal fun DrawScope.behind(appearance: Appearance, from: Offset) =
+    translate(-from.x, -from.y) { drawLayer(appearance.behind) }
+
+/** How much wider and how much taller [box] is than this. */
+internal fun RoundRect.grows(box: Rect) = Offset(box.width / width, box.height / height)
+
+private operator fun Offset.times(by: Offset) = Offset(x * by.x, y * by.y)
 
 /**
  * The lights of this finger and of those before it, each around the place that [glass] tells the

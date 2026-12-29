@@ -6,7 +6,6 @@ import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.ScrollableState
@@ -213,9 +212,9 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
     var now by mutableStateOf(first)
     private var held = false
 
-    // How much is there of the edge at the top, as x, and of the one at the bottom, as y. It is
-    // made while the page is first drawn, because only then the page knows its ends.
-    private var shown: Animatable<Offset, AnimationVector2D>? = null
+    // How much is there of the edge at the top, as x, and of the one at the bottom, as y.
+    private val shown =
+        Follows(this, Offset.VectorConverter, ::goal) { if (held) touched else free }
 
     // The page without its edges, once it is drawn.
     private var page: GraphicsLayer? = null
@@ -236,7 +235,7 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
                     layer.record { this@onDrawWithContent.drawContent() }
                     drawLayer(layer)
                     page = layer
-                    val (top, bottom) = (shown ?: follow().also { shown = it }).value
+                    val (top, bottom) = shown.value
                     above(top)
                     rotate(degrees = 180f) { below(bottom) }
                 }
@@ -304,9 +303,8 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
         held = false
     }
 
-    // Compose gives the node to another page.
     override fun onDetach() {
-        shown = null
+        shown.end()
         page = null
         requireView().viewTreeObserver.removeOnPreDrawListener(frames)
         new = true
@@ -319,8 +317,6 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
             if (scroll.canScrollForward && now.bottom() > 0.dp) 1f else 0f,
         )
     }
-
-    private fun follow() = follow(Offset.VectorConverter, ::goal) { if (held) touched else free }
 
     /** One edge at the top, with its line at [line]. It is told how much of it is there. */
     private fun CacheDrawScope.edge(line: Dp, ground: Ground): DrawScope.(Float) -> Unit {

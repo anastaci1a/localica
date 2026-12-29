@@ -40,20 +40,36 @@ import kotlinx.coroutines.launch
 internal fun <T> swing(damping: Float, response: Float): SpringSpec<T> =
     spring(damping, (2 * PI.toFloat() / response).pow(2))
 
-/** What follows a [goal] on the spring that [way] names for it, or is there at once without one. */
-internal fun <T, V : AnimationVector> Modifier.Node.follow(
-    type: TwoWayConverter<T, V>,
-    goal: () -> T,
-    way: (T) -> AnimationSpec<T>?,
-): Animatable<T, V> =
-    Animatable(goal(), type).also { at ->
-        coroutineScope.launch {
-            snapshotFlow(goal).collect { goal ->
-                val spec = way(goal)
-                if (spec == null) at.snapTo(goal) else launch { at.animateTo(goal, spec) }
+/**
+ * What follows a [goal] on the spring that [way] names for it, or is there at once without one. It
+ * starts while the [node] is first drawn or placed, because only then the page knows where it is.
+ */
+internal class Follows<T, V : AnimationVector>(
+    private val node: Modifier.Node,
+    private val type: TwoWayConverter<T, V>,
+    private val goal: () -> T,
+    private val way: (T) -> AnimationSpec<T>?,
+) {
+    private var at: Animatable<T, V>? = null
+    val value
+        get() = (at ?: start()).value
+
+    /** Compose gives the node to another page. */
+    fun end() {
+        at = null
+    }
+
+    private fun start() =
+        Animatable(goal(), type).also {
+            at = it
+            node.coroutineScope.launch {
+                snapshotFlow(goal).collect { goal ->
+                    val spec = way(goal)
+                    if (spec == null) it.snapTo(goal) else launch { it.animateTo(goal, spec) }
+                }
             }
         }
-    }
+}
 
 /**
  * What glass of one size does under a finger: how much longer it gets, how strong its two lights

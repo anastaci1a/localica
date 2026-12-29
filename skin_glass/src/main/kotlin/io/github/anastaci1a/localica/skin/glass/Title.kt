@@ -1,7 +1,5 @@
 package io.github.anastaci1a.localica.skin.glass
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.ScrollableState
@@ -63,11 +61,20 @@ internal data class Title(
 internal class TitleNode(first: Title) : Modifier.Node(), LayoutModifierNode {
     var now by mutableStateOf(first)
 
-    // Made while it is first placed, because only then the page knows where it is.
-    private var shown: Animatable<Float, AnimationVector1D>? = null
+    private val shown =
+        Follows(this, Float.VectorConverter, { if (now.small == (now.goal() == 1f)) 1f else 0f }) {
+            goal ->
+            when {
+                // Moved by code.
+                !now.scroll.isScrollInProgress -> null
+                !now.small -> fades
+                goal == 1f -> comes
+                else -> goes
+            }
+        }
 
     override fun onDetach() {
-        shown = null
+        shown.end()
     }
 
     // The buttons get their room first.
@@ -91,22 +98,11 @@ internal class TitleNode(first: Title) : Modifier.Node(), LayoutModifierNode {
     }
 
     private fun GraphicsLayerScope.show() {
-        val there = (shown ?: follow().also { shown = it }).value
+        val there = shown.value
         alpha = there
         if (!now.small || there >= 1f) return
         translationY = (1 - there) * lower.toPx()
         val radius = (1 - there) * blur.toPx()
         renderEffect = BlurEffect(radius, radius, TileMode.Decal)
     }
-
-    private fun follow() =
-        follow(Float.VectorConverter, { if (now.small == (now.goal() == 1f)) 1f else 0f }) { goal ->
-            when {
-                // Moved by code.
-                !now.scroll.isScrollInProgress -> null
-                !now.small -> fades
-                goal == 1f -> comes
-                else -> goes
-            }
-        }
 }

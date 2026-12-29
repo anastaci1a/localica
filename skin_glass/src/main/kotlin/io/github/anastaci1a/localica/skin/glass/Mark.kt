@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.toRect
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import kotlin.math.abs
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 // The source of every value here is in docs/glass_controls.md, and of the colors in
@@ -162,11 +163,8 @@ internal class Marked(
         join()
         coroutineScope.launch {
             // Only a finger lifts it, and it stays so until it is near its tab.
-            moves.follow(
-                snapshotFlow {
-                    (held() || moves.lift.targetValue == 1f && isFar()) && bar != null
-                }
-            )
+            snapshotFlow { (held() || moves.lift.targetValue == 1f && isFar()) && bar != null }
+                .collectLatest(moves::hold)
         }
         coroutineScope.launch {
             snapshotFlow { goal()?.left to held() }

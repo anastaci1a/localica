@@ -47,7 +47,6 @@ import kotlin.math.tanh
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -56,9 +55,8 @@ import kotlinx.coroutines.launch
 /** Makes a thumb a lens of clear glass while it is dragged or tapped, where the phone can. */
 internal data class Lens(private val appearance: Appearance) : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode =
-        if (appearance.solid || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
-            object : Modifier.Node() {}
-        else Lifted(interactionSource, appearance)
+        if (appearance.glassy) Lifted(interactionSource, appearance)
+        else object : Modifier.Node() {}
 }
 
 /**
@@ -134,15 +132,15 @@ private class Lifted(private val source: InteractionSource, appearance: Appearan
                     if (lift == 0f) return@onDrawWithContent drawContent()
                     val large = size * (1 + LIFTED * growth.value)
                     val box = moves.stretched(Rect(center - large.center, large), size.width)
-                    val grows = Offset(box.width / size.width, box.height / size.height)
                     val glass = size.toRect().pill()
+                    val grows = glass.grows(box)
                     val seen = box.roundToIntRect().toRect()
                     val corner = lies.positionInRoot() + seen.topLeft
                     lens.whole.alpha = glass(lift)
                     val alone = lens.run {
                         shown(glass, box, seen, Clear(HIGH, FAR, lift)) {
                             drawRect(PlainSkin.page.at(appearance.tone))
-                            translate(-corner.x, -corner.y) { drawLayer(appearance.behind) }
+                            behind(appearance, corner)
                         }
                     }
                     alone()
@@ -242,8 +240,6 @@ internal class Held(
         val size = Size(large.width * x, large.height * y)
         return Rect(large.center - size.center + Offset(AHEAD * width * x * (1 - x), 0f), size)
     }
-
-    suspend fun follow(lifted: Flow<Boolean>) = lifted.collectLatest(::hold)
 
     suspend fun hold(lifted: Boolean) {
         lift(lifted)
