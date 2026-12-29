@@ -95,8 +95,6 @@ private fun Modifier.chosen(bar: TabBar, boxes: Map<Id, Rect>, stage: Stage): Mo
         }
 }
 
-private const val MIDDLE = 0.5f
-
 // How far a finger on the chosen tab goes at most to tap it.
 private val still = 4.dp
 
@@ -119,7 +117,7 @@ private suspend fun PointerInputScope.chooses(
             .filter { (_, box) -> x in box.left..box.right }
             .minWithOrNull(compareBy({ abs(it.second.center.y - from.y) }, { !it.first.selected }))
     var (tab, box) = under(from.x) ?: return@awaitEachGesture
-    var grip = (from.x - box.left) / box.width
+    val grip = (from.x - box.left) / box.width
     var furthest = 0f
     var change = down
     try {
@@ -127,7 +125,6 @@ private suspend fun PointerInputScope.chooses(
             val x = change.position.x
             furthest = maxOf(furthest, abs(x - from.x))
             under(x)?.let { (next, its) ->
-                if (next.id != tab.id) grip = MIDDLE
                 tab = next
                 box = its
             }

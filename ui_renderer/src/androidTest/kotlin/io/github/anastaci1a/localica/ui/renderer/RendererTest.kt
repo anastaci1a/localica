@@ -160,8 +160,12 @@ private fun owner(name: String): Action {
     return action(name).copy(menu = listOf(Action(Id("$name copy"), "Copy"), more))
 }
 
-private fun tabs(chosen: String, inside: Screen): Screen {
-    val picks = listOf("One", "The second tab").map { Pick(Id(it), it, it == chosen) }
+private fun tabs(
+    chosen: String,
+    inside: Screen,
+    names: List<String> = listOf("One", "The second tab"),
+): Screen {
+    val picks = names.map { Pick(Id(it), it, it == chosen) }
     return Screen(Id("tabs"), "Tabs", navigation = TabBar(Id("TabBar"), picks, inside))
 }
 
@@ -331,11 +335,7 @@ class BarsTest : Shown() {
                 }
             )
         var count by mutableStateOf(3)
-        show({ skin }) {
-            val picks = List(count) { Pick(Id("Tab $it"), "Tab $it", it == 0) }
-            val inside = Screen(Id("page"), "Page", content = listOf(rows(0..99)))
-            Screen(Id("tabs"), "Tabs", navigation = TabBar(Id("TabBar"), picks, inside))
-        }
+        show({ skin }) { tabs("Tab 0", page(), List(count) { "Tab $it" }) }
         scrollTo(60)
         val before = bounds("Row 60")
         skin = GlassSkin
@@ -402,6 +402,32 @@ class BarsTest : Shown() {
         assertChosen("One", from = "One", 3)
         assertChosen(null, from = "One", 5)
         assertChosen(null, from = "The second tab", -apart)
+    }
+
+    @Test
+    fun theMarkKeepsItsPlaceUnderTheFingerFromTabToTab() {
+        var mark: () -> Rect? = { null }
+        val skin =
+            object : Skin by GlassSkin {
+                override fun Modifier.mark(
+                    goal: () -> Rect?,
+                    held: () -> Boolean,
+                    appearance: Appearance,
+                ) = also { mark = goal }
+            }
+        show({ skin }) { tabs("Tab 0", page(), List(3) { "Tab $it" }) }
+        val apart = with(compose.density) { (bounds("Tab 2").left - bounds("Tab 0").left).toPx() }
+        fun assertFollows(from: String, place: Float, way: Float) {
+            touch(from) { down(percentOffset(place, 0.5f)) }
+            val taken = mark()!!.left
+            for (step in 1..20) {
+                touch(from) { moveBy(Offset(way / 20, 0f)) }
+                assertEquals(taken + way * step / 20, mark()!!.left, 1f)
+            }
+            touch(from) { up() }
+        }
+        assertFollows(from = "Tab 2", place = 0.9f, -apart)
+        assertFollows(from = "Tab 0", place = 0.1f, apart)
     }
 
     @Test
