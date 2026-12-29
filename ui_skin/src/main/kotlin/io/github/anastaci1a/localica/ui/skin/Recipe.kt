@@ -52,6 +52,7 @@ data class Context(
     val sort: Sort = Sort.Value,
     val tile: Boolean = false,
     val icon: Boolean = false,
+    val floats: Boolean = false,
 )
 
 /**
@@ -173,7 +174,8 @@ private fun elementRecipe(
                 material =
                     skin.materials.floating.takeIf { context.surface == skin.materials.content },
                 shape = skin.shapes.control,
-                fill = if (primary) accentFill else colors.fill.takeUnless { alone },
+                fill =
+                    if (primary) accentFill else colors.fill.takeUnless { alone || context.floats },
                 parts =
                     parts(
                         if (alone) Flow.Icon else Flow.Line,

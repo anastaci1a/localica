@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 38199
+budget = 38255
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -23,9 +23,9 @@ config = []
 deps = ["skin_android", "skin_glass", "ui_renderer", "ui_spec"]
 public = []
 uses = ["name:PlainSkin", "name:GlassSkin", "name:Pictures", "name:Renderer", "name:Action", "name:Changed", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Icon", "name:Id", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Role", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar", "name:problems"]
-budget = 3626
+budget = 3635
 page = "docs/catalogue.md"
-stamp = "b4a943d5112492753322449349730c860c9cbd1f0a37e126d06dc2be8121bb7f"
+stamp = "3a9a1ec032c6311b55c87c0503c547b220d988c349b64453cdde6143b6ef44dc"
 
 [components.ui_spec]
 role = "ui-spec"
@@ -53,9 +53,9 @@ names = ["Appearance", "Bars", "Buttons", "Colors", "Context", "Flow", "GroupKin
 deps = ["ui_spec"]
 public = ["name:Appearance", "name:Bars", "name:Buttons", "name:Colors", "name:Context", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Materials", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:defaultRecipe"]
 uses = ["name:Role", "name:Sort"]
-budget = 2302
+budget = 2308
 page = "docs/ui_skin.md"
-stamp = "04c9c4add8d14f40b179f9a04cdf07ec52cc582ac5e566876569fbcf7e221fc2"
+stamp = "2018d6de0562e8f6aaf60b15c53dda5c76ab22a866621e4e05c983af598c6806"
 
 [components.skin_android]
 role = "skin-android"
@@ -68,7 +68,7 @@ names = ["PlainSkin"]
 deps = ["ui_skin", "ui_spec"]
 public = ["name:PlainSkin"]
 uses = ["name:Appearance", "name:Colors", "name:Context", "name:GroupKind", "name:Kind", "name:Material", "name:Materials", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:Role", "name:Sort"]
-budget = 1147
+budget = 1153
 page = "docs/skin_android.md"
 stamp = "233764c606f897dfb42ee62e87d4b236df39a7137ebe562c90178bf5607820ed"
 
@@ -84,9 +84,9 @@ names = ["GlassSkin"]
 deps = ["skin_android", "ui_skin", "ui_spec"]
 public = ["name:GlassSkin"]
 uses = ["name:PlainSkin", "name:Appearance", "name:Bars", "name:Buttons", "name:Context", "name:GroupKind", "name:Kind", "name:Material", "name:Motion", "name:Recipe", "name:Shade", "name:Skin", "name:Tabs", "name:TextStyles", "name:Tone", "name:defaultRecipe", "name:Role"]
-budget = 9118
+budget = 9116
 page = "docs/skin_glass.md"
-stamp = "6cc0b53b89ff597ab354c7d27f520127323c2081d6bc8096b58fa73f24287bf6"
+stamp = "9a9b5631b92fef1f985780af1f2465d1543e85064ea70334768688ae03a35005"
 
 [components.ui_renderer]
 role = "ui-renderer"
@@ -99,7 +99,7 @@ names = ["Pictures", "Renderer"]
 deps = ["skin_android", "skin_glass", "ui_skin", "ui_spec"]
 public = ["name:Pictures", "name:Renderer"]
 uses = ["name:PlainSkin", "name:GlassSkin", "name:Appearance", "name:Bars", "name:Buttons", "name:Context", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Skin", "name:Tone", "name:Way", "name:defaultRecipe", "name:Action", "name:Changed", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Group", "name:Icon", "name:Id", "name:Image", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Presentation", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar"]
-budget = 21264
+budget = 21341
 testexcess = 274
 page = "docs/ui_renderer.md"
-stamp = "f14d027254af52666d8bfec8618bacbea8a3533622b34684ade778b22e02d6a0"
+stamp = "7d31465e78ccb594695153cf09aae4482ea991141f757c895ce1ae70911f548e"

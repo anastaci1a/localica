@@ -80,38 +80,47 @@ internal fun pieces(alone: List<Boolean>): List<IntRange> {
 
 /**
  * The buttons of [group] on [floor], set out as [buttons] says. On the page, one whose recipe has a
- * material lies on that alone, and the others next to each other share a surface.
+ * material lies on that alone, and the others next to each other share a surface. The group goes to
+ * the next line as a whole, and breaks only if it is wider than its room.
  */
 @Composable
 internal fun Pieces(group: Toolbar, floor: Material, buttons: Buttons, stage: Stage) {
     val skin = stage.skin
+    val floats = floor == skin.materials.content
     val recipe =
-        if (floor == skin.materials.content)
-            skin.recipe(Kind.Float, Context(GroupKind.Toolbar, floor))
-        else Recipe()
-    val place = Context(GroupKind.Toolbar, recipe.material ?: floor)
+        if (floats) skin.recipe(Kind.Float, Context(GroupKind.Toolbar, floor)) else Recipe()
+    val place = Context(GroupKind.Toolbar, recipe.material ?: floor, floats = floats)
     val alone =
         group.elements.map {
             val own = place.copy(role = it.role, icon = it.image is Icon)
             skin.recipe(Kind.Action, own).material != null
         }
-    for (piece in pieces(alone)) {
-        val first = group.elements[piece.first]
-        key(first.id) {
-            val side =
-                if (piece.first < piece.last) buttons.side
-                else if (first.image is Icon) buttons.alone else skin.spacing.edge
-            val own = remember(stage, side) { stage.copy(button = DpSize(side, buttons.height)) }
-            // A lower button takes a finger as far as this room, as Compose has it.
-            val room = Modifier.heightIn(skin.spacing.touch).wrapContentHeight()
-            val surface = if (alone[piece.first]) room else room.surface(recipe, stage.appearance)
-            FlowRow(
-                // The page gets no touch through it (P6.5).
-                surface.pointerInput(Unit) {},
-                Arrangement.spacedBy(buttons.gap),
-                Arrangement.spacedBy(skin.spacing.gap),
-            ) {
-                for (at in piece) key(group.elements[at].id) { ElementView(group, at, place, own) }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(buttons.apart),
+        verticalArrangement = Arrangement.spacedBy(buttons.apart),
+    ) {
+        for (piece in pieces(alone)) {
+            val first = group.elements[piece.first]
+            key(first.id) {
+                val side =
+                    if (piece.first < piece.last) buttons.side
+                    else if (first.image is Icon) buttons.alone else skin.spacing.edge
+                val own =
+                    remember(stage, side) { stage.copy(button = DpSize(side, buttons.height)) }
+                // A lower button takes a finger as far as this room, as Compose has it.
+                val room = Modifier.heightIn(skin.spacing.touch).wrapContentHeight()
+                val surface =
+                    if (alone[piece.first]) room else room.surface(recipe, stage.appearance)
+                FlowRow(
+                    // The page gets no touch through it (P6.5).
+                    surface.pointerInput(Unit) {},
+                    Arrangement.spacedBy(buttons.gap),
+                    Arrangement.spacedBy(skin.spacing.gap),
+                ) {
+                    for (at in piece) key(group.elements[at].id) {
+                        ElementView(group, at, place, own)
+                    }
+                }
             }
         }
     }

@@ -358,6 +358,20 @@ class BarsTest : Shown() {
     }
 
     @Test
+    fun aGroupGoesToTheNextLineAsAWhole() {
+        val names = listOf("First", "Second", "Third")
+        val group = Toolbar(Id("group"), names.map(::action))
+        val shown = Screen(Id("page"), "Page", floats = listOf(buttons(listOf("Alone")), group))
+        compose.setContent {
+            Box(Modifier.requiredWidth(360.dp)) {
+                Renderer(shown, GlassSkin, pictures, "Back") {}
+            }
+        }
+        val top = names.map { bounds(it).top }.distinct().single()
+        assertTrue(bounds("Alone").bottom <= top)
+    }
+
+    @Test
     fun aFingerChoosesTheTabWhereItLiftsAndACancelledOneChoosesNone() {
         show({ GlassSkin }) { tabs("One", page()) }
         val apart = (bounds("The second tab").left - bounds("One").left).value.roundToInt()

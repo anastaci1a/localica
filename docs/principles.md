@@ -40,6 +40,7 @@ Eight principles carry everything else. Every rule below follows from one of the
 | P2.9  | Round corners inside one another share a center: the outer radius is the inner one and the gap between them, and none is below 0. This holds at a corner where the gap is the same on both sides. Elsewhere a thing keeps its own corner.                                                                 |
 | P2.10 | What is a button looks like one: its words stand in a pill, and text alone is never a button. An icon may stand alone, and so may a link. A row of a list or a menu that can be tapped is no button and stays a row.                                                                                      |
 | P2.11 | The color of a button says what it is for. The main action has the accent as its fill, and what opens has at most one such. Any other is a gray pill. One that destroys something is a gray pill with red words, and is never the filled one.                                                             |
+| P2.12 | What a skin does not decide is the same in every skin.                                                                                                                                                                                                                                                    |
 
 ## P3. The description wins
 

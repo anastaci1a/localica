@@ -26,17 +26,20 @@ class PlainSkinTest {
                         either.flatMap { selected ->
                             Sort.entries.flatMap { sort ->
                                 either.flatMap { tile ->
-                                    either.map {
-                                        Context(
-                                            container,
-                                            surface,
-                                            role,
-                                            enabled,
-                                            selected,
-                                            sort,
-                                            tile,
-                                            it,
-                                        )
+                                    either.flatMap { icon ->
+                                        either.map {
+                                            Context(
+                                                container,
+                                                surface,
+                                                role,
+                                                enabled,
+                                                selected,
+                                                sort,
+                                                tile,
+                                                icon,
+                                                it,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -87,7 +90,7 @@ class PlainSkinTest {
         for (context in contexts.filter { it.container == GroupKind.Toolbar }) {
             val recipe = PlainSkin.recipe(Kind.Action, context)
             val alone = context.icon && recipe.parts?.flow == Flow.Icon
-            assertTrue("$context", alone || recipe.fill != null)
+            assertTrue("$context", alone || context.floats || recipe.fill != null)
         }
     }
 }

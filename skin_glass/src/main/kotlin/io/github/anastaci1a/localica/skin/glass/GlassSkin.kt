@@ -109,15 +109,14 @@ private val off =
     )
 
 /**
- * A button that floats. It has glass of its own if it has a fill in its default [recipe], as words
- * and the primary action do. Only that action keeps the fill, as a tint.
+ * A button that floats. It has glass of its own if it shows words or is the primary action. Only
+ * that action keeps the fill of its default [recipe], as a tint.
  */
 private fun button(recipe: Recipe, context: Context): Recipe {
     val primary = context.role == Role.Primary
-    val fill = recipe.fill
     return recipe.copy(
-        material = if (fill == null) null else if (context.enabled) Floating else still,
-        fill = if (!primary) null else if (context.enabled) fill else offTint,
+        material = if (context.icon && !primary) null else if (context.enabled) Floating else still,
+        fill = if (!primary) null else if (context.enabled) recipe.fill else offTint,
         parts =
             recipe.parts?.run {
                 val style = if (primary) title.style.merge(Plain.text.heading) else title.style

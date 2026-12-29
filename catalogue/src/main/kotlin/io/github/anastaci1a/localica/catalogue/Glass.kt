@@ -22,10 +22,11 @@ fun glass(state: State) =
                     id = Id("glass.words"),
                     elements =
                         listOf(
-                            Action(Id("glass.words.normal"), "Words"),
-                            Action(Id("glass.words.primary"), "Primary", role = Role.Primary),
+                            Action(Id("glass.words.normal"), "Text"),
+                            Action(Id("glass.words.primary"), "Main", role = Role.Primary),
+                            Action(Id("glass.words.off"), "Off", enabled = false),
                             Action(
-                                Id("glass.words.off"),
+                                Id("glass.words.primary.off"),
                                 "Off",
                                 role = Role.Primary,
                                 enabled = false,
