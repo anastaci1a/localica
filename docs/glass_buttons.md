@@ -50,6 +50,7 @@ The band is two rectangles in the drawing of the page, so it needs no pass and n
 
 - How a tint's brightness is weighed (G45) and in which color space it is laid on (G8) are not known. Here both use the encoded color.
 - Glass does not [measure](skin_glass.md#what-is-open) brightness yet (G3). So no shade takes the place of the page's color, and the title never turns white (2.18.4 to 2.18.8, 2.18.22 to 2.18.25).
+- For the same reason the light under a finger is as strong in a bar as elsewhere. In iOS it follows the brightness below the bar (2.11.11, 2.18.22, G34).
 - The band does not blur the page. In iOS it does, by 1 at most (2.18.9).
 - The large title docks above the band. In iOS it goes out of sight under it, like a row (2.18.14).
 - The band at the top comes with the first pixel, not once the page has moved by 10 (2.18.13).

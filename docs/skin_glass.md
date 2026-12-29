@@ -69,18 +69,19 @@ That program needs the glass and its words in one more layer, as large as the gl
 
 L is the longer side of the glass and M the shorter. A spring is given by its damping and its response in seconds.
 
-| What                | Value                                                                                                                                                                  | Model            |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Swelling            | L grows by 16, and from L = 120 on by 16 to 4 for M from 44 to 160                                                                                                     | 2.11.3           |
-| Pull                | Longer along the travel, narrower across and shifted along it, each by the travel over 2000, or over 6000 to 24000 from L = 120 on. Inside the glass a quarter of that | 2.11.5           |
-| Spring, held        | 0.625 and 0.262. From L = 120 on 0.262 to 0.314 for L from 44 to 160                                                                                                   | 2.11.4           |
-| Spring, after       | 0.375 and 0.4. From L = 120 on to 0.6 and 0.36 for L from 44 to 160                                                                                                    | 2.11.4           |
-| Light over all      | Full, and from L = 120 on full to none for M from 44 to 160                                                                                                            | 2.11.7           |
-| Light at the finger | 0.75 M around it, at most 80. Full, and from L = 120 on 0.3 to 0.2                                                                                                     | 2.11.7, 2.11.13  |
-| Their colors        | Gray and color of what is there, each times a factor                                                                                                                   | 2.11.10, 2.11.11 |
-| They come           | On 1 and 0.1                                                                                                                                                           | 2.11.12          |
-| After 50 of travel  | The light at the finger has half its strength and twice its size, on 1 and 0.5                                                                                         | 2.11.14          |
-| They leave          | On 1 and 0.5, the one at the finger growing to four times its size                                                                                                     | 2.11.16          |
+| What                  | Value                                                                                                                                                                  | Model           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Swelling              | L grows by 16, and from L = 120 on by 16 to 4 for M from 44 to 160                                                                                                     | 2.11.3          |
+| Pull                  | Longer along the travel, narrower across and shifted along it, each by the travel over 2000, or over 6000 to 24000 from L = 120 on. Inside the glass a quarter of that | 2.11.5          |
+| Spring, held          | 0.625 and 0.262. From L = 120 on 0.262 to 0.314 for L from 44 to 160                                                                                                   | 2.11.4          |
+| Spring, after         | 0.375 and 0.4. From L = 120 on to 0.6 and 0.36 for L from 44 to 160                                                                                                    | 2.11.4          |
+| Light over all        | Full, and from L = 120 on full to none for M from 44 to 160                                                                                                            | 2.11.7          |
+| Light at the finger   | A disc of R = 0.75 M, at most 80, blurred by a Gaussian of R: 0.393 · exp(−0.39 (r/R)²) at the distance r, within 0.002. Full, and from L = 120 on 0.3 to 0.2          | 2.11.7, 2.11.13 |
+| Their colors          | Gray and color of what is there, each times a factor, without a cut at white before the mix                                                                            | 2.11.10         |
+| Level q at the finger | Its factors are over 1 − q. q is 0.85 in dark and 0.45 in light, and with a tint 0.7 to 0.25 by its luma to the power of 1.25                                          | 2.11.11         |
+| They come             | On 1 and 0.1                                                                                                                                                           | 2.11.12         |
+| After 50 of travel    | The light at the finger has half its strength and twice its size, on 1 and 0.5                                                                                         | 2.11.14         |
+| They leave            | On 1 and 0.5, the one at the finger growing to four times its size                                                                                                     | 2.11.16         |
 
 ### Where the values come from
 
@@ -146,8 +147,7 @@ Neither Android nor Compose sets the optical size, so each style sets it to its 
 
 Each of these has the plainest value until it is known:
 
-- How the light at the finger falls off to its edge is not known (G42). Here it does so smoothly from the middle on.
-- The lights take the brightness behind the glass as unknown (G34).
+- That the light has no limit before the mix was read, not seen on a screen (G87). A light that still fades is cut at white below the next.
 - A group of buttons at the bottom answers as one in the bar at the top (G36), and a notice as a banner (G38).
 - What floats dims its things like the words of one glass button. An icon among several may dim to 0.2 in light and 0.4 in dark (2.11.19, G35).
 - How a row on glass dims is not known. Here it does as a button.
@@ -159,7 +159,7 @@ Each of these has the plainest value until it is known:
 - Above M = 64, glass on iOS also takes color from far around it (2.1.10). It is left out: its second, much wider blur is not known.
 - Apple says that large glass is more opaque. No value for that is known (G4).
 - The variant is taken as regular (G16).
-- The edge light is cut at white, as on a screen without headroom (G12, G18).
+- The edge light and the lights of a finger end at white, as on a screen without headroom (G12, G18, G87).
 - Glass keeps the tone of the phone and does not follow what lies below it (G3).
 - The corners are round, without Apple's smoothness.
 - Beyond the edge of the window there is nothing to bend, so the last pixel goes on.

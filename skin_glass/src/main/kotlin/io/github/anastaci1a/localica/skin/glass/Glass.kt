@@ -117,12 +117,9 @@ private const val FAR = -0.5f
 private const val BENDS = 0.2f
 private const val BLURS = 4f
 
-// How far the light around a finger reaches, as a share of the shorter side and at most in dp, and
-// how much brighter it makes what it falls on.
+// The radius of the light around a finger, as a share of the shorter side and at most in dp.
 private const val SPREAD = 0.75f
 private const val WIDEST = 80f
-private const val IN_LIGHT = 1 / 0.55f
-private const val IN_DARK = 1 / 0.15f
 
 /**
  * Android's radius for the blur of glass at a [density], in pixels of the copy. The fit is for the
@@ -187,11 +184,9 @@ private fun Modifier.glass(
                     val cut = box.inflate(1f).roundToIntRect()
                     val corner = cut.topLeft.toOffset()
                     lit.renderEffect =
-                        finger.lit(
-                            appearance.tone,
-                            minOf(SPREAD * rest.minDimension / density, WIDEST),
-                        ) {
+                        finger.lit(minOf(SPREAD * rest.minDimension / density, WIDEST)) {
                             outline(glass, origin + it * grows - corner, density, grows)
+                            colors(tint, appearance.tone)
                         }
                     lit.record(cut.size) { translate(-corner.x, -corner.y) { all() } }
                     translate(corner.x, corner.y) { drawLayer(lit) }
@@ -265,9 +260,8 @@ internal class Pane(
         val grows = Offset(box.width / glass.width, box.height / glass.height)
         Programs.glass.outline(glass, box.center - seen.topLeft, density, grows)
         Programs.glass.setFloatUniform("seen", seen.width, seen.height)
-        Programs.glass.setIntUniform("dark", if (appearance.tone == Tone.Dark) 1 else 0)
+        Programs.glass.colors(tint, appearance.tone)
         Programs.glass.setFloatUniform("clear", clear.x, clear.y)
-        Programs.glass.setFloatUniform("tint", tint.red, tint.green, tint.blue, tint.alpha)
         whole.renderEffect =
             RenderEffect.createRuntimeShaderEffect(Programs.glass, "blurred")
                 .asComposeRenderEffect()
@@ -292,17 +286,16 @@ private fun DrawScope.shadow(glass: RoundRect, box: Rect, grows: Offset) {
 internal operator fun Offset.times(by: Offset) = Offset(x * by.x, y * by.y)
 
 /**
- * The lights of this finger and of those before it, each around the place that [outline] tells the
+ * The lights of this finger and of those before it, each around the place that [glass] tells the
  * program. The one over the whole glass is there once, below the others.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun Press.lit(tone: Tone, radius: Float, outline: RuntimeShader.(Offset) -> Unit) =
+private fun Press.lit(radius: Float, glass: RuntimeShader.(Offset) -> Unit) =
     lights
         .mapIndexed { index, light ->
             Programs.light.run {
-                outline(light.at)
+                glass(light.at)
                 setFloatUniform("radius", radius * light.scale.value)
-                setFloatUniform("gain", if (tone == Tone.Dark) IN_DARK else IN_LIGHT)
                 setFloatUniform("broad", if (index == 0) broad.value else 0f)
                 setFloatUniform("local", light.strength.value)
                 RenderEffect.createRuntimeShaderEffect(this, "below")
@@ -340,6 +333,13 @@ private fun RuntimeShader.outline(
         glass.bottomRightCornerRadius.x / density,
         glass.bottomLeftCornerRadius.x / density,
     )
+}
+
+/** Tells a program the [tint] and the [tone] of the glass. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun RuntimeShader.colors(tint: Color, tone: Tone) {
+    setFloatUniform("tint", tint.red, tint.green, tint.blue, tint.alpha)
+    setIntUniform("dark", if (tone == Tone.Dark) 1 else 0)
 }
 
 /** What every program begins with. Lengths are in dp, from the middle of the glass. */
@@ -476,23 +476,23 @@ private const val GLASS =
 private const val LIGHT =
     """
     uniform shader below;
+    uniform float4 tint;
+    uniform int dark;
     uniform float radius;
-    uniform float gain;
     uniform float broad;
     uniform float local;
-
-    float3 lit(float3 color, float least, float gray, float chroma) {
-        float y = luma(color);
-        return clamp(least + gray * y + chroma * (color - y), -0.75, 1);
-    }
 
     half4 main(float2 pixel) {
         float4 found = below.eval(pixel);
         if (found.a == 0) return half4(0);
         float3 color = found.rgb / found.a;
-        color = mix(color, lit(color, 0.05, 1, 1.2), broad);
-        float near = 1 - smoothstep(0, radius, length((pixel - middle) / dp));
-        color = mix(color, lit(color, 0, gain, 1.5 * gain), local * near);
+        color = mix(color, 0.05 + mix(float3(luma(color)), color, 1.2), broad);
+        float2 far = (pixel - middle) / dp / radius;
+        float near = 0.393 * exp(-0.39 * dot(far, far));
+        float level = tint.a > 0
+            ? mix(0.7, 0.25, pow(luma(tint.rgb) * tint.a, 1.25))
+            : dark == 1 ? 0.85 : 0.45;
+        color = mix(color, mix(float3(luma(color)), color, 1.5) / (1 - level), local * near);
         return half4(half3(clamp(color, 0, 1) * found.a), found.a);
     }
     """
