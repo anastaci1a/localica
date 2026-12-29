@@ -133,7 +133,7 @@ object PlainSkin : Skin {
             icon = 24.dp, // ListTokens.ListItemLeadingIconSize
             picture = 56.dp, // ListTokens.ListItemLeadingImageWidth
             switch = DpSize(52.dp, 32.dp), // SwitchTokens.TrackWidth, TrackHeight
-            thumb = 24.dp, // SwitchTokens.SelectedHandleWidth
+            thumb = DpSize(24.dp, 24.dp), // SwitchTokens.SelectedHandleWidth, SelectedHandleHeight
             track = 16.dp, // SliderTokens.ActiveTrackHeight
             line = 4.dp, // LinearProgressIndicatorTokens.Height
             scroll = DpSize(4.dp, 48.dp), // DragHandleTokens.Width, Height

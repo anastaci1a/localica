@@ -1,6 +1,6 @@
 # Glass skin
 
-The skin of Apple's glass. All that floats or opens over a page is glass. The words are in Inter. Everything else is the [plain skin](skin_android.md).
+The skin of Apple's glass. All that floats or opens over a page is glass. The words are in Inter, and [switches and sliders](glass_controls.md) have Apple's shapes and colors. Everything else is the [plain skin](skin_android.md).
 
 ## Purpose
 

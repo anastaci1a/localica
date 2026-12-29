@@ -161,6 +161,8 @@ The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb l
 | `Level`    | `spacing.track` | None                  |
 | `Progress` | `spacing.line`  | None                  |
 
+The track leaves `spacing.ends` free on both sides, half a thumb unless a skin says otherwise.
+
 The thumb of a scroll bar has the size `spacing.scroll`, and `spacing.scrollHeld` while a finger holds it. These are the shortest lengths. Where more of the page is in view the thumb is longer, and grows by the same amount.
 
 A finger can take it in a box as high as the thumb and `spacing.touch` wide. The bar stays for `motion.stay` after the page has moved and the finger is gone.

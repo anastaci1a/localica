@@ -90,10 +90,10 @@ internal fun Control(element: Element, context: Context, stage: Stage) {
         else
             Modifier.surface(track.eased(stage), stage.appearance)
                 .size(spacing.switch)
-                .padding((spacing.switch.height - spacing.thumb) / 2)
+                .padding((spacing.switch.height - spacing.thumb.height) / 2)
     val touch =
         room.pointerInput(context.enabled, direction, spacing) {
-            if (context.enabled) sideways(direction, spacing.thumb, slides) { finger }
+            if (context.enabled) sideways(direction, spacing.thumb.width, slides) { finger }
         }
     Box(touch, BiasAlignment(2 * place - 1, 0f)) {
         if (slides) Line(place, track, context, stage)
@@ -111,7 +111,7 @@ private fun Line(place: Float, track: Recipe, context: Context, stage: Stage) {
     val spacing = stage.skin.spacing
     val filled = stage.skin.recipe(Kind.SliderTrack, context.copy(selected = true))
     Box(
-        Modifier.padding(horizontal = spacing.thumb / 2)
+        Modifier.padding(horizontal = spacing.ends)
             .height(if (context.sort == Sort.Progress) spacing.line else spacing.track)
             .surface(track, stage.appearance)
             .fillMaxWidth()

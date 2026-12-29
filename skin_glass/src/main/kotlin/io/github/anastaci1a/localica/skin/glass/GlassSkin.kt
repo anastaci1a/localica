@@ -3,7 +3,10 @@ package io.github.anastaci1a.localica.skin.glass
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -13,16 +16,19 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
+import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Buttons
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
@@ -113,12 +119,58 @@ private fun button(context: Context): Recipe {
     )
 }
 
+// The colors of a switch and a slider. The source of every value is in docs/glass_controls.md.
+private val switchOff =
+    Shade(
+        Color(red = 120, green = 120, blue = 128, alpha = 41),
+        Color(red = 120, green = 120, blue = 128, alpha = 82),
+    )
+private val sliderTrack = Shade(Color.Black.copy(alpha = 0.1f), Color.White.copy(alpha = 0.1f))
+private val switchThumb = Shade(Color.White, Color.White.copy(alpha = 0.85f))
+private val sliderThumb = Shade(Color.White, Color.White)
+
+/** The thumb of a slider, whose shadow tells it from a white surface. */
+private object Raised : Material by PlainSkin.materials.content {
+    // Android blurs by 0.577 of a radius, iOS by all of it.
+    private val shadow =
+        Shadow(radius = 5.dp / 0.577f, Color.Black, offset = DpOffset(0.dp, 1.dp), alpha = 0.14f)
+
+    override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
+        with(PlainSkin.materials.content) {
+            dropShadow(shape, shadow).rest(shape, fill, appearance)
+        }
+}
+
+/** A part of a switch or a slider. One that is switched off is half as strong. */
+private fun control(kind: Kind, context: Context): Recipe {
+    val recipe = defaultRecipe(Plain, kind, context.copy(enabled = true))
+    val accent = recipe.fill ?: return recipe
+    val fill =
+        when {
+            kind == Kind.SwitchThumb -> switchThumb
+            kind == Kind.SliderThumb -> sliderThumb
+            context.selected -> accent
+            kind == Kind.SwitchTrack -> switchOff
+            else -> sliderTrack
+        }
+    fun Color.half() = copy(alpha = alpha / 2)
+    return recipe.copy(
+        material = Raised.takeIf { kind == Kind.SliderThumb && context.enabled },
+        fill = if (context.enabled) fill else Shade(fill.light.half(), fill.dark.half()),
+    )
+}
+
 /** The plain skin in Inter, with glass for what floats or opens. See docs/skin_glass.md. */
 object GlassSkin : Skin by Plain {
     override val materials = PlainSkin.materials.copy(floating = Floating, opened = Glass(::swells))
 
     override val spacing =
         PlainSkin.spacing.copy(
+            switch = DpSize(68.dp, 30.dp),
+            thumb = DpSize(38.dp, 25.dp),
+            track = 6.dp,
+            line = 7.dp,
+            ends = 0.dp,
             tabs =
                 Tabs(
                     edge = 20.dp,
@@ -150,7 +202,14 @@ object GlassSkin : Skin by Plain {
 
     override fun recipe(kind: Kind, context: Context): Recipe {
         if (kind == Kind.Action && context.container == GroupKind.Toolbar) return button(context)
-        val recipe = defaultRecipe(this, kind, context)
+        val recipe =
+            when (kind) {
+                Kind.SwitchTrack,
+                Kind.SwitchThumb,
+                Kind.SliderTrack,
+                Kind.SliderThumb -> control(kind, context)
+                else -> defaultRecipe(this, kind, context)
+            }
         val tabs = context.container == GroupKind.TabBar
         val material =
             when {

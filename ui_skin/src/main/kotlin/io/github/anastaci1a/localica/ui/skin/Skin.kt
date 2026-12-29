@@ -132,7 +132,8 @@ data class Colors(
 
 /**
  * Every size and gap a skin has. No recipe and no screen holds another one. A [sheet], [dialog] and
- * [notice] are that wide where the window allows, a [menu] at most.
+ * [notice] are that wide where the window allows, a [menu] at most. The track of a slider leaves
+ * its [ends] free, by default as far as the middle of the [thumb] goes.
  */
 data class Spacing(
     val edge: Dp,
@@ -141,7 +142,7 @@ data class Spacing(
     val icon: Dp,
     val picture: Dp,
     val switch: DpSize,
-    val thumb: Dp,
+    val thumb: DpSize,
     val track: Dp,
     val line: Dp,
     val scroll: DpSize,
@@ -150,6 +151,7 @@ data class Spacing(
     val sheet: Dp,
     val dialog: Dp,
     val notice: Dp,
+    val ends: Dp = thumb.width / 2,
     val tabs: Tabs = Tabs(edge, gap),
     val header: Buttons = Buttons(touch, edge, edge, gap, apart = 0.dp, margin = 0.dp),
     val floats: Buttons = Buttons(touch, edge, edge, gap, apart = edge, margin = edge),
