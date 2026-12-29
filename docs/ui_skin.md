@@ -43,7 +43,7 @@ A part of the header has two places too, large and docked, and no material. The 
 | Contract line    | `Material.appear`                                                                                                                                                                                                                                                                |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Job              | Draw a thing on its way between its other place and its own, and at rest                                                                                                                                                                                                         |
-| Given            | Its outline, the phone's tone, the skin's `motion` and a `Way`                                                                                                                                                                                                                   |
+| Given            | Its outline, its tone, the skin's `motion` and a `Way`                                                                                                                                                                                                                           |
 | Can be           | At either place or anywhere between, turned round at any moment by another goal, and pulled aside by a finger all the while                                                                                                                                                      |
 | Reports          | `onRest` with the goal, each time the thing comes to rest                                                                                                                                                                                                                        |
 | Always true      | It is first shown at its first goal. A turn starts from where the thing is, with the speed it has (P5.1). A touch gets in only inside the box of the moment (P6.3). By default it ends as at `rest`. Another size of its content travels too. No frame makes a new shape or clip |
@@ -101,11 +101,13 @@ One that is not seen has to be fully transparent. So a screen reader finds one t
 
 ### Where a page ends
 
-With `fade` a skin lets the page go out of sight at the bars, in place of a surface under them. By default the page stays as it is.
+With `bars` a skin says what the page and its bars make of each other. Its `fade` lets the page go out of sight at the bars, in place of a surface under them. By default the page stays as it is.
 
 The skin is told how far the header and the tab bar reach at that moment, or zero without a tab bar, and what scrolls the page. What floats is no bar, so the page stays as it is behind it.
 
 When the fade comes, how fast and how it looks is its own. It draws on the page, below all bars, so what [lies behind](opening.md#what-lies-behind) a bar has the fade too.
+
+The title, the header's buttons and the tab bar each have a tone there, by default the phone's. A skin can let one change with the page below it, also to any value between light and dark. It is read only while something is drawn, so a change composes nothing.
 
 ### What waits
 
@@ -208,7 +210,7 @@ val surface =
 
 | Name            | What it is                                                                                                                                                                            |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `filter`, `travel`, `title` and `fade`                                                                   |
+| `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `filter`, `travel`, `title` and `bars`                                                                   |
 | `Materials`     | The three surfaces and the veil                                                                                                                                                       |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                                                                                 |
 | `Way`           | The way between two places: the `other` one or else the `edge`, the `goal`, a finger's `pull` and `onRest`                                                                            |
@@ -221,8 +223,9 @@ val surface =
 | `Buttons`       | How buttons in a header or over a page lie                                                                                                                                            |
 | `Tabs`          | How tabs lie in their bar, and whether it floats                                                                                                                                      |
 | `Motion`        | How things travel, how a switch crosses, how long a scroll bar and a notice stay, and how long a page waits and in which order it appears                                             |
-| `Appearance`    | What the phone is set to, its tone and whether surfaces are solid, and what lies behind a surface                                                                                     |
-| `Tone`          | Light or dark                                                                                                                                                                         |
+| `Appearance`    | The tone of a surface, whether the phone asks for solid ones, and what lies behind it                                                                                                 |
+| `Tone`          | Light or dark as the phone is set, or in a bar anything between                                                                                                                       |
+| `Bars`          | The tones of the title, the header and the tabs, and how the page fades at them                                                                                                       |
 | `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, the mark of a submenu, a bar at the top or bottom, a group that floats, or a thing that opens |
 | `GroupKind`     | List, toolbar or tab bar                                                                                                                                                              |
 | `Context`       | The group and surface a thing is on, or the group a bar holds, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile                                     |

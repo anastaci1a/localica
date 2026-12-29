@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -25,11 +26,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +49,7 @@ import io.github.anastaci1a.localica.ui.skin.Layout
 import io.github.anastaci1a.localica.ui.skin.Lettering
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Recipe
+import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
@@ -234,13 +238,10 @@ private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: S
     fun part(words: String, lettering: Lettering) =
         Words(words, lettering, appearance, width.barred(element.id, image, stage))
     when (image) {
-        is Icon ->
-            Image(
-                stage.painter(image),
-                contentDescription = if (alone) element.label else null,
-                Modifier.requiredSize(skin.spacing.icon),
-                colorFilter = ColorFilter.tint(layout.title.color.at(appearance.tone)),
-            )
+        is Icon -> {
+            val named = Modifier.semantics { if (alone) contentDescription = element.label }
+            Drawn(image, layout.title.color, stage, named)
+        }
         is Picture ->
             PictureView(
                 image,
@@ -290,7 +291,19 @@ internal fun Title(words: String, lettering: Lettering, stage: Stage, modifier: 
     Words(words, lettering, stage.appearance, room.semantics { heading() })
 }
 
-/** [words] in the color of the phone's tone. */
+/** An [icon] in the [color] of its tone, which is read only while it is drawn. */
+@Composable
+private fun Drawn(icon: Icon, color: Shade, stage: Stage, modifier: Modifier) {
+    val painter = stage.painter(icon)
+    Spacer(
+        modifier.requiredSize(stage.skin.spacing.icon).drawBehind {
+            val tint = ColorFilter.tint(color.at(stage.appearance.tone))
+            with(painter) { draw(size, colorFilter = tint) }
+        }
+    )
+}
+
+/** [words] in the color of their tone, which is read only while they are drawn. */
 @Composable
 internal fun Words(
     words: String,
@@ -298,5 +311,10 @@ internal fun Words(
     appearance: Appearance,
     modifier: Modifier = Modifier,
 ) {
-    BasicText(words, modifier, lettering.style.copy(color = lettering.color.at(appearance.tone)))
+    BasicText(
+        words,
+        modifier,
+        lettering.style,
+        color = { lettering.color.at(appearance.tone) },
+    )
 }

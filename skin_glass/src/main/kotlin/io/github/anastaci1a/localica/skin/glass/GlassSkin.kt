@@ -19,7 +19,6 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.Buttons
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
@@ -39,7 +39,6 @@ import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tabs
 import io.github.anastaci1a.localica.ui.skin.TextStyles
-import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.spec.Role
 
@@ -272,10 +271,5 @@ object GlassSkin : Skin by Plain {
         appearance: Appearance,
     ) = then(Mark(goal, held, appearance))
 
-    override fun Modifier.fade(
-        top: () -> Dp,
-        bottom: () -> Dp,
-        scroll: ScrollableState,
-        tone: Tone,
-    ) = then(Edges(top, bottom, scroll, tone))
+    override fun bars(appearance: Appearance): Bars = GlassBars(appearance)
 }

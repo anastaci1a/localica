@@ -3,6 +3,7 @@ package io.github.anastaci1a.localica.ui.skin
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -10,6 +11,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -57,17 +59,8 @@ interface Skin {
     val title: (Modifier.(small: Boolean, scroll: ScrollableState, goal: () -> Float) -> Modifier)?
         get() = null
 
-    /**
-     * Lets the page, which this draws, go out of sight at the bars over it while it is moved by
-     * [scroll]. The header reaches as far as [top] says, and the tab bar as [bottom] does, which is
-     * zero without one. By default the page stays as it is. See docs/ui_skin.md.
-     */
-    fun Modifier.fade(
-        top: () -> Dp,
-        bottom: () -> Dp,
-        scroll: ScrollableState,
-        tone: Tone,
-    ): Modifier = this
+    /** What the page and its bars make of each other, for as long as [appearance] stays. */
+    fun bars(appearance: Appearance): Bars = Bars(appearance.tone)
 
     /**
      * Marks the chosen one of the tabs that this draws. The [goal] is the box of that tab, or where
@@ -78,6 +71,28 @@ interface Skin {
         goal: () -> Rect?,
         held: () -> Boolean,
         appearance: Appearance,
+    ): Modifier = this
+}
+
+/**
+ * What the page and the bars over it make of each other: the tones of the words that lie on the
+ * page itself in the header, of the surfaces in the [header] and of the [tabs]. By default all have
+ * the phone's [tone]. See docs/ui_skin.md.
+ */
+open class Bars(tone: Tone) {
+    open val title: Tone = tone
+    open val header: Tone = tone
+    open val tabs: Tone = tone
+
+    /**
+     * Lets the page, which this draws, go out of sight at its bars while it is moved by [scroll].
+     * The header reaches as far as [top] says, and the tab bar as [bottom] does, which is zero
+     * without one. By default the page stays as it is.
+     */
+    open fun Modifier.fade(
+        top: () -> Dp,
+        bottom: () -> Dp,
+        scroll: ScrollableState,
     ): Modifier = this
 }
 
@@ -112,7 +127,12 @@ interface Material {
 
 /** One color in its light and its dark value. There is no color without both (P1.6). */
 data class Shade(val light: Color, val dark: Color) {
-    fun at(tone: Tone): Color = if (tone == Tone.Dark) dark else light
+    fun at(tone: Tone): Color =
+        when (val share = tone.dark) {
+            0f -> light
+            1f -> dark
+            else -> lerp(light, dark, share)
+        }
 }
 
 /**
@@ -229,14 +249,25 @@ interface Motion {
 }
 
 /**
- * What a surface is drawn for: the phone's [tone], whether the phone asks for [solid] surfaces, and
- * what lies [behind] this one, recorded where `topLeft` has it in the window. The renderer fills it
- * in; a screen never sees it.
+ * What a surface is drawn for: its [tone], whether the phone asks for [solid] surfaces, and what
+ * lies [behind] this one, recorded where `topLeft` has it in the window. The renderer fills it in;
+ * a screen never sees it.
  */
 data class Appearance(val tone: Tone, val solid: Boolean, val behind: GraphicsLayer)
 
-/** The phone's light or dark setting. See docs/ui_skin.md. */
-enum class Tone {
-    Light,
-    Dark,
+/**
+ * How [dark] a surface and what lies on it are, from 0 to 1. It is one of the two that the phone
+ * can be set to, or in a bar one that changes while it is drawn. See docs/ui_skin.md.
+ */
+@Stable
+interface Tone {
+    val dark: Float
+
+    object Light : Tone {
+        override val dark = 0f
+    }
+
+    object Dark : Tone {
+        override val dark = 1f
+    }
 }

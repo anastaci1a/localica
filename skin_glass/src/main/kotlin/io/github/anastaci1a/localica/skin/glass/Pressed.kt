@@ -155,7 +155,7 @@ internal class PressNode(
             alpha = press.value,
             blendMode = pressed.blend,
         )
-        val left = lerp(1f, if (tone == Tone.Dark) pressed.dark else pressed.light, press.value)
+        val left = lerp(1f, lerp(pressed.light, pressed.dark, tone.dark), press.value)
         if (left == 1f) drawContent()
         else
             drawIntoCanvas {

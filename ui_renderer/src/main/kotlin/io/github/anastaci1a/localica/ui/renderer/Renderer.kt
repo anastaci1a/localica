@@ -85,9 +85,10 @@ fun Renderer(
     val spots = remember { mutableMapOf<Id, LayoutCoordinates>() }
     // The open menu, which the description does not show (P3.1).
     var menu by remember { mutableStateOf<MenuOpen?>(null) }
+    val bars = remember(skin, appearance) { skin.bars(appearance) }
     val stage =
-        remember(skin, appearance, pictures, onEvent) {
-            Stage(skin, appearance, pictures, live, spots, onEvent) { owner, group, at ->
+        remember(bars, pictures, onEvent) {
+            Stage(skin, appearance, bars, pictures, live, spots, onEvent) { owner, group, at ->
                 menu = MenuOpen(owner, group, at)
             }
         }
@@ -162,10 +163,9 @@ private fun Modifier.paper(
     room: PaddingValues,
     tabs: State<Dp>,
 ): Modifier {
-    val (tone, _, behind) = stage.appearance
     val bottom = { if (screens.size > 1) tabs.value else 0.dp }
-    val page =
-        with(stage.skin) { recorded(behind).fade(room::calculateTopPadding, bottom, list, tone) }
+    val behind = stage.appearance.behind
+    val page = with(stage.bars) { recorded(behind).fade(room::calculateTopPadding, bottom, list) }
     return with(stage.skin.materials.content) {
         page.rest(RectangleShape, null, stage.appearance).fillMaxSize()
     }

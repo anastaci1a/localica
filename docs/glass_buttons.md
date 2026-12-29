@@ -48,27 +48,70 @@ A page has a large title in its own room, which scrolls away with it like a row.
 
 ## The edge of the page
 
-At each bar a soft band of the page's color lies over the page, as wide as the window. It is the scroll edge effect of iOS. It is a part of the page, so the thumb of the scroll bar, the title and all glass lie over it, and glass shows it too (2.18.1, 2.18.21).
+At each bar a soft band lies over the page, as wide as the window. It is the scroll edge effect of iOS. It is a part of the page, so the thumb of the scroll bar, the title and all glass lie over it, and glass shows it too (2.18.1, 2.18.21).
+
+The band is a veil in the page's color, or a shade in black where the page below the bar is of the other kind: dark in a light app, or bright in a dark one. The title and the glass of the bar turn with it. See [which of the two](#veil-or-shade).
 
 Both bars have one rule, and the band at the bottom is the one at the top turned round. The line is where the band has half its strength.
 
 | What               | Value                                                                                        | Model                      |
 | ------------------ | -------------------------------------------------------------------------------------------- | -------------------------- |
-| Color              | That of the page, at 0.85                                                                    | 2.18.3                     |
+| Color              | The page's at 0.85, or black                                                                 | 2.18.3                     |
 | Edge               | A Gaussian of 18, from 54 inside the line to 54 outside, as a gradient with a stop at each 9 | 2.18.2                     |
 | Line at the top    | 10 above the lower edge of the header                                                        | 2.18.12, 2.18.13           |
 | Line at the bottom | The upper edge of the tab bar, whatever floats above it. Without a tab bar there is no band  | 2.18.10a, 2.18.12, 2.18.15 |
 | It is there        | While the page goes on past the bar, so not at its very top or its very end                  | 2.18.17                    |
 | It comes and goes  | On a spring of 0.35 s without a bounce, of 0.2 s under a finger. A new page has it at once   | 2.18.18                    |
 
-The band is two rectangles in the drawing of the page, so it needs no pass and no layer.
+The band is two rectangles in the drawing of the page, so it needs no pass. The page is recorded in a layer of its own below them, so that it can be measured without them.
+
+### Veil or shade
+
+Here l is the brightness of the page below one bar, and L that of the page's color. Both are encoded, from 0 to 1. Each bar has its own.
+
+| What                  | In a light app                                                                               | In a dark app                              | Model            |
+| --------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------- |
+| The veil comes        | Above l = 0.9 L                                                                              | Below L + 0.1 (1 − L)                      | 2.18.5, 2.18.6   |
+| The shade comes       | Below l = 0.7 L                                                                              | Above L + 0.3 (1 − L)                      | 2.18.5, 2.18.6   |
+| The shade             | Black at 0.25                                                                                | Black at 0.6, or at 0.3 below light glass  | 2.18.4 to 2.18.6 |
+| Title                 | Dark on the veil, white on the shade                                                         | White                                      | 2.18.24          |
+| The glass turns dark  | Below l = 0.2                                                                                | Below 0.6                                  | 2.1.23, 2.18.23  |
+| The glass turns light | Above l = 0.5                                                                                | Above 0.9                                  | 2.1.23, 2.18.23  |
+| Light under a finger  | Level 0.9 to 0.25 by the 1.25th power of l, of the shaded l and 0.75 at least on light glass | The same, and of 0.4 at most on dark glass | 2.11.11, 2.18.22 |
+
+Between two limits all stays as it is, so nothing flickers. The rest is the same in both:
+
+| What              | Value                                                                                                | Model           |
+| ----------------- | ---------------------------------------------------------------------------------------------------- | --------------- |
+| Speed             | The veil comes back only while the page moves by less than 0.15 in a ms                              | 2.18.7          |
+| Lag               | A new l counts 0.7 and the one before 0.3. 0.35 s after the last frame it counts alone               | 2.18.8          |
+| Way               | A spring of 0.6 s without a bounce. The header of a new page has the right look at its first measure | 2.18.8, 2.18.23 |
+| At first          | The veil, and glass in the tone of the phone. This is our own choice                                 | G85             |
+| Where l is taken  | The mean of the bar's whole height and the window's width, ten times a second. Our own choice        | G85             |
+| How it is weighed | By luma, on the encoded color. Our own choice                                                        | G45             |
+
+### How the page is measured
+
+The recorded page is drawn once more into a picture of 64 by 16 pixels for each bar. The GPU does that after a frame of the window, and another thread takes the mean, so no frame waits for it. The answer comes a frame or two later.
+
+If no picture comes within a second, the bars turn to the veil, and the next measure tries again.
+
+Only a frame leads to a measure, so a page at rest costs nothing. A late picture, another page and an animation all draw frames. A bar without a band is never measured.
+
+It relies on Android, and only a phone can show it: `registerFrameCommitCallback` answers after each frame, and an `ImageReader` tells when it has the picture. Android takes the surface of the measure away in the background, so each measure sets it anew. With solid surfaces, so also before Android 13, there is always the veil.
 
 ## What is open
 
 - How a tint's brightness is weighed (G45) and in which color space it is laid on (G8) are not known. Here both use the encoded color.
-- Glass does not [measure](skin_glass.md#what-is-open) brightness yet (G3). So no shade takes the place of the page's color, and the title never turns white (2.18.4 to 2.18.8, 2.18.22 to 2.18.25).
-- For the same reason the light under a finger is as strong in a bar as elsewhere. In iOS it follows the brightness below the bar (2.11.11, 2.18.22, G34).
-- The band does not blur the page. In iOS it does, by 1 at most (2.18.9).
+- The shade of iOS covers less than its veil. By calculation a white title on it falls below 2 to 1 over a bright gap between dark pictures.
+- For the same reason a white title in dark is harder to read over white than it was on the veil.
+- How iOS colors the words of the chosen tab is not known (G54). They keep the accent, in the tone of the glass.
+- The band does not blur the page. In iOS it does, by 1 at most (2.18.9, 2.18.19). That would take about three more passes a frame.
+- The colors of the glass follow its tone, but not l itself, and the shade does not darken them (2.1.16 to 2.1.19, 2.18.25).
+- The brightness is not rounded to 32 steps as in iOS, which is 0.03 at most (2.1.23).
+- The shade of 0.1 for a dark app without a title or a button is left out, because the header always has a title (2.18.6).
+- In a light app the shade is never 0.6, as it is in iOS for an effect that prefers dark (2.18.5).
+- iOS has no large title in a window of compact height, and here there is one (2.14.9i).
 - The title comes as fast after a slow scroll as after a quick one. In iOS a quick one shortens the spring and lets it bounce (2.14.11).
 - The large title does not grow when the page is pulled past its top (2.14.12).
 - The room of the large title is as high as the bar, so 54 where iOS has 52 (2.14.9). That is our own choice.

@@ -47,6 +47,7 @@ import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Tone
+import kotlin.math.pow
 
 // The source of every value here is in docs/skin_glass.md.
 
@@ -146,10 +147,9 @@ private fun Modifier.glass(
     press: Ref<Press>,
 ): Modifier {
     var at by mutableStateOf(Offset.Zero)
-    val tint = fill?.at(appearance.tone) ?: Color.Transparent
     return onGloballyPositioned { at = it.positionInRoot() }
         .drawWithCache {
-            val pane = Pane(this, appearance, tint)
+            val pane = Pane(this, appearance, fill)
             val lit = obtainGraphicsLayer()
             val lens by lazy { Pane(this, appearance) }
             onDrawWithContent {
@@ -167,7 +167,8 @@ private fun Modifier.glass(
                 val page = appearance.behind.run { IntRect(topLeft, size) }
                 val seen = pane.run { sees(glass, box, at) }.intersect(page)
                 if (seen.isEmpty) return@onDrawWithContent drawContent()
-                if (appearance.tone == Tone.Light) shadow(glass, box, grows)
+                val dark = appearance.tone.dark
+                if (dark < 1f) shadow(glass, box, grows, alpha = 1 - dark)
                 val alone = pane.run { recorded(glass, box, at, seen) }
                 fun DrawScope.moved(what: DrawScope.() -> Unit) =
                     translate(origin.x, origin.y) { scale(grows.x, grows.y, Offset.Zero, what) }
@@ -183,7 +184,9 @@ private fun Modifier.glass(
                     lit.renderEffect =
                         finger.lit(minOf(SPREAD * rest.minDimension / density, WIDEST)) {
                             outline(glass, origin + it * grows - corner, density, grows)
-                            colors(tint, appearance.tone)
+                            colors(fill, appearance.tone)
+                            setFloatUniform("dark", appearance.tone.dark)
+                            setFloatUniform("level", level(appearance.tone))
                         }
                     lit.record(cut.size) { translate(-corner.x, -corner.y) { all() } }
                     drawn = { translate(corner.x, corner.y) { drawLayer(lit) } }
@@ -212,7 +215,7 @@ private fun Modifier.glass(
 internal class Pane(
     scope: CacheDrawScope,
     private val appearance: Appearance,
-    private val tint: Color = Color.Transparent,
+    private val fill: Shade? = null,
 ) {
     private val copy = scope.obtainGraphicsLayer()
     val whole = scope.obtainGraphicsLayer()
@@ -259,7 +262,8 @@ internal class Pane(
         val grows = Offset(box.width / glass.width, box.height / glass.height)
         Programs.glass.outline(glass, box.center - seen.topLeft, density, grows)
         Programs.glass.setFloatUniform("seen", seen.width, seen.height)
-        Programs.glass.colors(tint, appearance.tone)
+        Programs.glass.colors(fill, appearance.tone)
+        Programs.glass.setFloatUniform("dark", appearance.tone.dark)
         clear.run { Programs.glass.setFloatUniform("clear", high, far, lift, words) }
         whole.renderEffect =
             RenderEffect.createRuntimeShaderEffect(Programs.glass, "blurred")
@@ -284,11 +288,11 @@ internal class Clear(val high: Float, val far: Float, val lift: Float, val words
 private val regular = Clear(high = 0f, far = 0f, lift = 0f)
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun DrawScope.shadow(glass: RoundRect, box: Rect, grows: Offset) {
+private fun DrawScope.shadow(glass: RoundRect, box: Rect, grows: Offset, alpha: Float) {
     Programs.shadow.outline(glass, box.center, density, grows)
     val shadow =
         box.translate(0f, 8.dp.toPx() * grows.y).inflate(48.dp.toPx() * maxOf(grows.x, grows.y))
-    drawRect(ShaderBrush(Programs.shadow), shadow.topLeft, shadow.size)
+    drawRect(ShaderBrush(Programs.shadow), shadow.topLeft, shadow.size, alpha)
 }
 
 internal operator fun Offset.times(by: Offset) = Offset(x * by.x, y * by.y)
@@ -344,11 +348,17 @@ private fun RuntimeShader.outline(
     )
 }
 
-/** Tells a program the [tint] and the [tone] of the glass. */
+/** Tells a program the tint of the glass, which is its [fill], in its [tone]. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun RuntimeShader.colors(tint: Color, tone: Tone) {
+private fun RuntimeShader.colors(fill: Shade?, tone: Tone) {
+    val tint = fill?.at(tone) ?: Color.Transparent
     setFloatUniform("tint", tint.red, tint.green, tint.blue, tint.alpha)
-    setIntUniform("dark", if (tone == Tone.Dark) 1 else 0)
+}
+
+/** The level of the light around a finger, on glass without a tint. */
+private fun level(tone: Tone): Float {
+    val bright = (tone as? Ground)?.bright ?: return lerp(start = 0.45f, stop = 0.85f, tone.dark)
+    return lerp(start = 0.9f, stop = 0.25f, bright.pow(x = 1.25f))
 }
 
 /** What every program begins with. Lengths are in dp, from the middle of the glass. */
@@ -408,7 +418,7 @@ private const val GLASS =
     """
     uniform shader blurred;
     uniform float2 seen;
-    uniform int dark;
+    uniform float dark;
     uniform float4 clear; // how high, how far, the lift, and how high the words
     uniform float4 tint;
 
@@ -420,12 +430,11 @@ private const val GLASS =
         float middle = (most + least) / 2;
         if (most == least) return color - y + mix(0.95 * middle, 0.1 + 0.9 * middle, y);
         // The tint at another lightness and saturation of HSL.
-        float light = (dark == 1 ? 1.1 : 0.6) * middle;
-        float strong = (dark == 1 ? 0.95 : 1.2) * (1 - abs(2 * light - 1)) / (1 - abs(2 * middle - 1));
+        float light = mix(0.6, 1.1, dark) * middle;
+        float strong = mix(1.2, 0.95, dark) * (1 - abs(2 * light - 1)) / (1 - abs(2 * middle - 1));
         float3 other = light + strong * (tint.rgb - middle);
-        return dark == 1
-            ? mix(tint.rgb, other, (y - 0.15) / 0.6)
-            : mix(other, tint.rgb, (y - 0.15) / 0.85);
+        return mix(
+            mix(other, tint.rgb, (y - 0.15) / 0.85), mix(tint.rgb, other, (y - 0.15) / 0.6), dark);
     }
 
     // Beyond the window there is nothing, so its last pixel goes on.
@@ -488,15 +497,14 @@ private const val GLASS =
                 behind(pixel + bend(depth, min(0.25 * least, 20), -min(0.8 * least, 60)) * outward),
                 behind(pixel + bend(depth, 0.125 * least, 0.2 * least) * outward), 0.3);
             color = 0.97 * (0.6 * color
-                + (dark == 1 ? 0.12 - 0.36 * luma(color) : 0.7 - 0.282 * luma(color)));
+                + mix(0.7 - 0.282 * luma(color), 0.12 - 0.36 * luma(color), dark));
         }
         color = clamp(color, 0, 1);
         if (tint.a > 0) color = mix(color, clamp(tinted(color), 0, 1), tint.a);
 
         float y = luma(color);
-        float3 lit = dark == 1
-            ? 2.5 * (0.06 + 0.54 * y + 1.2 * (color - y))
-            : 0.9 + 0.1 * y + 1.5 * (color - y);
+        float3 lit = mix(
+            0.9 + 0.1 * y + 1.5 * (color - y), 2.5 * (0.06 + 0.54 * y + 1.2 * (color - y)), dark);
         float line = depth < 1
             ? inside * clamp((1 - depth) / one + 0.5, 0, 1) * (1 - 0.7 * clamp(depth, 0, 1))
             : 0;
@@ -506,7 +514,7 @@ private const val GLASS =
         float light = (max(along - wide, 0) + max(-along - wide, 0)) / (1 - wide);
         if (clear.x > 0 && along < 0) lit = 0.2 + 0.3 * y + 1.2 * (color - y);
         else if (clear.x > 0) {
-            lit = dark == 1 ? 0.75 + 0.5 * y + 1.5 * (color - y) : float3(1);
+            lit = mix(float3(1), 0.75 + 0.5 * y + 1.5 * (color - y), dark);
             light /= 2;
         }
         lit = clamp(lit, 0, 1);
@@ -534,7 +542,8 @@ private const val LIGHT =
     """
     uniform shader below;
     uniform float4 tint;
-    uniform int dark;
+    uniform float dark;
+    uniform float level;
     uniform float radius;
     uniform float broad;
     uniform float local;
@@ -547,12 +556,12 @@ private const val LIGHT =
         color = mix(color, 0.05 + mix(float3(luma(color)), color, 1.2), broad);
         float2 far = (pixel - middle) / dp / radius;
         float near = 0.393 * exp(-0.39 * dot(far, far));
-        float level = tint.a > 0
+        float q = tint.a > 0
             ? mix(0.7, 0.25, pow(luma(tint.rgb) * tint.a, 1.25))
-            : dark == 1 ? 0.85 : 0.45;
+            : level;
         color = min(
-            mix(color, mix(float3(luma(color)), color, 1.5) / (1 - level), local * near),
-            mix(color, float3(1), dark == 1 ? 1 : most));
+            mix(color, mix(float3(luma(color)), color, 1.5) / (1 - q), local * near),
+            mix(color, float3(1), mix(most, 1, dark)));
         return half4(half3(clamp(color, 0, 1) * found.a), found.a);
     }
     """

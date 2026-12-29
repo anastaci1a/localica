@@ -119,8 +119,9 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
                     .onPlaced { docked.value = it }
                     .travel(Way(page, goal))
             val cut = if (small == null) TextOverflow.Clip else TextOverflow.Ellipsis
-            Heading(shown, text.title, stage, small ?: docks, cut)
-            for (group in shown.header) Pieces(group, floor, spacing.header, stage)
+            Heading(shown, text.title, stage.at(stage.bars.title), small ?: docks, cut)
+            val own = stage.at(stage.bars.header)
+            for (group in shown.header) Pieces(group, floor, spacing.header, own)
         }
     }
 }
@@ -154,12 +155,10 @@ private fun Heading(
     BasicText(
         shown.title,
         modifier.semantics { heading() },
-        style.copy(
-            color = stage.skin.colors.text.at(stage.appearance.tone),
-            textMotion = TextMotion.Animated,
-        ),
+        style.copy(textMotion = TextMotion.Animated),
         overflow = cut,
         maxLines = 1,
+        color = { stage.skin.colors.text.at(stage.appearance.tone) },
     )
 
 /**
@@ -237,10 +236,11 @@ internal fun Floats(screens: List<Screen>, stage: Stage, tabs: MutableState<Dp>)
         val density = LocalDensity.current
         val measured = Modifier.onSizeChanged { tabs.value = with(density) { it.height.toDp() } }
         Box(measured.fillMaxWidth(), propagateMinConstraints = true) {
-            Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, stage, Modifier) { floor ->
+            val own = stage.at(stage.bars.tabs)
+            Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, own, Modifier) { floor ->
                 // Without the text size of the phone.
                 CompositionLocalProvider(LocalDensity provides Density(density.density)) {
-                    Column { screens.forEach { it.navigation?.let { Strip(it, floor, stage) } } }
+                    Column { screens.forEach { it.navigation?.let { Strip(it, floor, own) } } }
                 }
             }
         }

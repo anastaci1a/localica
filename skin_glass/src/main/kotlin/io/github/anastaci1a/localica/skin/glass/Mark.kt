@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.toRect
 import io.github.anastaci1a.localica.ui.skin.Appearance
-import io.github.anastaci1a.localica.ui.skin.Tone
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
@@ -102,11 +101,12 @@ internal class Marked(
                     val goal = goal() ?: return@onDrawWithContent drawContent()
                     val lift = moves.lift.value.coerceIn(0f, 1f)
                     val box = moves.stretched(large(goal))
-                    if (appearance.tone == Tone.Dark)
-                        pill(box, light.copy(alpha = 1 - lift), BlendMode.Plus)
-                    else {
-                        pill(box, contrast.copy(alpha = 1 - lift), BlendMode.Overlay)
-                        pill(box, lerp(dim, Color.White, lift), BlendMode.Modulate)
+                    val dark = (1 - lift) * appearance.tone.dark
+                    val bright = 1 - lift - dark
+                    if (dark > 0f) pill(box, light.copy(alpha = dark), BlendMode.Plus)
+                    if (bright > 0f) {
+                        pill(box, contrast.copy(alpha = bright), BlendMode.Overlay)
+                        pill(box, lerp(Color.White, dim, bright), BlendMode.Modulate)
                     }
                     if (lift == 0f) return@onDrawWithContent drawContent()
                     words.record { this@onDrawWithContent.drawContent() }

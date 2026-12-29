@@ -40,11 +40,13 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Layout
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
@@ -66,6 +68,7 @@ import io.github.anastaci1a.localica.ui.spec.Text
 internal data class Stage(
     val skin: Skin,
     val appearance: Appearance,
+    val bars: Bars,
     val pictures: Pictures,
     private val held: MutableMap<Id, Float>,
     private val lies: MutableMap<Id, LayoutCoordinates>,
@@ -115,6 +118,11 @@ internal fun Stage.over(): Stage {
     val behind = rememberGraphicsLayer()
     return remember(this) { copy(appearance = appearance.copy(behind = behind)) }
 }
+
+/** This stage for what has a [tone] of its own. */
+@Composable
+internal fun Stage.at(tone: Tone): Stage =
+    remember(this, tone) { copy(appearance = appearance.copy(tone = tone)) }
 
 /**
  * Keeps in [layer] all that this draws, and its place in the window. What lies [inside] a list is
