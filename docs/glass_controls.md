@@ -6,7 +6,7 @@ How a switch, a slider and the mark of the chosen tab look, as a part of the [gl
 
 At rest nothing here is glass. A white pill lies on a flat track, in the switch and in the slider alike. The accent is the color of a switch that is on, and of a slider up to the middle of its thumb.
 
-Under a finger the pill grows and turns into a lens of clear glass. The lens bends the track and its color, and stretches as the thumb gets faster. No light follows the finger (2.16.4). When the finger is gone, the pill comes back.
+Under a finger the pill grows and turns into a lens of clear glass. The lens bends the track and its color, and [stretches](#the-stretch) as the thumb gets faster. No light follows the finger (2.16.4). When the finger is gone, the pill comes back.
 
 A quick tap on a switch is one short movement: the thumb crosses as glass, swells once and lands as a pill, without a stretch.
 
@@ -38,8 +38,8 @@ A spring is given by its damping and its response in seconds. M is the shorter s
 | It becomes a pill | On 0.7 and 0.5                                                                                            | 2.16.3 |
 | Stretch           | Wider by 0.15 and lower by 0.25 for each 2000 per second and second to the right, the reverse to the left | 2.16.5 |
 | Its limit         | A tenth, and beyond it at most a fifteenth more                                                           | 2.16.5 |
-| Its spring        | 0.56 and 0.444, toward the mean of the last frames, where a new one counts 0.3                            | 2.16.5 |
-| Its shift         | 0.2 of the width it loses                                                                                 | 2.16.5 |
+| Its spring        | 0.56 and 0.444, toward the mean of the last frames, where a new one counts 0.3 at 120 per second          | 2.16.5 |
+| Its shift         | 0.2 of the width it loses, times how wide it is as a share                                                | 2.16.5 |
 | A switch crosses  | On 1 and 0.47, with the color of its track                                                                | 2.16.6 |
 
 A quick tap on a switch has these instead. A touch is one if it is shorter than 0.2 s and stays where it is.
@@ -58,9 +58,22 @@ The model does not say how the touch joins the timeline. Our own choice is that 
 - It becomes glass and a pill again on the springs above.
 - If the app says no, the thumb stays, and a change that comes later still counts as the answer to that tap.
 
+### The stretch
+
+The stretch follows from how fast a lens gets faster, so it depends on the time in which that is measured. A finger moves in the time of the clock, whatever the phone's setting for animations is, and following it is no animation.
+
+- While a finger holds a lens, the way of the mark after it, the measure and the spring of the stretch keep the time of the clock.
+- Let go, all three run in the time of the animations. So a slower lens draws the same curve, only later.
+
+That way the stretch is that of iOS at every setting. With animations off there is none. The growth and the glass keep the time of the animations in both cases.
+
+The stretch does not jump when the time changes, but the speed that is seen does, unless the setting is 1x. So the mark changes its speed when a finger takes it or lets it go, also in a tap: at 3x it goes on a third as fast. This departs from P5.1.
+
+A frame counts as long as it lasts: a new one counts 1 - 0.7^(120 t) after t seconds of that time. The model leaves the rate open, and 120 is our choice.
+
 ### The mark of the tab bar
 
-The mark lies behind the words of all tabs. Under a finger it becomes the same lens as a thumb and follows, and it lands on the tab that is chosen. A tap takes it the same way. A new finger takes it from where it is, as fast as it is.
+The mark lies behind the words of all tabs. Under a finger it becomes the same lens as a thumb and follows, and it lands on the tab that is chosen. A tap takes it the same way. A new finger takes it from where it is, and as fast as it is unless [the time changes](#the-stretch).
 
 | What             | Value                                                            | Model          |
 | ---------------- | ---------------------------------------------------------------- | -------------- |
@@ -148,5 +161,9 @@ These depart from iOS. The first two hold in every skin, by decision of the owne
 - It has the edge light of a thumb, not one of its own (2.3.10).
 - It has no shortest time of 0.22 s, so after a very quick tap it may land before it is all glass (2.10.3).
 - Its stretch has one spring, not another one at rest, and its size changes with the lift alone (2.10.5, 2.10.6).
+- The stretch is not measured anew after a gap above 0.05 s, which only a stutter has (2.10.6).
+- The stretch is measured without the lens's own shift, which would change it by less than 0.01 (2.10.6).
+- Compose counts a spring in whole milliseconds. So after a tap at three times the time the mark gets 0.94 wide, not 0.92.
+- A switch that crosses without a finger is told of a drag, so its stretch keeps the time of the clock (up to 0.05 off).
 - A finger that lifts at the edge of the window chooses a tab, where Apple's may be on its way home (2.10.10).
 - The lens of a thumb sees neither the words of the row nor the color of a row that is pressed.

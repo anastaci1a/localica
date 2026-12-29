@@ -20,7 +20,7 @@ Each piece answers a tap and a hold as its skin does.
 
 "Use the phone's animation speed" on the Controls tab is on at first. Switched off, the slider below it sets how long animations take, from half to five times the time that the skin gives them. The phone's own setting then has no say, also when it turns animations off. Both are kept when the app is closed.
 
-What only waits does not follow, such as how long a notice stays. Nor do the shimmer over what is not there yet, the ripple of the plain skin and a list that a finger lets go. The lens of the glass skin stretches while it gets faster or slower, so in slow motion it stretches less.
+What only waits does not follow, such as how long a notice stays. Nor do the shimmer over what is not there yet, the ripple of the plain skin and a list that a finger lets go. The lens of the glass skin keeps the time of the clock while a finger [holds it](glass_controls.md#the-stretch).
 
 On every tab the title lies large at the top of the page and moves up with it. In the plain skin it gets smaller and comes to rest in the bar. In the glass skin a small one takes its place there.
 

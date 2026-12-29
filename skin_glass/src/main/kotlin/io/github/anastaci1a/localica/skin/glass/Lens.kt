@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.CacheDrawModifierNode
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
+import kotlin.math.pow
+import kotlin.math.sign
 import kotlin.math.tanh
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
@@ -100,8 +103,9 @@ private const val WIDER = 0.15f
 private const val LOWER = 0.25f
 private const val AHEAD = 0.2f
 
-// How much a new frame counts beside those before it.
-private const val NEW = 0.3f
+// How much the frames before a new one still count, at so many frames per second.
+private const val OLD = 0.7f
+private const val RATE = 120
 
 // What is left of a stretch beyond its scales, and how many times more they reach than what is
 // left.
@@ -159,10 +163,10 @@ private class Lifted(private val source: InteractionSource, appearance: Appearan
     override fun onAttach() {
         coroutineScope.launch {
             source.interactions.collectLatest {
+                moves.led = it is DragInteraction.Start
                 if (it is PressInteraction.Release) return@collectLatest tap()
-                val held = it is DragInteraction.Start
-                coroutineScope.launch { growth.turn(held, feel) }
-                moves.hold(held)
+                coroutineScope.launch { growth.turn(moves.led, feel) }
+                moves.hold(moves.led)
             }
         }
     }
@@ -206,6 +210,14 @@ internal fun glass(lift: Float) = (SOONER * lift).coerceIn(0f, 1f)
 internal fun Rect.pill() = RoundRect(this, CornerRadius(minDimension / 2))
 
 /**
+ * The time that a lens moves in. While it is [held] that is the time of the clock, because a finger
+ * is no animation, and else that of the [phone]. With its animations off both are 0.
+ */
+internal class Pace(held: Boolean, phone: Float) : MotionDurationScale {
+    override val scaleFactor = if (held) sign(phone) else phone
+}
+
+/**
  * How far the lens of a [node] is lifted, and its stretch, with the [feel] it has at its [place].
  */
 internal class Held(
@@ -216,18 +228,26 @@ internal class Held(
     val lift = Animatable(0f)
     val stretch = Animatable(even, Offset.VectorConverter)
 
+    /** Whether a finger leads the lens. */
+    var led = false
+
+    fun pace(): Pace {
+        val phone = node.coroutineScope.coroutineContext[MotionDurationScale]
+        return Pace(led, phone?.scaleFactor ?: 1f)
+    }
+
     /** Where a lens that is that [large] without its stretch is with it. */
     fun stretched(large: Rect, width: Float = large.width): Rect {
         val (x, y) = stretch.value
         val size = Size(large.width * x, large.height * y)
-        return Rect(large.center - size.center + Offset(AHEAD * width * (1 - x), 0f), size)
+        return Rect(large.center - size.center + Offset(AHEAD * width * x * (1 - x), 0f), size)
     }
 
     suspend fun follow(lifted: Flow<Boolean>) = lifted.collectLatest(::hold)
 
     suspend fun hold(lifted: Boolean) {
         lift(lifted)
-        if (lifted) stretch() else stretch(even)
+        if (lifted && pace().scaleFactor > 0f) stretch() else stretch(even)
     }
 
     fun lift(up: Boolean) {
@@ -244,11 +264,14 @@ internal class Held(
         var gain = 0f
         while (true) {
             val now = withFrameNanos { it }
-            val passed = (now - time).nanoseconds.toDouble(DurationUnit.SECONDS).toFloat()
+            val passed =
+                (now - time).nanoseconds.toDouble(DurationUnit.SECONDS).toFloat() /
+                    pace().scaleFactor
             time = now
-            val next = lerp(place, place() / density, NEW)
-            val faster = lerp(speed, (next - place) / passed, NEW)
-            gain = lerp(gain, (faster - speed) / passed, NEW)
+            val new = 1 - OLD.pow(RATE * passed)
+            val next = lerp(place, place() / density, new)
+            val faster = lerp(speed, (next - place) / passed, new)
+            gain = lerp(gain, (faster - speed) / passed, new)
             place = next
             speed = faster
             val times = gain / feel.one
@@ -257,7 +280,7 @@ internal class Held(
     }
 
     fun stretch(to: Offset) {
-        node.coroutineScope.launch { stretch.animateTo(to, feel.stretches) }
+        node.coroutineScope.launch(pace()) { stretch.animateTo(to, feel.stretches) }
     }
 
     /** This [scale], of which ever less is left beyond those of the lens. */

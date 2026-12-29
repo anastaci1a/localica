@@ -169,13 +169,12 @@ internal class Marked(
             )
         }
         coroutineScope.launch {
-            var follows = false
             snapshotFlow { goal()?.left to held() }
                 .collect { (left, held) ->
                     if (left == null) return@collect
-                    val spring = if (follows && held) after else there
-                    follows = held
-                    coroutineScope.launch { place.animateTo(left, spring) }
+                    val spring = if (moves.led && held) after else there
+                    moves.led = held
+                    coroutineScope.launch(moves.pace()) { place.animateTo(left, spring) }
                 }
         }
     }
