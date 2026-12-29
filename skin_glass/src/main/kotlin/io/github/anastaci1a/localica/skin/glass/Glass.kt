@@ -306,6 +306,7 @@ private fun Press.lit(radius: Float, glass: RuntimeShader.(Offset) -> Unit) =
                 setFloatUniform("radius", radius * light.scale.value)
                 setFloatUniform("broad", if (index == 0) broad.value else 0f)
                 setFloatUniform("local", light.strength.value)
+                setFloatUniform("most", maxOf(broad.value, light.strength.value))
                 RenderEffect.createRuntimeShaderEffect(this, "below")
             }
         }
@@ -393,7 +394,8 @@ private const val SHADOW =
     half4 main(float2 pixel) {
         float2 at = (pixel - middle) / dp;
         float shadow = soft(edge(at - float2(0, 8)).z, 24);
-        return half4(0, 0, 0, 0.12 * mix(0.5, 0.25, grown(48, 160)) * shadow);
+        float large = grown(48, 160);
+        return half4(0, 0, 0, mix(0.2, 0.36, large) * mix(0.5, 0.25, large) * shadow);
     }
     """
 
@@ -447,8 +449,8 @@ private const val GLASS =
         float2 b = ring * float2(-0.333333, 1);
         float3 color = clear.w > 0
             ? behind(bent)
-            : 0.225 * (behind(bent + a) + behind(bent - a) + behind(bent + b) + behind(bent - b))
-                + 0.1;
+            : 0.25 * (behind(bent + a) + behind(bent - a) + behind(bent + b) + behind(bent - b));
+        if (clear.w == 0) color += 0.1 - 0.1 * luma(color);
         return mix(behind(pixel), color, clamp(near.z * dp.y + 0.5, 0, 1));
     }
 
@@ -485,8 +487,8 @@ private const val GLASS =
             color = mix(
                 behind(pixel + bend(depth, min(0.25 * least, 20), -min(0.8 * least, 60)) * outward),
                 behind(pixel + bend(depth, 0.125 * least, 0.2 * least) * outward), 0.3);
-            color = 0.6 * color
-                + (dark == 1 ? 0.12 - 0.36 * luma(color) : 0.7 - 0.282 * luma(color));
+            color = 0.97 * (0.6 * color
+                + (dark == 1 ? 0.12 - 0.36 * luma(color) : 0.7 - 0.282 * luma(color)));
         }
         color = clamp(color, 0, 1);
         if (tint.a > 0) color = mix(color, clamp(tinted(color), 0, 1), tint.a);
@@ -524,7 +526,9 @@ private const val GLASS =
 
 /**
  * The two lights of a finger, over the glass and all that lies on it: the one over the whole of it,
- * and then the one around the finger. They paint nothing; each changes the colors it finds.
+ * and then the one around the finger. They paint nothing; each changes the colors it finds. In
+ * light the second goes at most the share `most` of the way to white, so that the gray of a menu
+ * stays darker than its glass.
  */
 private const val LIGHT =
     """
@@ -534,6 +538,7 @@ private const val LIGHT =
     uniform float radius;
     uniform float broad;
     uniform float local;
+    uniform float most;
 
     half4 main(float2 pixel) {
         float4 found = below.eval(pixel);
@@ -545,7 +550,9 @@ private const val LIGHT =
         float level = tint.a > 0
             ? mix(0.7, 0.25, pow(luma(tint.rgb) * tint.a, 1.25))
             : dark == 1 ? 0.85 : 0.45;
-        color = mix(color, mix(float3(luma(color)), color, 1.5) / (1 - level), local * near);
+        color = min(
+            mix(color, mix(float3(luma(color)), color, 1.5) / (1 - level), local * near),
+            mix(color, float3(1), dark == 1 ? 1 : most));
         return half4(half3(clamp(color, 0, 1) * found.a), found.a);
     }
     """

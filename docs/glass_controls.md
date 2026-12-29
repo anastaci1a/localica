@@ -74,7 +74,7 @@ It is the [one glass](skin_glass.md#how-glass-is-drawn) with these numbers of it
 | Inner bend, over a track | 0.18 M high, 0.5 M far                                                                                          | 2.3.3  |
 | Bend of the words        | 0.16 M high, 0.25 M far, growing with the lift                                                                  | 2.3.27 |
 | Outer bend               | None                                                                                                            | 2.3.5  |
-| Face                     | 0.9 of the color and 0.1 of white in both tones over a track, and the color alone over the bar                  | 2.3.7  |
+| Face                     | The color and 0.1 · (1 − its luma) in both tones over a track, and the color alone over the bar                 | 2.3.7  |
 | Shadow                   | None around it while it is lifted                                                                               | 2.16.3 |
 | Shadow inside            | Black at 0.12, 7 down, a Gaussian of 3, all growing with the lift, and with the thumb                           | 2.3.28 |
 | Edge light, top left     | The gray of what is there 0.3 times and 0.2 more, its color 1.2 times                                           | 2.3.10 |

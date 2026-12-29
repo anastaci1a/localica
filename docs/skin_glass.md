@@ -78,6 +78,7 @@ L is the longer side of the glass and M the shorter. A spring is given by its da
 | Light at the finger   | A disc of R = 0.75 M, at most 80, blurred by a Gaussian of R: 0.393 · exp(−0.39 (r/R)²) at the distance r, within 0.002. Full, and from L = 120 on 0.3 to 0.2          | 2.11.7, 2.11.13 |
 | Their colors          | Gray and color of what is there, each times a factor, without a cut at white before the mix                                                                            | 2.11.10         |
 | Level q at the finger | Its factors are over 1 − q. q is 0.85 in dark and 0.45 in light, and with a tint 0.7 to 0.25 by its luma to the power of 1.25                                          | 2.11.11         |
+| Its limit, in light   | It takes a color at most the share max(its strength, that of the light over all) of the way to white                                                                   | Our own (G95)   |
 | They come             | On 1 and 0.1                                                                                                                                                           | 2.11.12         |
 | After 50 of travel    | The light at the finger has half its strength and twice its size, on 1 and 0.5                                                                                         | 2.11.14         |
 | They leave            | On 1 and 0.5, the one at the finger growing to four times its size                                                                                                     | 2.11.16         |
@@ -93,11 +94,11 @@ Two sources, and the second wins where they differ. "Model" is a row of the [mod
 | Blur         | One Gaussian at half size, by density, 1 to 3 times as wide for M from 48 to 160   | Model: S1b for M = 48, growing as 2.1.2 |
 | Inner bend   | 0.25 M high but at most 20, 0.8 M far but at most 60                               | Model: 2.1.3                            |
 | Outer bend   | 0.125 M high, 0.2 M far, a share of 0.3                                            | Model: 2.1.4                            |
-| Face, fill   | Multiplied into one line per tone, the same at every size                          | Model: 2.1.5, 2.1.6                     |
+| Face, fill   | Multiplied into one line per tone, the same at every size, and then times 0.97     | Model: 2.1.5, 2.1.6, 2.1.13a            |
 | Edge light   | A line 1 wide that falls to 0.3, its colors, and two lights across from each other | Reading, instead of 2.1.11              |
 | Its spread   | 90° to each side, and 160° for M from 166 to 201.3                                 | Reading                                 |
 | Shadow       | 8 down, 48 around, at every size                                                   | Model: 2.1.8, S1b                       |
-| Its strength | 0.12, times 0.5 to 0.25 for M from 48 to 160, and none in dark                     | Model: 2.1.9                            |
+| Its strength | 0.2 to 0.36, times 0.5 to 0.25, both for M from 48 to 160, and none in dark        | Model: 2.1.9, 2.1.13a                   |
 | Solid        | 0.98 in light and 0.08 in dark                                                     | Model: 2.1.21a                          |
 
 The tab bar has these of its own, all from the reading:
@@ -154,7 +155,11 @@ Each of these has the plainest value until it is known:
 - Above M = 64, glass on iOS also takes color from far around it (2.1.10). It is left out: its second, much wider blur is not known.
 - Apple says that large glass is more opaque. No value for that is known (G4).
 - The variant is taken as regular (G16).
-- The edge light and the lights of a finger end at white, as on a screen without headroom (G12, G18, G87).
+- The app asks for no headroom, so all colors end at white (G12, G18, G87), and glass has the values for that (2.1.13a).
+- The 0.97 also holds in the outer 2 pixels, where iOS lets it fade out. That is at most 8 of 255, mostly below the edge light.
+- Clear glass has no 0.97, and dark no shadow (G15).
+- The limit is there for the [gray of a menu](glass_presses.md#what-is-open).
+- It costs a gray up to 17 of 255 in a menu, 12 on other large glass and 3 on a bar. Strong colors lose more.
 - Glass keeps the tone of the phone and does not follow what lies below it (G3).
 - The corners are round, without Apple's smoothness.
 - Beyond the edge of the window there is nothing to bend, so the last pixel goes on.
