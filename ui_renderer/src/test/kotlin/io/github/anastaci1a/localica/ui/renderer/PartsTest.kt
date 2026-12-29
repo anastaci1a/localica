@@ -2,34 +2,41 @@ package io.github.anastaci1a.localica.ui.renderer
 
 import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.importer.ClassFileImporter
+import io.github.anastaci1a.localica.skin.glass.GlassSkin
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Holds the compiled code to the table in docs/parts.md. */
+/** Holds the compiled code of the renderer and of the glass to the tables in docs/parts.md. */
 class PartsTest {
     private val rows =
         File("../docs/parts.md")
             .readLines()
-            .filter { ".kt`" in it }
+            .filter { "| `" in it }
             .map { it.split("|").map(String::trim) }
 
-    private fun part(of: JavaClass): String {
+    private val own =
+        ClassFileImporter()
+            .importUrls(
+                listOf(Stage::class, GlassSkin::class).map {
+                    it.java.protectionDomain!!.codeSource.location
+                }
+            )
+
+    private fun part(of: JavaClass): String? {
         // Code copied in from Compose names its own file, but the class around it names ours.
         val outer = generateSequence(of) { it.enclosingClass.orElse(null) }.last()
-        val file = outer.source.get().fileName.get()
-        return rows.single { "`$file`" in it[2] }[1]
+        // A tool of Android or Compose goes by its own name.
+        val name = if (outer in own) outer.source.get().fileName.get() else outer.simpleName
+        return rows.singleOrNull { "`$name`" in it[2] }?.get(1)
     }
 
     @Test
     fun aPartUsesExactlyThePartsOfItsRowAndAllStandAboveIt() {
-        val own =
-            ClassFileImporter().importUrl(Stage::class.java.protectionDomain!!.codeSource.location)
         val used = own.flatMap { from ->
-            val part = part(from)
+            val part = checkNotNull(part(from)) { from }
             from.directDependenciesFromSelf
-                .filter { it.targetClass in own }
-                .map { part(it.targetClass) }
+                .mapNotNull { part(it.targetClass) }
                 .filter { it != part }
                 .map { "$part uses $it" }
         }

@@ -1,26 +1,55 @@
-# The parts of the renderer
+# The parts of the renderer and of the glass
 
-The [renderer](ui_renderer.md) is one module of twelve parts. A part uses exactly the parts in its row, and all of them stand above it, so there is no circle. [`PartsTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/PartsTest.kt) holds the compiled code to this table. Another use needs the same approval as a dependency in `.hull/map.toml`.
+The [renderer](ui_renderer.md) is one module of twelve parts, and the [glass skin](skin_glass.md) one of ten. A part uses exactly the parts in its row, and all of them stand above it, so there is no circle. [`PartsTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/PartsTest.kt) holds the compiled code to these tables. Another use needs the same approval as a dependency in `.hull/map.toml`.
 
-The test does not see what the compiler copies or drops, such as a constant, an inline function or a type alias.
+The test does not see what the compiler copies or drops, such as a constant, an inline function or a type alias, nor a tool that no row names.
 
-| Part       | Files                       | Its one job                                                                                                       | Uses                                                                     |
-| ---------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Fingers    | `Sideways.kt`, `Slide.kt`   | Reads what one finger does and tells its caller what it meant                                                     | nothing                                                                  |
-| Pictures   | `Arrival.kt`, `Pictures.kt` | Keeps the pictures of the app up to a bound, shows one in a place that never waits for it, and lets a page appear | nothing                                                                  |
-| Stage      | `Stage.kt`                  | Is what every part that draws is given, with the ways to draw from it                                             | Fingers, Pictures                                                        |
-| Controls   | `Control.kt`                | Shows a switch or a slider and moves its thumb                                                                    | Fingers, Stage                                                           |
-| Elements   | `Elements.kt`, `Strip.kt`   | Shows one element, or those of a toolbar or a tab bar side by side                                                | Controls, Pictures, Stage                                                |
-| Page       | `Page.kt`                   | Lays the groups of a screen out as rows or tiles that scroll                                                      | Elements, Pictures, Stage                                                |
-| Scroll bar | `ScrollBar.kt`, `Trail.kt`  | Shows where a page is and lets a finger move it                                                                   | Stage                                                                    |
-| Bars       | `Header.kt`                 | Shows the header and what floats at an edge of the window                                                         | Elements, Stage                                                          |
-| Opening    | `Opening.kt`                | Brings one screen in and out again, and is given what lies inside                                                 | Stage                                                                    |
-| Things     | `Thing.kt`                  | Lays out what lies in a sheet, a dialog and a notice                                                              | Elements, Opening, Page, Stage                                           |
-| Menus      | `MenuOpen.kt`               | Says what the open menu shows and hears, opens it and lays out its rows                                           | Elements, Opening, Stage                                                 |
-| Renderer   | `Renderer.kt`               | Lays the parts over each other, keeps what they share, answers Back, times a notice                               | Bars, Fingers, Menus, Opening, Page, Pictures, Scroll bar, Stage, Things |
+The tools of Android and Compose stand first. A part whose row names none says which piece is used, where and how far, and never how it is drawn. A piece is made once two places need it.
+
+| Part    | Files                                                                                                                               | Its one job                               | Uses    |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------- |
+| Blends  | `BlendMode`                                                                                                                         | Mixes a color with what is there          | nothing |
+| Layers  | `GraphicsLayer`, `GraphicsLayerKt`, `GraphicsLayerScope`, `GraphicsLayerScopeKt`, `GraphicsLayerModifierKt`, `RenderNode`, `Canvas` | Records what is drawn, or draws it as one | nothing |
+| Shaders | `RuntimeShader`, `RenderEffect`, `RenderEffectKt`                                                                                   | Bends, blurs and lights                   | nothing |
+
+## The renderer
+
+| Part       | Files                       | Its one job                                                                                                       | Uses                                                                             |
+| ---------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Fingers    | `Sideways.kt`, `Slide.kt`   | Reads what one finger does and tells its caller what it meant                                                     | nothing                                                                          |
+| Pictures   | `Arrival.kt`, `Pictures.kt` | Keeps the pictures of the app up to a bound, shows one in a place that never waits for it, and lets a page appear | Layers                                                                           |
+| Stage      | `Stage.kt`                  | Is what every part that draws is given, with the ways to draw from it                                             | Fingers, Layers, Pictures                                                        |
+| Controls   | `Control.kt`                | Shows a switch or a slider and moves its thumb                                                                    | Fingers, Stage                                                                   |
+| Elements   | `Elements.kt`, `Strip.kt`   | Shows one element, or those of a toolbar or a tab bar side by side                                                | Controls, Pictures, Stage                                                        |
+| Page       | `Page.kt`                   | Lays the groups of a screen out as rows or tiles that scroll                                                      | Elements, Pictures, Stage                                                        |
+| Scroll bar | `ScrollBar.kt`, `Trail.kt`  | Shows where a page is and lets a finger move it                                                                   | Layers, Stage                                                                    |
+| Bars       | `Header.kt`                 | Shows the header and what floats at an edge of the window                                                         | Elements, Stage                                                                  |
+| Opening    | `Opening.kt`                | Brings one screen in and out again, and is given what lies inside                                                 | Layers, Stage                                                                    |
+| Things     | `Thing.kt`                  | Lays out what lies in a sheet, a dialog and a notice                                                              | Elements, Opening, Page, Stage                                                   |
+| Menus      | `MenuOpen.kt`               | Says what the open menu shows and hears, opens it and lays out its rows                                           | Elements, Opening, Stage                                                         |
+| Renderer   | `Renderer.kt`               | Lays the parts over each other, keeps what they share, answers Back, times a notice                               | Bars, Fingers, Layers, Menus, Opening, Page, Pictures, Scroll bar, Stage, Things |
 
 A part tells one that stands below it through a function it is given, as a tap tells `Renderer` that a menu is wanted.
 
 Renderer makes what parts share, and one part writes each piece: Controls a value under a finger, Elements the places and the icons, Renderer the open menu. The app makes the pictures, each page its own arrival, and Scroll bar says whether the page passes.
 
+Nearly every part hands the stage on to Elements or Controls, which read nearly all of it, so it stays one.
+
 In the stage the values, the places and the icons are private, and one function writes each. The compiler does not check which part calls it, or what a part does with a map it made itself.
+
+## The glass skin
+
+| Part    | Files          | Its one job                                                                              | Uses                                                  |
+| ------- | -------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Meter   | `Meter.kt`     | Measures how bright strips of the page are                                               | Layers                                                |
+| Touch   | `Touch.kt`     | Has the springs of iOS, and what a finger does to glass                                  | nothing                                               |
+| Edge    | `Edge.kt`      | Lets the page end below the bars, and says what tone they have                           | Layers, Meter, Touch                                  |
+| Presses | `Pressed.kt`   | Fills or dims what a finger presses                                                      | Blends, Layers, Touch                                 |
+| Glass   | `Glass.kt`     | Draws glass: regular or clear, with its edge light, its shadow and the light of a finger | Edge, Layers, Presses, Shaders, Touch                 |
+| Lens    | `Lens.kt`      | Lifts and stretches a lens, and makes one of the thumb of a switch or a slider           | Glass, Layers, Touch                                  |
+| Mark    | `Mark.kt`      | Marks the chosen tab, and is a lens over the bar while a finger holds it                 | Blends, Glass, Layers, Lens, Touch                    |
+| Title   | `Title.kt`     | Blurs the title of a page out and in                                                     | Layers, Shaders, Touch                                |
+| Alert   | `Alert.kt`     | Says how an alert lies, comes and goes, and what dims the page below it                  | Touch                                                 |
+| Skin    | `GlassSkin.kt` | Says which piece is where, and how far it goes                                           | Alert, Edge, Glass, Lens, Mark, Presses, Title, Touch |
+
+What a part below draws on the glass it adds to `Press.marks` as a function.
