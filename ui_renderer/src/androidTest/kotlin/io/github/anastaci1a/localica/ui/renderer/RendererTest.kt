@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import android.view.ViewConfiguration
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
@@ -12,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toPixelMap
@@ -45,7 +47,7 @@ import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -67,6 +69,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import androidx.core.view.WindowCompat
 import androidx.test.espresso.Espresso.pressBack
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.skin.glass.GlassSkin
@@ -79,6 +82,7 @@ import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Shapes
 import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.spec.Action
@@ -219,7 +223,7 @@ internal object Marked : Skin by PlainSkin {
 
 /** A renderer on the screen, what it reported, and the ways to look at it and touch it. */
 open class Shown {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     protected val events = mutableStateListOf<Event>()
 
@@ -460,6 +464,37 @@ class BarsTest : Shown() {
         val end = thumbAfter(10000f)
         assertEquals((start.top - top).value, (bounds("One").top - end.bottom).value, 1f)
         assertTrue(thumbAfter(-20f).bottom < end.bottom)
+    }
+
+    /** Needs Android 13, and a phone that does not ask for solid surfaces. */
+    @Test
+    fun theWordsOfTheStatusBarTurnWithTheTitleAndBackAtTheTopAndOnAnotherPage() {
+        val black = Shade(Color.Black, Color.Black)
+        val skin =
+            object : Skin by GlassSkin {
+                override fun recipe(kind: Kind, context: Context) =
+                    GlassSkin.recipe(kind, context).run {
+                        if (kind == Kind.Text) copy(fill = black) else this
+                    }
+
+                override fun bars(appearance: Appearance) =
+                    GlassSkin.bars(appearance.copy(tone = Tone.Light))
+            }
+        var name by mutableStateOf("page")
+        show({ skin }) { Screen(Id(name), "Page", content = listOf(rows(0..99))) }
+        val window = compose.activity.window
+        val system = WindowCompat.getInsetsController(window, window.decorView)
+        fun waitForBlack(black: Boolean) =
+            compose.waitUntil(10_000) { system.isAppearanceLightStatusBars == black }
+        waitForBlack(true)
+        scrollTo(50)
+        waitForBlack(false)
+        scrollTo(0)
+        waitForBlack(true)
+        scrollTo(50)
+        waitForBlack(false)
+        name = "another page"
+        waitForBlack(true)
     }
 
     @Test

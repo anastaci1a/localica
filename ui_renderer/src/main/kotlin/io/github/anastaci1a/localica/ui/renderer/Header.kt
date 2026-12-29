@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +22,11 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -45,6 +48,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
@@ -52,6 +56,7 @@ import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Toolbar
+import kotlin.math.roundToInt
 
 /**
  * How far the header has collapsed, from 0 to 1, when the page starts with its item [first],
@@ -96,6 +101,14 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
         val room = bar.value.whole()?.let { it.height - above }
         docked.value.whole()?.let { own -> room?.let { large(own, grown, own.top + it, right) } }
     }
+    val words = stage.bars.title
+    val window = checkNotNull(LocalActivity.current).window
+    LaunchedEffect(words) {
+        val system = WindowCompat.getInsetsController(window, window.decorView)
+        // Android has only the two, and goes from one to the other in 120 ms by itself.
+        snapshotFlow { words.dark.roundToInt() }
+            .collect { system.isAppearanceLightStatusBars = it == 0 }
+    }
     val edge = with(LocalDensity.current) { skin.spacing.edge.toPx() }
     // Behind the large title and what is above it.
     val behind = {
@@ -119,7 +132,7 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
                     .onPlaced { docked.value = it }
                     .travel(Way(page, goal))
             val cut = if (small == null) TextOverflow.Clip else TextOverflow.Ellipsis
-            Heading(shown, text.title, stage.at(stage.bars.title), small ?: docks, cut)
+            Heading(shown, text.title, stage.at(words), small ?: docks, cut)
             val own = stage.at(stage.bars.header)
             for (group in shown.header) Pieces(group, floor, spacing.header, own)
         }

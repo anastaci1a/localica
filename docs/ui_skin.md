@@ -107,7 +107,7 @@ The skin is told how far the header and the tab bar reach at that moment, or zer
 
 When the fade comes, how fast and how it looks is its own. It draws on the page, below all bars, so what [lies behind](opening.md#what-lies-behind) a bar has the fade too.
 
-The title, the header's buttons and the tab bar each have a tone there, by default the phone's. A skin can let one change with the page below it, also to any value between light and dark. It is read only while something is drawn, so a change composes nothing.
+The title, the header's buttons and the tab bar each have a tone there, by default the phone's. A skin can let one change with the page below it, also to any value between light and dark. The words of the status bar follow the title's. No tone is read while composing, so a change composes nothing.
 
 ### What waits
 

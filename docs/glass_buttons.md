@@ -75,6 +75,7 @@ Here l is the brightness of the page below one bar, and L that of the page's col
 | The shade comes       | Below l = 0.7 L                                                                              | Above L + 0.3 (1 − L)                      | 2.18.5, 2.18.6   |
 | The shade             | Black at 0.25                                                                                | Black at 0.6, or at 0.3 below light glass  | 2.18.4 to 2.18.6 |
 | Title                 | Dark on the veil, white on the shade                                                         | White                                      | 2.18.24          |
+| Status bar            | As the title, from the middle of its way on                                                  | White                                      | 2.18.27, 2.18.28 |
 | The glass turns dark  | Below l = 0.2                                                                                | Below 0.6                                  | 2.1.23, 2.18.23  |
 | The glass turns light | Above l = 0.5                                                                                | Above 0.9                                  | 2.1.23, 2.18.23  |
 | Light under a finger  | Level 0.9 to 0.25 by the 1.25th power of l, of the shaded l and 0.75 at least on light glass | The same, and of 0.4 at most on dark glass | 2.11.11, 2.18.22 |
@@ -106,6 +107,8 @@ It relies on Android, and only a phone can show it: `registerFrameCommitCallback
 - The shade of iOS covers less than its veil. By calculation a white title on it falls below 2 to 1 over a bright gap between dark pictures.
 - For the same reason a white title in dark is harder to read over white than it was on the veil.
 - How iOS colors the words of the chosen tab is not known (G54). They keep the accent, in the tone of the glass.
+- The status bar has only two looks in Android, and goes from one to the other in 0.12 s. The title takes the 0.6 s of its spring.
+- The status bar has no limits and no measure of its own, as iOS has for a page without a header, because every page has one (2.18.29).
 - The band does not blur the page. In iOS it does, by 1 at most (2.18.9, 2.18.19). That would take about three more passes a frame.
 - The colors of the glass follow its tone, but not l itself, and the shade does not darken them (2.1.16 to 2.1.19, 2.18.25).
 - The brightness is not rounded to 32 steps as in iOS, which is 0.03 at most (2.1.23).
