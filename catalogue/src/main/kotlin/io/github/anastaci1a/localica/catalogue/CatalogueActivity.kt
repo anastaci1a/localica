@@ -1,5 +1,7 @@
 package io.github.anastaci1a.localica.catalogue
 
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
@@ -28,11 +30,20 @@ class CatalogueActivity : ComponentActivity() {
         ComposeUiFlags.isAdaptiveRefreshRateEnabled = false
     }
 
+    private val kept by lazy { getSharedPreferences("speed", MODE_PRIVATE) }
+
+    private fun appearance() = Appearance.entries[kept.getInt("appearance", 0)]
+
+    // The theme, the system bars and the renderer all read light or dark from here.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        applyOverrideConfiguration(Configuration().apply { uiMode = appearance().night })
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as CatalogueApplication
-        val kept = getSharedPreferences("speed", MODE_PRIVATE)
         var own: Float? = null
         val speed =
             object : MotionDurationScale {
@@ -50,18 +61,28 @@ class CatalogueActivity : ComponentActivity() {
         val content = findViewById<View>(android.R.id.content)
         setContent(content.createLifecycleAwareWindowRecomposer(speed, lifecycle)) {
             var state by rememberSaveable {
-                val pace = Pace.entries.getOrElse(kept.getInt("pace", -1)) { Pace.Same }
-                mutableStateOf(State(phone = kept.getBoolean("phone", State().phone), pace = pace))
+                mutableStateOf(
+                    State(
+                        look = Look.entries[kept.getInt("look", 0)],
+                        appearance = appearance(),
+                        phone = kept.getBoolean("phone", false),
+                        pace = Pace.entries[kept.getInt("pace", Pace.Same.ordinal)],
+                    )
+                )
             }
             SideEffect {
-                app.slow = state.slow
+                app.slow = state.values["slow"] == 1f
                 own = state.pace.factor.takeUnless { state.phone }
+                val changed = state.appearance != appearance()
                 kept.edit {
+                    putInt("look", state.look.ordinal)
+                    putInt("appearance", state.appearance.ordinal)
                     putBoolean("phone", state.phone)
                     putInt("pace", state.pace.ordinal)
                 }
+                if (changed) recreate()
             }
-            val skin = if (state.glass) GlassSkin else PlainSkin
+            val skin = if (state.look == Look.Glass) GlassSkin else PlainSkin
             Renderer(catalogue(state), skin, app.pictures, "Back") { state = next(state, it) }
         }
     }

@@ -22,10 +22,10 @@ commands = []
 config = []
 deps = ["skin_android", "skin_glass", "ui_renderer", "ui_spec"]
 public = []
-uses = ["name:PlainSkin", "name:GlassSkin", "name:Pictures", "name:Renderer", "name:Action", "name:Changed", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Icon", "name:Id", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Role", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar", "name:problems"]
+uses = ["name:PlainSkin", "name:GlassSkin", "name:Pictures", "name:Renderer", "name:Action", "name:Changed", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Icon", "name:Id", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Presentation", "name:Role", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar", "name:problems"]
 budget = 3637
 page = "docs/catalogue.md"
-stamp = "cdedca60a246d36c2b3b5e399f011988b4e559d6bd59812a5b4c3f89e04935d3"
+stamp = "c982872a3a5646a119b4f05104846c5043660fce69273064046a3599e0909e5e"
 
 [components.ui_spec]
 role = "ui-spec"

@@ -6,44 +6,46 @@ import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
-import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
+import io.github.anastaci1a.localica.ui.spec.Notice
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Picture
 import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Slider
-import io.github.anastaci1a.localica.ui.spec.Sort
-import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Switched
 import io.github.anastaci1a.localica.ui.spec.TabBar
 import io.github.anastaci1a.localica.ui.spec.Tapped
-import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 import java.io.Serializable
 import kotlin.math.roundToInt
 
-/** Everything the catalogue remembers. Its screens are a function of this (P3.2). */
+/**
+ * Everything the catalogue remembers. Its screens are a function of this (P3.2). The [values] in
+ * force belong to the sheets, by the id of their control. That of a switch is 0 or 1. The [deleted]
+ * items are in order.
+ */
 data class State(
-    val tab: Tab = Tab.Controls,
-    val wifi: Boolean = true,
-    val sync: Boolean = false,
-    val slow: Boolean = false,
-    val glass: Boolean = false,
+    val tab: Tab = Tab.Catalog,
+    val look: Look = Look.Plain,
+    val appearance: Appearance = Appearance.System,
     val phone: Boolean = false,
     val pace: Pace = Pace.Same,
-    val brightness: Float = 0.5f,
-    val volume: Float = 0.5f,
-    val song: Float = 0f,
-    val columns: Float = 0f,
-    val taps: Int = 0,
-    val sheet: Boolean = false,
-    val asks: Boolean = false,
-    val deleted: Boolean = false,
+    val values: Map<String, Float> =
+        mapOf(
+            "columns" to 0f,
+            "slow" to 0f,
+            "wifi" to 1f,
+            "sync" to 0f,
+            "brightness" to 1f,
+            "song" to 0f,
+            "volume" to 1f,
+        ),
+    val deleted: List<Int> = emptyList(),
+    val open: Open? = null,
     val note: Note? = null,
-    val chosen: String? = null,
 ) : Serializable {
     private companion object {
         private const val serialVersionUID = 1L
@@ -51,17 +53,15 @@ data class State(
 }
 
 enum class Tab {
-    Controls,
-    Items,
-    Opens,
-    Glass,
+    Catalog,
+    Settings,
 }
 
-/** The notices, of which the app shows one at a time (P4.5). */
-enum class Note {
-    Deleted,
-    First,
-    Second,
+/** The [words] of the one notice (P4.5), and the item that its button brings back. */
+data class Note(val words: String, val deleted: Int? = null) : Serializable {
+    private companion object {
+        private const val serialVersionUID = 1L
+    }
 }
 
 /** The whole app: a tab bar, and the screen of the chosen tab inside. */
@@ -72,152 +72,69 @@ fun catalogue(state: State): Screen =
         navigation =
             TabBar(
                 id = Id("tabs"),
-                elements =
-                    listOf(
-                        Pick(Id("tab.controls"), "Controls", state.tab == Tab.Controls),
-                        Pick(Id("tab.items"), "Items", state.tab == Tab.Items),
-                        Pick(Id("tab.opens"), "Opens", state.tab == Tab.Opens),
-                        Pick(Id("tab.glass"), "Glass", state.tab == Tab.Glass),
-                    ),
+                elements = Tab.entries.map { Pick(Id("tab.$it"), it.name, state.tab == it) },
                 inside =
                     when (state.tab) {
-                        Tab.Controls -> controls(state)
-                        Tab.Items -> items(state)
-                        Tab.Opens -> opens(state)
-                        Tab.Glass -> glass(state)
+                        Tab.Catalog -> items(state)
+                        Tab.Settings -> settings(state)
                     },
             ),
-        notice = state.note?.let(::notice),
-    )
-
-private const val PERCENT = 100
-
-/** The screen the operator judges: every plain control of milestone 1. */
-fun controls(state: State): Screen =
-    Screen(
-        id = Id("controls"),
-        title = "Controls",
-        header =
-            listOf(
-                Toolbar(
-                    id = Id("controls.bar"),
-                    elements = listOf(Action(Id("reset"), "Reset", Icon(R.drawable.restart))),
+        notice =
+            state.note?.let { note ->
+                Notice(
+                    id = Id("notice.${note.words}"),
+                    title = note.words,
+                    action = note.deleted?.let { Action(Id("undo"), "Undo") },
                 )
-            ),
-        content = listOf(buttons, switches(state), sliders(state), speed(state), rows(state)),
+            },
     )
 
-private val buttons =
-    Toolbar(
-        id = Id("buttons"),
-        title = "Buttons",
-        elements =
-            listOf(
-                Action(Id("button.normal"), "Normal"),
-                Action(Id("button.primary"), "Primary", role = Role.Primary),
-                Action(
-                    id = Id("button.delete"),
-                    label = "Delete",
-                    image = Icon(R.drawable.delete),
-                    role = Role.Destructive,
-                ),
-                Action(Id("button.off"), "Switched off", enabled = false),
-            ),
-    )
+internal const val STEPS = 3
 
-private fun switches(state: State): ElementList {
-    val wifi = wifi(state)
-    return ElementList(
-        id = Id("switches"),
-        title = "Switches",
-        elements =
-            listOf(
-                wifi,
-                Following(
-                    Live(wifi) {
-                        Switch(
-                            id = Id("sync"),
-                            label = "Sync",
-                            selected = state.sync,
-                            subtitle = "Only while Wi-Fi is on",
-                            enabled = it,
-                        )
-                    }
-                ),
-                Switch(Id("slow"), "Slow pictures", state.slow),
-                Switch(Id("glass"), "Glass", state.glass),
-            ),
-    )
-}
+internal fun columns(value: Float) = 1 + (value * STEPS).roundToInt()
 
-private fun sliders(state: State) =
-    ElementList(
-        id = Id("sliders"),
-        title = "Sliders",
-        elements =
-            listOf(
-                    Slider(Id("brightness"), "Brightness", state.brightness),
-                    volume(state),
-                    Slider(Id("song"), "Song", state.song, Sort.Progress),
-                )
-                .flatMap { listOf(it, percent(it)) } +
-                Slider(Id("volume.off"), "Switched off", value = 0.3f, enabled = false),
-    )
-
-internal fun percent(slider: Slider) =
-    Following(
-        Live(slider) {
-            val percent = (it * PERCENT).roundToInt()
-            Text(Id("${slider.id.value}.text"), "${slider.label}: $percent percent")
-        }
-    )
-
-private fun rows(state: State) =
-    ElementList(
-        id = Id("rows"),
-        title = "Rows",
-        elements =
-            listOf(
-                Action(Id("row.count"), "Tap me", detail = "${state.taps}"),
-                Action(
-                    id = Id("row.full"),
-                    label = "A row with everything",
-                    image = Icon(R.drawable.star),
-                    subtitle = "And a second line",
-                    detail = "12",
-                ),
-                Action(Id("row.delete"), "Delete everything", role = Role.Destructive),
-                Action(Id("row.off"), "Switched off", enabled = false),
-            ),
-    )
-
-private const val ITEMS = 50_000
-
-private const val STEPS = 3
-
-/** One long list, for the scroll and the frame time. An item is built when it is asked for. */
-internal fun items(state: State): Screen {
-    val columns = Slider(Id("columns"), "Columns", state.columns, steps = STEPS)
-    fun count(value: Float) = 1 + (value * STEPS).roundToInt()
+private fun items(state: State): Screen {
+    // Another id than the slider in the sheet, which the page would follow before "Apply".
+    val columns = Slider(Id("items.columns"), "Columns", state.values.getValue("columns"))
     return Screen(
         id = Id("items"),
-        title = "Items",
+        title = "Catalog",
+        header =
+            listOf(
+                Toolbar(Id("items.bar"), listOf(Action(Id("eye"), "View", Icon(R.drawable.eye))))
+            ),
         content =
             listOf(
                 ElementList(
-                    id = Id("items.columns"),
-                    elements =
-                        listOf(
-                            columns,
-                            Following(
-                                Live(columns) { Text(Id("columns.text"), "Columns: ${count(it)}") }
-                            ),
-                        ),
-                ),
-                ElementList(Id("items.all"), LongList, columns = Live(columns, ::count)),
+                    Id("items.all"),
+                    Items(state.deleted),
+                    columns = Live(columns, ::columns),
+                )
             ),
+        floats =
+            listOf(
+                Toolbar(
+                    Id("items.buttons"),
+                    listOf(
+                        named("button", "Star", Icon(R.drawable.star)),
+                        named("button", "Play").copy(role = Role.Primary),
+                        named("button", "Off").copy(enabled = false),
+                    ),
+                ),
+                ElementList(
+                    Id("items.player"),
+                    listOf(Action(Id("player"), "A song", picture(0), subtitle = "Not playing")),
+                ),
+            ),
+        opens = opens(state),
     )
 }
+
+/** An action without effect: a notice says its [name]. */
+internal fun named(group: String, name: String, icon: Icon? = null) =
+    Action(Id("$group.$name"), name, icon)
+
+private const val ITEMS = 50_000
 
 private const val PRIME = 29
 private const val ONE_IN = 7
@@ -225,52 +142,93 @@ private const val ONE_IN = 7
 /** About one in seven has none. Chosen by squares, they line up with no 1 to 8 columns. */
 private val previews = List(FILES) { mainColor(it).takeIf { _ -> it * it % PRIME % ONE_IN != 1 } }
 
-private object LongList : AbstractList<Element>() {
-    override val size = ITEMS
+private fun picture(item: Int) = Picture("$item", previews[item % FILES])
 
-    override fun get(index: Int) =
-        Action(
-            id = Id("item.$index"),
-            label = "Item ${index + 1}",
-            image = Picture("$index", previews[index % FILES]),
+/**
+ * One long list without the [deleted] items, for the scroll and the frame time. An item and its
+ * menu are built when it is asked for.
+ */
+private class Items(val deleted: List<Int>) : AbstractList<Element>() {
+    override val size = ITEMS - deleted.size
+
+    override fun get(index: Int): Element {
+        val item = deleted.fold(index) { at, gone -> if (gone <= at) at + 1 else at }
+        val id = "item.$item"
+        return Action(
+            id = Id(id),
+            label = "Item ${item + 1}",
+            image = picture(item),
             subtitle = "A second line",
+            menu =
+                listOf(
+                    named(id, "Star", Icon(R.drawable.star)),
+                    named(id, "Repeat", Icon(R.drawable.restart)),
+                    named(id, "Special", Icon(R.drawable.sort))
+                        .copy(menu = listOf("First", "Second").map { named("$id.Special", it) }),
+                    Action(Id("more.$item"), "More", Icon(R.drawable.eye)),
+                    Action(
+                        Id("delete.$item"),
+                        "Delete",
+                        Icon(R.drawable.delete),
+                        role = Role.Destructive,
+                    ),
+                ),
         )
+    }
 }
 
 /** What the catalogue remembers after [event]. Pure: no clock, no Android. */
-fun next(state: State, event: Event): State =
-    when (event) {
-        is Tapped -> tapped(state, event.source.value)
+fun next(state: State, event: Event): State {
+    val id = event.source.value
+    return when (event) {
+        is Tapped -> tapped(state, id)
         is Switched ->
-            when (event.source.value) {
-                "wifi" -> state.copy(wifi = event.selected)
-                "sync" -> state.copy(sync = event.selected)
-                "slow" -> state.copy(slow = event.selected)
-                "glass" -> state.copy(glass = event.selected)
-                "phone" -> state.copy(phone = event.selected)
-                else -> state
-            }
-        is Changed -> changed(state, event.source.value, event.value)
-        is Dismissed -> dismissed(state, event.source)
+            if (id == "phone") state.copy(phone = event.selected)
+            else state.with(id, if (event.selected) 1f else 0f)
+        is Changed ->
+            if (id == "pace") state.copy(pace = pace(event.value)) else state.with(id, event.value)
+        is Dismissed ->
+            if (!id.startsWith("notice.")) state.back()
+            // The time of a notice that was replaced or undone may still end.
+            else state.copy(note = state.note?.takeIf { "notice.${it.words}" != id })
     }
+}
 
-private fun tapped(state: State, id: String): State =
-    when (id) {
-        "tab.controls" -> state.copy(tab = Tab.Controls)
-        "tab.items" -> state.copy(tab = Tab.Items)
-        "tab.opens" -> state.copy(tab = Tab.Opens)
-        "tab.glass" -> state.copy(tab = Tab.Glass)
-        "reset" -> State()
-        "row.count" -> state.copy(taps = state.taps + 1)
-        else -> tappedInOpens(state, id)
-    }
+/** The values that the controls show: of the draft while there is one, or else in force. */
+private val State.draft
+    get() = (open as? View)?.draft ?: values
 
-private fun changed(state: State, slider: String, value: Float): State =
-    when (slider) {
-        "brightness" -> state.copy(brightness = value)
-        "volume" -> state.copy(volume = value)
-        "song" -> state.copy(song = value)
-        "columns" -> state.copy(columns = value)
-        "pace" -> state.copy(pace = pace(value))
-        else -> state
+private fun State.with(id: String, value: Float): State {
+    val values = draft + (id to value)
+    return if (open is View) copy(open = open.copy(draft = values)) else copy(values = values)
+}
+
+/** Closes the innermost open thing (P3.5). A draft with changes asks first. */
+private fun State.back() =
+    copy(open = (open as? View)?.takeIf { it.draft != values }?.run { copy(asks = !asks) })
+
+private fun tapped(state: State, id: String): State {
+    val name = id.substringAfterLast('.')
+    return when (id.substringBefore('.')) {
+        "tab" -> state.copy(tab = Tab.valueOf(name))
+        "look" -> state.copy(look = Look.entries[name.toInt()])
+        "appearance" -> state.copy(appearance = Appearance.entries[name.toInt()])
+        "eye" -> state.copy(open = View(state.values))
+        "more" -> state.copy(open = More(name.toInt()))
+        "delete" -> state.copy(open = Delete(name.toInt()))
+        "player" -> state.copy(open = Playing)
+        "apply" ->
+            state.copy(values = state.draft, open = null, note = Note("The changes are applied"))
+        "back" -> state.back()
+        "close" -> state.copy(open = null)
+        "gone" ->
+            state.copy(
+                deleted = (state.deleted + name.toInt()).sorted(),
+                open = null,
+                note = Note("Item ${name.toInt() + 1} is deleted", name.toInt()),
+            )
+        "undo" ->
+            state.copy(deleted = state.deleted - setOfNotNull(state.note?.deleted), note = null)
+        else -> state.copy(note = Note(name))
     }
+}
