@@ -24,7 +24,7 @@ internal suspend fun PointerInputScope.sideways(
     finger: () -> Finger,
 ) = awaitEachGesture {
     val down = awaitFirstDown()
-    // Or the row takes it for a press of its own.
+    // Or what lies around the control takes it too.
     down.consume()
     val slop = viewConfiguration.touchSlop
     val way = size.width - thumb.toPx()

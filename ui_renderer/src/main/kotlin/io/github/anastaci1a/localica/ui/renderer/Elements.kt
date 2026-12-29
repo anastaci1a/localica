@@ -3,7 +3,8 @@ package io.github.anastaci1a.localica.ui.renderer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -168,19 +169,18 @@ internal fun ElementView(
     // Only a notice has texts and a first row, its words, which look the same if they answer.
     val parts = stage.texts?.takeIf { first || element is Text } ?: recipe.parts ?: return
     val touch = (recipe.material ?: place.surface).touch(appearance)
-    val source = remember { MutableInteractionSource() }
     val box =
         modifier
             .surface(recipe, appearance)
             .onPlaced(stage.placed(element.id))
-            .answers(element, touch, source, stage.onEvent) {
+            .answers(element, touch, stage.onEvent) {
                 stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
             }
             .room(element, place.container, stage, parts.title, first = first, last = last)
     if (parts.flow == Flow.Stack) {
         Column(box, Arrangement.Center) {
             Parts(element, parts, Modifier, stage)
-            Control(element, context, stage, source)
+            Control(element, context, stage)
         }
     } else {
         Row(
@@ -195,20 +195,19 @@ internal fun ElementView(
                 else Modifier.weight(1f, fill = context.container == GroupKind.List)
             before()
             Parts(element, parts, rest, stage)
-            Control(element, context, stage, source)
+            Control(element, context, stage)
             after()
         }
     }
 }
 
 /**
- * What a finger and a screen reader can do with [element], a drag aside. A tap on an action with a
- * menu [opens] it and reports nothing. What presses a switch is told to its [source].
+ * What a finger and a screen reader can do with [element], its control aside. A tap on an action
+ * with a menu [opens] it and reports nothing.
  */
 private fun Modifier.answers(
     element: Element,
     touch: Indication,
-    source: MutableInteractionSource,
     onEvent: (Event) -> Unit,
     opens: (Action) -> Unit,
 ): Modifier =
@@ -218,9 +217,12 @@ private fun Modifier.answers(
                 if (element.menu.isEmpty()) onEvent(Tapped(element.id)) else opens(element)
             }
         is Switch ->
-            toggleable(element.selected, source, touch, element.enabled, Role.Switch) {
-                onEvent(Switched(element.id, it))
-            }
+            toggleable(element.selected, null, touch, element.enabled, Role.Switch) {
+                    onEvent(Switched(element.id, it))
+                }
+                // Only the switch itself takes a finger. The row is for a screen reader and a
+                // keyboard.
+                .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }
         is Pick ->
             selectable(element.selected, null, touch, role = Role.Tab) {
                 onEvent(Tapped(element.id))

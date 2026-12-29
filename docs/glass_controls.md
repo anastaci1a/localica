@@ -8,7 +8,7 @@ At rest nothing here is glass. A white pill lies on a flat track, in the switch 
 
 Under a finger the pill grows and turns into a lens of clear glass. The lens bends the track and its color, and [stretches](#the-stretch) as the thumb gets faster. No light follows the finger (2.16.4). When the finger is gone, the pill comes back.
 
-A tap on a switch does the same: the thumb crosses as glass and lands as a pill. A switch that the app changes only slides.
+A tap on a switch does the same: the thumb crosses as glass and lands as a pill. A switch that anything but a finger changes only slides.
 
 In a sheet, a dialog or a menu the thumb stays a white pill (P2.5, 1.4.14). So it does on a phone that draws no glass, or asks for solid surfaces.
 

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -70,17 +69,9 @@ private fun finger(element: Element, place: Float, stage: Stage): Finger {
     )
 }
 
-/**
- * The track and thumb of a switch or a slider in its [row]. Its value is a finger's, or the
- * described one.
- */
+/** The track and thumb of a switch or a slider. Its value is a finger's, or the described one. */
 @Composable
-internal fun Control(
-    element: Element,
-    context: Context,
-    stage: Stage,
-    row: InteractionSource,
-) {
+internal fun Control(element: Element, context: Context, stage: Stage) {
     val slides = element is Slider
     val rest =
         when (element) {
@@ -106,9 +97,7 @@ internal fun Control(
         else
             Modifier.size(spacing.switch)
                 .padding((spacing.switch.height - spacing.thumb.height) / 2)
-    // What the material of the thumb is told: what its row is, and of a finger on the control.
     val source = remember { MutableInteractionSource() }
-    LaunchedEffect(row) { row.interactions.collect(source::emit) }
     val touch =
         room.pointerInput(context.enabled, direction, spacing) {
             if (context.enabled) sideways(direction, spacing.thumb.width, source) { finger }

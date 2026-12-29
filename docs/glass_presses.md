@@ -17,7 +17,7 @@ The material a thing lies on says how it answers. One indication serves them all
 | A button with or without words  | On glass that floats                                       | Words on glass                                                                 |
 | A tab                           | In the tab bar                                             | Nothing, because its [mark](glass_controls.md#the-mark-of-the-tab-bar) answers |
 
-A finger on a switch or a slider does not press its row. One beside it does (2.19.20 to 2.19.22).
+No finger presses the row of a switch or a slider (2.19.20 to 2.19.22).
 
 A tile cuts the gray with its own corner, and glass that of a row at its edge.
 

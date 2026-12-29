@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredWidth
@@ -710,15 +709,19 @@ class RendererTest : Shown() {
                 list(listOf(Switch(Id("Wi-Fi"), "Wi-Fi", selected = true), slider.copy(steps = 4))),
             )
         show { tabs("One", Screen(Id("page"), "Page", listOf(header), content)) }
-        fun tap(words: String, role: Role, state: SemanticsMatcher) {
-            val called = hasText(words) or hasContentDescription(words)
-            val acts = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
-            compose.onNode(called and acts and state).performClick()
-        }
+        fun tap(words: String, role: Role, state: SemanticsMatcher) =
+            compose
+                .onNode(
+                    (hasText(words) or hasContentDescription(words)) and
+                        SemanticsMatcher.expectValue(SemanticsProperties.Role, role) and
+                        state
+                )
+                .performClick()
         tap("Reset", Role.Button, isEnabled())
         tap("Save", Role.Button, isEnabled())
         tap("Off", Role.Button, isNotEnabled())
-        tap("Wi-Fi", Role.Switch, isOn())
+        // Its row takes no finger, but a screen reader's click.
+        tap("Wi-Fi", Role.Switch, isOn()).performSemanticsAction(SemanticsActions.OnClick)
         tap("One", Role.Tab, isSelected())
         tap("The second tab", Role.Tab, isNotSelected())
         val range = hasProgressBarRangeInfo(ProgressBarRangeInfo(slider.value, 0f..1f, 3))
@@ -1129,8 +1132,9 @@ class RendererTest : Shown() {
             events.clear()
         }
         touch("Switch") {
-            land()
-            up()
+            // On its words, then just above what is drawn of it.
+            click(percentOffset(0.1f, 0.5f))
+            click(centerRight - Offset(24.dp.toPx(), 20.dp.toPx()))
         }
         drag(5)
         drag(16)
@@ -1186,8 +1190,6 @@ class RendererTest : Shown() {
             compose.waitForIdle()
             return heard.map { it::class }
         }
-        val press = listOf(PressInteraction.Press::class, PressInteraction.Release::class)
-        assertEquals(press, told { touch("Switch") { click(centerLeft) } })
         val drag = listOf(DragInteraction.Start::class, DragInteraction.Stop::class)
         val tap = told {
             touch("Switch") {
@@ -1196,7 +1198,7 @@ class RendererTest : Shown() {
             }
         }
         assertEquals(drag, tap)
-        assertEquals(emptyList<Any>(), told {})
+        assertEquals(emptyList<Any>(), told { touch("Switch") { click(centerLeft) } })
     }
 
     @Test
@@ -1238,7 +1240,10 @@ class RendererTest : Shown() {
             }
         }
         compose.mainClock.autoAdvance = false
-        touch("Switch") { click() }
+        touch("Switch") {
+            land()
+            up()
+        }
         val darkest =
             List(40) {
                 nextFrame()
@@ -1262,12 +1267,12 @@ class RendererTest : Shown() {
         }
         val rest = beside {}
         val held = beside { down(centerRight - Offset(56.dp.toPx(), 0f)) }
-        val pressed = beside {
+        val words = beside {
             up()
             down(center)
         }
         // The light of the glass may add to it.
-        assertTrue("$rest $held $pressed", held > rest - 0.01f && pressed < rest - 0.03f)
+        assertTrue("$rest $held $words", minOf(held, words) > rest - 0.01f)
     }
 
     @Test
