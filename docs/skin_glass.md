@@ -112,7 +112,7 @@ The tab bar has these of its own, all from the reading:
 
 ### The text styles
 
-Each style is the one iOS 26 (23G90) uses for the same words, at its default text size. Size and line height are in sp, so they grow with the text size of the phone. The spacing is in em, and makes a line of Inter as long as Apple's. All values are from the reading.
+Each style is the one iOS 26 (23G90) uses for the same words, at its default text size. Size and line height are in sp, so all words but those of a tab grow with the text size. The spacing is in em, and makes a line of Inter as long as Apple's. All values are from the reading.
 
 | Style        | Size, line height | Weight | Spacing | On iOS                           |
 | ------------ | ----------------- | ------ | ------- | -------------------------------- |
