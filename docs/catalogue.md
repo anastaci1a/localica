@@ -18,7 +18,7 @@ Each piece answers a tap and a hold as its skin does.
 
 "Slow pictures" on the Controls tab makes the app wait before it reads one. The first 150 files then come within the time that the plain skin waits, and the others later. The list opens once while the app runs. To see that again, end the app and switch this on anew.
 
-"Use the phone's animation speed" on the Controls tab is on at first. Switched off, the slider below it sets how long animations take, from half to five times the time that the skin gives them. The phone's own setting then has no say, also when it turns animations off. Both are kept when the app is closed.
+"Use the phone's animation speed" on the Controls tab is off at first. The slider below it, at 1x at first, then sets how long animations take, from half to five times the time that the skin gives them. The phone's setting has no say, also when it turns animations off. Both are kept when the app is closed.
 
 What only waits does not follow, such as how long a notice stays. Nor do the shimmer over what is not there yet, the ripple of the plain skin and a list that a finger lets go. The lens of the glass skin keeps the time of the clock while a finger [holds it](glass_controls.md#the-stretch).
 

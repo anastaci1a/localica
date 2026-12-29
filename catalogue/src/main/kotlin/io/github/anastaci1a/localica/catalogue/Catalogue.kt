@@ -32,7 +32,7 @@ data class State(
     val sync: Boolean = false,
     val slow: Boolean = false,
     val glass: Boolean = false,
-    val phone: Boolean = true,
+    val phone: Boolean = false,
     val pace: Pace = Pace.Same,
     val brightness: Float = 0.5f,
     val volume: Float = 0.5f,

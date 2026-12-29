@@ -32,7 +32,7 @@ class CatalogueActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as CatalogueApplication
-        val kept = getPreferences(MODE_PRIVATE)
+        val kept = getSharedPreferences("speed", MODE_PRIVATE)
         var own: Float? = null
         val speed =
             object : MotionDurationScale {
@@ -51,7 +51,7 @@ class CatalogueActivity : ComponentActivity() {
         setContent(content.createLifecycleAwareWindowRecomposer(speed, lifecycle)) {
             var state by rememberSaveable {
                 val pace = Pace.entries.getOrElse(kept.getInt("pace", -1)) { Pace.Same }
-                mutableStateOf(State(phone = kept.getBoolean("phone", true), pace = pace))
+                mutableStateOf(State(phone = kept.getBoolean("phone", State().phone), pace = pace))
             }
             SideEffect {
                 app.slow = state.slow

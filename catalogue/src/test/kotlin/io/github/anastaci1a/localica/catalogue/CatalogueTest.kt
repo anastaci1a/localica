@@ -19,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CatalogueTest {
-    private val used = State(sync = true, phone = false, volume = 0.2f, taps = 3)
+    private val used = State(sync = true, volume = 0.2f, taps = 3)
 
     private val opens = State(Tab.Opens)
     private val every =
