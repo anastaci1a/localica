@@ -35,7 +35,6 @@ import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import kotlin.math.pow
 import kotlin.math.sign
@@ -144,7 +143,7 @@ private class Lifted(
                     lens.run {
                         val clear = thumb.clear(large.minDimension / density, lift)
                         lens(large.toRect().pill(), box, clear, lift) {
-                            drawRect(PlainSkin.page.at(appearance.tone))
+                            drawRect(systemBackground.at(appearance.tone))
                             behind(appearance, lies.positionInRoot() + it.topLeft)
                         }
                     }

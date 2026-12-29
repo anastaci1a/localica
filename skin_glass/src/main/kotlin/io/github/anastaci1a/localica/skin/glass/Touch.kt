@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
@@ -28,6 +29,8 @@ import androidx.compose.ui.node.TraversableNode
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
+import io.github.anastaci1a.localica.ui.skin.Colors
+import io.github.anastaci1a.localica.ui.skin.Shade
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.pow
@@ -36,6 +39,31 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 // The source of every value here is in docs/skin_glass.md, and of an alert in docs/glass_alert.md.
+
+internal val systemBackground = Shade(Color.White, Color.Black)
+
+private fun weak(alpha: Float) =
+    Shade(
+        Color(red = 60, green = 60, blue = 67).copy(alpha),
+        Color(red = 235, green = 235, blue = 245).copy(alpha),
+    )
+
+internal val iosColors =
+    Colors(
+        text = Shade(Color.Black, Color.White),
+        quiet = weak(alpha = 0.6f),
+        accent =
+            Shade(Color(red = 0, green = 136, blue = 255), Color(red = 0, green = 145, blue = 255)),
+        onAccent = Shade(Color.White, Color.White),
+        fill =
+            Shade(
+                Color(red = 120, green = 120, blue = 128, alpha = 41),
+                Color(red = 120, green = 120, blue = 128, alpha = 82),
+            ),
+        destructive =
+            Shade(Color(red = 255, green = 56, blue = 60), Color(red = 255, green = 66, blue = 69)),
+        disabled = weak(alpha = 0.3f),
+    )
 
 /** iOS names a spring by its damping and its [response] in seconds. */
 internal fun <T> swing(damping: Float = 1f, response: Float): SpringSpec<T> =

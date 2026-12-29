@@ -8,7 +8,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -42,6 +44,7 @@ import io.github.anastaci1a.localica.ui.skin.Tabs
 import io.github.anastaci1a.localica.ui.skin.TextStyles
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.spec.Role
+import kotlin.time.Duration
 
 /** Inter, in the cut for its [size], in the middle of its [line]. See docs/skin_glass.md. */
 @OptIn(ExperimentalTextApi::class)
@@ -71,8 +74,10 @@ private fun inter(
     )
 }
 
-/** The plain skin in Inter. */
+/** The plain skin in Inter and in the colors of iOS. */
 private object Plain : Skin by PlainSkin {
+    override val colors = iosColors
+
     override val text =
         TextStyles(
             largeTitle = inter(34.sp, 41.sp, FontWeight.Bold, 0.0019.em),
@@ -92,18 +97,16 @@ private val alert = Alert { Glass(::swells, goal = it) }
 private val alertShape = RoundedCornerShape(34.dp)
 private val alertButton = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
 
-// The words on the tint, and the tint and the words of a button that is switched off. The first two
-// follow from the luma of the accent.
-private val onTint = Shade(Color.White, Color.Black)
+// The tint of a button that is switched off, as light as the accent, and its fill without glass.
 private val offTint =
     Shade(
-        Color(red = 0.357f, green = 0.357f, blue = 0.357f, alpha = 0.45f),
-        Color(red = 0.773f, green = 0.773f, blue = 0.773f, alpha = 0.35f),
+        Color(red = 0.531f, green = 0.531f, blue = 0.531f, alpha = 0.45f),
+        Color(red = 0.556f, green = 0.556f, blue = 0.556f, alpha = 0.35f),
     )
-private val off =
+private val offFill =
     Shade(
-        Color(red = 60, green = 60, blue = 67, alpha = 77),
-        Color(red = 235, green = 235, blue = 245, alpha = 77),
+        Color(red = 118, green = 118, blue = 128, alpha = 31),
+        Color(red = 118, green = 118, blue = 128, alpha = 61),
     )
 
 /**
@@ -118,32 +121,45 @@ private fun button(recipe: Recipe, context: Context): Recipe {
         parts =
             recipe.parts?.run {
                 val style = if (primary) title.style.merge(Plain.text.heading) else title.style
-                val color = if (!context.enabled) off else if (primary) onTint else title.color
-                copy(title = title.copy(style, color))
+                copy(title = title.copy(style))
             },
     )
 }
 
 /** A row, or a button, which is no glass where it scrolls with the page or lies in what opens. */
-private fun action(recipe: Recipe, context: Context): Recipe =
-    when {
+private fun action(recipe: Recipe, context: Context): Recipe {
+    val fill = if (context.enabled) recipe.fill else offFill
+    return when {
         context.container != GroupKind.Toolbar -> recipe
         context.surface == Floating -> button(recipe, context)
         context.surface != GlassSkin.materials.content ->
             recipe.copy(
                 AlertButton,
+                fill = fill,
                 parts = recipe.parts?.run { copy(title = title.copy(room = alertButton)) },
             )
-        context.role == Role.Primary -> recipe.copy(filledButton)
-        else -> recipe.copy(grayButton)
+        context.role == Role.Primary -> recipe.copy(filledButton, fill = fill)
+        else -> recipe.copy(grayButton, fill = fill)
     }
+}
+
+/** A tab, whose words are as strong as any other's until it is chosen. */
+private fun tab(recipe: Recipe, context: Context): Recipe =
+    recipe.copy(
+        Bare,
+        CircleShape,
+        parts =
+            recipe.parts?.run {
+                copy(
+                    title =
+                        title.copy(color = if (context.selected) title.color else iosColors.text)
+                )
+            },
+    )
 
 // The colors of a switch and a slider. The source of every value is in docs/glass_controls.md.
-private val switchOff =
-    Shade(
-        Color(red = 120, green = 120, blue = 128, alpha = 41),
-        Color(red = 120, green = 120, blue = 128, alpha = 82),
-    )
+private val switchOn =
+    Shade(Color(red = 52, green = 199, blue = 89), Color(red = 48, green = 209, blue = 88))
 private val sliderTrack = Shade(Color.Black.copy(alpha = 0.1f), Color.White.copy(alpha = 0.1f))
 private val switchThumb = Shade(Color.White, Color.White.copy(alpha = 0.85f))
 private val sliderThumb = Shade(Color.White, Color.White)
@@ -172,8 +188,8 @@ private fun control(kind: Kind, context: Context): Recipe {
         when {
             kind == Kind.SwitchThumb -> switchThumb
             kind == Kind.SliderThumb -> sliderThumb
+            kind == Kind.SwitchTrack -> if (context.selected) switchOn else iosColors.disabled
             context.selected -> accent
-            kind == Kind.SwitchTrack -> switchOff
             else -> sliderTrack
         }
     fun Color.half() = copy(alpha = alpha / 2)
@@ -188,7 +204,10 @@ private fun control(kind: Kind, context: Context): Recipe {
     )
 }
 
-/** The plain skin in Inter, with glass for what floats or opens. See docs/skin_glass.md. */
+/**
+ * The plain skin in Inter and in the colors of iOS, with glass for what floats or opens. See
+ * docs/skin_glass.md.
+ */
 object GlassSkin : Skin by Plain {
     override val materials =
         PlainSkin.materials.copy(
@@ -279,8 +298,13 @@ object GlassSkin : Skin by Plain {
                         },
                 )
             Kind.Notice -> recipe.copy(still)
-            else -> if (tabs) recipe.copy(Bare, CircleShape) else recipe
+            else -> if (tabs) tab(recipe, context) else recipe
         }
+    }
+
+    override fun filter(appearance: Appearance, page: Size, time: Duration): (Offset) -> Color {
+        val sheen = PlainSkin.filter(appearance, page, time)
+        return { colors.text.at(appearance.tone).copy(alpha = sheen(it).alpha) }
     }
 
     override val title: Modifier.(Boolean, ScrollableState, () -> Float) -> Modifier =

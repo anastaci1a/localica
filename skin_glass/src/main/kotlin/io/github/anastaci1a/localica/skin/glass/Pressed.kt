@@ -87,12 +87,15 @@ internal val onGlass = Pressed(goes = tween(durationMillis = 470), light = 0.75f
 
 /** The surface of the page, on which a thing answers as [pressed] says. */
 internal open class Flat(private val pressed: Pressed) : Material by PlainSkin.materials.content {
+    override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
+        with(PlainSkin.materials.content) { rest(shape, fill ?: systemBackground, appearance) }
+
     override fun touch(appearance: Appearance): Indication = Presses(pressed, appearance.tone)
 }
 
 // A fill of which the page shows a quarter, or that is mixed with white.
 private fun fades(white: Float) =
-    Shade(PlainSkin.page.light.copy(alpha = 0.25f), Color.White.copy(alpha = white))
+    Shade(systemBackground.light.copy(alpha = 0.25f), Color.White.copy(alpha = white))
 
 internal val grayButton = Flat(Pressed(goes = soft, light = 0.75f, gray = fades(white = 0.05f)))
 internal val filledButton =
@@ -169,6 +172,6 @@ internal class PressNode(
                 drawContent()
                 it.restore()
             }
-        if (others.isNotEmpty()) drawRect(PlainSkin.colors.text.at(tone), alpha = 0.1f)
+        if (others.isNotEmpty()) drawRect(iosColors.text.at(tone), alpha = 0.1f)
     }
 }

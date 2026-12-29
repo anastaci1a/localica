@@ -1,6 +1,6 @@
 # Glass buttons
 
-How the title and the buttons of the header are put together, and the buttons that float over a page, as a part of the [glass skin](skin_glass.md). A button that scrolls with its page is the plain skin's, and [a press](glass_presses.md) does to it what it does in iOS.
+How the title and the buttons of the header are put together, and the buttons that float over a page, as a part of the [glass skin](skin_glass.md). A button that scrolls with its page is flat, in the plain skin's shape, and [a press](glass_presses.md) does to it what it does in iOS.
 
 ## The rule
 
@@ -14,20 +14,20 @@ The bar of the header has no surface, because glass shows only what lies behind 
 
 Where there are two values, the first is for the header and the second for what floats. The last column is a row in the [model of the glass](https://github.com/anastaci1a/liquid-glass), or its table of measures or of words. A length there is taken as a dp here.
 
-| What                           | Value                                                                 | Model                  |
-| ------------------------------ | --------------------------------------------------------------------- | ---------------------- |
-| Who shares                     | Icons without a tint                                                  | 2.13.1, 2.13.6, 2.13.7 |
-| Height                         | 44 and 48, a capsule, and a circle around one icon                    | 2.12.7, 2.13.2         |
-| Beside an icon                 | 10 and 12 alone, 11 and 13 among others                               | Measures               |
-| Between two icons in one glass | 8 and 4 more, so 30 in all                                            | Measures               |
-| Beside words                   | 16                                                                    | Measures               |
-| Between two pieces             | 12                                                                    | Measures               |
-| To the sides of the window     | 16 and 28                                                             | Our own, 2.13.11       |
-| Words                          | `label`, and `heading` for the primary action                         | 2.13.4                 |
-| Tint                           | The accent, by the law with two colors                                | 2.5.7a, 2.5.7b         |
-| Words on the tint              | Black where the luma of the accent is above 195 of 255, else white    | Words                  |
-| Tint, switched off             | A gray with the luma of the accent, at 0.45 in light and 0.35 in dark | 2.12.10                |
-| Words, switched off            | (60, 60, 67) in light and (235, 235, 245) in dark, at 0.3             | Words                  |
+| What                           | Value                                                          | Model                  |
+| ------------------------------ | -------------------------------------------------------------- | ---------------------- |
+| Who shares                     | Icons without a tint                                           | 2.13.1, 2.13.6, 2.13.7 |
+| Height                         | 44 and 48, a capsule, and a circle around one icon             | 2.12.7, 2.13.2         |
+| Beside an icon                 | 10 and 12 alone, 11 and 13 among others                        | Measures               |
+| Between two icons in one glass | 8 and 4 more, so 30 in all                                     | Measures               |
+| Beside words                   | 16                                                             | Measures               |
+| Between two pieces             | 12                                                             | Measures               |
+| To the sides of the window     | 16 and 28                                                      | Our own, 2.13.11       |
+| Words                          | `label`, and `heading` for the primary action                  | 2.13.4                 |
+| Tint                           | The accent, by the law with two colors                         | 2.5.7a, 2.5.7b         |
+| Words on the tint              | White, because the luma of the accent is below 195 of 255      | Words                  |
+| Tint, switched off             | A gray of 0.531 at 0.45 in light, and of 0.556 at 0.35 in dark | 2.12.10                |
+| Words, switched off            | [tertiaryLabel](skin_glass.md#the-colors)                      | Words                  |
 
 ## The title
 
@@ -103,10 +103,11 @@ It relies on Android, and only a phone can show it: `registerFrameCommitCallback
 
 ## What is open
 
-- How a tint's brightness is weighed (G45) and in which color space it is laid on (G8) are not known. Here both use the encoded color.
+- How a tint's brightness is weighed for its words (G45) and in which color space it is laid on (G8) are not known. Here both use the encoded color.
+- The gray of a tint that is switched off is weighed in linear light, by our own choice of weights (G45).
 - The shade of iOS covers less than its veil. By calculation a white title on it falls below 2 to 1 over a bright gap between dark pictures.
 - For the same reason a white title in dark is harder to read over white than it was on the veil.
-- How iOS colors the words of the chosen tab is not known (G54). They keep the accent, in the tone of the glass.
+- The words of the chosen tab have the accent, in the tone of the glass. How iOS fits them to the glass is not known (G54).
 - The status bar has only two looks in Android, and goes from one to the other in 0.12 s. The title takes the 0.6 s of its spring.
 - The status bar has no limits and no measure of its own, as iOS has for a page without a header, because every page has one (2.18.29).
 - The band does not blur the page. In iOS it does, by 1 at most (2.18.9, 2.18.19). That would take about three more passes a frame.
@@ -130,4 +131,4 @@ It relies on Android, and only a phone can show it: `registerFrameCommitCallback
 - The gap between two icons in one glass takes no tap. In iOS each reaches to its middle (2.13.10).
 - The words of the primary action dim under a finger. In iOS they do not.
 - An icon with words shows the icon alone, and an icon is 24 high (G46), as in the plain skin.
-- The words of what deletes are red, as in the plain skin. Apple names no color for them on glass (G50).
+- The words of what deletes are systemRed, as in a menu. Apple names no color for them on glass (G50).

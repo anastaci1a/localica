@@ -63,5 +63,4 @@ These are simpler than in iOS:
 - The gray of a menu is a flat color, not a matrix on what lies below (2.19.12, G8).
 - That is up to 8 of 255 off on gray glass, and colors get no stronger. The matrix would need the glass drawn once more.
 - An item that keeps its menu open loses the gray on the spring, not after 0.1 s (2.19.9).
-- The fill of a gray button at rest is the plain skin's, not Apple's see-through gray (2.19.11).
 - No press ticks (G93).

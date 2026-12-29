@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
-import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.Tone
@@ -120,7 +119,7 @@ internal class GlassBars(val appearance: Appearance) : Bars(appearance.tone) {
 
 /** The page below one bar in an app of the tone [app]. It is the tone of the glass there. */
 internal class Ground(private val app: Tone) : Tone {
-    private val page = PlainSkin.page.at(app)
+    private val page = systemBackground.at(app)
     private val first = Look(veil = true, light = app.dark == 0f)
     private var look = first
     private val veil = Animatable(1f)

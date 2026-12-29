@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 39881
+budget = 40018
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -83,10 +83,10 @@ config = []
 names = ["GlassSkin"]
 deps = ["skin_android", "ui_skin", "ui_spec"]
 public = ["name:GlassSkin"]
-uses = ["name:PlainSkin", "name:Appearance", "name:Bars", "name:Buttons", "name:Context", "name:GroupKind", "name:Kind", "name:Material", "name:Motion", "name:Recipe", "name:Shade", "name:Skin", "name:Tabs", "name:TextStyles", "name:Tone", "name:defaultRecipe", "name:Role"]
-budget = 10070
+uses = ["name:PlainSkin", "name:Appearance", "name:Bars", "name:Buttons", "name:Colors", "name:Context", "name:GroupKind", "name:Kind", "name:Material", "name:Motion", "name:Recipe", "name:Shade", "name:Skin", "name:Tabs", "name:TextStyles", "name:Tone", "name:defaultRecipe", "name:Role"]
+budget = 10371
 page = "docs/skin_glass.md"
-stamp = "855565179ab7ef0960eeacd4a9f50548cf52121e1aed533acdbd652e88a93776"
+stamp = "4eb3ed56473158572a0b782570dd6d36fd4a3ede55a39d63fc586b3816076742"
 
 [components.ui_renderer]
 role = "ui-renderer"

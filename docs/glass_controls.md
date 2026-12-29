@@ -4,7 +4,7 @@ How a switch, a slider and the mark of the chosen tab look, as a part of the [gl
 
 ## The rule
 
-At rest nothing here is glass. A white pill lies on a flat track, in the switch and in the slider alike. The accent is the color of a switch that is on, and of a slider up to the middle of its thumb.
+At rest nothing here is glass. A white pill lies on a flat track, in the switch and in the slider alike. A switch that is on is green, whatever the accent is. A slider has the accent up to the middle of its thumb.
 
 Under a finger the pill grows and turns into a lens of clear glass. The lens bends the track and its color, and [stretches](#the-stretch) as the thumb gets faster. No light follows the finger (2.16.4). When the finger is gone, the pill comes back.
 
@@ -16,16 +16,16 @@ In a sheet, a dialog or a menu the thumb stays a white pill (P2.5, 1.4.14). So i
 
 Where there are two values, the first is for light and the second for dark. The last column is a row in the [model of the glass](https://github.com/anastaci1a/liquid-glass). A length there is taken as a dp here.
 
-| What                    | Value                                                    | Model          |
-| ----------------------- | -------------------------------------------------------- | -------------- |
-| Switch                  | 63 wide, 28 high, a capsule                              | 2.15.1         |
-| Its track, off          | (120, 120, 128) at 0.16 and 0.32                         | 2.15.2         |
-| Its thumb               | 37 by 24, 2 from the edge, white at 1 and 0.85           | 2.15.1, 2.15.3 |
-| Track of a slider       | 6 high, from side to side, black at 0.1 and white at 0.1 | 2.15.4, 2.15.5 |
-| Track of a playback bar | 7 high                                                   | 2.15.8         |
-| Thumb of a slider       | As large as that of a switch, white in both              | 2.15.4, 2.15.5 |
-| Its shadow              | Black at 0.14, 1 down, a Gaussian of 5                   | 2.15.5         |
-| Switched off            | Each color at half its strength, and no shadow           | 2.15.9         |
+| What                    | Value                                                          | Model                  |
+| ----------------------- | -------------------------------------------------------------- | ---------------------- |
+| Switch                  | 63 wide, 28 high, a capsule                                    | 2.15.1                 |
+| Its track               | [systemGreen](skin_glass.md#the-colors), and off tertiaryLabel | iOS, instead of 2.15.2 |
+| Its thumb               | 37 by 24, 2 from the edge, white at 1 and 0.85                 | 2.15.1, 2.15.3         |
+| Track of a slider       | 6 high, from side to side, black at 0.1 and white at 0.1       | 2.15.4, 2.15.5         |
+| Track of a playback bar | 7 high                                                         | 2.15.8                 |
+| Thumb of a slider       | As large as that of a switch, white in both                    | 2.15.4, 2.15.5         |
+| Its shadow              | Black at 0.14, 1 down, a Gaussian of 5                         | 2.15.5                 |
+| Switched off            | Each color at half its strength, and no shadow                 | 2.15.9                 |
 
 ### Under a finger
 
@@ -75,7 +75,7 @@ The mark lies behind the words of all tabs. Under a finger it becomes the same l
 | Stretch          | As a thumb, but for each 2500, and between 0.75 and 1.15         | 2.10.6         |
 | Its spring       | 0.9 and 0.5                                                      | 2.10.6         |
 
-The row of tabs is recorded once, as commands. The bar shows that record in the quiet color, and the lens shows it in the accent. The bar leaves out what the lens covers, so a word that is partly below it has two colors.
+The row of tabs is recorded once, as commands. The bar shows that record in the color of all words, and the lens shows it in the accent. The bar leaves out what the lens covers, so a word that is partly below it has two colors.
 
 The lens lies above the lights of the bar and has none of its own (2.16.4). It shows the bar as it is drawn, with its lights, and what lies behind the bar beyond that. So the bar is drawn once more, only as far as the lens, and then the program runs over the lens.
 

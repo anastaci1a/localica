@@ -48,5 +48,5 @@ These are simpler than in iOS:
 - Too long for the window: only the message scrolls. The distances do not shrink, and no title of a button does (2.17.6a, 2.17.6c).
 - The greatest height is that of [all that opens](opening.md#the-way-out-and-back), not Apple's (2.17.6b, G75).
 - Without buttons there are 21 below the last baseline, not 26 (2.17.1e).
-- The preferred button is medium, not semibold (2.9.4). Its fill and the gray one are the plain skin's.
+- The preferred button is medium, not semibold (2.9.4).
 - What has a tint keeps it below the black (2.17.35).

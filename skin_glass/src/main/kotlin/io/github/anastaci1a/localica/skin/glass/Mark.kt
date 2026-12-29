@@ -22,7 +22,6 @@ import androidx.compose.ui.node.findNearestAncestor
 import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import kotlin.math.abs
 import kotlinx.coroutines.flow.collectLatest
@@ -111,8 +110,8 @@ internal class Marked(
                     words.record { this@onDrawWithContent.drawContent() }
                     two.record {
                         drawLayer(words)
-                        val (quiet, accent) = PlainSkin.colors.run { quiet to accent }
-                        drawRect(quiet.at(appearance.tone), blendMode = BlendMode.SrcIn)
+                        val (text, accent) = iosColors.run { text to accent }
+                        drawRect(text.at(appearance.tone), blendMode = BlendMode.SrcIn)
                         pill(box, accent.at(appearance.tone), BlendMode.SrcIn)
                         pill(box, Color.Black.copy(alpha = overBar.glass(lift)), BlendMode.DstOut)
                     }
@@ -143,7 +142,7 @@ internal class Marked(
                         translate(-large.center.x, -large.center.y) { drawLayer(words) }
                     }
                     drawRect(
-                        PlainSkin.colors.accent.at(appearance.tone),
+                        iosColors.accent.at(appearance.tone),
                         blendMode = BlendMode.SrcIn,
                     )
                     clipRect(bottom = seen.height) {
