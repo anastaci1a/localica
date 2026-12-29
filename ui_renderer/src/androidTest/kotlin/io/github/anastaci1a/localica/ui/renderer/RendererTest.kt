@@ -1,7 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import android.content.res.Configuration
-import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.IndicationNodeFactory
@@ -288,12 +287,6 @@ open class Shown {
 
     protected fun touch(words: String, act: TouchInjectionScope.() -> Unit) {
         compose.onNodeWithText(words).performTouchInput(act)
-    }
-
-    /** Lets a finger rest until the time for a tap is over. */
-    protected fun rest() {
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(ViewConfiguration.getTapTimeout() + 1L)
     }
 
     /** Draws once more. Before that, what a finger just changed has to reach Compose. */
@@ -776,28 +769,6 @@ class RendererTest : Shown() {
     }
 
     @Test
-    fun aFingerThatRestsTakesAControlAndReportsOnceWhenItLifts() {
-        val switch = Switch(Id("Switch"), "Switch", false)
-        var shown by mutableStateOf<Element>(slider)
-        show { page(shown, Following(Live(slider) { Text(Id("text"), "At $it") })) }
-        for (element in listOf(slider, slider.copy(sort = Sort.Value, steps = 4), switch)) {
-            shown = element
-            val before = bounds("Row 0")
-            touch(element.label) { land() }
-            rest()
-            val value = if (element in listOf(slider, switch)) 0.5f else 1f
-            compose.onNodeWithText("At $value").assertExists()
-            touch(element.label) { move(0, -90) }
-            assertEquals(before, bounds("Row 0"))
-            touch(element.label) {
-                move(0, 90)
-                up()
-            }
-        }
-        assertEquals(listOf(Changed(slider.id, 1f), Switched(switch.id, true)), events.toList())
-    }
-
-    @Test
     fun aFingerThatStopsThePageTakesNoSlider() {
         show { sliders }
         compose.mainClock.autoAdvance = false
@@ -807,34 +778,57 @@ class RendererTest : Shown() {
         // It stops the page first, and then finds it at rest.
         for (count in 0..1) {
             row.performTouchInput { down(center) }
-            rest()
+            nextFrame()
             row.performTouchInput { up() }
             assertEquals(count, events.size)
         }
     }
 
     @Test
-    fun aSliderIgnoresATapAndBothControlsASteepFinger() {
+    fun aControlAnswersAtOnceAndLeavesASteepFingerToThePage() {
         var control by mutableStateOf<Element>(slider)
-        show { page(control) }
+        show { page(control, Following(Live(slider) { Text(Id("text"), "At $it") })) }
         touch("Slider") {
             land()
             up()
         }
-        for (element in listOf(slider, Switch(Id("Switch"), "Switch", false))) {
+        val switch = Switch(Id("Switch"), "Switch", false)
+        for (element in listOf(slider, slider.copy(sort = Sort.Value, steps = 4), switch)) {
             control = element
             scrollTo(0)
-            val before = bounds("Row 0")
+            val before = bounds("Row 0").top
+            compose.mainClock.autoAdvance = false
+            touch(element.label) { land() }
+            nextFrame()
+            val value = if (element in listOf(slider, switch)) 0.5f else 1f
+            compose.onNodeWithText("At $value").assertExists()
+            compose.mainClock.autoAdvance = true
             touch(element.label) {
-                land()
                 // As far as the page needs to start, and hardly less sideways.
                 viewConfiguration.touchSlop.let { moveBy(Offset(it - 1, -it)) }
                 move(200, -90)
             }
-            assertTrue(bounds("Row 0").top < before.top)
+            assertEquals(before.value - 90, bounds("Row 0").top.value, 1f)
+            compose.onNodeWithText("At 0.5").assertExists()
             touch(element.label) { up() }
         }
         assertEquals(emptyList<Event>(), events.toList())
+    }
+
+    @Test
+    fun aSliderThatItsValueMovesKeepsTheFinger() {
+        val moved = slider.copy(sort = Sort.Value, steps = 4)
+        show {
+            page(
+                Following(Live(moved) { Text(Id("text"), if (it < 1) "At" else "At\n\n\n") }),
+                moved,
+            )
+        }
+        val before = bounds("Slider").top
+        touch("Slider") { land() }
+        assertTrue(bounds("Slider").top > before + 40.dp)
+        compose.onRoot().performTouchInput { up() }
+        assertEquals(listOf(Changed(slider.id, 1f)), events.toList())
     }
 
     private fun thumb() =
@@ -870,7 +864,6 @@ class RendererTest : Shown() {
             compose.waitForIdle()
             compose.mainClock.autoAdvance = false
             touch("Slider") { down(percentOffset(x(0.8f), 0.7f)) }
-            rest()
             for (at in listOf(0.8f, 0.6f)) {
                 touch("Slider") { moveTo(percentOffset(x(at), 0.7f)) }
                 nextFrame()
@@ -1189,17 +1182,16 @@ class RendererTest : Shown() {
             compose.waitForIdle()
             return heard.map { it::class }
         }
-        fun hold(time: Long) =
+        val press = listOf(PressInteraction.Press::class, PressInteraction.Release::class)
+        assertEquals(press, told { touch("Switch") { click(centerLeft) } })
+        val drag = listOf(DragInteraction.Start::class, DragInteraction.Stop::class)
+        val tap = told {
             touch("Switch") {
                 land()
-                advanceEventTime(time)
                 up()
             }
-        val tap = listOf(PressInteraction.Press::class, PressInteraction.Release::class)
-        assertEquals(tap, told { hold(50) })
-        assertEquals(tap, told { touch("Switch") { click(centerLeft) } })
-        val drag = listOf(DragInteraction.Start::class, DragInteraction.Stop::class)
-        assertEquals(drag, told { hold(150) }.filter(drag::contains))
+        }
+        assertEquals(drag, tap)
         assertEquals(emptyList<Any>(), told {})
     }
 
@@ -1232,13 +1224,13 @@ class RendererTest : Shown() {
 
     /** What a lens takes from outside its picture is black. */
     @Test
-    fun theLensOfASwitchShowsNoEdgeOfItsPicture() {
+    fun theLensOfASwitchShowsNoEdgeAndItsRowOnGlassKeepsItsColor() {
+        var shown by mutableStateOf(page(Switch(Id("Switch"), "Switch", false)))
         compose.setContent {
             val light = Configuration(LocalConfiguration.current)
             light.uiMode = Configuration.UI_MODE_NIGHT_NO
             CompositionLocalProvider(LocalConfiguration provides light) {
-                val switch = Switch(Id("Switch"), "Switch", false)
-                Renderer(page(switch), GlassSkin, pictures, "Back") {}
+                Renderer(shown, GlassSkin, pictures, "Back") {}
             }
         }
         compose.mainClock.autoAdvance = false
@@ -1252,6 +1244,26 @@ class RendererTest : Shown() {
             }
         // The edge light over the track is the darkest, with 0.5.
         assertTrue("$darkest", darkest.all { it > 0.45f })
+        val switch = list(listOf(Switch(Id("On glass"), "On glass", false)))
+        val sheet = Sheet(Screen(Id("sheet"), "Sheet", content = listOf(switch)))
+        shown = Screen(Id("page"), "Page", opens = sheet)
+        fun beside(act: TouchInjectionScope.() -> Unit): Float {
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(1_000)
+            touch("On glass", act)
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(1_000)
+            val row = compose.onNodeWithText("On glass").captureToImage()
+            return row.toPixelMap()[row.width * 2 / 3, row.height / 2].green
+        }
+        val rest = beside {}
+        val held = beside { down(centerRight - Offset(56.dp.toPx(), 0f)) }
+        val pressed = beside {
+            up()
+            down(center)
+        }
+        // The light of the glass may add to it.
+        assertTrue("$rest $held $pressed", held > rest - 0.01f && pressed < rest - 0.03f)
     }
 
     @Test

@@ -1,69 +1,68 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import android.view.ViewConfiguration
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.isOutOfBounds
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
 
 /**
- * Takes a finger that moves further sideways than up or down, or that rests. What it means is
- * decided once: at the first sample past the touch slop, or when the time for a tap is over. It
- * moves a [thumb] that wide. If that is [alone] in its row, a tap is taken too, and the press,
- * which the scroll bar would take. See docs/ui_renderer.md.
+ * Has a finger from its touch, tells [source] of it as a drag, and moves a [thumb] that wide. It
+ * leaves a finger to the page if that comes to the touch slop no further sideways than up or down.
+ * See docs/ui_renderer.md.
  */
 internal suspend fun PointerInputScope.sideways(
     direction: LayoutDirection,
     thumb: Dp,
-    alone: Boolean,
+    source: MutableInteractionSource,
     finger: () -> Finger,
 ) = awaitEachGesture {
     val down = awaitFirstDown()
-    if (alone) down.consume()
+    // Or the row takes it for a press of its own.
+    down.consume()
     val slop = viewConfiguration.touchSlop
-    var change = down
-    val taken =
-        withTimeoutOrNull(ViewConfiguration.getTapTimeout().toLong()) {
-            var means: Boolean? = null
-            while (means == null) {
-                change = awaitPointerEvent().changes.first { it.id == down.id }
-                val (x, y) = change.position - down.position
-                means =
-                    when {
-                        change.isConsumed -> false
-                        // At the slop itself too, or the page would start there and both have it.
-                        maxOf(abs(x), abs(y)) >= slop -> abs(x) > abs(y)
-                        !change.pressed -> alone
-                        else -> null
-                    }
-            }
-            means
-        }
-    if (taken == false) return@awaitEachGesture
-    val start = (change.position.x - down.position.x).coerceIn(-slop, slop)
     val way = size.width - thumb.toPx()
     val mirrored = direction == LayoutDirection.Rtl
     // The row goes on beside a control, so only up and down lead out of its touch area.
     val area = extendedTouchPadding.copy(width = Float.POSITIVE_INFINITY)
+    val drag = DragInteraction.Start()
+    source.tryEmit(drag)
+    var change = down
+    var moved = Offset.Zero
+    var start = 0f
+    var taken = false
     var inside: Boolean? = null
     var furthest = 0f
     try {
         do {
+            // Its own way: what follows the value may move the control below the finger.
+            moved += change.positionChange()
+            val (x, y) = moved
+            if (!taken) {
+                start = x.coerceIn(-slop, slop)
+                // At the slop itself too, or the page would start there and both have it.
+                taken = maxOf(abs(x), abs(y)) >= slop
+                if (taken && abs(x) <= abs(y)) break
+            }
             val left = (change.position.x - thumb.toPx() / 2) / way
-            val travel = (change.position.x - down.position.x - start) / way
+            val travel = (x - start) / way
             furthest = maxOf(furthest, abs(travel))
             finger().onTravel(if (mirrored) -travel else travel, if (mirrored) 1 - left else left)
             // A list takes the finger back at the first sample left to it: RendererTest.
-            change.consume()
+            if (taken) change.consume()
             if (change.pressed) change = awaitPointerEvent().changes.first { it.id == down.id }
             else inside = !change.isOutOfBounds(size, area)
             // Taken away by the system, which says so with a lift, or by a thing that closes.
         } while (inside == null && !change.isConsumed)
     } finally {
         finger().onEnd(inside, furthest)
+        source.tryEmit(DragInteraction.Stop(drag))
     }
 }
 

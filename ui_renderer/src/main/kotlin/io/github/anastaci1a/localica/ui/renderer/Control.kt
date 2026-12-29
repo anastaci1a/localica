@@ -3,7 +3,6 @@ package io.github.anastaci1a.localica.ui.renderer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -72,19 +70,6 @@ private fun finger(element: Element, place: Float, stage: Stage): Finger {
     )
 }
 
-/** What the material of a thumb is told: what its [row] is, and of a drag while it is [held]. */
-@Composable
-private fun told(held: Boolean, row: InteractionSource): InteractionSource {
-    val source = remember { MutableInteractionSource() }
-    LaunchedEffect(row) { row.interactions.collect(source::emit) }
-    DisposableEffect(held) {
-        val drag = DragInteraction.Start()
-        if (held) source.tryEmit(drag)
-        onDispose { if (held) source.tryEmit(DragInteraction.Stop(drag)) }
-    }
-    return source
-}
-
 /**
  * The track and thumb of a switch or a slider in its [row]. Its value is a finger's, or the
  * described one.
@@ -121,11 +106,13 @@ internal fun Control(
         else
             Modifier.size(spacing.switch)
                 .padding((spacing.switch.height - spacing.thumb.height) / 2)
+    // What the material of the thumb is told: what its row is, and of a finger on the control.
+    val source = remember { MutableInteractionSource() }
+    LaunchedEffect(row) { row.interactions.collect(source::emit) }
     val touch =
         room.pointerInput(context.enabled, direction, spacing) {
-            if (context.enabled) sideways(direction, spacing.thumb.width, slides) { finger }
+            if (context.enabled) sideways(direction, spacing.thumb.width, source) { finger }
         }
-    val source = told(held != null, row)
     Box(touch, BiasAlignment(2 * place - 1, 0f)) { Parts(place, source, slides, context, stage) }
 }
 
