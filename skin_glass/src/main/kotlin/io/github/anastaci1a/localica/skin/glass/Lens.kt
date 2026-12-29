@@ -15,14 +15,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.CacheDrawModifierNode
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -142,14 +139,14 @@ private class Lifted(
                     val box = moves.stretched(Rect(center - large.center, large), size.width)
                     lens.run {
                         val clear = thumb.clear(large.minDimension / density, lift)
-                        lens(large.toRect().pill(), box, clear, lift) {
+                        lens(large.pill(), box, clear, lift) {
                             drawRect(systemBackground.at(appearance.tone))
                             behind(appearance, lies.positionInRoot() + it.topLeft)
                         }
                     }
                     pill.alpha = (1 - lift).coerceIn(0f, 1f)
                     pill.record { this@onDrawWithContent.drawContent() }
-                    placed(box.topLeft, size.toRect().pill().grows(box)) { drawLayer(pill) }
+                    placed(box.topLeft, size.grows(box)) { drawLayer(pill) }
                 }
             }
         )
@@ -188,8 +185,8 @@ internal suspend fun Animatable<Float, *>.turn(held: Boolean, feel: Feel) {
     animateTo(goal, spring, velocity + push * spring.stiffness * (goal - targetValue))
 }
 
-/** This box with round ends. */
-internal fun Rect.pill() = RoundRect(this, CornerRadius(minDimension / 2))
+/** The outline of a lens of this size. */
+internal fun Size.pill() = Rim(this, minDimension / 2)
 
 /**
  * The time that a lens moves in. While it is [held] that is the time of the clock, because a finger

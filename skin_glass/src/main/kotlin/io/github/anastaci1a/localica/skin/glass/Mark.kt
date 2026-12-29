@@ -5,6 +5,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.draw.CacheDrawModifierNode
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
@@ -137,7 +138,7 @@ internal class Marked(
         val (x, y) = bar.requireLayoutCoordinates().localPositionOf(requireLayoutCoordinates())
         translate(x, y) {
             pane.run {
-                lens(large.pill(), box, overBar, lift) { seen ->
+                lens(large.size.pill(), box, overBar, lift) { seen ->
                     placed(box.center - seen.topLeft + Offset(0f, seen.height), grows) {
                         translate(-large.center.x, -large.center.y) { drawLayer(words) }
                     }
@@ -190,6 +191,6 @@ internal class Marked(
 // Skia draws the upper and the lower corners apart. If they had half the height, rounding could let
 // them overlap in a row, which is then blended more than once (`theMarkHasNoSeam`).
 private fun DrawScope.pill(box: Rect, color: Color, mode: BlendMode) {
-    val corner = box.deflate(delta = 0.1f).pill().topLeftCornerRadius
+    val corner = CornerRadius(box.deflate(delta = 0.1f).minDimension / 2)
     drawRoundRect(color, box.topLeft, box.size, corner, blendMode = mode)
 }

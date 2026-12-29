@@ -12,19 +12,20 @@ import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.unit.Dp
@@ -54,7 +55,7 @@ internal data class Pressed(
     val gray: Shade = Shade(Color.Transparent, Color.Transparent),
     val blend: BlendMode = BlendMode.SrcOver,
     val inset: Dp = 0.dp,
-    val corner: Dp = 0.dp,
+    val shape: Shape = RectangleShape,
 )
 
 private val soft = tween<Float>(durationMillis = 250, easing = Ease)
@@ -81,7 +82,7 @@ internal val menuRow =
         goes = swing(response = 0.3f),
         gray = Shade(Color.Black.copy(alpha = 0.084f), Color.White.copy(alpha = 0.12f)),
         inset = 10.dp,
-        corner = 22.dp,
+        shape = Soft(CornerSize(22.dp)),
     )
 internal val onGlass = Pressed(goes = tween(durationMillis = 470), light = 0.75f)
 
@@ -155,15 +156,14 @@ internal class PressNode(
         coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) { press.animateTo(0f, spec) }
 
     override fun ContentDrawScope.draw() {
-        val inset = pressed.inset.toPx()
-        drawRoundRect(
-            pressed.gray.at(tone),
-            Offset(inset, 0f),
-            Size(size.width - 2 * inset, size.height),
-            CornerRadius(pressed.corner.toPx()),
-            alpha = press.value,
-            blendMode = pressed.blend,
-        )
+        inset(horizontal = pressed.inset.toPx()) {
+            drawOutline(
+                pressed.shape.createOutline(size, layoutDirection, this),
+                pressed.gray.at(tone),
+                alpha = press.value,
+                blendMode = pressed.blend,
+            )
+        }
         val left = lerp(1f, lerp(pressed.light, pressed.dark, tone.dark), press.value)
         if (left == 1f) drawContent()
         else

@@ -1,6 +1,6 @@
 # The parts of the renderer and of the glass
 
-The [renderer](ui_renderer.md) is one module of twelve parts, and the [glass skin](skin_glass.md) one of ten. A part uses exactly the parts in its row, and all of them stand above it, so there is no circle. [`PartsTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/PartsTest.kt) holds the compiled code to these tables. Another use needs the same approval as a dependency in `.hull/map.toml`.
+The [renderer](ui_renderer.md) is one module of twelve parts, and the [glass skin](skin_glass.md) one of eleven. A part uses exactly the parts in its row, and all of them stand above it, so there is no circle. [`PartsTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/PartsTest.kt) holds the compiled code to these tables. Another use needs the same approval as a dependency in `.hull/map.toml`.
 
 The test does not see what the compiler copies or drops, such as a constant, an inline function or a type alias, nor a tool that no row names.
 
@@ -39,17 +39,18 @@ In the stage the values, the places and the icons are private, and one function 
 
 ## The glass skin
 
-| Part    | Files          | Its one job                                                                              | Uses                                                  |
-| ------- | -------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Meter   | `Meter.kt`     | Measures how bright strips of the page are                                               | Layers                                                |
-| Touch   | `Touch.kt`     | Has the springs, the blur and the colors of iOS, and what a finger does to glass         | nothing                                               |
-| Edge    | `Edge.kt`      | Lets the page end below the bars, and says what tone they have                           | Layers, Meter, Touch                                  |
-| Presses | `Pressed.kt`   | Fills or dims what a finger presses                                                      | Blends, Layers, Touch                                 |
-| Glass   | `Glass.kt`     | Draws glass: regular or clear, with its edge light, its shadow and the light of a finger | Edge, Layers, Presses, Shaders, Touch                 |
-| Lens    | `Lens.kt`      | Lifts and stretches a lens, and makes one of the thumb of a switch or a slider           | Glass, Layers, Touch                                  |
-| Mark    | `Mark.kt`      | Marks the chosen tab, and is a lens over the bar while a finger holds it                 | Blends, Glass, Layers, Lens, Touch                    |
-| Title   | `Title.kt`     | Blurs the title of a page out and in                                                     | Layers, Shaders, Touch                                |
-| Alert   | `Alert.kt`     | Says how an alert lies, comes and goes, and what dims the page below it                  | Touch                                                 |
-| Skin    | `GlassSkin.kt` | Says which piece is where, and how far it goes                                           | Alert, Edge, Glass, Lens, Mark, Presses, Title, Touch |
+| Part    | Files          | Its one job                                                                              | Uses                                                          |
+| ------- | -------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Meter   | `Meter.kt`     | Measures how bright strips of the page are                                               | Layers                                                        |
+| Touch   | `Touch.kt`     | Has the springs, the blur and the colors of iOS, and what a finger does to glass         | nothing                                                       |
+| Edge    | `Edge.kt`      | Lets the page end below the bars, and says what tone they have                           | Layers, Meter, Touch                                          |
+| Corner  | `Corner.kt`    | Knows the corners of iOS, as a path and as the numbers a program is given                | nothing                                                       |
+| Presses | `Pressed.kt`   | Fills or dims what a finger presses                                                      | Blends, Corner, Layers, Touch                                 |
+| Glass   | `Glass.kt`     | Draws glass: regular or clear, with its edge light, its shadow and the light of a finger | Corner, Edge, Layers, Presses, Shaders, Touch                 |
+| Lens    | `Lens.kt`      | Lifts and stretches a lens, and makes one of the thumb of a switch or a slider           | Corner, Glass, Layers, Touch                                  |
+| Mark    | `Mark.kt`      | Marks the chosen tab, and is a lens over the bar while a finger holds it                 | Blends, Glass, Layers, Lens, Touch                            |
+| Title   | `Title.kt`     | Blurs the title of a page out and in                                                     | Layers, Shaders, Touch                                        |
+| Alert   | `Alert.kt`     | Says how an alert lies, comes and goes, and what dims the page below it                  | Touch                                                         |
+| Skin    | `GlassSkin.kt` | Says which piece is where, and how far it goes                                           | Alert, Corner, Edge, Glass, Lens, Mark, Presses, Title, Touch |
 
 What a part below draws on the glass it adds to `Press.marks` as a function.

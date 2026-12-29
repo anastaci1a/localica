@@ -5,7 +5,8 @@ import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
@@ -74,9 +75,15 @@ private fun inter(
     )
 }
 
-/** The plain skin in Inter and in the colors of iOS. */
+private fun Shape.soft() = Soft((this as CornerBasedShape).topStart)
+
+/** The plain skin in Inter, in the colors of iOS and with soft corners. */
 private object Plain : Skin by PlainSkin {
     override val colors = iosColors
+    override val shapes =
+        PlainSkin.shapes.run {
+            copy(control.soft(), menu = menu.soft(), sheet = sheet.soft(), dialog = dialog.soft())
+        }
 
     override val text =
         TextStyles(
@@ -89,12 +96,15 @@ private object Plain : Skin by PlainSkin {
         )
 }
 
+// Of the plain skin, where iOS has parts of a circle.
+private val round = PlainSkin.shapes.control
+
 // In iOS a menu only lights up around the finger. A notice stays as it is.
 private val glows = Glass(::lights, menuRow)
 private val still = Glass(answer = null)
 
 private val alert = Alert { Glass(::swells, goal = it) }
-private val alertShape = RoundedCornerShape(34.dp)
+private val alertShape = Soft(CornerSize(34.dp))
 private val alertButton = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
 
 // The tint of a button that is switched off, as light as the accent, and its fill without glass.
@@ -135,6 +145,7 @@ private fun action(recipe: Recipe, context: Context): Recipe {
         context.surface != GlassSkin.materials.content ->
             recipe.copy(
                 AlertButton,
+                round,
                 fill = fill,
                 parts = recipe.parts?.run { copy(title = title.copy(room = alertButton)) },
             )
@@ -200,6 +211,7 @@ private fun control(kind: Kind, context: Context): Recipe {
                 Kind.SliderThumb -> Raised
                 else -> null
             },
+        shape = if (kind == Kind.SliderTrack) round else recipe.shape,
         fill = if (context.enabled) fill else Shade(fill.light.half(), fill.dark.half()),
     )
 }
@@ -283,7 +295,8 @@ object GlassSkin : Skin by Plain {
             Kind.Bar -> if (tabs) recipe.copy(shape = CircleShape) else recipe.copy(material = null)
             // The rows of a list that floats answer as those of a sheet.
             Kind.Float ->
-                if (context.container == GroupKind.List) recipe.copy(materials.opened) else recipe
+                if (context.container == GroupKind.List) recipe.copy(materials.opened)
+                else recipe.copy(shape = round)
             Kind.Menu -> recipe.copy(glows)
             Kind.Dialog ->
                 recipe.copy(

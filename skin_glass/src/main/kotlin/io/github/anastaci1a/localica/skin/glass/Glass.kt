@@ -15,13 +15,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.boundingRect
-import androidx.compose.ui.geometry.minDimension
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
@@ -65,10 +62,10 @@ internal val Appearance.glassy
     get() = !solid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 /**
- * Glass of any size and any rounded shape. It is solid where the phone asks for that or is too old.
- * What floats and what opens have one each, because a recipe tells the two apart. Under a finger it
- * does what [answer] says for its size in dp, or nothing, and what lies on it is [pressed]. It
- * starts larger and shrinks when its [goal] is first 1. A fill is its tint.
+ * Glass of any size and any shape with four equal corners. It is solid where the phone asks for
+ * that or is too old. What floats and what opens have one each, because a recipe tells the two
+ * apart. Under a finger it does what [answer] says for its size in dp, or nothing, and what lies on
+ * it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A fill is its tint.
  */
 internal open class Glass(
     private val answer: ((Size) -> Answer)?,
@@ -158,15 +155,13 @@ private fun Modifier.glass(
             val lit = obtainGraphicsLayer()
             onDrawWithContent {
                 val outline = shape.createOutline(size, layoutDirection, this)
-                // Without a size it is not rounded.
-                val glass =
-                    (outline as? Outline.Rounded)?.roundRect
-                        ?: return@onDrawWithContent drawContent()
+                // Without a size it has no corners.
+                val glass = outline.rim ?: return@onDrawWithContent drawContent()
                 val finger = press.value
-                val rest = glass.boundingRect
+                val rest = glass.size.toRect()
                 val moved = finger?.moved(rest.size) ?: Rect.Zero
                 val box = Rect(rest.topLeft + moved.topLeft, rest.bottomRight + moved.bottomRight)
-                val grows = glass.grows(box)
+                val grows = glass.size.grows(box)
                 // Where the corner of the layout goes.
                 val origin = box.topLeft - rest.topLeft * grows
                 val page = appearance.behind.run { IntRect(topLeft, size) }
@@ -223,19 +218,19 @@ internal class Pane(
     private val copy = scope.obtainGraphicsLayer()
     private val whole = scope.obtainGraphicsLayer()
 
-    private fun Density.blur(glass: RoundRect): Float {
-        val short = glass.minDimension / density
+    private fun Density.blur(glass: Rim): Float {
+        val short = glass.size.minDimension / density
         val grown = ((short - LEAST) / (LARGEST - LEAST)).coerceIn(0f, 1f)
         return blur(density, grown)
     }
 
     /** What [glass] that is drawn in [box] shows of the window, in which it lies [at] a place. */
-    fun Density.sees(glass: RoundRect, box: Rect, at: Offset): IntRect =
+    fun Density.sees(glass: Rim, box: Rect, at: Offset): IntRect =
         box.translate(at).inflate(BENDS * box.minDimension + BLURS * blur(glass)).roundToIntRect()
 
     /** Records it, and gives what draws it, also into another layer. */
     fun DrawScope.recorded(
-        glass: RoundRect,
+        glass: Rim,
         box: Rect,
         at: Offset,
         seen: IntRect,
@@ -258,15 +253,15 @@ internal class Pane(
      * words of the lens lie right below that.
      */
     fun DrawScope.lens(
-        glass: RoundRect,
+        glass: Rim,
         box: Rect,
         clear: Clear,
         lift: Float,
         content: DrawScope.(seen: Rect) -> Unit,
     ) {
-        val reach = clear.far.coerceAtLeast(0f) * glass.minDimension
+        val reach = clear.far.coerceAtLeast(0f) * glass.size.minDimension
         val seen =
-            box.inflate(glass.grows(box).run { reach * maxOf(x, y) }).roundToIntRect().toRect()
+            box.inflate(glass.size.grows(box).run { reach * maxOf(x, y) }).roundToIntRect().toRect()
         whole.alpha = clear.glass(lift)
         clear.run { Programs.glass.setFloatUniform("clear", high, far, lift, words) }
         val rows = if (clear.words > 0) 2 else 1
@@ -279,13 +274,13 @@ internal class Pane(
 
     /** The glass over [content], which fills the first of its [rows] of the size of [seen]. */
     private fun DrawScope.shown(
-        glass: RoundRect,
+        glass: Rim,
         box: Rect,
         seen: Rect,
         rows: Int = 1,
         content: DrawScope.() -> Unit,
     ): DrawScope.() -> Unit {
-        val grows = glass.grows(box)
+        val grows = glass.size.grows(box)
         val tone = appearance().tone
         Programs.glass.outline(glass, box.center - seen.topLeft, density, grows)
         Programs.glass.setFloatUniform("seen", seen.width, seen.height)
@@ -326,7 +321,7 @@ internal val overBar = Clear(high = 0.1f, far = -0.25f, words = 0.16f)
 private const val SOONER = 4
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun DrawScope.shadow(glass: RoundRect, box: Rect, grows: Offset, alpha: Float) {
+private fun DrawScope.shadow(glass: Rim, box: Rect, grows: Offset, alpha: Float) {
     Programs.shadow.outline(glass, box.center, density, grows)
     val shadow =
         box.translate(0f, 8.dp.toPx() * grows.y).inflate(48.dp.toPx() * maxOf(grows.x, grows.y))
@@ -342,7 +337,7 @@ internal inline fun DrawScope.placed(at: Offset, grows: Offset, what: DrawScope.
     translate(at.x, at.y) { scale(grows.x, grows.y, Offset.Zero, what) }
 
 /** How much wider and how much taller [box] is than this. */
-internal fun RoundRect.grows(box: Rect) = Offset(box.width / width, box.height / height)
+internal fun Size.grows(box: Rect) = Offset(box.width / width, box.height / height)
 
 private operator fun Offset.times(by: Offset) = Offset(x * by.x, y * by.y)
 
@@ -380,21 +375,17 @@ private object Programs {
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun RuntimeShader.outline(
-    glass: RoundRect,
+    glass: Rim,
     middle: Offset,
     density: Float,
     grows: Offset,
 ) {
     setFloatUniform("dp", density * grows.x, density * grows.y)
     setFloatUniform("middle", middle.x, middle.y)
-    setFloatUniform("size", glass.width / density, glass.height / density)
-    setFloatUniform(
-        "corners",
-        glass.topLeftCornerRadius.x / density,
-        glass.topRightCornerRadius.x / density,
-        glass.bottomRightCornerRadius.x / density,
-        glass.bottomLeftCornerRadius.x / density,
-    )
+    val (width, height) = glass.size
+    setFloatUniform("size", width / density, height / density)
+    setFloatUniform("corner", glass.corner / density, glass.begins / density)
+    setFloatUniform("circle", glass.round(width), glass.round(height))
 }
 
 /** Tells a program the tint of the glass, which is its [fill], in its [tone]. */
@@ -417,7 +408,8 @@ private const val EDGE =
     uniform float2 dp;
     uniform float2 middle;
     uniform float2 size;
-    uniform float4 corners;
+    uniform float2 corner; // its radius, and how far along a side a soft one begins
+    uniform float2 circle; // how much of a circle it is along the width and the height
 
     float luma(float3 color) {
         return dot(color, float3(0.2126, 0.7152, 0.0722));
@@ -425,13 +417,22 @@ private const val EDGE =
 
     // The way out over the nearest edge, and the depth below it.
     float3 edge(float2 at) {
-        float2 side = at.x < 0 ? corners.xw : corners.yz;
-        float round = at.y < 0 ? side.x : side.y;
-        float2 past = abs(at) - size / 2 + round;
-        bool corner = min(past.x, past.y) > 0;
-        float away = corner ? length(past) : max(past.x, past.y);
-        float2 way = corner ? past / away : past.x > past.y ? float2(1, 0) : float2(0, 1);
-        return float3(way * sign(at), round - away);
+        float2 side = abs(at) - size / 2;
+        float2 past = side + mix(corner.y, corner.x, max(circle.x, circle.y));
+        // In the middle the way is that over the nearer side.
+        float2 way = normalize(max(past, past.x > past.y ? float2(0.0001, 0) : float2(0, 0.0001)));
+        float depth = corner.x - length(max(side + corner.x, 0));
+        if (min(circle.x, circle.y) < 1) {
+            float2 v = max(side / corner.y + 1, 0);
+            float far = length(v);
+            float t = min(v.x, v.y) / max(max(v.x, v.y), 0.0001);
+            float bends = (((3.15600991 - 0.926054 * t) * t - 3.64122009) * t + 1.26803005) * t
+                + 0.26853099;
+            float soft = corner.y * (1 / (1 - t * t * min(far, 1) * bends) - far);
+            float across = clamp(v.x > v.y ? 1.5 - t : t - 0.5, 0, 1);
+            depth = mix(soft, depth, mix(circle.x, circle.y, across));
+        }
+        return float3(way * sign(at), depth - min(max(past.x, past.y), 0));
     }
 
     // How far the shorter side is from one length to another.
