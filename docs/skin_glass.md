@@ -6,17 +6,17 @@ The skin of Apple's glass. All that floats or opens over a page is glass. The wo
 
 Glass is one [material](ui_skin.md#purpose) for every size and every rounded shape. It shows the page below it, blurred, bent at the edge and in other colors, with a line of light along the edge. All that differs at rest between a small and a large piece follows from its shorter side. Under a finger it [lights up and swells](#under-a-finger).
 
-| Surface                                              | Is                                                                                                                          |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| The tab bar, which floats as a capsule               | Glass                                                                                                                       |
-| A list that [floats](ui_spec.md#purpose) over a page | Glass, in the plain skin's shape                                                                                            |
-| A button that floats, or is in the header            | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                       |
-| The chosen tab                                       | The glass below it in other colors, so no second glass                                                                      |
-| A sheet, a dialog, a menu, a notice                  | Glass, in the plain skin's shape and travel. What opens over a sheet has the surface of the page, so no glass lies on glass |
-| The bar of the header                                | None, so that its buttons are glass over the [edge of the page](glass_buttons.md#the-edge-of-the-page)                      |
-| A button that scrolls with its page                  | The plain skin's                                                                                                            |
-| Rows, tiles and the page                             | Never glass, because they are the content                                                                                   |
-| The thumb of a switch or a slider on the page        | [Clear glass](glass_controls.md#under-a-finger) while it is held                                                            |
+| Surface                                              | Is                                                                                                                                        |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| The tab bar, which floats as a capsule               | Glass                                                                                                                                     |
+| A list that [floats](ui_spec.md#purpose) over a page | Glass, in the plain skin's shape                                                                                                          |
+| A button that floats, or is in the header            | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                                     |
+| The chosen tab                                       | The glass below it in other colors, so no second glass. Under a finger a [lens](glass_controls.md#the-mark-of-the-tab-bar) of clear glass |
+| A sheet, a dialog, a menu, a notice                  | Glass, in the plain skin's shape and travel. What opens over a sheet has the surface of the page, so no glass lies on glass               |
+| The bar of the header                                | None, so that its buttons are glass over the [edge of the page](glass_buttons.md#the-edge-of-the-page)                                    |
+| A button that scrolls with its page                  | The plain skin's                                                                                                                          |
+| Rows, tiles and the page                             | Never glass, because they are the content                                                                                                 |
+| The thumb of a switch or a slider on the page        | [Clear glass](glass_controls.md#under-a-finger) while it is held                                                                          |
 
 Its six text styles have the [sizes, line heights and weights of iOS](#the-text-styles), in a [font](#the-font) that is like Apple's.
 
@@ -47,7 +47,7 @@ The third step is clipped to the glass, or Android runs the program over the who
 
 The edge light recolors what is ready below it. That is the color the program has just worked out for the same pixel, so the light needs no pass and no reading of its own. It needs the full size, because its line is 1 wide.
 
-The mark of the chosen tab is no pass. It recolors the glass below it by blending. A mark that reads the glass as a layer makes the program run twice in a frame.
+The mark of the chosen tab is no pass at rest. It recolors the glass below it by blending. A mark that reads the glass as a layer makes the program run twice in a frame.
 
 ### Under a finger
 
@@ -58,6 +58,7 @@ The skin says once which glass answers. No screen and no element does it by itse
 | What floats, the tab bar, a sheet, a dialog | Both lights and the swelling, as one piece                                                  | 2.11.1, 2.11.19  |
 | A menu                                      | The light around the finger, at half strength                                               | "Which surfaces" |
 | A notice                                    | Nothing                                                                                     | "Which surfaces" |
+| A tab                                       | Nothing. The [mark](glass_controls.md#the-mark-of-the-tab-bar) of the bar answers           | 2.16.4           |
 | A thing on what floats                      | In light 0.75 of it is left at once, and it is back after 0.47 s. In dark it stays as it is | 2.11.19, 2.11.20 |
 
 The surface watches the finger from its `rest`, and keeps what it did in its node. Only the first finger counts until all are up. A touch that becomes a scroll goes on as a press.
@@ -149,7 +150,7 @@ Each of these has the plainest value until it is known:
 - The lights take the brightness behind the glass as unknown (G34).
 - A group of buttons at the bottom answers as one in the bar at the top (G36), and a notice as a banner (G38).
 - What floats dims its things like the words of one glass button. An icon among several may dim to 0.2 in light and 0.4 in dark (2.11.19, G35).
-- How a row and a tab on glass dim is not known. Here they do as a button.
+- How a row on glass dims is not known. Here it does as a button.
 - The dimming ends when the finger slides off. In dark Apple mixes a tenth of white into the words, which is left out here.
 - A thing on a sheet, a dialog or a menu has the touch of the plain skin besides the light.
 - A new press goes on from the place and speed of the last one (G40).

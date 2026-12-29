@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -232,14 +233,20 @@ object GlassSkin : Skin by Plain {
         val material =
             when {
                 // The buttons of the header are glass, which shows only what lies behind the bar.
-                kind == Kind.Bar && !tabs -> null
-                tabs && context.selected -> Chosen
+                kind == Kind.Bar -> if (tabs) recipe.material else null
+                tabs -> Bare
                 kind == Kind.Menu && recipe.material == materials.opened -> glows
                 kind == Kind.Notice -> still
                 else -> recipe.material
             }
         return recipe.copy(material, if (tabs) CircleShape else recipe.shape)
     }
+
+    override fun Modifier.mark(
+        goal: () -> Rect?,
+        held: () -> Boolean,
+        appearance: Appearance,
+    ) = then(Mark(goal, held, appearance))
 
     override fun Modifier.fade(
         top: () -> Dp,

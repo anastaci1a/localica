@@ -5,6 +5,7 @@ import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -58,6 +59,17 @@ interface Skin {
         bottom: () -> Dp,
         scroll: ScrollableState,
         tone: Tone,
+    ): Modifier = this
+
+    /**
+     * Marks the chosen one of the tabs that this draws. The [goal] is the box of that tab, or where
+     * a finger wants the mark as long as it is [held]. By default only the recipe of a tab says
+     * which one is chosen. See docs/ui_skin.md.
+     */
+    fun Modifier.mark(
+        goal: () -> Rect?,
+        held: () -> Boolean,
+        appearance: Appearance,
     ): Modifier = this
 }
 

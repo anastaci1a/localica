@@ -4,18 +4,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -68,41 +64,6 @@ import io.github.anastaci1a.localica.ui.spec.TabBar
 import io.github.anastaci1a.localica.ui.spec.Tapped
 import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
-
-/**
- * A toolbar or a tab bar on [surface]. What does not fit continues on the next line, but not in a
- * bar that floats. Tabs share the width, or are all as wide as the widest needs where the skin's
- * bar is no wider than they.
- */
-@Composable
-internal fun Strip(group: Group, surface: Material, stage: Stage) {
-    val spacing = stage.skin.spacing
-    val tabs = spacing.tabs.takeIf { group is TabBar }
-    val hugs = tabs != null && group.elements.size <= tabs.hugged
-    val gap = Arrangement.spacedBy(tabs?.gap ?: spacing.gap)
-    val inset = Modifier.padding(tabs?.inset ?: 0.dp)
-    val elements: @Composable RowScope.() -> Unit = {
-        val (kind, share) =
-            if (tabs == null) GroupKind.Toolbar to Modifier
-            else {
-                val width = if (hugs) tabs.least.width else 0.dp
-                GroupKind.TabBar to Modifier.weight(1f).sizeIn(width, tabs.least.height)
-            }
-        for (at in group.elements.indices) {
-            key(group.elements[at].id) {
-                Box(share, propagateMinConstraints = true) {
-                    ElementView(group, at, Context(kind, surface), stage)
-                }
-            }
-        }
-    }
-    when {
-        hugs -> Row(inset.width(IntrinsicSize.Max), gap, content = elements)
-        // A FlowRow rounds a gap below zero in two ways, and leaves pixels over at the end.
-        tabs?.margin != null -> Row(inset, gap, content = elements)
-        else -> FlowRow(inset, gap, Arrangement.spacedBy(spacing.gap)) { elements() }
-    }
-}
 
 /** The places of buttons, cut into surfaces: each that is [alone], and each run between them. */
 internal fun pieces(alone: List<Boolean>): List<IntRange> {

@@ -26,6 +26,7 @@ import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.Ref
+import androidx.compose.ui.node.TraversableNode
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -132,7 +133,11 @@ internal data class Finger(val press: Ref<Press>, val answer: (Size) -> Answer) 
  * strength of the [broad] light, and the [lights] around this finger and the ones before it. The
  * node holds it, so the skin holds nothing (P2.3).
  */
-internal class Press(var answer: (Size) -> Answer) : DelegatingNode() {
+internal class Press(var answer: (Size) -> Answer) : DelegatingNode(), TraversableNode {
+    override val traverseKey = Press
+
+    /** What the glass draws above its lights. */
+    val marks = mutableSetOf<Marked>()
     val box = Animatable(Rect.Zero, Rect.VectorConverter)
     val broad = Animatable(0f)
     val lights = mutableStateListOf<Light>()
@@ -178,6 +183,8 @@ internal class Press(var answer: (Size) -> Answer) : DelegatingNode() {
         launch { light.strength.animateTo(strength, leaves) }
         launch { light.scale.animateTo(scale, leaves) }
     }
+
+    companion object
 }
 
 /**
@@ -198,16 +205,20 @@ internal fun Answer.edges(size: Size, travel: Offset, inside: Offset, density: F
 private const val LEFT = 0.75f
 
 /**
- * How a thing on glass answers a press: in light it dims at once, and is back a moment after. The
- * glass below it does the rest. What is no press it answers as in the plain skin.
+ * How a thing on glass answers a press: in light it dims at once to what is [left], and is back a
+ * moment after. The glass below it does the rest. What is no press it answers as in the plain skin.
  */
-internal data class Dims(private val appearance: Appearance) : IndicationNodeFactory {
+internal data class Dims(private val appearance: Appearance, private val left: Float = LEFT) :
+    IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode =
-        Dimmed(interactionSource, appearance)
+        Dimmed(interactionSource, appearance, left)
 }
 
-private class Dimmed(private val source: InteractionSource, private val appearance: Appearance) :
-    DelegatingNode(), LayoutModifierNode {
+private class Dimmed(
+    private val source: InteractionSource,
+    private val appearance: Appearance,
+    private val left: Float,
+) : DelegatingNode(), LayoutModifierNode {
     private val alpha = Animatable(1f)
 
     init {
@@ -222,7 +233,7 @@ private class Dimmed(private val source: InteractionSource, private val appearan
         coroutineScope.launch {
             source.interactions.filterIsInstance<PressInteraction>().collect {
                 if (it is PressInteraction.Press)
-                    alpha.snapTo(if (appearance.tone == Tone.Dark) 1f else LEFT)
+                    alpha.snapTo(if (appearance.tone == Tone.Dark) 1f else left)
                 else launch { alpha.animateTo(1f, tween(durationMillis = 470)) }
             }
         }

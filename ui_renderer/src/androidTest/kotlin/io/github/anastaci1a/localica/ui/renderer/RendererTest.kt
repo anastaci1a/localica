@@ -339,6 +339,37 @@ class BarsTest : Shown() {
     }
 
     @Test
+    fun aFingerChoosesTheTabWhereItLiftsAndACancelledOneChoosesNone() {
+        show({ GlassSkin }) { tabs("One", page()) }
+        val apart = (bounds("The second tab").left - bounds("One").left).value.roundToInt()
+        fun assertChosen(
+            tab: String?,
+            from: String,
+            x: Int,
+            y: Int = 0,
+            end: TouchInjectionScope.() -> Unit = { up() },
+        ) {
+            touch(from) {
+                down(center)
+                move(x, y)
+                end()
+            }
+            assertEquals(listOfNotNull(tab).map { Tapped(Id(it)) }, events.toList())
+            events.clear()
+        }
+        assertChosen("The second tab", from = "One", apart, y = -200)
+        assertChosen("The second tab", from = "One", apart) {
+            move(apart, 0)
+            up()
+        }
+        assertChosen(null, from = "One", apart) { cancel() }
+        // The chosen one again, by a tap alone.
+        assertChosen("One", from = "One", 3)
+        assertChosen(null, from = "One", 5)
+        assertChosen(null, from = "The second tab", -apart)
+    }
+
+    @Test
     fun theOneTitleAndItsSurfaceMoveWithThePageAndDockInTheBar() {
         // A long title beside no button, then a short one beside a few lines of them, right to
         // left.

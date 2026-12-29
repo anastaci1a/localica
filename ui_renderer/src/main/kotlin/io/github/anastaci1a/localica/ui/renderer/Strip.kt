@@ -1,0 +1,145 @@
+package io.github.anastaci1a.localica.ui.renderer
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.GroupKind
+import io.github.anastaci1a.localica.ui.skin.Material
+import io.github.anastaci1a.localica.ui.spec.Group
+import io.github.anastaci1a.localica.ui.spec.Id
+import io.github.anastaci1a.localica.ui.spec.Pick
+import io.github.anastaci1a.localica.ui.spec.TabBar
+import io.github.anastaci1a.localica.ui.spec.Tapped
+import io.github.anastaci1a.localica.ui.spec.Toolbar
+import kotlin.math.abs
+
+/**
+ * A toolbar or a tab bar on [surface]. What does not fit continues on the next line, but not in a
+ * bar that floats. Tabs share the width, or are all as wide as the widest needs where the skin's
+ * bar is no wider than they.
+ */
+@Composable
+internal fun Strip(group: Group, surface: Material, stage: Stage) {
+    val spacing = stage.skin.spacing
+    val tabs = spacing.tabs.takeIf { group is TabBar }
+    val hugs = tabs != null && group.elements.size <= tabs.hugged
+    val gap = Arrangement.spacedBy(tabs?.gap ?: spacing.gap)
+    val boxes = remember { mutableStateMapOf<Id, Rect>() }
+    val inset = if (group is TabBar) Modifier.chosen(group, boxes, stage) else Modifier
+    val elements: @Composable RowScope.() -> Unit = {
+        val (kind, share) =
+            if (tabs == null) GroupKind.Toolbar to Modifier
+            else {
+                val width = if (hugs) tabs.least.width else 0.dp
+                GroupKind.TabBar to Modifier.weight(1f).sizeIn(width, tabs.least.height)
+            }
+        for (at in group.elements.indices) {
+            key(group.elements[at].id) {
+                val id = group.elements[at].id
+                val lies = share.onPlaced { boxes[id] = it.boundsInParent() }
+                Box(lies, propagateMinConstraints = true) {
+                    ElementView(group, at, Context(kind, surface), stage)
+                }
+            }
+        }
+    }
+    when {
+        hugs -> Row(inset.width(IntrinsicSize.Max), gap, content = elements)
+        // A FlowRow rounds a gap below zero in two ways, and leaves pixels over at the end.
+        tabs?.margin != null -> Row(inset, gap, content = elements)
+        else -> FlowRow(inset, gap, Arrangement.spacedBy(spacing.gap)) { elements() }
+    }
+}
+
+/** Lets a finger choose a tab of [bar], whose [boxes] lie inside this, and the skin mark it. */
+@Composable
+private fun Modifier.chosen(bar: TabBar, boxes: Map<Id, Rect>, stage: Stage): Modifier {
+    val tabs by rememberUpdatedState(bar.elements)
+    val hears by rememberUpdatedState(stage.onEvent)
+    var held by remember { mutableStateOf<Rect?>(null) }
+    val inset = stage.skin.spacing.tabs.inset
+    val goal = { held ?: tabs.find { it.selected }?.let { boxes[it.id] } }
+    return with(stage.skin) { padding(inset).mark(goal, { held != null }, stage.appearance) }
+        .pointerInput(boxes, inset) {
+            chooses(inset, { tabs.map { it to boxes.getValue(it.id) } }, { held = it }) { tab ->
+                // One that is gone does nothing (P6.1).
+                if (tabs.any { it.id == tab.id }) hears(Tapped(tab.id))
+            }
+        }
+}
+
+private const val MIDDLE = 0.5f
+
+// How far a finger on the chosen tab goes at most to tap it.
+private val still = 4.dp
+
+/**
+ * A finger on one of the [tabs] takes their mark along from its first sample on, as far as [inset]
+ * beyond them, and the tab below it is [tapped] when it lifts. Only its way sideways counts. The
+ * tabs still see it, and only the lift is taken from them.
+ */
+private suspend fun PointerInputScope.chooses(
+    inset: Dp,
+    tabs: () -> List<Pair<Pick, Rect>>,
+    moves: (Rect?) -> Unit,
+    tapped: (Pick) -> Unit,
+) = awaitEachGesture {
+    val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
+    val from = down.position
+    // Where two lie over each other, the chosen one.
+    fun under(x: Float) =
+        tabs()
+            .filter { (_, box) -> x in box.left..box.right }
+            .minWithOrNull(compareBy({ abs(it.second.center.y - from.y) }, { !it.first.selected }))
+    var (tab, box) = under(from.x) ?: return@awaitEachGesture
+    var grip = (from.x - box.left) / box.width
+    var furthest = 0f
+    var change = down
+    try {
+        while (change.pressed) {
+            val x = change.position.x
+            furthest = maxOf(furthest, abs(x - from.x))
+            under(x)?.let { (next, its) ->
+                if (next.id != tab.id) grip = MIDDLE
+                tab = next
+                box = its
+            }
+            val rim = inset.toPx()
+            val left = (x - grip * box.width).coerceIn(-rim, size.width + rim - box.width)
+            moves(Rect(Offset(left, box.top), box.size))
+            change = awaitPointerEvent(PointerEventPass.Initial).changes.first { it.id == down.id }
+        }
+        // Taken away by the system, which says so with a lift.
+        if (!change.isConsumed && (!tab.selected || furthest < still.toPx())) tapped(tab)
+        change.consume()
+    } finally {
+        moves(null)
+    }
+}

@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -19,7 +18,6 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.boundingRect
 import androidx.compose.ui.geometry.minDimension
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -40,7 +38,9 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.unit.roundToIntSize
 import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -88,24 +88,13 @@ internal object Floating : Glass(::swells) {
         else Dims(appearance)
 }
 
-/**
- * What marks the chosen tab: the glass below it in other colors. It is no glass. It is laid on what
- * is there, so it needs no layer and nothing is drawn again for it.
- */
-internal object Chosen : Material by Floating {
+/** What a tab lies on. It is no glass and does not dim, because the [Mark] answers the finger. */
+internal object Bare : Material by Floating {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
-        clip(shape).drawBehind {
-            if (appearance.tone == Tone.Dark) drawRect(lift, blendMode = BlendMode.Plus)
-            else {
-                drawRect(contrast, blendMode = BlendMode.Overlay)
-                drawRect(dim, blendMode = BlendMode.Modulate)
-            }
-        }
-}
+        clip(shape)
 
-private val lift = Color(red = 0.129f, green = 0.129f, blue = 0.129f)
-private val contrast = Color(red = 0.3925f, green = 0.3925f, blue = 0.3925f)
-private val dim = Color(red = 0.93f, green = 0.93f, blue = 0.93f)
+    override fun touch(appearance: Appearance): Indication = Dims(appearance, left = 1f)
+}
 
 // The densities between which the blur was fitted, and the radius in the middle.
 private const val MIDDLE = 2.625f
@@ -118,6 +107,10 @@ private const val LARGEST = 160f
 
 // Clear glass of any size blurs as if it had grown so far.
 private const val CLEAR = 0.25f
+
+// The bend of a thumb, as shares of its shorter side.
+private const val HIGH = 0.18f
+private const val FAR = -0.5f
 
 // How far beyond itself glass shows the page: by the outer bend, as a share of the shorter side,
 // and by the blur, in its radii.
@@ -148,7 +141,8 @@ private fun blur(density: Float, grown: Float): Float {
  * [Pane].
  *
  * The glass and what lies on it are drawn as large as the [press] has made them. Only while that
- * has lights, both go into one more layer, which a second program lights.
+ * has lights, both go into one more layer, which a second program lights. The lens of a [Mark] lies
+ * above them.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun Modifier.glass(
@@ -163,6 +157,7 @@ private fun Modifier.glass(
         .drawWithCache {
             val pane = Pane(this, appearance, tint)
             val lit = obtainGraphicsLayer()
+            val lens by lazy { Pane(this, appearance) }
             onDrawWithContent {
                 val outline = shape.createOutline(size, layoutDirection, this)
                 // Without a size it is not rounded.
@@ -180,27 +175,28 @@ private fun Modifier.glass(
                 if (seen.isEmpty) return@onDrawWithContent drawContent()
                 if (appearance.tone == Tone.Light) shadow(glass, box, grows)
                 val alone = pane.run { recorded(glass, box, at, seen) }
+                fun DrawScope.moved(what: DrawScope.() -> Unit) =
+                    translate(origin.x, origin.y) { scale(grows.x, grows.y, Offset.Zero, what) }
                 val all: DrawScope.() -> Unit = {
                     alone()
-                    translate(origin.x, origin.y) {
-                        scale(grows.x, grows.y, Offset.Zero) {
-                            this@onDrawWithContent.drawContent()
-                        }
-                    }
+                    moved { this@onDrawWithContent.drawContent() }
                 }
                 val finger = press.value
-                if (finger == null || finger.lights.isEmpty()) return@onDrawWithContent all()
-                val cut = box.inflate(1f).roundToIntRect()
-                val corner = cut.topLeft.toOffset()
-                lit.renderEffect =
-                    finger.lit(
-                        appearance.tone,
-                        minOf(SPREAD * rest.minDimension / density, WIDEST),
-                    ) {
-                        outline(glass, origin + it * grows - corner, density, grows)
-                    }
-                lit.record(cut.size) { translate(-corner.x, -corner.y) { all() } }
-                translate(corner.x, corner.y) { drawLayer(lit) }
+                if (finger == null || finger.lights.isEmpty()) all()
+                else {
+                    val cut = box.inflate(1f).roundToIntRect()
+                    val corner = cut.topLeft.toOffset()
+                    lit.renderEffect =
+                        finger.lit(
+                            appearance.tone,
+                            minOf(SPREAD * rest.minDimension / density, WIDEST),
+                        ) {
+                            outline(glass, origin + it * grows - corner, density, grows)
+                        }
+                    lit.record(cut.size) { translate(-corner.x, -corner.y) { all() } }
+                    translate(corner.x, corner.y) { drawLayer(lit) }
+                }
+                moved { for (mark in finger?.marks.orEmpty()) mark.run { lens(lens) } }
             }
         }
 }
@@ -246,22 +242,40 @@ internal class Pane(
                     drawLayer(appearance.behind)
                 }
             }
+            if (ground != null) drawRect(Color.White, alpha = 0.1f)
         }
-        val offset = seen.topLeft.toOffset() - at
+        val clear = if (ground == null) Offset.Zero else Offset(HIGH, FAR)
+        return shown(glass, box, seen.toRect().translate(-at), clear) {
+            scale(scale = 2f, Offset.Zero) { drawLayer(copy) }
+        }
+    }
+
+    /**
+     * The glass over [content], which fills [seen]. It is [clear] if it has a bend that is so high
+     * and so far, as shares of its shorter side, and then what lies below shows between the
+     * content.
+     */
+    fun DrawScope.shown(
+        glass: RoundRect,
+        box: Rect,
+        seen: Rect,
+        clear: Offset,
+        content: DrawScope.() -> Unit,
+    ): DrawScope.() -> Unit {
         val grows = Offset(box.width / glass.width, box.height / glass.height)
-        Programs.glass.outline(glass, box.center - offset, density, grows)
-        Programs.glass.setFloatUniform("seen", seen.width.toFloat(), seen.height.toFloat())
+        Programs.glass.outline(glass, box.center - seen.topLeft, density, grows)
+        Programs.glass.setFloatUniform("seen", seen.width, seen.height)
         Programs.glass.setIntUniform("dark", if (appearance.tone == Tone.Dark) 1 else 0)
-        Programs.glass.setIntUniform("clear", if (ground == null) 0 else 1)
+        Programs.glass.setFloatUniform("clear", clear.x, clear.y)
         Programs.glass.setFloatUniform("tint", tint.red, tint.green, tint.blue, tint.alpha)
         whole.renderEffect =
             RenderEffect.createRuntimeShaderEffect(Programs.glass, "blurred")
                 .asComposeRenderEffect()
-        whole.record(seen.size) { scale(scale = 2f, Offset.Zero) { drawLayer(copy) } }
+        whole.record(seen.size.roundToIntSize(), content)
         return {
             // Android runs the program only as far as the clip.
             clipRect(box.left, box.top, box.right, box.bottom) {
-                translate(offset.x, offset.y) { drawLayer(whole) }
+                translate(seen.left, seen.top) { drawLayer(whole) }
             }
         }
     }
@@ -275,7 +289,7 @@ private fun DrawScope.shadow(glass: RoundRect, box: Rect, grows: Offset) {
     drawRect(ShaderBrush(Programs.shadow), shadow.topLeft, shadow.size)
 }
 
-private operator fun Offset.times(by: Offset) = Offset(x * by.x, y * by.y)
+internal operator fun Offset.times(by: Offset) = Offset(x * by.x, y * by.y)
 
 /**
  * The lights of this finger and of those before it, each around the place that [outline] tells the
@@ -379,7 +393,7 @@ private const val GLASS =
     uniform shader blurred;
     uniform float2 seen;
     uniform int dark;
-    uniform int clear;
+    uniform float2 clear;
     uniform float4 tint;
 
     // The tones of the tint: the brighter the glass is without it, the brighter they are.
@@ -399,8 +413,8 @@ private const val GLASS =
     }
 
     // Beyond the window there is nothing, so its last pixel goes on.
-    float3 behind(float2 pixel) {
-        return blurred.eval(clamp(pixel, float2(0.5), seen - 0.5)).rgb;
+    float4 behind(float2 pixel) {
+        return blurred.eval(clamp(pixel, float2(0.5), seen - 0.5));
     }
 
     half4 main(float2 pixel) {
@@ -414,15 +428,18 @@ private const val GLASS =
         float least = min(size.x, size.y);
         float2 high = float2(min(0.25 * least, 20), 0.125 * least);
         float2 far = float2(-min(0.8 * least, 60), 0.2 * least);
-        if (clear == 1) { high.x = 0.18 * least; far.x = -0.5 * least; }
+        if (clear.x > 0) { high.x = clear.x * least; far.x = clear.y * least; }
         float2 t = clamp(depth / high, 0, 1);
         float2 bend = far * (1 - sqrt(t * (2 - t)));
         float2 outward = way * dp;
-        float3 color = behind(pixel + bend.x * outward);
+        float4 found = behind(pixel + bend.x * outward);
+        float3 color = found.rgb;
 
-        if (clear == 1) color = 0.1 + 0.9 * color;
-        else {
-            color = mix(color, behind(pixel + bend.y * outward), 0.3);
+        if (clear.x > 0) {
+            // What shows through is about as bright as the tone.
+            color = found.rgb + (1 - found.a) * (dark == 1 ? 0.0 : 1.0);
+        } else {
+            color = mix(color, behind(pixel + bend.y * outward).rgb, 0.3);
             color = 0.6 * color
                 + (dark == 1 ? 0.12 - 0.36 * luma(color) : 0.7 - 0.282 * luma(color));
         }
@@ -440,12 +457,14 @@ private const val GLASS =
         float wide = cos(mix(1.5707963, 2.7925268, grown(166, 201.3)));
         float along = dot(way, float2(0.7071));
         float light = (max(along - wide, 0) + max(-along - wide, 0)) / (1 - wide);
-        if (clear == 1 && along < 0) lit = 0.2 + 0.3 * y + 1.2 * (color - y);
-        else if (clear == 1) {
+        if (clear.x > 0 && along < 0) lit = 0.2 + 0.3 * y + 1.2 * (color - y);
+        else if (clear.x > 0) {
             lit = dark == 1 ? 0.75 + 0.5 * y + 1.5 * (color - y) : float3(1);
             light /= 2;
         }
-        color = mix(color, clamp(lit, 0, 1), line * light);
+        lit = clamp(lit, 0, 1);
+        if (clear.x > 0) return half4(mix(found, float4(lit, 1), line * light) * inside);
+        color = mix(color, lit, line * light);
         return half4(half3(color * inside), inside);
     }
     """

@@ -30,6 +30,8 @@ A surface is drawn for an `Appearance`. It says what the phone is set to, and ha
 
 A tab bar reaches the edges of the window. With a `margin` in `spacing.tabs` it floats: it ends that far from them, in the middle, is as wide as its tabs need, and keeps them on one line. The page runs under it either way.
 
+What marks the chosen tab is up to the skin, which gets its place in `mark`. The renderer gives the box of that tab there, or where a finger takes the mark. A skin that does not use it marks the tab by its recipe, as the plain one does.
+
 Buttons in the header lie as `spacing.header` says, and those that float over a page as `spacing.floats` does. In the header they lie on the surface of its bar, if it has one.
 
 Else they lie on the page, as those that float do. One whose recipe has a `material` on `floating` lies on that alone. The others next to each other share one surface, that of `Float`. So the skin alone says which belong together, and in the default recipe all of a toolbar do.
