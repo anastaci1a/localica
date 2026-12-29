@@ -24,7 +24,7 @@ import io.github.anastaci1a.localica.ui.skin.Way
 
 /** How an alert and what dims the page below it come and go. */
 internal object Alerts : Motion by PlainSkin.motion {
-    override fun <T> move(): FiniteAnimationSpec<T> = swing(damping = 1f, response = 0.275f)
+    override fun <T> move(): FiniteAnimationSpec<T> = calm()
 }
 
 /** The material that [of] makes for a goal. It fades in its place, on the spring of [Alerts]. */

@@ -34,11 +34,14 @@ import kotlin.math.sign
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-// The source of every value here is in docs/skin_glass.md.
+// The source of every value here is in docs/skin_glass.md, and of an alert in docs/glass_alert.md.
 
 /** iOS names a spring by its damping and its [response] in seconds. */
-internal fun <T> swing(damping: Float, response: Float): SpringSpec<T> =
+internal fun <T> swing(damping: Float = 1f, response: Float): SpringSpec<T> =
     spring(damping, (2 * PI.toFloat() / response).pow(2))
+
+/** The spring of an alert, and of the glass that comes with it. */
+internal fun <T> calm(): SpringSpec<T> = swing(response = 0.275f)
 
 /**
  * What follows a [goal] on the spring that [way] names for it, or is there at once without one. It
@@ -125,8 +128,8 @@ internal fun lights(size: Size): Answer =
     swells(size).copy(lift = 0f, broad = 0f, local = 0.5f, pull = Float.POSITIVE_INFINITY)
 
 // How a light comes, and how it spreads and leaves.
-private val comes = swing<Float>(damping = 1f, response = 0.1f)
-private val leaves = swing<Float>(damping = 1f, response = 0.5f)
+private val comes = swing<Float>(response = 0.1f)
+private val leaves = swing<Float>(response = 0.5f)
 
 // The travel after which it spreads.
 private val far = 50.dp
@@ -179,7 +182,7 @@ internal class Press(var answer: (Size) -> Answer, var goal: () -> Float) :
     override fun onAttach() {
         coroutineScope.launch {
             snapshotFlow { goal() }.first { it == 1f }
-            arrives.animateTo(1f, Alerts.move())
+            arrives.animateTo(1f, calm())
         }
     }
 

@@ -18,9 +18,13 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 // The source of every value here is in docs/glass_buttons.md.
+
+// Android blurs by this much of a radius, iOS by all of it.
+internal const val SOFTENS = 0.577f
 
 // How far below its place the small title comes from, and the blur it comes out of.
 private val lower = 15.dp
@@ -29,8 +33,8 @@ private val blur = 4.dp / SOFTENS
 // With less room than this the small title is gone.
 private val least = 75.dp
 
-private val comes = swing<Float>(damping = 1f, response = 0.45f)
-private val goes = swing<Float>(damping = 1f, response = 0.7f)
+private val comes = swing<Float>(response = 0.45f)
+private val goes = swing<Float>(response = 0.7f)
 private val fades = tween<Float>(durationMillis = 200)
 
 /**
@@ -48,6 +52,7 @@ internal fun start(words: Int, room: Int, bar: Int, least: Int): Int? {
  */
 internal data class Title(
     val small: Boolean,
+    val margin: Dp,
     val scroll: ScrollableState,
     val goal: () -> Float,
 ) : ModifierNodeElement<TitleNode>() {
@@ -91,7 +96,7 @@ internal class TitleNode(first: Title) : Modifier.Node(), LayoutModifierNode {
         val words = measurable.measure(constraints.copy(minWidth = 0))
         return layout(room, words.height) {
             val row = coordinates?.parentLayoutCoordinates?.size?.width ?: return@layout
-            val bar = row - GlassSkin.spacing.header.margin.roundToPx()
+            val bar = row - now.margin.roundToPx()
             val left = if (now.small) start(words.width, room, bar, least.roundToPx()) else 0
             if (left != null) words.placeRelativeWithLayer(left, 0) { show() }
         }

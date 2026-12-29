@@ -25,6 +25,7 @@ import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.toRect
+import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import kotlin.math.abs
 import kotlinx.coroutines.flow.collectLatest
@@ -39,8 +40,8 @@ private val dim = Color(red = 0.93f, green = 0.93f, blue = 0.93f)
 
 private val feel =
     Feel(
-        up = swing(damping = 1f, response = 0.25f),
-        down = swing(damping = 1f, response = 0.25f),
+        up = swing(response = 0.25f),
+        down = swing(response = 0.25f),
         stretches = swing(damping = 0.9f, response = 0.5f),
         scales = 0.75f..1.15f,
         one = 2500,
@@ -113,7 +114,7 @@ internal class Marked(
                     words.record { this@onDrawWithContent.drawContent() }
                     two.record {
                         drawLayer(words)
-                        val (quiet, accent) = GlassSkin.colors.run { quiet to accent }
+                        val (quiet, accent) = PlainSkin.colors.run { quiet to accent }
                         drawRect(quiet.at(appearance.tone), blendMode = BlendMode.SrcIn)
                         pill(box, accent.at(appearance.tone), BlendMode.SrcIn)
                         pill(box, Color.Black.copy(alpha = glass(lift)), BlendMode.DstOut)
@@ -147,7 +148,7 @@ internal class Marked(
                     }
                 }
                 drawRect(
-                    GlassSkin.colors.accent.at(appearance.tone),
+                    PlainSkin.colors.accent.at(appearance.tone),
                     blendMode = BlendMode.SrcIn,
                 )
                 clipRect(bottom = seen.height) {

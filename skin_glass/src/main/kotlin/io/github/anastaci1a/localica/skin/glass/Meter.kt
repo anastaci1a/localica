@@ -41,6 +41,13 @@ private const val LATE = 1000L
 private const val WIDE = 64
 private const val HIGH = 16
 
+private const val RED = 0.2126f
+private const val GREEN = 0.7152f
+private const val BLUE = 0.0722f
+
+/** The brightness of a color as it is encoded. */
+internal fun luma(red: Float, green: Float, blue: Float) = RED * red + GREEN * green + BLUE * blue
+
 /**
  * Has the page of [view] [measured] now and then while the window draws, and once it rests. Both
  * come when Android's drawing thread has no frame to draw, so the page is not waited for.

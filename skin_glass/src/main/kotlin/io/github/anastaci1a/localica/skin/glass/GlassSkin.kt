@@ -71,9 +71,6 @@ private fun inter(
     )
 }
 
-// Android blurs by this much of a radius, iOS by all of it.
-internal const val SOFTENS = 0.577f
-
 /** The plain skin in Inter. */
 private object Plain : Skin by PlainSkin {
     override val text =
@@ -240,7 +237,7 @@ object GlassSkin : Skin by Plain {
 
     override val motion =
         object : Motion by PlainSkin.motion {
-            override fun <T> cross(): FiniteAnimationSpec<T> = swing(damping = 1f, response = 0.47f)
+            override fun <T> cross(): FiniteAnimationSpec<T> = swing(response = 0.47f)
         }
 
     // Not beside the skin: the file is ready before the text styles are.
@@ -289,7 +286,7 @@ object GlassSkin : Skin by Plain {
             val room =
                 if (small) padding(start = side, top = edge, bottom = edge)
                 else padding(start = side, end = side, bottom = 8.dp)
-            room.then(Title(small, scroll, goal))
+            room.then(Title(small, side, scroll, goal))
         }
 
     override fun Modifier.mark(

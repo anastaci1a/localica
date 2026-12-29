@@ -72,18 +72,11 @@ private val inside = 10.dp
 private val reach = 54.dp
 
 // How an edge comes and goes, by itself and under a finger.
-private val free = swing<Offset>(damping = 1f, response = 0.35f)
-private val touched = swing<Offset>(damping = 1f, response = 0.2f)
+private val free = swing<Offset>(response = 0.35f)
+private val touched = swing<Offset>(response = 0.2f)
 
 // How a bar turns with the page.
-private val turns = swing<Float>(damping = 1f, response = 0.6f)
-
-private const val RED = 0.2126f
-private const val GREEN = 0.7152f
-private const val BLUE = 0.0722f
-
-/** The brightness of a color as it is encoded. */
-internal fun luma(red: Float, green: Float, blue: Float) = RED * red + GREEN * green + BLUE * blue
+private val turns = swing<Float>(response = 0.6f)
 
 /**
  * Whether a page has the [veil] at a bar, not the shade, and whether the glass there is [light].

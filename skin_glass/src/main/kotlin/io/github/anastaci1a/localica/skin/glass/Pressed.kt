@@ -71,8 +71,8 @@ internal val row =
     )
 internal val menuRow =
     Pressed(
-        comes = swing(damping = 1f, response = 0.3f),
-        goes = swing(damping = 1f, response = 0.3f),
+        comes = swing(response = 0.3f),
+        goes = swing(response = 0.3f),
         gray = Shade(Color.Black.copy(alpha = 0.084f), Color.White.copy(alpha = 0.12f)),
         inset = 10.dp,
         corner = 22.dp,

@@ -183,7 +183,7 @@ private class Lifted(private val source: InteractionSource, appearance: Appearan
 private fun jump(from: Float) = keyframes {
     val spring =
         TargetBasedAnimation(
-            swing(damping = 1f, response = 0.5f),
+            swing(response = 0.5f),
             Float.VectorConverter,
             from,
             1f,
