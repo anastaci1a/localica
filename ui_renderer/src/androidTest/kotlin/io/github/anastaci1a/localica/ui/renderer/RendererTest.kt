@@ -1264,6 +1264,9 @@ class OpensTest : Shown() {
                 listOf(Kind.Sheet, Kind.Dialog, Kind.Notice).map { it to false } +
                     (Kind.Notice to true)) {
                 val name = "H $kind $room $answers".uppercase()
+                val text = ElementList(Id("Text"), texts(0..0))
+                val content = listOf(text, rows(1..2), buttons(listOf("OK")))
+                val shows = Screen(Id(name), name, content = content)
                 screen =
                     if (kind == Kind.Notice)
                         Screen(
@@ -1271,7 +1274,12 @@ class OpensTest : Shown() {
                             "Page",
                             notice = Notice(Id(name), name, answers = answers),
                         )
-                    else Screen(Id("page"), "Page", opens = opened(kind, name = name))
+                    else
+                        Screen(
+                            Id("page"),
+                            "Page",
+                            opens = if (kind == Kind.Sheet) Sheet(shows) else Dialog(shows),
+                        )
                 val node = compose.onNodeWithText(name, useUnmergedTree = true)
                 val pixels = node.captureToImage().toPixelMap()
                 val inked =
@@ -1295,6 +1303,14 @@ class OpensTest : Shown() {
                 // Final actions end a sheet and a dialog.
                 val asked = listOf(room, room, high, high).take(if (kind == Kind.Notice) 4 else 3)
                 for ((least, side) in asked.zip(rooms)) assertEquals(name, least, side.value, 1f)
+                if (kind == Kind.Notice) continue
+                fun between(upper: String, lower: String) =
+                    (bounds(lower).top - bounds(upper).bottom).value
+                val gap = PlainSkin.spacing.gap.value
+                assertEquals(gap, between(name, "Row 0"), 1f)
+                assertEquals(gap, between("List title", "Row 1"), 1f)
+                assertEquals(gap, between("Row 1", "Row 2"), 1f)
+                assertTrue(between("Row 2", "OK") > 2 * gap)
             }
         }
     }

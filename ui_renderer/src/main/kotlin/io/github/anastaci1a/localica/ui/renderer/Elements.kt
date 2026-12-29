@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
@@ -266,6 +267,14 @@ private fun Modifier.barred(id: Id, image: Image?, stage: Stage): Modifier {
         stage.skin.shapes.control,
         stage.skin.colors.fill.at(stage.appearance.tone),
     )
+}
+
+/** [words] as a title, with the room to their sides and below, which is less in what opens. */
+@Composable
+internal fun Title(words: String, lettering: Lettering, stage: Stage, modifier: Modifier) {
+    val below = stage.skin.spacing.run { if (stage.texts == null) edge else gap }
+    val room = modifier.padding(stage.room, 0.dp, stage.room, below)
+    Words(words, lettering, stage.appearance, room.semantics { heading() })
 }
 
 /** [words] in the color of the phone's tone. */

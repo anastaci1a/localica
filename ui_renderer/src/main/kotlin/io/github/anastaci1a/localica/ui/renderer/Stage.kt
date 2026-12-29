@@ -177,15 +177,16 @@ internal fun Modifier.room(
         else if (container == GroupKind.TabBar) spacing.tabs.edge else spacing.edge
     // A switch and a picture end below the words beside them.
     val low = last && (element is Switch || (element as? Action)?.image is Picture)
-    // No finger taps a text, so at an end it is only as high as its room asks.
-    val least = if (element is Text && (first != null || last)) 0.dp else spacing.touch
-    return heightIn(least)
+    // No finger taps a text, so in what opens it is only as high as its room asks, and what comes
+    // before it leaves the room above.
+    val close = element is Text && stage.texts != null
+    return heightIn(if (close) 0.dp else spacing.touch)
         .then(if (first != null && last) Modifier.wrapContentHeight() else Modifier)
         .paddingFromBaseline(
             first?.let { stage.room + it.capital() } ?: Dp.Unspecified,
             if (last) stage.room else Dp.Unspecified,
         )
-        .padding(side, spacing.gap, side, if (low) stage.room else spacing.gap)
+        .padding(side, if (close) 0.dp else spacing.gap, side, if (low) stage.room else spacing.gap)
 }
 
 /** The surface of [recipe]: its material, or its flat fill if it has none, or none at all. */

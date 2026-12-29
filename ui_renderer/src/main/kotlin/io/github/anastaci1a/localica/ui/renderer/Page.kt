@@ -12,8 +12,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Lettering
@@ -75,12 +73,7 @@ internal fun Page(
         for (group in content) {
             group.title?.let { words ->
                 line(group.id.value) {
-                    Words(
-                        words,
-                        heading,
-                        stage.appearance,
-                        it.padding(stage.room, skin.spacing.edge).semantics { heading() },
-                    )
+                    Title(words, heading, stage, it.padding(top = skin.spacing.edge))
                 }
             }
             if (group is Toolbar) {

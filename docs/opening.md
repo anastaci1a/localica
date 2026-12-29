@@ -72,13 +72,13 @@ $$
 
 - The radius is that of the two top corners. If they differ or have no fixed size, the room is the edge.
 - The font says how high its capitals are, so the room holds in every font and text size.
-- The title, a group's title, the words of a row, a switch and a slider all keep it. A row still answers a finger over its whole width.
-- Centered words keep at least this room at both sides.
+- Titles, the words of a row, a switch and a slider keep it, and centered words at least it. A row still answers a finger over its whole width.
 - The words of a notice look the same whether or not they answer a tap.
 - A button follows the corner itself (P2.9), so it stays an edge from the sides and the bottom.
 - A switch or a picture in the last row ends below the words beside it, so there the room lies below it.
 - A very large line can need more room above its letters than this. They then lie lower, and nothing is cut.
 - A row that can be tapped is at least `spacing.touch` high. If it is the only one, its words lie in the middle of that.
+- A text lies one `spacing.gap` below a title or another text, for they belong together. The room down to the final actions is larger.
 
 ## A notice
 
