@@ -69,6 +69,12 @@ internal val row =
                 Color(red = 58, green = 58, blue = 60),
             ),
     )
+internal val glassRow =
+    Pressed(
+        goes = swing(response = 0.3f),
+        ends = snap(),
+        gray = Shade(Color.Black.copy(alpha = 0.12f), Color.White.copy(alpha = 0.11f)),
+    )
 internal val menuRow =
     Pressed(
         comes = swing(response = 0.3f),

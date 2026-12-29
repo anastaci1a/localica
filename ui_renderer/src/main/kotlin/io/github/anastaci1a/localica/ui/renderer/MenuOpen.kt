@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
@@ -134,7 +135,8 @@ private fun Rows(menu: Opened, stage: Stage, lead: Lead, modifier: Modifier) {
     val leads = items.any { it.menu.isNotEmpty() }
     val (wide, tall) = with(LocalDensity.current) { lead.item.size.toDpSize() }
     val still = modifier.offset { IntOffset(0, (lead.item.top - lead.down.value).roundToInt()) }
-    Column(still.width(IntrinsicSize.Max).verticalScroll(lead.scroll)) {
+    val rows = still.width(IntrinsicSize.Max).verticalScroll(lead.scroll)
+    Column(rows.padding(vertical = stage.skin.spacing.menuEnds)) {
         for ((at, item) in items.withIndex()) {
             @Composable
             fun Cell(marked: Boolean) {

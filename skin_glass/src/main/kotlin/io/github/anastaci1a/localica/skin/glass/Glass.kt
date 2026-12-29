@@ -72,7 +72,7 @@ internal val Appearance.glassy
  */
 internal open class Glass(
     private val answer: ((Size) -> Answer)?,
-    private val pressed: Pressed = row,
+    private val pressed: Pressed = glassRow,
     private val goal: () -> Float = { 1f },
 ) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =

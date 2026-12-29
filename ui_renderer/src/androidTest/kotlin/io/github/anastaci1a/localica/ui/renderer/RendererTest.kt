@@ -211,6 +211,8 @@ private class Tagged(val own: Material, val tag: String) : Material by own {
  * Tags a tile, a thumb that is dragged, the track of a switch that is on, a bar, a mark, a notice.
  */
 internal object Marked : Skin by PlainSkin {
+    override val spacing = PlainSkin.spacing.copy(menuEnds = 10.dp)
+
     private class Mark(private val name: String) : Material by PlainSkin.materials.content {
         override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
             with(PlainSkin.materials.content) {
@@ -1238,6 +1240,7 @@ class OpensTest : Shown() {
         override val menu: Place,
         override val shapes: Shapes = PlainSkin.shapes,
     ) : Skin by PlainSkin {
+        override val spacing = Marked.spacing
         override val materials =
             PlainSkin.materials.run {
                 copy(opened = Tagged(opened, "thing"), veil = Tagged(veil, "veil"))
@@ -1586,6 +1589,8 @@ class OpensTest : Shown() {
                 val box = thing()
                 val beside = box.top >= by.bottom || box.bottom <= by.top
                 assertTrue("$name $box", beside)
+                assertEquals(10f, (bounds("Copy").top - box.top).value, 1f)
+                assertEquals(10f, (box.bottom - bounds("More").bottom).value, 1f)
                 // The button is at the end of the bar, and a row starts beyond the edge.
                 val left = (side == LayoutDirection.Ltr) != (name == "Bar")
                 val gap = if (left) box.left else right - box.right

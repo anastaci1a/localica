@@ -205,6 +205,7 @@ object GlassSkin : Skin by Plain {
             thumb = DpSize(38.dp, 25.dp),
             track = 6.dp,
             line = 7.dp,
+            menuEnds = 10.dp,
             ends = 0.dp,
             tabs =
                 Tabs(

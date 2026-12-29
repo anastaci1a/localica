@@ -13,7 +13,7 @@ Glass is one [material](ui_skin.md#purpose) for every size and every rounded sha
 | A button that floats, or is in the header            | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                                        |
 | The chosen tab                                       | The glass below it in other colors, so no second glass. Under a finger a [lens](glass_controls.md#the-mark-of-the-tab-bar) of clear glass    |
 | A dialog                                             | Glass, which lies and moves as [Apple's alert](glass_alert.md)                                                                               |
-| A sheet, a menu, a notice                            | Glass, in the plain skin's shape and travel, also over a sheet                                                                               |
+| A sheet, a menu, a notice                            | Glass, in the plain skin's shape and travel, also over a sheet. A menu leaves 10 free above and below its items (2.14.7)                     |
 | The bar of the header                                | None, so that its buttons and its [title](glass_buttons.md#the-title) lie over the [edge of the page](glass_buttons.md#the-edge-of-the-page) |
 | A button that scrolls with its page                  | The plain skin's, until it is [pressed](glass_presses.md)                                                                                    |
 | Rows, tiles and the page                             | Never glass, because they are the content                                                                                                    |
@@ -162,6 +162,8 @@ Each of these has the plainest value until it is known:
 - The limit is there for the [gray of a menu](glass_presses.md#what-is-open).
 - It costs a gray up to 17 of 255 in a menu, 12 on other large glass and 3 on a bar. Strong colors lose more.
 - Only glass in a [bar](glass_buttons.md#veil-or-shade) follows what lies below it. All other glass keeps the tone of the phone (G3).
+- The other distances in a menu are the renderer's, not Apple's (2.14.7). An item is 48 high, not 42, and its words are 18 from the sides, not 28.
+- Its baselines are 30 from the top, 22 apart and 18 from the bottom, where Apple's are 27, 19 and 15.
 - The corners are round, without Apple's smoothness.
 - Beyond the edge of the window there is nothing to bend, so the last pixel goes on.
 - The width of a label is that of its words here, not of Apple's button.

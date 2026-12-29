@@ -77,6 +77,7 @@ $$
 - A button follows the corner itself (P2.9), so it stays an edge from the sides and the bottom.
 - A switch or a picture in the last row ends below the words beside it, so there the room lies below it.
 - A very large line can need more room above its letters than this. They then lie lower, and nothing is cut.
+- A skin can leave `spacing.menuEnds` free above and below the rows of a menu. It scrolls with them.
 - A row that can be tapped is at least `spacing.touch` high. If it is the only one, its words lie in the middle of that.
 - A text lies one `spacing.gap` below a title or another text, for they belong together. The room down to the final actions is larger.
 
