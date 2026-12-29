@@ -175,7 +175,7 @@ The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb l
 | `Level`    | `spacing.track` | None                  |
 | `Progress` | `spacing.line`  | None                  |
 
-The track leaves `spacing.ends` free on both sides, half a thumb unless a skin says otherwise.
+The track leaves `spacing.ends` free on both sides, half a thumb unless a skin says less.
 
 The material of such a thumb is told of a drag while a finger has the thumb, and while a switch crosses. Its `touch` finds the track in `Appearance.behind`. This is so only on the page, because the thumb may become glass (P2.5).
 

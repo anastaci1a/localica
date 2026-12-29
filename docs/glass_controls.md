@@ -4,7 +4,7 @@ How a switch, a slider and the mark of the chosen tab look, as a part of the [gl
 
 ## The rule
 
-At rest nothing here is glass. A white pill lies on a flat track, in the switch and in the slider alike. The accent is the color of a switch that is on, and of a slider up to its thumb.
+At rest nothing here is glass. A white pill lies on a flat track, in the switch and in the slider alike. The accent is the color of a switch that is on, and of a slider up to the middle of its thumb.
 
 Under a finger the pill grows and turns into a lens of clear glass. The lens bends the track and its color, and stretches as the thumb gets faster. No light follows the finger (2.16.4). A switch that is tapped crosses as the same lens. When the finger is gone, the pill comes back.
 
@@ -108,7 +108,6 @@ These depart from iOS. The first two hold in every skin, by decision of the owne
 - A playback bar and the volume have no thumb. The round outline of the track cuts what fills it.
 - A finger that rests on a slider takes it, and a switch changes while it slides.
 - A slider has the thumb of a switch, which is 1 wider and 1 higher than its own (2.15.4). So a skin names one size.
-- What fills a slider ends at its share of the track, not in the middle of the thumb (2.15.6). The thumb covers that end.
 - The volume is 6 high like any slider, not 7 (2.15.8).
 - A control that is switched off fades color by color, not as one picture (2.15.9). So the track shows a little through the thumb.
 - A slider has no marks for its steps and no pictures at its ends (2.15.7).

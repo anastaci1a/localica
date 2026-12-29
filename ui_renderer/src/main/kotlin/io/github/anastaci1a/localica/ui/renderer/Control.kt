@@ -23,6 +23,8 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.spec.Changed
@@ -37,6 +39,9 @@ import kotlin.math.roundToInt
 
 /** Of the way of a thumb: less is a tap. */
 private const val HALF = 0.5f
+
+/** Of the values at each end: over them the color goes on to the end of the track. */
+private const val LAST = 0.02f
 
 /** Lets a finger move [element] from [place], and reports what it left. */
 @Composable
@@ -142,6 +147,8 @@ private fun Line(place: Float, context: Context, stage: Stage, modifier: Modifie
     val spacing = stage.skin.spacing
     val track = stage.skin.recipe(Kind.SliderTrack, context)
     val filled = stage.skin.recipe(Kind.SliderTrack, context.copy(selected = true))
+    val past = if (context.sort == Sort.Value) spacing.thumb.width / 2 - spacing.ends else 0.dp
+    val inset = inset(past, place)
     Box(
         Modifier.padding(horizontal = spacing.ends)
             .height(if (context.sort == Sort.Progress) spacing.line else spacing.track)
@@ -149,9 +156,22 @@ private fun Line(place: Float, context: Context, stage: Stage, modifier: Modifie
             .surface(track, stage.appearance)
             .fillMaxWidth()
     ) {
-        Box(Modifier.surface(filled, stage.appearance).fillMaxHeight().fillMaxWidth(place))
+        Box(
+            Modifier.padding(end = inset)
+                .surface(filled, stage.appearance)
+                .padding(start = inset)
+                .fillMaxHeight()
+                .fillMaxWidth(place)
+        )
     }
 }
+
+/**
+ * What the end of the color leaves out at both ends of the track: all that lies [past] the way of
+ * the thumb, and toward an end less and less.
+ */
+internal fun inset(past: Dp, place: Float): Dp =
+    past * (minOf(place, 1 - place) / LAST).coerceAtMost(1f)
 
 /** What a slider reports when it is set to [place]: nothing if it is described there. */
 internal fun Slider.setTo(place: Float): Event? =
