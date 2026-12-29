@@ -427,13 +427,29 @@ private const val GLASS =
     }
 
     // Beyond the window there is nothing, so its last pixel goes on.
-    float4 behind(float2 pixel) {
-        return blurred.eval(clamp(pixel, float2(0.5), seen - 0.5));
+    float3 behind(float2 pixel) {
+        return blurred.eval(clamp(pixel, float2(0.5), seen - 0.5)).rgb;
     }
 
     float bend(float depth, float high, float far) {
         float t = clamp(depth / high, 0, 1);
         return far * (1 - sqrt(t * (2 - t)));
+    }
+
+    // The colors split last. So each of their samples bends at its own place, and not outside.
+    float3 lens(float2 pixel) {
+        float3 near = edge((pixel - middle) / dp);
+        float least = min(size.x, size.y);
+        float inward = bend(near.z, clear.x * least, clear.y * least);
+        float2 bent = pixel + inward * near.xy * dp;
+        float2 ring = max(1 - (near.z - inward) / 10, 0) * dp;
+        float2 a = ring * float2(1, 0.333333);
+        float2 b = ring * float2(-0.333333, 1);
+        float3 color = clear.w > 0
+            ? behind(bent)
+            : 0.225 * (behind(bent + a) + behind(bent - a) + behind(bent + b) + behind(bent - b))
+                + 0.1;
+        return mix(behind(pixel), color, clamp(near.z * dp.y + 0.5, 0, 1));
     }
 
     half4 main(float2 pixel) {
@@ -449,8 +465,7 @@ private const val GLASS =
         float2 outward = way * dp;
         float3 color;
         if (clear.x > 0) {
-            float2 bent = pixel + bend(depth, clear.x * least, clear.y * least) * outward;
-            color = behind(bent).rgb;
+            color = lens(pixel);
             float split = 1 - depth / (0.2 * least);
             if (split > 0) {
                 // Mostly along the edge, and longer along the longer side.
@@ -461,7 +476,7 @@ private const val GLASS =
                 float3 apart = float3(0);
                 for (int i = -3; i <= 3; i++) {
                     float s = float(i) / 3;
-                    apart += behind(bent + s * shift).rgb
+                    apart += lens(pixel + s * shift)
                         * float3(max(s, 0) / 2, (1 - abs(s)) / 3, max(-s, 0) / 2);
                 }
                 color = mix(color, apart, split);
@@ -469,7 +484,7 @@ private const val GLASS =
         } else {
             color = mix(
                 behind(pixel + bend(depth, min(0.25 * least, 20), -min(0.8 * least, 60)) * outward),
-                behind(pixel + bend(depth, 0.125 * least, 0.2 * least) * outward), 0.3).rgb;
+                behind(pixel + bend(depth, 0.125 * least, 0.2 * least) * outward), 0.3);
             color = 0.6 * color
                 + (dark == 1 ? 0.12 - 0.36 * luma(color) : 0.7 - 0.282 * luma(color));
         }

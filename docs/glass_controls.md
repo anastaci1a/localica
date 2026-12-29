@@ -69,7 +69,7 @@ It is the [one glass](skin_glass.md#how-glass-is-drawn) with these numbers of it
 
 | What                     | Value                                                                                                           | Model  |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------- | ------ |
-| Blur                     | None                                                                                                            | 2.3.1  |
+| Blur                     | None in the mark. In a thumb a ring inside the outline, see below                                               | 2.3.26 |
 | Inner bend, over the bar | 0.1 M high, 0.25 M far                                                                                          | 2.3.3  |
 | Inner bend, over a track | 0.18 M high, 0.5 M far                                                                                          | 2.3.3  |
 | Bend of the words        | 0.16 M high, 0.25 M far, growing with the lift                                                                  | 2.3.27 |
@@ -80,7 +80,11 @@ It is the [one glass](skin_glass.md#how-glass-is-drawn) with these numbers of it
 | Edge light, top left     | The gray of what is there 0.3 times and 0.2 more, its color 1.2 times                                           | 2.3.10 |
 | Edge light, bottom right | Half as strong as on other glass. White in light. In dark the gray 0.5 times and 0.75 more, its color 1.5 times | 2.3.10 |
 
-At its edge the colors come apart. The picture behind the lens, already bent, is read seven more times along a shift. Red comes from the one end, green from the middle and blue from the other end.
+The outline of a thumb is sharp, and so is its middle. Between them, most of all 3 inside, each pixel is the mean of four places around it. They are 1 - d / 10 away, before the thumb grows, where d is the depth and the length of the bend there together.
+
+The four places are our own choice. A softened copy comes a little closer to Apple's blur, but takes another layer in every frame.
+
+At its edge the colors come apart. The lens as it is by then, with the plain page around it, is read seven more times along a shift. Red comes from the one end, green from the middle and blue from the other end.
 
 | What                 | Value                                                                                        | Model  |
 | -------------------- | -------------------------------------------------------------------------------------------- | ------ |
@@ -115,7 +119,7 @@ These depart from iOS. The first two hold in every skin, by decision of the owne
 - A slider does not stretch past its ends, is not thrown, and does not cling to its steps (2.16.11 to 2.16.13).
 - Nothing here is felt as a tick (2.16.9, 2.16.14).
 - A track without a thumb does not grow while it is held (2.15.8).
-- A thumb has no ring of blur, at most 1 wide in a switch (2.3.26). The split would have to read the softened picture, which takes another layer.
+- The ring of blur in the thumb of a slider is 1.55 times as large, as in a switch (2.3.26).
 - The edge light at the bottom right is as wide as the other. Apple's is 200° and not 90° (2.3.10).
 - Both edge lights fade to 0.3 over their depth as on other glass, not to nothing (2.3.10).
 - The accent does not color the edge light (2.3.10).

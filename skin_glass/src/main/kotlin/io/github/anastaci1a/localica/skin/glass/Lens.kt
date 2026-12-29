@@ -18,7 +18,6 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.toRect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
@@ -126,7 +125,6 @@ private class Lifted(private val source: InteractionSource, appearance: Appearan
                         shown(glass, box, seen, Clear(HIGH, FAR, lift)) {
                             drawRect(PlainSkin.page.at(appearance.tone))
                             translate(-corner.x, -corner.y) { drawLayer(appearance.behind) }
-                            drawRect(Color.White, alpha = 0.1f)
                         }
                     }
                     alone()
