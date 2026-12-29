@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.draw.CacheDrawModifierNode
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.geometry.Offset
@@ -25,7 +24,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Tone
-import kotlinx.coroutines.launch
 
 // The source of every value here is in docs/glass_buttons.md.
 
@@ -73,7 +71,7 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
                 val below = edge(now.bottom())
                 onDrawWithContent {
                     drawContent()
-                    val (top, bottom) = (shown ?: follow()).value
+                    val (top, bottom) = (shown ?: follow().also { shown = it }).value
                     above(top)
                     rotate(degrees = 180f) { below(bottom) }
                 }
@@ -106,15 +104,7 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
         )
     }
 
-    private fun follow() =
-        Animatable(goal(), Offset.VectorConverter).also {
-            shown = it
-            coroutineScope.launch {
-                snapshotFlow(::goal).collect { goal ->
-                    launch { it.animateTo(goal, if (held) touched else free) }
-                }
-            }
-        }
+    private fun follow() = follow(Offset.VectorConverter, ::goal) { if (held) touched else free }
 
     /** One edge at the top, with its line at [line]. It is told how much of it is there. */
     private fun CacheDrawScope.edge(line: Dp): DrawScope.(Float) -> Unit {

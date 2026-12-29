@@ -50,6 +50,14 @@ interface Skin {
     fun Modifier.travel(way: Way): Modifier = carry(way)
 
     /**
+     * The large title in its room at the top of the page, or the small one beside the buttons of
+     * the bar. The goal is how much of that room has passed as the scroll moves the page. Null, as
+     * by default, if the skin has one title, which [travel] carries. See docs/ui_skin.md.
+     */
+    val title: (Modifier.(small: Boolean, scroll: ScrollableState, goal: () -> Float) -> Modifier)?
+        get() = null
+
+    /**
      * Lets the page, which this draws, go out of sight at the bars over it while it is moved by
      * [scroll]. The header reaches as far as [top] says, and the tab bar as [bottom] does, which is
      * zero without one. By default the page stays as it is. See docs/ui_skin.md.

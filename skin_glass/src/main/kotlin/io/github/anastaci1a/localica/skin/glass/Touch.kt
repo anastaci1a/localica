@@ -1,7 +1,10 @@
 package io.github.anastaci1a.localica.skin.glass
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -10,6 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -33,6 +38,21 @@ import kotlinx.coroutines.launch
 /** iOS names a spring by its damping and its [response] in seconds. */
 internal fun <T> swing(damping: Float, response: Float): SpringSpec<T> =
     spring(damping, (2 * PI.toFloat() / response).pow(2))
+
+/** What follows a [goal] on the spring that [way] names for it, or is there at once without one. */
+internal fun <T, V : AnimationVector> Modifier.Node.follow(
+    type: TwoWayConverter<T, V>,
+    goal: () -> T,
+    way: (T) -> AnimationSpec<T>?,
+): Animatable<T, V> =
+    Animatable(goal(), type).also { at ->
+        coroutineScope.launch {
+            snapshotFlow(goal).collect { goal ->
+                val spec = way(goal)
+                if (spec == null) at.snapTo(goal) else launch { at.animateTo(goal, spec) }
+            }
+        }
+    }
 
 /**
  * What glass of one size does under a finger: how much longer it gets, how strong its two lights

@@ -18,7 +18,9 @@ Each piece answers a tap and a hold as its skin does.
 
 "Slow pictures" on the Controls tab makes the app wait before it reads one. The first 150 files then come within the time that the plain skin waits, and the others later. The list opens once while the app runs. To see that again, end the app and switch this on anew.
 
-On every tab the title lies large at the top of the page. As the page is scrolled it moves up with it, gets smaller and comes to rest in the bar. A scroll bar shows where the page is, and a finger on its thumb takes the page anywhere.
+On every tab the title lies large at the top of the page and moves up with it. In the plain skin it gets smaller and comes to rest in the bar. In the glass skin a small one takes its place there.
+
+A scroll bar shows where the page is, and a finger on its thumb takes the page anywhere.
 
 Opens is for what opens. "Open a sheet" opens a sheet with the Wi-Fi switch and the volume of the Controls tab. "Delete this row" opens a dialog that asks first. "Show two notices" shows one after the other. Five buttons, one in the header, twenty rows and a row in the sheet each open a menu:
 

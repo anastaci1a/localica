@@ -119,13 +119,7 @@ fun Renderer(
                     ScrollBar(list, trail, stage, room) { fingers ->
                         val paper = fingers.paper(screens, list, stage, room, tabs)
                         Page(shown, list, stage, room, paper, trail::passes) {
-                            // The large title has a room as high as the bar, so it is docked when
-                            // the page has moved by that. Read while measured, so never late.
-                            val above = WindowInsets.safeDrawing
-                            Layout { _, _ ->
-                                val top = room.calculateTopPadding().roundToPx()
-                                layout(0, top - above.getTop(this)) {}
-                            }
+                            Large(shown, list, stage, room)
                         }
                         Header(shown, list, stage)
                     }

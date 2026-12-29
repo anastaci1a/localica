@@ -38,7 +38,7 @@ Else they lie on the page, as those that float do. One whose recipe has a `mater
 
 What opens has two places: its own, where it is laid out once, and the one it comes from. A `Way` says where the other place is, which of the two it should be at, and how far a finger has pulled it from there. The material draws everything between them with `appear`.
 
-A part of the header has two places too, large and docked, and no material. The skin carries it with `travel`.
+A part of the header has two places too, large and docked, and no material. The skin carries it with `travel`. Or it has [two titles](#two-titles), which change places.
 
 | Contract line    | `Material.appear`                                                                                                                                                                                                                                                                |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -90,6 +90,14 @@ A skin that replaces `travel` decides the whole way, for the title and for the s
 - By its own time: watch `goal` in a modifier node, as the default of `appear` does, and start a movement when it passes a place of the page.
 
 In the second way the part goes up with `goal` until its movement starts, so that it lies in the page.
+
+### Two titles
+
+With `title` a skin has two titles in place of the one that docks. The large one lies in its room at the top of the page and scrolls with it. The small one has the room beside the buttons of the bar. Both are laid out all the while, on one line.
+
+The skin gives each its place in that room, and decides when it comes and goes and how. It is told how much of the large title's room has passed. What scrolls the page tells it whether that is a scroll or a jump by code.
+
+One that is not seen has to be fully transparent. So a screen reader finds one title.
 
 ### Where a page ends
 
@@ -200,7 +208,7 @@ val surface =
 
 | Name            | What it is                                                                                                                                                                            |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `filter`, `travel` and `fade`                                                                            |
+| `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `filter`, `travel`, `title` and `fade`                                                                   |
 | `Materials`     | The three surfaces and the veil                                                                                                                                                       |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                                                                                 |
 | `Way`           | The way between two places: the `other` one or else the `edge`, the `goal`, a finger's `pull` and `onRest`                                                                            |

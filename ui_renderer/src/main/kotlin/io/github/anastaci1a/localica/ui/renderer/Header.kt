@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
@@ -36,7 +38,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -56,6 +60,11 @@ import io.github.anastaci1a.localica.ui.spec.Toolbar
  */
 internal fun collapse(first: Int, offset: Int, room: Int): Float =
     if (first > 0) 1f else (offset.toFloat() / maxOf(room, 1)).coerceAtMost(1f)
+
+private fun LazyGridState.collapsed(): Float {
+    val room = layoutInfo.visibleItemsInfo.firstOrNull()?.size?.height ?: 0
+    return collapse(firstVisibleItemIndex, firstVisibleItemScrollOffset, room)
+}
 
 /**
  * The large place of the title that is docked at [docked]: [grown] times as large, with its top at
@@ -81,10 +90,7 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
     val above = WindowInsets.safeDrawing.getTop(LocalDensity.current)
     val right = LocalLayoutDirection.current == LayoutDirection.Rtl
     // Read by the skin in a layer, so a scroll draws the header again and composes nothing.
-    val goal = {
-        val room = list.layoutInfo.visibleItemsInfo.firstOrNull()?.size?.height ?: 0
-        collapse(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset, room)
-    }
+    val goal = list::collapsed
     // The large place while the page is at its top. The goal alone carries the title up with it.
     val page = {
         val room = bar.value.whole()?.let { it.height - above }
@@ -101,27 +107,60 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
                 .travel(Way(behind, goal))
                 .travel(Way({ null }, goal))
         Bar(WindowInsetsSides.Top, GroupKind.Toolbar, stage, surface) { floor ->
-            BasicText(
-                shown.title,
-                // As wide as its words, and narrow enough to fit the page when it is large.
-                Modifier.weight(1f)
+            val place = Modifier.weight(1f)
+            val small = title?.invoke(place, true, list, goal)
+            // As wide as its words, and narrow enough to fit the page when it is large.
+            val docks =
+                place
                     .padding(spacing.edge)
                     .wrapContentWidth(Alignment.Start)
                     .fillMaxWidth(1 / grown)
                     .wrapContentWidth(Alignment.Start)
                     .onPlaced { docked.value = it }
                     .travel(Way(page, goal))
-                    .semantics { heading() },
-                text.title.copy(
-                    color = colors.text.at(stage.appearance.tone),
-                    textMotion = TextMotion.Animated,
-                ),
-                maxLines = 1,
-            )
+            val cut = if (small == null) TextOverflow.Clip else TextOverflow.Ellipsis
+            Heading(shown, text.title, stage, small ?: docks, cut)
             for (group in shown.header) Pieces(group, floor, spacing.header, stage)
         }
     }
 }
+
+/**
+ * The [room] of the large title at the top of the page. It is as high as the bar without the
+ * system's part. If the skin has two titles, the large one lies at the bottom of it.
+ */
+@Composable
+internal fun Large(shown: Screen, list: LazyGridState, stage: Stage, room: PaddingValues) {
+    val above = WindowInsets.safeDrawing
+    val large = stage.skin.title?.invoke(Modifier, false, list, list::collapsed)
+    val style = stage.skin.text.largeTitle
+    Layout({ large?.let { Heading(shown, style, stage, it) } }) { things, width ->
+        val title = things.firstOrNull()?.measure(width)
+        // Read while measured, so never late.
+        val height = room.calculateTopPadding().roundToPx() - above.getTop(this)
+        layout(width.maxWidth, height) { title?.place(0, height - title.height) }
+    }
+}
+
+/** The title of [shown], on one line. */
+@Composable
+private fun Heading(
+    shown: Screen,
+    style: TextStyle,
+    stage: Stage,
+    modifier: Modifier,
+    cut: TextOverflow = TextOverflow.Ellipsis,
+) =
+    BasicText(
+        shown.title,
+        modifier.semantics { heading() },
+        style.copy(
+            color = stage.skin.colors.text.at(stage.appearance.tone),
+            textMotion = TextMotion.Animated,
+        ),
+        overflow = cut,
+        maxLines = 1,
+    )
 
 /**
  * What floats at one [side] of the window, over the page, which gets no touch through it (P6.5).

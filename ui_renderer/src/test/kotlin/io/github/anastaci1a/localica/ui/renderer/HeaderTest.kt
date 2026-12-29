@@ -12,7 +12,11 @@ class HeaderTest {
             assertEquals(0f to 1f, scrolled.first() to scrolled.last())
             assertEquals(scrolled.sorted(), scrolled)
         }
-        assertEquals(0.5f, collapse(0, offset = 20, room = 40))
+        // It is whole only once nothing of the room is left.
+        assertEquals(
+            listOf(0.5f, 0.975f, 1f),
+            listOf(20, 39, 40).map { collapse(0, it, room = 40) },
+        )
     }
 
     @Test

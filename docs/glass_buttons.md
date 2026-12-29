@@ -1,6 +1,6 @@
 # Glass buttons
 
-How the buttons of the header and those that float over a page are put together, as a part of the [glass skin](skin_glass.md). A button that scrolls with its page is the plain skin's, and [a press](glass_presses.md) does to it what it does in iOS.
+How the title and the buttons of the header are put together, and the buttons that float over a page, as a part of the [glass skin](skin_glass.md). A button that scrolls with its page is the plain skin's, and [a press](glass_presses.md) does to it what it does in iOS.
 
 ## The rule
 
@@ -29,6 +29,23 @@ Where there are two values, the first is for the header and the second for what 
 | Tint, switched off             | A gray with the luma of the accent, at 0.45 in light and 0.35 in dark | 2.12.10                |
 | Words, switched off            | (60, 60, 67) in light and (235, 235, 245) in dark, at 0.3             | Words                  |
 
+## The title
+
+A page has a large title in its own room, which scrolls away with it like a row. Once nothing of that room is left, a small one comes in the bar. The change takes its own time, not the finger's, and turns round from where it is.
+
+| What               | Value                                                                                          | Model            |
+| ------------------ | ---------------------------------------------------------------------------------------------- | ---------------- |
+| Large title        | 16 from the side, its letters 16 above the end of the room, which lies right below the buttons | 2.14.9, 2.14.9h  |
+| Small title        | In the middle of the bar, or at the start of its room if it would end too near the buttons     | 2.14.9a, 2.14.9c |
+| Its room           | From 16 beside the window to 12 before the first button                                        | 2.14.9b          |
+| Too long           | One line, which ends in "…"                                                                    | 2.14.9g, G88     |
+| Gone               | With a room of less than 75                                                                    | 2.14.9f          |
+| They change places | When all of the large title's room has passed                                                  | 2.14.10          |
+| The large one      | Fades in 0.2 s                                                                                 | 2.14.11          |
+| The small one      | Comes from 15 lower, out of a blur of 4 and a fade, and goes the same way                      | 2.14.11          |
+| Its spring         | 0.45 s to come and 0.7 s to go, without a bounce                                               | 2.14.11, G88     |
+| Moved by code      | The right one is there at once                                                                 | 2.14.11          |
+
 ## The edge of the page
 
 At each bar a soft band of the page's color lies over the page, as wide as the window. It is the scroll edge effect of iOS. It is a part of the page, so the thumb of the scroll bar, the title and all glass lie over it, and glass shows it too (2.18.1, 2.18.21).
@@ -52,11 +69,16 @@ The band is two rectangles in the drawing of the page, so it needs no pass and n
 - Glass does not [measure](skin_glass.md#what-is-open) brightness yet (G3). So no shade takes the place of the page's color, and the title never turns white (2.18.4 to 2.18.8, 2.18.22 to 2.18.25).
 - For the same reason the light under a finger is as strong in a bar as elsewhere. In iOS it follows the brightness below the bar (2.11.11, 2.18.22, G34).
 - The band does not blur the page. In iOS it does, by 1 at most (2.18.9).
-- The large title docks above the band. In iOS it goes out of sight under it, like a row (2.18.14).
+- The title comes as fast after a slow scroll as after a quick one. In iOS a quick one shortens the spring and lets it bounce (2.14.11).
+- The large title does not grow when the page is pulled past its top (2.14.12).
+- The room of the large title is as high as the bar, so 54 where iOS has 52 (2.14.9). That is our own choice.
+- A page moved by the thumb of its scroll bar counts as moved by code, which is our own choice.
+- While the small title has no room, a scrolled page shows no title.
 - The band also springs when the page changes without a scroll. In iOS it is then there at once (2.18.18).
 - The band at the top comes with the first pixel, not once the page has moved by 10 (2.18.13).
 - Where the phone asks for solid surfaces, the band stays soft. In iOS it is then an even surface (2.18.10).
-- The header ends 16 from the side of the window, as the page does, and goes on in lines 12 apart. Both are our own choice.
+- The header lies 16 from the sides of the window, as the page does, where iOS has 20 above a width of 402 (2.14.9e).
+- The header goes on in lines 12 apart, which is our own choice.
 - What floats lies 12 above the tab bar, which is our own choice. The 28 of iOS (2.13.11) are for a toolbar without tabs below it.
 - A glass that icons share also answers under one that is switched off. In iOS it does not (2.12.11).
 - The gap between two icons in one glass takes no tap. In iOS each reaches to its middle (2.13.10).

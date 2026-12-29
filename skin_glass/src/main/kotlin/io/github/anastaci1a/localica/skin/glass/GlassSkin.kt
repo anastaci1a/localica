@@ -3,6 +3,7 @@ package io.github.anastaci1a.localica.skin.glass
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
@@ -69,6 +70,9 @@ private fun inter(
             LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
     )
 }
+
+// Android blurs by this much of a radius, iOS by all of it.
+internal const val SOFTENS = 0.577f
 
 /** The plain skin in Inter. */
 private object Plain : Skin by PlainSkin {
@@ -153,9 +157,8 @@ private val pill = Pill()
 
 /** The thumb of a slider, whose shadow tells it from a white surface. */
 private object Raised : Pill() {
-    // Android blurs by 0.577 of a radius, iOS by all of it.
     private val shadow =
-        Shadow(radius = 5.dp / 0.577f, Color.Black, offset = DpOffset(0.dp, 1.dp), alpha = 0.14f)
+        Shadow(radius = 5.dp / SOFTENS, Color.Black, offset = DpOffset(0.dp, 1.dp), alpha = 0.14f)
 
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         with(pill) { dropShadow(shape, shadow).rest(shape, fill, appearance) }
@@ -252,6 +255,16 @@ object GlassSkin : Skin by Plain {
             else -> if (tabs) recipe.copy(Bare, CircleShape) else recipe
         }
     }
+
+    override val title: Modifier.(Boolean, ScrollableState, () -> Float) -> Modifier =
+        { small, scroll, goal ->
+            val (edge, side) = spacing.edge to spacing.header.margin
+            // Below the letters of the large title there are 8 more in its line.
+            val room =
+                if (small) padding(start = side, top = edge, bottom = edge)
+                else padding(start = side, end = side, bottom = 8.dp)
+            room.then(Title(small, scroll, goal))
+        }
 
     override fun Modifier.mark(
         goal: () -> Rect?,
