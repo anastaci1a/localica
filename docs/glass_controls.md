@@ -130,10 +130,11 @@ The renderer records the track alone in a layer, as commands and not as a pictur
 
 ## What is open
 
-These depart from iOS. The first two hold in every skin, by decision of the owner:
+These depart from iOS. The first three hold in every skin, by decision of the owner:
 
 - A playback bar and the volume have no thumb. The round outline of the track cuts what fills it.
 - A finger anywhere on a slider has it, and a switch changes while it slides.
+- A finger chooses the tab nearest to the goal of the lens, not the one below itself.
 - The volume is 6 high like any slider, not 7 (2.15.8).
 - A control that is switched off fades color by color, not as one picture (2.15.9). So the track shows a little through the thumb.
 - A slider has no marks for its steps and no pictures at its ends (2.15.7).

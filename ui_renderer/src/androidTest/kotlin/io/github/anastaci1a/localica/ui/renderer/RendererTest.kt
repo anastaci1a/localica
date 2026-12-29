@@ -369,7 +369,7 @@ class BarsTest : Shown() {
     }
 
     @Test
-    fun aFingerChoosesTheTabWhereItLiftsAndACancelledOneChoosesNone() {
+    fun aFingerChoosesTheTabWhereTheMarkGoesAndACancelledOneChoosesNone() {
         show({ GlassSkin }) { tabs("One", page()) }
         val apart = (bounds("The second tab").left - bounds("One").left).value.roundToInt()
         fun assertChosen(
@@ -377,10 +377,11 @@ class BarsTest : Shown() {
             from: String,
             x: Int,
             y: Int = 0,
+            at: Float = 0.5f,
             end: TouchInjectionScope.() -> Unit = { up() },
         ) {
             touch(from) {
-                down(center)
+                down(percentOffset(at, 0.5f))
                 move(x, y)
                 end()
             }
@@ -397,6 +398,9 @@ class BarsTest : Shown() {
         assertChosen("One", from = "One", 3)
         assertChosen(null, from = "One", 5)
         assertChosen(null, from = "The second tab", -apart)
+        // From just inside its edge.
+        assertChosen(null, from = "One", 6, at = 0.99f)
+        assertChosen("The second tab", from = "One", apart * 2 / 3, at = 0.99f)
     }
 
     @Test

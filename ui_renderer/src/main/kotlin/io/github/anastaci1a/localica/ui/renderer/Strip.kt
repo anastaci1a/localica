@@ -100,8 +100,8 @@ private val still = 4.dp
 
 /**
  * A finger on one of the [tabs] takes their mark along from its first sample on, as far as [inset]
- * beyond them, and the tab below it is [tapped] when it lifts. Only its way sideways counts. The
- * tabs still see it, and only the lift is taken from them.
+ * beyond them, and the tab nearest to where the mark goes is [tapped] when it lifts. Only its way
+ * sideways counts. The tabs still see it, and only the lift is taken from them.
  */
 private suspend fun PointerInputScope.chooses(
     inset: Dp,
@@ -112,11 +112,11 @@ private suspend fun PointerInputScope.chooses(
     val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
     val from = down.position
     // Where two lie over each other, the chosen one.
-    fun under(x: Float) =
+    var (tab, box) =
         tabs()
-            .filter { (_, box) -> x in box.left..box.right }
+            .filter { (_, box) -> from.x in box.left..box.right }
             .minWithOrNull(compareBy({ abs(it.second.center.y - from.y) }, { !it.first.selected }))
-    var (tab, box) = under(from.x) ?: return@awaitEachGesture
+            ?: return@awaitEachGesture
     val grip = (from.x - box.left) / box.width
     var furthest = 0f
     var change = down
@@ -124,12 +124,16 @@ private suspend fun PointerInputScope.chooses(
         while (change.pressed) {
             val x = change.position.x
             furthest = maxOf(furthest, abs(x - from.x))
-            under(x)?.let { (next, its) ->
-                tab = next
-                box = its
-            }
             val rim = inset.toPx()
             val left = (x - grip * box.width).coerceIn(-rim, size.width + rim - box.width)
+            // Tabs in one line are equally wide, so their left edges do for their middles.
+            val (next, its) =
+                tabs()
+                    .minWith(
+                        compareBy({ abs(it.second.top - box.top) }, { abs(it.second.left - left) })
+                    )
+            tab = next
+            box = its
             moves(Rect(Offset(left, box.top), box.size))
             change = awaitPointerEvent(PointerEventPass.Initial).changes.first { it.id == down.id }
         }
