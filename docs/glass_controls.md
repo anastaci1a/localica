@@ -57,7 +57,9 @@ The mark lies behind the words of all tabs. Under a finger it becomes the same l
 
 The row of tabs is recorded once, as commands. The bar shows that record in the quiet color, and the lens shows it in the accent. The bar leaves out what the lens covers, so a word that is partly below it has two colors.
 
-The lens lies above the lights of the bar and has none of its own (2.16.4). It draws the words and not the glass below them, which shows between them. So the program runs over the lens once more, without a blur. At rest there is no lens and no record.
+The lens lies above the lights of the bar and has none of its own (2.16.4). It shows the bar as it is drawn, with its lights, and what lies behind the bar beyond that. So the bar is drawn once more, only as far as the lens, and then the program runs over the lens.
+
+The words lie in the same layer, below that picture, because they bend in their own way and never split. At rest there is no lens and no record.
 
 On a phone that draws no glass the flat mark slides, and each word keeps its color until a tab is chosen.
 
@@ -67,18 +69,31 @@ It is the [one glass](skin_glass.md#how-glass-is-drawn) with these numbers of it
 
 | What                     | Value                                                                                                           | Model  |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------- | ------ |
-| Blur                     | 1.5 times that of other glass of this size, at any size                                                         | 2.3.1  |
-| Inner bend, over words   | 0.2 M high, 0.25 M far, outward, growing with the lift                                                          | 2.10.2 |
+| Blur                     | None                                                                                                            | 2.3.1  |
+| Inner bend, over the bar | 0.1 M high, 0.25 M far                                                                                          | 2.3.3  |
 | Inner bend, over a track | 0.18 M high, 0.5 M far                                                                                          | 2.3.3  |
+| Bend of the words        | 0.16 M high, 0.25 M far, growing with the lift                                                                  | 2.3.27 |
 | Outer bend               | None                                                                                                            | 2.3.5  |
-| Face                     | 0.9 of the color and 0.1 of white in both tones over a track, and the color alone over words                    | 2.3.7  |
-| Shadow                   | None while it is lifted                                                                                         | 2.16.3 |
+| Face                     | 0.9 of the color and 0.1 of white in both tones over a track, and the color alone over the bar                  | 2.3.7  |
+| Shadow                   | None around it while it is lifted                                                                               | 2.16.3 |
+| Shadow inside            | Black at 0.12, 7 down, a Gaussian of 3, all growing with the lift, and with the thumb                           | 2.3.28 |
 | Edge light, top left     | The gray of what is there 0.3 times and 0.2 more, its color 1.2 times                                           | 2.3.10 |
 | Edge light, bottom right | Half as strong as on other glass. White in light. In dark the gray 0.5 times and 0.75 more, its color 1.5 times | 2.3.10 |
 
-Over the words of the tabs it has no blur (2.10.2).
+At its edge the colors come apart. The picture behind the lens, already bent, is read seven more times along a shift. Red comes from the one end, green from the middle and blue from the other end.
 
-The renderer records the track alone in a layer, as commands and not as a picture. The lens sees that layer on the plain color of the page. So the page is recorded once as before, and no glass sees itself. At rest the lens draws nothing.
+| What                 | Value                                                                                        | Model  |
+| -------------------- | -------------------------------------------------------------------------------------------- | ------ |
+| Strength             | All at the outline, evenly down to nothing at 0.2 M inside                                   | 2.3.23 |
+| Shift                | M / 19, turned by 15° from along the edge, times width by height across and the reverse down | 2.3.24 |
+| Its width and height | Those of the lens and M / 19 more on every side. This is our own choice (G86)                | 2.3.24 |
+| Red                  | 1/2, 1/3 and 1/6 at 1, 2/3 and 1/3 of the shift                                              | 2.3.25 |
+| Green                | 1/3 at 0, 2/9 at 1/3 and 1/9 at 2/3 of it, to both sides                                     | 2.3.25 |
+| Blue                 | As red, on the other side                                                                    | 2.3.25 |
+
+Red and blue so lie 4.5 apart at the top of a thumb and 8.4 at that of the mark. A stretch draws all of this along as a scale, so nothing jumps. That is our own choice too (G86).
+
+The renderer records the track alone in a layer, as commands and not as a picture. The lens of a thumb sees that layer on the plain color of the page. So the page is recorded once as before, and no glass sees itself. At rest the lens draws nothing.
 
 ## What is open
 
@@ -97,19 +112,19 @@ These depart from iOS. The first two hold in every skin, by decision of the owne
 - A slider that is tapped shows no lens, because its value is there at once.
 - A switch that the app changes crosses as a lens too.
 - The pill fades with the lift in both, not in 0.2 s of its own, and glass has no shortest time (2.16.3).
-- The glass has no inner shadow (2.16.3).
 - A slider does not stretch past its ends, is not thrown, and does not cling to its steps (2.16.11 to 2.16.13).
 - Nothing here is felt as a tick (2.16.9, 2.16.14).
 - A track without a thumb does not grow while it is held (2.15.8).
-- How far clear glass blurs is our own choice (G15). It takes the ratio of the two numbers in the model, 2 to 4/3.
+- A thumb has no ring of blur, at most 1 wide in a switch (2.3.26). The split would have to read the softened picture, which takes another layer.
 - The edge light at the bottom right is as wide as the other. Apple's is 200° and not 90° (2.3.10).
 - Both edge lights fade to 0.3 over their depth as on other glass, not to nothing (2.3.10).
 - The accent does not color the edge light (2.3.10).
-- The lens of the tab bar has no inner shadow (2.10.2), and none around it (2.3.8).
+- The colors come apart also where the phone asks for less motion (2.3.31).
+- The shadow inside the thumb of a slider is 1.55 times as large, as in a switch (2.3.28).
+- The lens of the tab bar has no shadow around it (2.3.8).
+- It bends the page together with the bar, where Apple bends the page alone once before (2.3.29).
 - It has the edge light of a thumb, not one of its own (2.3.10).
 - It has no shortest time of 0.22 s, so after a very quick tap it may land before it is all glass (2.10.3).
-- It does not bend the glass of the bar below it, which would need that glass as a layer (2.10.2).
 - Its stretch has one spring, not another one at rest, and its size changes with the lift alone (2.10.5, 2.10.6).
 - A finger that lifts at the edge of the window chooses a tab, where Apple's may be on its way home (2.10.10).
-- Its edge light takes the glass between the words as white in light and black in dark. That is our own choice.
 - The lens of a thumb sees neither the words of the row nor the color of a row that is pressed.

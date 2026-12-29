@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
@@ -29,6 +30,8 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.requireDensity
+import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -71,6 +74,10 @@ private val feel =
         one = 2000,
     )
 
+// The bend of what lies behind a thumb, as shares of its shorter side.
+private const val HIGH = 0.18f
+private const val FAR = -0.5f
+
 // How much larger a lifted thumb is, and how much sooner a lens is all glass.
 private const val LIFTED = 0.55f
 private const val SOONER = 4
@@ -101,7 +108,7 @@ private class Lifted(private val source: InteractionSource, appearance: Appearan
     init {
         delegate(
             CacheDrawModifierNode {
-                val lens = Pane(this, appearance, ground = PlainSkin.page.at(appearance.tone))
+                val lens = Pane(this, appearance)
                 val pill = obtainGraphicsLayer()
                 // So that a layer that fades does not cut the shadow.
                 pill.compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -112,9 +119,16 @@ private class Lifted(private val source: InteractionSource, appearance: Appearan
                     val box = moves.stretched(Rect(center - large.center, large), size.width)
                     val grows = Offset(box.width / size.width, box.height / size.height)
                     val glass = size.toRect().pill()
-                    val at = lies.positionInRoot()
+                    val seen = box.roundToIntRect().toRect()
+                    val corner = lies.positionInRoot() + seen.topLeft
                     lens.whole.alpha = glass(lift)
-                    val alone = lens.run { recorded(glass, box, at, sees(glass, box, at)) }
+                    val alone = lens.run {
+                        shown(glass, box, seen, Clear(HIGH, FAR, lift)) {
+                            drawRect(PlainSkin.page.at(appearance.tone))
+                            translate(-corner.x, -corner.y) { drawLayer(appearance.behind) }
+                            drawRect(Color.White, alpha = 0.1f)
+                        }
+                    }
                     alone()
                     pill.alpha = (1 - lift).coerceIn(0f, 1f)
                     pill.record { this@onDrawWithContent.drawContent() }

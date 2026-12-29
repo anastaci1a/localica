@@ -105,13 +105,6 @@ private const val AT_MIDDLE = 5.755008753607619f
 private const val LEAST = 48f
 private const val LARGEST = 160f
 
-// Clear glass of any size blurs as if it had grown so far.
-private const val CLEAR = 0.25f
-
-// The bend of a thumb, as shares of its shorter side.
-private const val HIGH = 0.18f
-private const val FAR = -0.5f
-
 // How far beyond itself glass shows the page: by the outer bend, as a share of the shorter side,
 // and by the blur, in its radii.
 private const val BENDS = 0.2f
@@ -179,8 +172,8 @@ private fun Modifier.glass(
                     moved { this@onDrawWithContent.drawContent() }
                 }
                 val finger = press.value
-                if (finger == null || finger.lights.isEmpty()) all()
-                else {
+                var drawn = all
+                if (finger != null && finger.lights.isNotEmpty()) {
                     val cut = box.inflate(1f).roundToIntRect()
                     val corner = cut.topLeft.toOffset()
                     lit.renderEffect =
@@ -189,9 +182,19 @@ private fun Modifier.glass(
                             colors(tint, appearance.tone)
                         }
                     lit.record(cut.size) { translate(-corner.x, -corner.y) { all() } }
-                    translate(corner.x, corner.y) { drawLayer(lit) }
+                    drawn = { translate(corner.x, corner.y) { drawLayer(lit) } }
                 }
-                moved { for (mark in finger?.marks.orEmpty()) mark.run { lens(lens) } }
+                drawn()
+                val below: DrawScope.() -> Unit = {
+                    scale(1 / grows.x, 1 / grows.y, Offset.Zero) {
+                        translate(-origin.x, -origin.y) {
+                            // The lens reaches beyond the glass.
+                            translate(-at.x, -at.y) { drawLayer(appearance.behind) }
+                            drawn()
+                        }
+                    }
+                }
+                moved { for (mark in finger?.marks.orEmpty()) mark.run { lens(lens, below) } }
             }
         }
 }
@@ -199,14 +202,13 @@ private fun Modifier.glass(
 /**
  * The glass alone, over what lies behind it. That goes first into a copy of half the size that is
  * blurred, and then into a layer of full size, over which the program runs. Both hold only what the
- * glass can show. It is clear if it has a [ground], on which it sees what is behind.
+ * glass can show. A lens has the second alone.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class Pane(
     scope: CacheDrawScope,
     private val appearance: Appearance,
     private val tint: Color = Color.Transparent,
-    private val ground: Color? = null,
 ) {
     private val copy = scope.obtainGraphicsLayer()
     val whole = scope.obtainGraphicsLayer()
@@ -214,7 +216,7 @@ internal class Pane(
     private fun Density.blur(glass: RoundRect): Float {
         val short = glass.minDimension / density
         val grown = ((short - LEAST) / (LARGEST - LEAST)).coerceIn(0f, 1f)
-        return blur(density, if (ground == null) grown else CLEAR)
+        return blur(density, grown)
     }
 
     /** What [glass] that is drawn in [box] shows of the window, in which it lies [at] a place. */
@@ -231,41 +233,35 @@ internal class Pane(
         val blur = blur(glass)
         copy.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
         copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
-            if (ground != null) drawRect(ground)
             scale(scale = 0.5f, Offset.Zero) {
                 translate(-seen.left.toFloat(), -seen.top.toFloat()) {
                     drawLayer(appearance.behind)
                 }
             }
-            if (ground != null) drawRect(Color.White, alpha = 0.1f)
         }
-        val clear = if (ground == null) Offset.Zero else Offset(HIGH, FAR)
-        return shown(glass, box, seen.toRect().translate(-at), clear) {
+        return shown(glass, box, seen.toRect().translate(-at), regular) {
             scale(scale = 2f, Offset.Zero) { drawLayer(copy) }
         }
     }
 
-    /**
-     * The glass over [content], which fills [seen]. It is [clear] if it has a bend that is so high
-     * and so far, as shares of its shorter side, and then what lies below shows between the
-     * content.
-     */
+    /** The glass over [content], which fills [seen]. The words of a lens lie right below that. */
     fun DrawScope.shown(
         glass: RoundRect,
         box: Rect,
         seen: Rect,
-        clear: Offset,
+        clear: Clear,
         content: DrawScope.() -> Unit,
     ): DrawScope.() -> Unit {
         val grows = Offset(box.width / glass.width, box.height / glass.height)
         Programs.glass.outline(glass, box.center - seen.topLeft, density, grows)
         Programs.glass.setFloatUniform("seen", seen.width, seen.height)
         Programs.glass.colors(tint, appearance.tone)
-        Programs.glass.setFloatUniform("clear", clear.x, clear.y)
+        clear.run { Programs.glass.setFloatUniform("clear", high, far, lift, words) }
         whole.renderEffect =
             RenderEffect.createRuntimeShaderEffect(Programs.glass, "blurred")
                 .asComposeRenderEffect()
-        whole.record(seen.size.roundToIntSize(), content)
+        val rows = if (clear.words > 0) 2 else 1
+        whole.record(Size(seen.width, seen.height * rows).roundToIntSize(), content)
         return {
             // Android runs the program only as far as the clip.
             clipRect(box.left, box.top, box.right, box.bottom) {
@@ -274,6 +270,14 @@ internal class Pane(
         }
     }
 }
+
+/**
+ * The numbers of a lens of clear glass at its [lift]. It bends what lies behind it so [high] and so
+ * [far], and its [words], if it has any, so high. These are shares of its shorter side.
+ */
+internal class Clear(val high: Float, val far: Float, val lift: Float, val words: Float = 0f)
+
+private val regular = Clear(high = 0f, far = 0f, lift = 0f)
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun DrawScope.shadow(glass: RoundRect, box: Rect, grows: Offset) {
@@ -369,6 +373,14 @@ private const val EDGE =
     float grown(float from, float to) {
         return clamp((min(size.x, size.y) - from) / (to - from), 0, 1);
     }
+
+    // How much is left at a depth of a shape with a soft edge, which is so wide to either side.
+    float soft(float depth, float wide) {
+        float x = clamp(-depth / wide, -2, 2);
+        float q = x * x;
+        return 0.5 + x * (-0.560546875 + q *
+            (0.168212890625 + q * (-0.034454345703125 + q * 0.0029544830322265625)));
+    }
     """
 
 /** The shadow alone, 8 down and up to 48 around. The glass lies over its middle. */
@@ -376,24 +388,22 @@ private const val SHADOW =
     """
     half4 main(float2 pixel) {
         float2 at = (pixel - middle) / dp;
-        float x = clamp(-edge(at - float2(0, 8)).z / 24, -2, 2);
-        float q = x * x;
-        float shadow = 0.5 + x * (-0.560546875 + q *
-            (0.168212890625 + q * (-0.034454345703125 + q * 0.0029544830322265625)));
+        float shadow = soft(edge(at - float2(0, 8)).z, 24);
         return half4(0, 0, 0, 0.12 * mix(0.5, 0.25, grown(48, 160)) * shadow);
     }
     """
 
 /**
  * The glass. In this order: the two bends, the face with its fill, the tint, and the edge light,
- * which reads the color that is ready here. Clear glass has one bend, and its two lights differ.
+ * which reads the color that is ready here. Clear glass has one bend, and its two lights differ. It
+ * splits the colors at its edge, and has its words and a shadow over the light.
  */
 private const val GLASS =
     """
     uniform shader blurred;
     uniform float2 seen;
     uniform int dark;
-    uniform float2 clear;
+    uniform float4 clear; // how high, how far, the lift, and how high the words
     uniform float4 tint;
 
     // The tones of the tint: the brighter the glass is without it, the brighter they are.
@@ -417,8 +427,14 @@ private const val GLASS =
         return blurred.eval(clamp(pixel, float2(0.5), seen - 0.5));
     }
 
+    float bend(float depth, float high, float far) {
+        float t = clamp(depth / high, 0, 1);
+        return far * (1 - sqrt(t * (2 - t)));
+    }
+
     half4 main(float2 pixel) {
-        float3 near = edge((pixel - middle) / dp);
+        float2 at = (pixel - middle) / dp;
+        float3 near = edge(at);
         float2 way = near.xy;
         float depth = near.z;
         float one = max(dot(abs(way), 1 / dp), 0.0001); // a pixel; in the middle there is no way out
@@ -426,20 +442,30 @@ private const val GLASS =
         if (inside == 0) return half4(0);
 
         float least = min(size.x, size.y);
-        float2 high = float2(min(0.25 * least, 20), 0.125 * least);
-        float2 far = float2(-min(0.8 * least, 60), 0.2 * least);
-        if (clear.x > 0) { high.x = clear.x * least; far.x = clear.y * least; }
-        float2 t = clamp(depth / high, 0, 1);
-        float2 bend = far * (1 - sqrt(t * (2 - t)));
         float2 outward = way * dp;
-        float4 found = behind(pixel + bend.x * outward);
-        float3 color = found.rgb;
-
+        float3 color;
         if (clear.x > 0) {
-            // What shows through is about as bright as the tone.
-            color = found.rgb + (1 - found.a) * (dark == 1 ? 0.0 : 1.0);
+            float2 bent = pixel + bend(depth, clear.x * least, clear.y * least) * outward;
+            color = behind(bent).rgb;
+            float split = 1 - depth / (0.2 * least);
+            if (split > 0) {
+                // Mostly along the edge, and longer along the longer side.
+                float2 wide = size + 2 * least / 19;
+                float2 turned = float2(
+                    dot(way, float2(-0.258819, 0.965926)), dot(way, float2(0.965926, 0.258819)));
+                float2 shift = least / 19 * turned * wide / wide.yx * dp;
+                float3 apart = float3(0);
+                for (int i = -3; i <= 3; i++) {
+                    float s = float(i) / 3;
+                    apart += behind(bent + s * shift).rgb
+                        * float3(max(s, 0) / 2, (1 - abs(s)) / 3, max(-s, 0) / 2);
+                }
+                color = mix(color, apart, split);
+            }
         } else {
-            color = mix(color, behind(pixel + bend.y * outward).rgb, 0.3);
+            color = mix(
+                behind(pixel + bend(depth, min(0.25 * least, 20), -min(0.8 * least, 60)) * outward),
+                behind(pixel + bend(depth, 0.125 * least, 0.2 * least) * outward), 0.3).rgb;
             color = 0.6 * color
                 + (dark == 1 ? 0.12 - 0.36 * luma(color) : 0.7 - 0.282 * luma(color));
         }
@@ -463,8 +489,16 @@ private const val GLASS =
             light /= 2;
         }
         lit = clamp(lit, 0, 1);
-        if (clear.x > 0) return half4(mix(found, float4(lit, 1), line * light) * inside);
         color = mix(color, lit, line * light);
+        if (clear.w > 0) {
+            float2 bent = pixel + bend(depth, clear.w * least, clear.y * clear.z * least) * outward;
+            float4 words = blurred.eval(bent + float2(0, seen.y));
+            color = words.rgb + (1 - words.a) * color;
+        }
+        if (clear.z > 0) {
+            float shadow = soft(-edge(at - float2(0, 7 * clear.z)).z, 4.242641 * clear.z);
+            color *= 1 - 0.12 * clear.z * shadow;
+        }
         return half4(half3(color * inside), inside);
     }
     """

@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
@@ -55,9 +56,11 @@ private val wider = 8.dp
 private val near = 8.dp
 private const val WORDS = 0.16f
 
-// The bend of the words, as shares of the height of the lens.
-private const val HIGH = 0.2f
-private const val FAR = 0.25f
+// The bend of the bar in the lens, as shares of the height of the lens, and how high that of the
+// words is.
+private const val HIGH = 0.1f
+private const val FAR = -0.25f
+private const val WORDS_HIGH = 0.16f
 
 /** Marks the chosen tab behind the words of all, and takes the mark to its [goal]. */
 internal data class Mark(
@@ -123,9 +126,9 @@ internal class Marked(
     private fun DrawScope.large(goal: Rect) =
         Rect(Offset(place.value, goal.top), goal.size).inflate(wider.toPx() * moves.lift.value)
 
-    /** Draws the lens over the [bar], with the words of the tabs in it. */
+    /** Draws the lens over the [bar], which [below] draws, with the words of the tabs in it. */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun DrawScope.lens(pane: Pane) {
+    fun DrawScope.lens(pane: Pane, below: DrawScope.() -> Unit) {
         val lift = moves.lift.value
         val goal = goal()
         val bar = bar
@@ -134,10 +137,10 @@ internal class Marked(
         val box = moves.stretched(large)
         val seen = box.roundToIntRect().toRect()
         val grows = moves.stretch.value * (1 + WORDS * lift)
-        val bend = Offset(HIGH, -FAR * lift)
+        val (x, y) = bar.requireLayoutCoordinates().localPositionOf(requireLayoutCoordinates())
         val alone = pane.run {
-            shown(large.pill(), box, seen, bend) {
-                translate(box.center.x - seen.left, box.center.y - seen.top) {
+            shown(large.pill(), box, seen, Clear(HIGH, FAR, lift, WORDS_HIGH)) {
+                translate(box.center.x - seen.left, box.center.y - seen.top + seen.height) {
                     scale(grows.x, grows.y, Offset.Zero) {
                         translate(-large.center.x, -large.center.y) { drawLayer(words) }
                     }
@@ -146,10 +149,12 @@ internal class Marked(
                     GlassSkin.colors.accent.at(appearance.tone),
                     blendMode = BlendMode.SrcIn,
                 )
+                clipRect(bottom = seen.height) {
+                    translate(-x - seen.left, -y - seen.top, below)
+                }
             }
         }
         pane.whole.alpha = glass(lift)
-        val (x, y) = bar.requireLayoutCoordinates().localPositionOf(requireLayoutCoordinates())
         translate(x, y) { alone() }
     }
 
