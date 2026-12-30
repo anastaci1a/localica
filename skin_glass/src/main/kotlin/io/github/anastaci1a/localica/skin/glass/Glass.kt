@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -28,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -161,7 +161,7 @@ private fun Modifier.glass(
     var at by mutableStateOf(Offset.Zero)
     return onGloballyPositioned { at = it.positionInRoot() }
         .drawWithCache {
-            val pane = Pane(this, fill) { appearance }
+            val pane = Pane(this::obtainGraphicsLayer, fill) { appearance }
             val lit = obtainGraphicsLayer()
             onDrawWithContent {
                 val outline = shape.createOutline(size, layoutDirection, this)
@@ -228,12 +228,12 @@ private fun Modifier.glass(
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class Pane(
-    scope: CacheDrawScope,
+    layer: () -> GraphicsLayer,
     private val fill: Shade? = null,
     private val appearance: () -> Appearance,
 ) {
-    private val copy = scope.obtainGraphicsLayer()
-    private val whole = scope.obtainGraphicsLayer()
+    private val copy = layer()
+    private val whole = layer()
 
     /**
      * Android's radius for the blur of [glass], in pixels of the copy. The fit is for the smallest

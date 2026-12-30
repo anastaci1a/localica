@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
-import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.node.ModifierNodeElement
@@ -82,15 +81,10 @@ internal class Marked(
     // In widths of its tab, so it goes along when the bar changes its own.
     private val place by lazy { Animatable(goal()?.run { left / width } ?: 0f) }
     override val moves = Held(this, feel) { place.value * (goal()?.width ?: 0f) }
-    private lateinit var words: GraphicsLayer
-    private lateinit var pane: Pane
 
     init {
         delegate(
             CacheDrawModifierNode {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-                    pane = Pane(this) { appearance }
-                words = obtainGraphicsLayer()
                 val two = obtainGraphicsLayer()
                 two.compositingStrategy = CompositingStrategy.Offscreen
                 onDrawWithContent {
@@ -108,9 +102,9 @@ internal class Marked(
                         pill(lerp(Color.White, dim, bright), BlendMode.Modulate)
                     }
                     if (lift == 0f) return@onDrawWithContent drawContent()
-                    words.record { this@onDrawWithContent.drawContent() }
+                    inside.record { this@onDrawWithContent.drawContent() }
                     two.record {
-                        drawLayer(words)
+                        drawLayer(inside)
                         val (text, accent) = iosColors.run { text to accent }
                         drawRect(text.at(appearance.tone), blendMode = BlendMode.SrcIn)
                         pill(accent.at(appearance.tone), BlendMode.SrcIn)
@@ -136,7 +130,7 @@ internal class Marked(
         pane.run {
             lens(large.size.pill(), box, overBar, lift) { seen ->
                 placed(box.center - seen.topLeft + Offset(0f, seen.height), grows) {
-                    translate(-large.center.x, -large.center.y) { drawLayer(words) }
+                    translate(-large.center.x, -large.center.y) { drawLayer(inside) }
                 }
                 drawRect(
                     iosColors.accent.at(appearance.tone),

@@ -1,14 +1,17 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import android.content.res.Configuration
+import android.graphics.RenderNode
 import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredWidth
@@ -98,6 +101,7 @@ import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.skin.glass.GlassSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Motion
@@ -786,6 +790,36 @@ class BarsTest : Shown() {
             val apart =
                 listOf(color.red - shade.red, color.green - shade.green, color.blue - shade.blue)
             assertTrue("$found", apart.all { abs(it) < 2.5f / 255 })
+        }
+    }
+
+    /** Its surface is drawn anew before the layer in which it lies. */
+    @Test
+    fun aLensThatIsHeldBeforeItWasDrawnIsDrawn() {
+        val source = MutableInteractionSource()
+        var tone: Tone by mutableStateOf(Tone.Light)
+        compose.setContent {
+            val look = Appearance(Tone.Light, solid = false, rememberGraphicsLayer())
+            val page = GlassSkin.materials.content
+            val context = Context(GroupKind.List, page)
+            val thumb = GlassSkin.recipe(Kind.SliderThumb, context).material
+            val touch = Modifier.indication(source, thumb?.touch(look.copy(tone = tone)))
+            Box(with(page) { Modifier.rest(RectangleShape, null, look) }.graphicsLayer()) {
+                Box(Modifier.graphicsLayer().then(touch).size(50.dp))
+            }
+        }
+        val window = compose.activity.window.decorView
+        fun draw() = window.draw(RenderNode("window").beginRecording(window.width, window.height))
+        compose.runOnIdle(::draw)
+        compose.mainClock.autoAdvance = false
+        tone = Tone.Dark
+        compose.waitForIdle()
+        // The phone draws nothing in between.
+        compose.runOnUiThread {
+            compose.mainClock.advanceTimeByFrame()
+            source.tryEmit(DragInteraction.Start())
+            compose.mainClock.advanceTimeBy(100)
+            draw()
         }
     }
 

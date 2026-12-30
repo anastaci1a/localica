@@ -16,13 +16,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.draw.CacheDrawModifierNode
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
@@ -32,12 +32,14 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.TraversableNode
 import androidx.compose.ui.node.TraversableNode.Companion.TraverseDescendantsAction.CancelTraversal
 import androidx.compose.ui.node.findNearestAncestor
 import androidx.compose.ui.node.requireDensity
+import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.node.traverseDescendants
 import androidx.compose.ui.unit.DpSize
@@ -150,6 +152,11 @@ internal abstract class Lifts : DelegatingNode(), GlobalPositionAwareModifierNod
     abstract val appearance: Appearance
     protected abstract val moves: Held
     protected var surface: Surface? = null
+    private val layers = mutableListOf<GraphicsLayer>()
+    protected lateinit var pane: Pane
+
+    /** What lies in the lens, as it was last drawn. */
+    protected lateinit var inside: GraphicsLayer
     private var at by mutableStateOf(Offset.Zero)
     private val lens: DrawScope.(DrawScope.() -> Unit) -> Unit = { below ->
         if (appearance.glassy && moves.lift.value != 0f)
@@ -170,10 +177,20 @@ internal abstract class Lifts : DelegatingNode(), GlobalPositionAwareModifierNod
         surface?.run { at = requireLayoutCoordinates().localPositionOf(coordinates) }
     }
 
-    override fun onAttach() = join()
+    override fun onAttach() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+            pane = Pane(::layer) { appearance }
+        inside = layer()
+        join()
+    }
+
+    // The surface may draw the lens before this is drawn, so a layer lives as long as this.
+    private fun layer() = requireGraphicsContext().createGraphicsLayer().also(layers::add)
 
     override fun onDetach() {
         surface?.marks -= lens
+        layers.forEach(requireGraphicsContext()::releaseGraphicsLayer)
+        layers.clear()
     }
 
     fun join() {
@@ -188,25 +205,12 @@ private class Lifted(
     private val source: InteractionSource,
     private val thumb: Thumb,
     override val appearance: Appearance,
-) : Lifts() {
+) : Lifts(), DrawModifierNode {
     override val moves = Held(this, thumbFeel) { requireLayoutCoordinates().positionInParent().x }
     private val up = MutableStateFlow(false)
-    private lateinit var pane: Pane
-    private lateinit var pill: GraphicsLayer
 
-    init {
-        delegate(
-            CacheDrawModifierNode {
-                pane = Pane(this) { appearance }
-                pill = obtainGraphicsLayer()
-                // So that a layer that fades does not cut the shadow.
-                pill.compositingStrategy = CompositingStrategy.ModulateAlpha
-                onDrawWithContent {
-                    if (moves.lift.value == 0f) drawContent()
-                    else pill.record { this@onDrawWithContent.drawContent() }
-                }
-            }
-        )
+    override fun ContentDrawScope.draw() {
+        if (moves.lift.value == 0f) drawContent() else inside.record { this@draw.drawContent() }
     }
 
     override fun DrawScope.draws(below: DrawScope.(seen: Rect) -> Unit) {
@@ -221,12 +225,14 @@ private class Lifted(
             CancelTraversal
         }
         pane.run { lens(large.pill(), box, clear, lift, below) }
-        pill.alpha = (1 - lift).coerceIn(0f, 1f)
-        placed(box.topLeft, size.grows(box)) { drawLayer(pill) }
+        inside.alpha = (1 - lift).coerceIn(0f, 1f)
+        placed(box.topLeft, size.grows(box)) { drawLayer(inside) }
     }
 
     override fun onAttach() {
         super.onAttach()
+        // So that a layer that fades does not cut the shadow.
+        inside.compositingStrategy = CompositingStrategy.ModulateAlpha
         coroutineScope.launch {
             var shortest: Job? = null
             source.interactions.collectLatest {
