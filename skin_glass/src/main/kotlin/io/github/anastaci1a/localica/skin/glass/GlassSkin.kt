@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -108,8 +109,9 @@ private class Stacks(private val goal: () -> Float) : Motion by GlassSkin.motion
 }
 
 /**
- * The glass of a menu, which a finger stretches from the edge at its button. That of a submenu is
- * [stacked] on it, and what lies on the one behind is half as strong.
+ * The glass of a menu, which flies out of its button, or grows without one that it may draw. A
+ * finger stretches it from the edge at its button. That of a submenu is [stacked] on it, and what
+ * lies on the one behind is half as strong.
  */
 private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs, menuRow) {
     override val hidesSource = true
@@ -121,11 +123,16 @@ private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs,
         way: Way,
     ): Modifier {
         val less = { (1 - GlassSkin.spacing.menu.behind) * way.covered() }
-        return with(Glass(::hangs, menuRow, from = way.other, less = less)) {
-            appear(shape, appearance, if (stacked) Stacks(way.goal) else motion, way).faded {
-                1 - way.covered() / 2
+        val source = way.source.takeIf { appearance.glassy }
+        val flying = source?.let { Ref<Flying>() }
+        return with(Glass(::hangs, menuRow, from = way.other, less = less, flying = flying)) {
+                if (flying == null) {
+                    appear(shape, appearance, if (stacked) Stacks(way.goal) else motion, way)
+                } else {
+                    then(Flies(flying, shape, way, source)).rest(shape, fill = null, appearance)
+                }
             }
-        }
+            .faded { (flying?.value?.moment?.way ?: 1f) * (1 - way.covered() / 2) }
     }
 }
 

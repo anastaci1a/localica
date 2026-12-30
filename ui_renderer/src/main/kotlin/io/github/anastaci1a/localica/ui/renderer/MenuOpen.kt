@@ -41,18 +41,20 @@ import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Tapped
+import io.github.anastaci1a.localica.ui.spec.Toolbar
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 
 /**
  * The menu the renderer holds open: its [owner], at a [place] of a [group], and the item whose
- * [submenu] it shows.
+ * [submenu] it shows. That of a [button] can take it along.
  */
 internal data class MenuOpen(
     val owner: Element,
     val group: Id,
     val place: Int,
     val submenu: Id? = null,
+    val button: Boolean = false,
 ) {
     /** What it comes from. */
     val source = submenu ?: owner.id
@@ -88,7 +90,9 @@ internal fun MenuOpen.under(screens: List<Screen>, live: Map<Id, Float>): MenuOp
     val near = (0..NEAR).asSequence().flatMap { listOf(place - it, place + it) }
     val at = near.find { it in elements.indices && holds?.idAt(it) == owner.id } ?: return null
     val now = elements[at].now(live)
-    return MenuOpen(now, group, at, now.leads(submenu)?.id).takeIf { now.items.isNotEmpty() }
+    return MenuOpen(now, group, at, now.leads(submenu)?.id, holds is Toolbar).takeIf {
+        now.items.isNotEmpty()
+    }
 }
 
 /** The menu after Back: up from a submenu, else closed. */
@@ -118,7 +122,7 @@ internal fun MenuOpen.screen(): Screen {
 internal fun MenuOpen.opened(under: Material, skin: Skin): Opened {
     val menu = up()?.opened(under, skin)
     val over = menu?.surface ?: under
-    return Opened(Kind.Menu, screen(), over, skin, source, owner is Choice, menu)
+    return Opened(Kind.Menu, screen(), over, skin, source, owner is Choice, menu, button)
 }
 
 /**
@@ -236,6 +240,7 @@ internal fun Stage.Menus(
                 each.opened(under, skin).takeIf { each == menu },
                 rows,
                 covered,
+                onAgain = { opens?.invoke(each.owner, each.group, each.place) },
                 onClosed = { kept -= each },
             ) { thing, own, box ->
                 // One that closes keeps its rows too when their skin was chosen in it.

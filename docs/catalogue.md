@@ -14,6 +14,7 @@ A few buttons float over the list, and a made-up mini player over both tabs, for
 
 | Try                                                   | What to see                                                                                                                     |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| "Star", the round button over the list                | Its menu flows out of it as one piece of glass, and back into it. A second tap turns it round. The items do nothing             |
 | The eye in the header                                 | The sheet "View" slides up. It holds every plain control but those of the player, and scrolls under its two buttons             |
 | Its controls                                          | A text follows a slider also while it is dragged. Sync is available only while Wi-Fi is on. The page behind stays as it is      |
 | "Apply"                                               | It is off while nothing differs from what is in force. It closes the sheet, and the page changes                                |

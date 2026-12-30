@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
@@ -42,8 +43,8 @@ import kotlinx.coroutines.launch
  * [edge], the short way to the edge of the window that it rests near, or zero to only fade. [goal]
  * is where it should be: 0 at the other place, 1 at its own. It is first shown at its first goal.
  * [pull] is how far a finger has it from there, read every frame. [covered] is how far something
- * that opened from it lies over it, from 0 to 1. [onRest] hears each goal it came to rest at. See
- * docs/ui_skin.md.
+ * that opened from it lies over it, from 0 to 1. [onRest] hears each goal it came to rest at.
+ * [source] is the button that it may draw as a part of itself. See docs/ui_skin.md.
  */
 class Way(
     val other: () -> Rect?,
@@ -52,7 +53,20 @@ class Way(
     val pull: () -> Offset = { Offset.Zero },
     val covered: () -> Float = { 0f },
     val onRest: (Float) -> Unit = {},
+    val source: Source? = null,
 )
+
+/**
+ * The button that a thing opened from. While the skin has it [taken], the renderer draws it only
+ * into [picture], and without its surface, whose look is [recipe]. The skin also says whether the
+ * button [leads], which then has the finger over the thing.
+ */
+class Source {
+    var picture: GraphicsLayer? = null
+    var recipe = Recipe()
+    var taken by mutableStateOf(false)
+    var leads = false
+}
 
 /**
  * Where a thing that opens rests. Only what has a source can rest [Beside] it or [Over] its whole

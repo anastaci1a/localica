@@ -32,6 +32,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -58,6 +61,7 @@ import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.Source
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Id
@@ -83,17 +87,19 @@ internal class Manner(
 /**
  * A screen that is open over the surface [under] it, the element it opened from, and its look and
  * manner in [skin]. It keeps them while it closes, when what it lay on may be gone. The menu of a
- * [choice] lies over its value in every skin, and a submenu [over] its menu. One that rests at a
- * spot keeps [sides] beside it.
+ * [choice] lies over its value in every skin, and a submenu [over] its menu. That of a [button]
+ * [flies] with the glass of it, if its surface hides that. One that rests at a spot keeps [sides]
+ * beside it.
  */
 internal class Opened(
     kind: Kind,
     val shows: Screen,
     under: Material,
     val skin: Skin,
-    val source: Id? = null,
+    source: Id? = null,
     choice: Boolean = false,
     val over: Opened? = null,
+    button: Boolean = false,
     val sides: Dp = skin.spacing.edge,
 ) {
     val recipe = skin.recipe(kind, Context(shows.ground, under, selected = over != null))
@@ -104,9 +110,13 @@ internal class Opened(
     /** What lies on it lies on this. */
     val surface = recipe.material ?: under
 
+    val flies = button && over == null && surface.hidesSource
+
+    val source = if (flies) source?.glass else source
+
     val manner =
         when (kind) {
-            Kind.Menu -> Manner(if (choice) Place.Over else skin.menu)
+            Kind.Menu -> Manner(if (choice || flies) Place.Over else skin.menu)
             Kind.Sheet -> Manner(skin.sheet, skin.spacing.sheet, titled = true, reaches = true)
             Kind.Notice -> Manner(skin.notice, skin.spacing.notice, blocks = false)
             else -> Manner(skin.dialog, skin.spacing.dialog, titled = true, waits = true)
@@ -140,6 +150,25 @@ internal class Opened(
         val down = if (x == 0f && y == 0f) 1f else y
         val across = if (LocalLayoutDirection.current == LayoutDirection.Ltr) x else -x
         return Offset(across, down) * with(LocalDensity.current) { skin.spacing.edge.toPx() }
+    }
+
+    /**
+     * What a tap [at] a place in this does if its button, the [source], lies there. A menu that has
+     * hardly left that is [dismiss]ed, and one that closes opens [again].
+     */
+    fun below(
+        stage: Stage,
+        source: Source?,
+        again: () -> Unit,
+        dismiss: ((Offset?) -> Unit)?,
+        at: Offset,
+    ): (() -> Unit)? {
+        val window = stage.places.getValue(box).localToWindow(at)
+        return when {
+            source == null || stage.seen(this.source)?.contains(window) != true -> null
+            dismiss == null -> again
+            else -> ({ dismiss(null) }).takeIf { source.leads }
+        }
     }
 
     /**
@@ -221,19 +250,20 @@ private class Spot(val x: Edge, val top: Float, val least: IntSize)
  * Rests a menu at its [owner], inside the room it is given: below it, else above, with its start
  * edge on the owner's, else its end edge. One that lies [over] its whole box grows from the edges
  * that are nearer to those of the room, toward the middle, or a submenu from what it [starts] at.
- * What it keeps to is chosen once and held in [spot], so neither another size nor a page that
- * scrolls makes it jump (P5).
+ * If it [covers] that, it is at least as large. What it keeps to is chosen once and held in [spot],
+ * so neither another size nor a page that scrolls makes it jump (P5).
  */
 private fun Modifier.at(
     spot: Ref<Spot>,
     over: Boolean,
+    covers: Boolean,
     starts: (Float) -> Edge?,
     owner: () -> Rect?,
 ) = layout { measurable, constraints ->
     val box = owner() ?: Rect.Zero
     val free = constraints.copy(minWidth = 0, minHeight = 0)
     val least =
-        spot.value?.least ?: if (over) free.constrain(box.roundToIntRect().size) else IntSize.Zero
+        spot.value?.least ?: if (covers) free.constrain(box.roundToIntRect().size) else IntSize.Zero
     val menu = measurable.measure(free.copy(minWidth = least.width, minHeight = least.height))
     val (wide, tall) = constraints.run { maxWidth to maxHeight }
     fun choose(room: LayoutCoordinates): Spot {
@@ -257,16 +287,27 @@ private fun Modifier.at(
     }
 }
 
-/** Takes every touch inside a thing, and lets none do anything while it is [deaf] (P6.3, P6.8). */
-private fun Modifier.dead(deaf: Boolean): Modifier =
-    pointerInput(deaf) {
+/**
+ * Takes every touch inside a thing, and lets none do anything while it is [deaf] (P6.3, P6.8). One
+ * that begins where something else is [below] does what that says, if it ends inside too.
+ */
+@Composable
+private fun Modifier.dead(deaf: Boolean, below: (Offset) -> (() -> Unit)?): Modifier {
+    val taps by rememberUpdatedState(below)
+    return pointerInput(deaf) {
         awaitPointerEventScope {
+            var tap: (() -> Unit)? = null
             while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (deaf) event.changes.forEach { it.consume() }
+                for (change in awaitPointerEvent(PointerEventPass.Initial).changes) {
+                    if (change.changedToDown()) tap = taps(change.position)
+                    if (change.isOutOfBounds(size, Size.Zero)) tap = null
+                    if (change.changedToUp()) tap?.invoke()
+                    if (deaf || tap != null) change.consume()
+                }
             }
         }
     }
+}
 
 /**
  * What a screen reader is told of [opened]: a pane, or words that it says by itself. It can
@@ -297,9 +338,11 @@ private fun Modifier.rests(opened: Opened, spot: Ref<Spot>, stage: Stage): Modif
     val safe = safeDrawingPadding()
     val rests =
         when (val place = opened.manner.place) {
-            Place.Beside ->
-                safe.padding(spacing.edge).at(spot, over = opened.over != null, starts, owner)
-            Place.Over -> safe.at(spot, over = true, starts, owner)
+            Place.Beside -> {
+                val over = opened.over != null
+                safe.padding(spacing.edge).at(spot, over, covers = over, starts, owner)
+            }
+            Place.Over -> safe.at(spot, over = true, covers = !opened.flies, starts, owner)
             is Place.Fixed -> {
                 val low = opened.manner.reaches && place.spot.verticalBias == 1f
                 val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
@@ -315,8 +358,9 @@ private fun Modifier.rests(opened: Opened, spot: Ref<Spot>, stage: Stage): Modif
  * The one way anything opens and closes (P7.1). It shows the screen that is [wanted], coming from
  * its source or, without one, from the edge it rests near, and keeps showing it while it closes,
  * until [onClosed]. It looks and rests as the skin says for its kind. It lies above the [floor].
- * What is [covered] is not read. [modifier] is laid inside its box, which a finger may [pull] from
- * its place, and [inside] lays out what lies in it. See docs/opening.md.
+ * What is [covered] is not read. A tap on its button while it closes is told to [onAgain].
+ * [modifier] is laid inside its box, which a finger may [pull] from its place, and [inside] lays
+ * out what lies in it. See docs/opening.md.
  */
 @Composable
 internal fun Opening(
@@ -326,6 +370,7 @@ internal fun Opening(
     modifier: Modifier = Modifier,
     floor: PaddingValues = PaddingValues(),
     pull: () -> Offset = { Offset.Zero },
+    onAgain: () -> Unit = {},
     onClosed: () -> Unit = {},
     inside: @Composable (Opened, Stage, Modifier) -> Unit,
 ) {
@@ -343,6 +388,7 @@ internal fun Opening(
     val skin = stage.skin
     val goal = { if (open) 1f else 0f }
     stage.Fades(from.takeIf { opened.surface.hidesSource }, open)
+    val source = stage.source(from.takeIf { opened.flies })
     val closed = remember { Ref<Origin>() }
     val spot = remember(skin.menu) { Ref<Spot>() }
     val density = LocalDensity.current
@@ -362,6 +408,7 @@ internal fun Opening(
                     onClosed()
                 }
             },
+            source = source,
         )
     val dismiss = wanted?.let { { at: Offset? -> stage.dismiss(it, at) } }
     val over = stage.over()
@@ -378,7 +425,9 @@ internal fun Opening(
         opened,
         stage.copy(room = opened.room(), texts = opened.texts),
         with(stage) { box.then(modifier).placed(opened.box) }
-            .dead(wanted == null || opened.manner.waits && !stands)
+            .dead(wanted == null || opened.manner.waits && !stands) {
+                opened.below(stage, source, onAgain, dismiss, at = it)
+            }
             .read(opened, dismiss.takeUnless { covered })
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
     )

@@ -14,6 +14,7 @@ import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Lettering
+import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.spec.Choice
 import io.github.anastaci1a.localica.ui.spec.Element
 
@@ -28,6 +29,19 @@ internal fun Modifier.placed(element: Element, container: GroupKind, stage: Stag
         with(stage) {
             placed(element.id, stays = container != GroupKind.Toolbar && opens != null)
         }
+
+/** The surface of [element], with which a menu flies if it is a button that shares none. */
+@Composable
+internal fun Modifier.bears(
+    element: Element,
+    recipe: Recipe,
+    place: Context,
+    stage: Stage,
+): Modifier {
+    val shares = place.floats && recipe.material == null
+    val own = listOf(element).takeIf { place.container == GroupKind.Toolbar && !shares }
+    return with(stage) { bears(own.orEmpty(), recipe) }
+}
 
 /** The value of a choice in its [lettering], or the control of another element. */
 @Composable

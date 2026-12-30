@@ -111,8 +111,9 @@ internal fun Pieces(group: Toolbar, floor: Material, buttons: Buttons, stage: St
                     remember(stage, side) { stage.copy(button = DpSize(side, buttons.height)) }
                 // A lower button takes a finger as far as this room, as Compose has it.
                 val room = Modifier.heightIn(skin.spacing.touch).wrapContentHeight()
-                val surface =
-                    if (alone[piece.first]) room else room.surface(recipe, stage.appearance)
+                val shares = floats && !alone[piece.first]
+                val lying = if (shares) group.elements.slice(piece) else emptyList()
+                val surface = with(stage) { room.bears(lying, if (shares) recipe else Recipe()) }
                 FlowRow(
                     // The page gets no touch through it (P6.5).
                     surface.pointerInput(Unit) {},
@@ -160,7 +161,7 @@ internal fun ElementView(
         modifier
             .run { if (lined) lined(place, (element as? Action)?.image, stage) else this }
             .placed(element, place.container, stage)
-            .surface(recipe, appearance)
+            .bears(element, recipe, place, stage)
             .answers(element, touch, place.container, stage.onEvent) {
                 stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
             }

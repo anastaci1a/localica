@@ -125,7 +125,8 @@ interface Material {
 
     /**
      * A skin that replaces this makes no new shape or clip for a frame, lets a touch in only inside
-     * the box of the moment, and calls [Way.onRest] when the thing stands.
+     * the box of the moment, or where the thing rests if it takes its [Source], and calls
+     * [Way.onRest] when the thing stands.
      */
     fun Modifier.appear(shape: Shape, appearance: Appearance, motion: Motion, way: Way): Modifier =
         grow(shape, motion, way) { rest(it, null, appearance) }

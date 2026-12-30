@@ -126,7 +126,8 @@ private fun items(state: State): Screen {
                 Toolbar(
                     Id("items.buttons"),
                     listOf(
-                        named("button", "Star", Icon(R.drawable.star)),
+                        named("button", "Star", Icon(R.drawable.star))
+                            .copy(menu = List(FIVE) { named("star", "Star ${it + 1}") }),
                         named("button", "Play").copy(role = Role.Primary),
                         named("button", "Off").copy(enabled = false),
                     ),
@@ -141,6 +142,9 @@ internal fun named(group: String, name: String, icon: Icon? = null) =
     Action(Id("$group.$name"), name, icon)
 
 private const val ITEMS = 50_000
+
+/** As many as the menu of an item has. */
+private const val FIVE = 5
 
 private const val PRIME = 29
 private const val ONE_IN = 7

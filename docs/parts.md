@@ -1,6 +1,6 @@
 # The parts of the renderer and of the glass
 
-The [renderer](ui_renderer.md) is one module of twelve parts, and the [glass skin](skin_glass.md) one of twelve. A part uses exactly the parts in its row, and all of them stand above it, so there is no circle. [`PartsTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/PartsTest.kt) holds the compiled code to these tables. Another use needs the same approval as a dependency in `.hull/map.toml`.
+The [renderer](ui_renderer.md) is one module of twelve parts, and the [glass skin](skin_glass.md) one of thirteen. A part uses exactly the parts in its row, and all of them stand above it, so there is no circle. [`PartsTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/PartsTest.kt) holds the compiled code to these tables. Another use needs the same approval as a dependency in `.hull/map.toml`.
 
 The test does not see what the compiler copies or drops, such as a constant, an inline function or a type alias, nor a tool that no row names.
 
@@ -31,27 +31,28 @@ The tools of Android and Compose stand first. A part whose row names none says w
 
 A part tells one that stands below it through a function it is given, as a tap tells `Renderer` that a menu is wanted.
 
-Renderer makes what parts share, and one part writes each piece: Controls a value under a finger, Elements the places and the icons, Opening how a source fades, Renderer the open menu. The app makes the pictures, each page its own arrival, and Scroll bar says whether the page passes.
+Renderer makes what parts share, and one part writes each piece: Controls a value under a finger, Elements the places and the icons, Opening how a source fades and what a menu takes along, Renderer the open menu. The app makes the pictures, each page its own arrival, and Scroll bar says whether the page passes.
 
 Nearly every part hands the stage on to Elements or Controls, which read nearly all of it, so it stays one.
 
-In the stage the values, the places, the fades and the icons are private, and one function writes each. The compiler does not check which part calls it, or what a part does with a map it made itself.
+In the stage the values, the places, the fades, the sources and the icons are private, and one function writes each. The compiler does not check which part calls it, or what a part does with a map it made itself.
 
 ## The glass skin
 
-| Part    | Files          | Its one job                                                                              | Uses                                                   |
-| ------- | -------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Meter   | `Meter.kt`     | Measures how bright strips of the page are                                               | Layers                                                 |
-| Touch   | `Touch.kt`     | Has the springs, the blur and the colors of iOS, and what a finger does to glass         | nothing                                                |
-| Scatter | `Scatter.kt`   | Ends every program and every soft gradient, so that none shows steps                     | Shaders                                                |
-| Edge    | `Edge.kt`      | Lets the page end below the bars, and says what tone they have                           | Layers, Meter, Scatter, Touch                          |
-| Corner  | `Corner.kt`    | Knows the corners of iOS, as the numbers a program is given                              | nothing                                                |
-| Presses | `Pressed.kt`   | Fills or dims what a finger presses                                                      | Blends, Layers, Touch                                  |
-| Glass   | `Glass.kt`     | Draws glass: regular or clear, with its edge light, its shadow and the light of a finger | Corner, Edge, Layers, Presses, Scatter, Shaders, Touch |
-| Lens    | `Lens.kt`      | Lifts and stretches a lens, and makes one of the thumb of a switch or a slider           | Corner, Glass, Layers, Touch                           |
-| Mark    | `Mark.kt`      | Marks the chosen tab, and is a lens over the bar while a finger holds it                 | Blends, Glass, Layers, Lens, Touch                     |
-| Title   | `Title.kt`     | Blurs the title of a page out and in                                                     | Layers, Shaders, Touch                                 |
-| Alert   | `Alert.kt`     | Says how an alert lies, comes and goes, and what dims the page below it                  | Touch                                                  |
-| Skin    | `GlassSkin.kt` | Says which piece is where, and how far it goes                                           | Alert, Edge, Glass, Lens, Mark, Presses, Title, Touch  |
+| Part    | Files          | Its one job                                                                                  | Uses                                                           |
+| ------- | -------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Meter   | `Meter.kt`     | Measures how bright strips of the page are                                                   | Layers                                                         |
+| Touch   | `Touch.kt`     | Has the springs, the blur and the colors of iOS, and what a finger does to glass             | nothing                                                        |
+| Scatter | `Scatter.kt`   | Ends every program and every soft gradient, so that none shows steps                         | Shaders                                                        |
+| Edge    | `Edge.kt`      | Lets the page end below the bars, and says what tone they have                               | Layers, Meter, Scatter, Touch                                  |
+| Corner  | `Corner.kt`    | Knows the corners of iOS, as the numbers a program is given, and places what is drawn larger | Layers                                                         |
+| Presses | `Pressed.kt`   | Fills or dims what a finger presses                                                          | Blends, Layers, Touch                                          |
+| Flight  | `Flight.kt`    | Says where a menu and its button are on the way between them                                 | Corner, Layers                                                 |
+| Glass   | `Glass.kt`     | Draws glass: regular or clear, with its edge light, its shadow and the light of a finger     | Corner, Edge, Flight, Layers, Presses, Scatter, Shaders, Touch |
+| Lens    | `Lens.kt`      | Lifts and stretches a lens, and makes one of the thumb of a switch or a slider               | Corner, Glass, Layers, Touch                                   |
+| Mark    | `Mark.kt`      | Marks the chosen tab, and is a lens over the bar while a finger holds it                     | Blends, Glass, Layers, Lens, Touch                             |
+| Title   | `Title.kt`     | Blurs the title of a page out and in                                                         | Layers, Shaders, Touch                                         |
+| Alert   | `Alert.kt`     | Says how an alert lies, comes and goes, and what dims the page below it                      | Touch                                                          |
+| Skin    | `GlassSkin.kt` | Says which piece is where, and how far it goes                                               | Alert, Edge, Flight, Glass, Lens, Mark, Presses, Title, Touch  |
 
 What a part below draws on a surface, above all that lies on it, it adds to `Surface.marks` as a function.

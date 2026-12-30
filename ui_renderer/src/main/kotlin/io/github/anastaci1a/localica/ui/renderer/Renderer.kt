@@ -55,6 +55,7 @@ import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.Source
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Dialog
@@ -162,6 +163,7 @@ private fun stage(
     val live = remember { mutableStateMapOf<Id, Float>() }
     val spots = remember { mutableMapOf<Id, LayoutCoordinates>() }
     val fades = remember { mutableStateMapOf<Id, State<Float>>() }
+    val sources = remember { mutableStateMapOf<Id, Source>() }
     val bars = remember(skin, appearance) { skin.bars(appearance) }
     val room = skin.spacing.page(LocalWindowInfo.current.containerDpSize.width)
     return remember(bars, pictures, onEvent, room) {
@@ -173,6 +175,7 @@ private fun stage(
             live,
             spots,
             fades,
+            sources,
             onEvent,
             room = room,
             opens = opens,

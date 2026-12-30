@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +53,7 @@ import io.github.anastaci1a.localica.ui.skin.Lettering
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.Source
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.faded
 import io.github.anastaci1a.localica.ui.spec.Action
@@ -81,6 +84,7 @@ internal data class Stage(
     private val held: MutableMap<Id, Float>,
     private val lies: MutableMap<Id, LayoutCoordinates>,
     private val fades: MutableMap<Id, State<Float>>,
+    private val sources: MutableMap<Id, Source>,
     val onEvent: (Event) -> Unit,
     /** Each page puts its own in the place of this one, with which a bar shows all at once. */
     val arrival: Arrival = Arrival(LazyGridState(), { skin }, { false }),
@@ -124,7 +128,44 @@ internal data class Stage(
     @Composable
     fun Modifier.placed(id: Id, stays: Boolean = false): Modifier {
         DisposableEffect(id) { onDispose { lies -= id } }
-        return onPlaced { lies[id] = it }.faded { if (stays) 1f else fades[id]?.value ?: 1f }
+        return onPlaced { lies[id] = it }
+            .faded { if (stays || sources[id]?.taken == true) 1f else fades[id]?.value ?: 1f }
+    }
+
+    /**
+     * The surface of [recipe] with all that lies on it, the [buttons]. While the menu of one of
+     * them has it taken, that menu draws what lies on it, and nothing is drawn here.
+     */
+    @Composable
+    fun Modifier.bears(buttons: List<Element>, recipe: Recipe): Modifier {
+        val ids = buttons.map { it.id.glass }
+        var box = this
+        for (id in ids) key(id) { box = box.placed(id) }
+        val taking = ids.mapNotNull { sources[it] }
+        if (taking.isEmpty()) return box.surface(recipe, appearance)
+        val picture = rememberGraphicsLayer()
+        SideEffect {
+            for (source in taking) {
+                source.picture = picture
+                source.recipe = recipe
+            }
+        }
+        return if (taking.none { it.taken }) box.surface(recipe, appearance)
+        else box.drawWithContent { picture.record { this@drawWithContent.drawContent() } }
+    }
+
+    /**
+     * What the skin is told of the button [id], if any, as long as what opened from it is there.
+     */
+    @Composable
+    fun source(id: Id?): Source? {
+        if (id == null) return null
+        val source = remember(id) { Source() }
+        DisposableEffect(id) {
+            sources[id] = source
+            onDispose { sources -= id }
+        }
+        return source
     }
 
     /**
@@ -143,6 +184,10 @@ internal data class Stage(
     /** One painter for each icon file, because each keeps the picture it drew, in one size. */
     @Composable fun painter(icon: Icon) = icons.getOrPut(icon) { painterResource(icon.resource) }
 }
+
+/** Where the glass lies that the button of this id is on, under an id of its own. */
+internal val Id.glass
+    get() = Id("$value.glass")
 
 /** This stage for a surface that lies over what is [recorded] in a layer of its own. */
 @Composable

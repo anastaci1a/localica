@@ -144,6 +144,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.withSign
 import kotlinx.coroutines.launch
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -2071,22 +2072,42 @@ class OpensTest : Shown() {
         describe(null, 3)
         assertEquals(rest, tops())
     }
+}
 
-    /** The glass skin, but its menus are not drawn, so what lies below one is seen. */
-    private object Unseen : Skin by GlassSkin {
-        private class Clear(val own: Material) : Material by own {
+class GlassMenuTest : Shown() {
+    /** The glass skin, but its menus are not [drawn], or are [solid], or grow [alone]. */
+    private class Menus(
+        val drawn: Boolean = true,
+        val solid: Boolean = false,
+        val alone: Boolean = false,
+    ) : Skin by GlassSkin {
+        private inner class Other(val own: Material) : Material by own {
             override fun Modifier.appear(
                 shape: Shape,
                 appearance: Appearance,
                 motion: Motion,
                 way: Way,
-            ) = with(own) { drawWithContent {}.appear(shape, appearance, motion, way) }
+            ): Modifier {
+                val shown = if (drawn) this else drawWithContent {}
+                val look = appearance.copy(solid = solid)
+                if (alone) way.source?.taken = true
+                val goes = if (alone) Way(way.other, way.goal, onRest = way.onRest) else way
+                return with(own) { shown.appear(shape, look, motion, goes) }
+            }
         }
 
         override fun recipe(kind: Kind, context: Context) =
             GlassSkin.recipe(kind, context).run {
-                if (kind == Kind.Menu) copy(material = Clear(material!!)) else this
+                if (kind == Kind.Menu) copy(material = Other(material!!)) else this
             }
+    }
+
+    /** What lies below its menus is seen. */
+    private val unseen = Menus(drawn = false)
+
+    private fun frames(count: Int) {
+        compose.mainClock.autoAdvance = false
+        repeat(count) { nextFrame() }
     }
 
     private fun place(words: String) =
@@ -2104,7 +2125,7 @@ class OpensTest : Shown() {
     fun aMenuOfTheGlassSkinHidesWhatItGrowsOutOfButNoRow() {
         val content = listOf(toolbar(listOf(owner("Button"))), list(listOf(owner("Row"), choice)))
         val bars = listOf(Toolbar(Id("Bar"), listOf(owner("In the header"))))
-        show({ Unseen }) { Screen(Id("page"), "Page", bars, content) }
+        show({ unseen }) { Screen(Id("page"), "Page", bars, content) }
         for (name in listOf("In the header", "Button", "Row", "Option 15")) {
             val place = place(name)
             val before = place.contrast()
@@ -2116,9 +2137,99 @@ class OpensTest : Shown() {
         }
     }
 
+    private val button =
+        Screen(Id("page"), "Page", content = listOf(toolbar(listOf(owner("Button")))))
+
+    @Test
+    fun aButtonIsBackWhateverChangesWhileItsMenuFlies() {
+        var skin by mutableStateOf<Skin>(unseen)
+        var screen by mutableStateOf(button)
+        var night by mutableStateOf(Configuration.UI_MODE_NIGHT_NO)
+        compose.setContent {
+            val phone = Configuration(LocalConfiguration.current)
+            phone.uiMode = night
+            CompositionLocalProvider(LocalConfiguration provides phone) {
+                Renderer(screen, skin, pictures, "Back") {}
+            }
+        }
+        val place = place("Button")
+        val before = place.contrast()
+        val changes =
+            listOf(
+                { screen = Screen(Id("Next"), "Next") } to { screen = button },
+                { skin = PlainSkin } to { skin = unseen },
+                {
+                    night = Configuration.UI_MODE_NIGHT_YES
+                } to
+                    {
+                        night = Configuration.UI_MODE_NIGHT_NO
+                    },
+                { touch("More") { click() } } to {},
+            )
+        for ((at, change) in changes.withIndex()) {
+            compose.mainClock.autoAdvance = false
+            touch("Button") { click() }
+            frames(5)
+            assertEquals("$at", 0f, place.contrast(), before / 4)
+            change.first()
+            frames(5)
+            // Beside a submenu too, so both close at once.
+            compose.onRoot().performTouchInput { click(bottomCenter) }
+            change.second()
+            compose.mainClock.autoAdvance = true
+            lacks("Copy")
+            assertEquals("$at", before, place.contrast(), before / 10)
+        }
+    }
+
+    @Test
+    fun aButtonClosesItsMenuThatHasHardlyLeftItAndOpensOneAgainThatCloses() {
+        show({ GlassSkin }) { button }
+        val at = place("Button").center
+        compose.mainClock.autoAdvance = false
+        for ((frames, chosen) in
+            listOf(2 to emptyList(), 60 to listOf(Tapped(Id("Button copy"))))) {
+            for (next in listOf(frames, 3, 60)) {
+                compose.onRoot().performTouchInput { click(at) }
+                frames(next)
+                if (next == 3) lacks("Copy") else compose.onNodeWithText("Copy").assertExists()
+            }
+            assertEquals(chosen, events.toList())
+            events.clear()
+            pressBack()
+            frames(60)
+        }
+    }
+
+    @Test
+    fun aMenuThatFlewStandsAsOneThatGrew() {
+        var skin by mutableStateOf(Menus())
+        show({ skin }) { button }
+        val (flew, grew) =
+            listOf(skin, Menus(alone = true)).map {
+                skin = it
+                touch("Button") { click() }
+                compose.waitForIdle()
+                val pixels = compose.onRoot().captureToImage().toPixelMap().buffer
+                pressBack()
+                pixels
+            }
+        assertArrayEquals(grew, flew)
+    }
+
+    @Test
+    fun aSolidMenuAnswersAlsoWhereItLiesOverItsButton() {
+        val solid = Menus(solid = true)
+        show({ solid }) { button }
+        val at = place("Button").center
+        touch("Button") { click() }
+        compose.onRoot().performTouchInput { click(at) }
+        assertEquals(listOf(Tapped(Id("Button copy"))), events.toList())
+    }
+
     @Test
     fun aNewValueIsWholeWhenTheMenuOfTheGlassSkinHasClosed() {
-        show({ Unseen }) {
+        show({ unseen }) {
             page(choice.copy(chosen = (events.lastOrNull() as? Chosen)?.place ?: choice.chosen))
         }
         val place = place("Option 15")
