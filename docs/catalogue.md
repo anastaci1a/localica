@@ -36,6 +36,8 @@ Settings holds what is real, and all of it is kept when the app is closed. The s
 
 "Use the phone's animation speed" is off at first. The slider below it, at 1x at first, then sets how long animations take, from half to five times the time that the skin gives them. The phone's setting has no say, also when it turns animations off.
 
+Both groups there are [sections](ui_spec.md#purpose), as are those of the sheet "View", so each skin shows its look for them.
+
 What only waits does not follow, such as how long a notice stays. Nor do the shimmer over what is not there yet, the ripple of the plain skin and a list that a finger lets go. The lens of the glass skin keeps the time of the clock while a finger [holds it](glass_controls.md#the-stretch).
 
 On both tabs the title lies large at the top of the page and moves up with it. In the plain skin it gets smaller and comes to rest in the bar. In the glass skin a small one takes its place there.

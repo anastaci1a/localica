@@ -2,11 +2,11 @@ package io.github.anastaci1a.localica.catalogue
 
 import android.content.res.Configuration
 import io.github.anastaci1a.localica.ui.spec.Action
-import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Section
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Text
@@ -54,28 +54,26 @@ internal fun settings(state: State): Screen {
     return Screen(
         id = Id("settings"),
         title = "Settings",
-        content = listOf(ElementList(Id("looks"), listOf(look, appearance)), speed(state)),
+        content = listOf(Section(Id("looks"), listOf(look, appearance)), speed(state)),
     )
 }
 
 /** How long animations take in this app, by the phone or by a pace of its own. */
-private fun speed(state: State): ElementList {
+private fun speed(state: State): Section {
     val steps = Pace.entries.lastIndex
     val value = state.pace.ordinal / steps.toFloat()
     val pace = Slider(Id("pace"), "Time", value, steps = steps, enabled = !state.phone)
-    return ElementList(
+    return Section(
         id = Id("speed"),
         title = "Animations",
+        description =
+            "Keep their own time: the ripple, the shimmer, a list that you let go, and waits, " +
+                "such as how long a notice stays",
         elements =
             listOf(
                 Switch(Id("phone"), "Use the phone's animation speed", state.phone),
                 pace,
                 Following(Live(pace) { Text(Id("pace.text"), pace(it).words) }),
-                Text(
-                    Id("pace.not"),
-                    "Keep their own time: the ripple, the shimmer, a list that you let go, and " +
-                        "waits, such as how long a notice stays",
-                ),
             ),
     )
 }

@@ -52,6 +52,12 @@ import kotlinx.coroutines.launch
 
 internal val systemBackground = Shade(Color.White, Color.Black)
 
+internal val separator =
+    Shade(
+        Color(red = 60, green = 60, blue = 67).copy(alpha = 0.12f),
+        Color(red = 84, green = 84, blue = 88).copy(alpha = 0.5f),
+    )
+
 private fun weak(alpha: Float) =
     Shade(
         Color(red = 60, green = 60, blue = 67).copy(alpha),

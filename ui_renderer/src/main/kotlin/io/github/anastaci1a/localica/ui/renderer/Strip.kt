@@ -32,7 +32,6 @@ import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Material
-import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Group
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Pick
@@ -90,7 +89,7 @@ private fun Floating(
 ) {
     val lie = stage.skin.spacing.tabs
     val count = bar.elements.size
-    val fills = lie.fills(count, bar.inside.floats.any { it is ElementList })
+    val fills = lie.fills(count, bar.inside.floats.any { it !is Toolbar })
     val filled by animateFloatAsState(if (fills) 1f else 0f, stage.skin.motion.move())
     Layout(tabs, modifier) { parts, within ->
         val room = within.maxWidth

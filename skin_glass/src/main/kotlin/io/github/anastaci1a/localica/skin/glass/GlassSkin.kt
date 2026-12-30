@@ -231,6 +231,38 @@ private fun control(kind: Kind, context: Context): Recipe {
     )
 }
 
+private val gray = Color(red = 242, green = 242, blue = 247)
+private val deep = Color(red = 28, green = 28, blue = 30)
+private val card = Flat(row)
+private val sheetOfBlocks = Glass(::swells, ground = Shade(gray, deep))
+private val blockShape = RoundedCornerShape(26.dp)
+private val blockTitle = Modifier.padding(vertical = 10.dp)
+private val description = inter(13.sp, 16.sp, FontWeight.Normal, -0.0062.em)
+private val descriptionRoom = Modifier.padding(top = 8.dp, bottom = 6.dp)
+
+/** What a screen with sections looks like, and a section on it. */
+private fun section(recipe: Recipe, kind: Kind, context: Context): Recipe {
+    val onPage = context.surface == Paper
+    return when (kind) {
+        Kind.Page -> recipe.copy(fill = Shade(gray, Color.Black))
+        Kind.Sheet -> recipe.copy(sheetOfBlocks)
+        Kind.Group ->
+            Recipe(
+                if (onPage) card else Sunken,
+                blockShape,
+                Shade(Color.White, if (onPage) deep else Color(red = 44, green = 44, blue = 46)),
+                recipe.parts?.run {
+                    copy(
+                        title = title.copy(room = blockTitle),
+                        quiet = quiet.copy(description, room = descriptionRoom),
+                    )
+                },
+            )
+        Kind.Line -> recipe.copy(fill = separator)
+        else -> recipe
+    }
+}
+
 /**
  * The plain skin in Inter and in the colors of iOS, with glass for what floats or opens. See
  * docs/skin_glass.md.
@@ -254,6 +286,8 @@ object GlassSkin : Skin by Plain {
             line = 7.dp,
             menuEnds = 10.dp,
             ends = 0.dp,
+            row = 15.dp,
+            blocks = 17.5.dp,
             page = { if (it > 402.dp) 20.dp else 16.dp },
             // The middle of a round end is as far from both edges at every height.
             bottom = { 52.dp - it / 2 },
@@ -326,9 +360,16 @@ object GlassSkin : Skin by Plain {
                         },
                 )
             Kind.Notice -> recipe.copy(still)
-            else -> if (tabs) tab(recipe, context) else recipe
+            else -> grouped(recipe, kind, context)
         }
     }
+
+    private fun grouped(recipe: Recipe, kind: Kind, context: Context) =
+        when (context.container) {
+            GroupKind.TabBar -> tab(recipe, context)
+            GroupKind.Section -> section(recipe, kind, context)
+            else -> recipe
+        }
 
     override fun filter(appearance: Appearance, page: Size, time: Duration): (Offset) -> Color {
         val sheen = PlainSkin.filter(appearance, page, time)

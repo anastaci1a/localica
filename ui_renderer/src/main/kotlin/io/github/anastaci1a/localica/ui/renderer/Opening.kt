@@ -57,7 +57,6 @@ import androidx.compose.ui.unit.constrain
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import io.github.anastaci1a.localica.ui.skin.Context
-import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Place
@@ -96,7 +95,7 @@ internal class Opened(
     val skin: Skin,
     val source: Id? = null,
 ) {
-    val recipe = skin.recipe(kind, Context(GroupKind.List, under))
+    val recipe = skin.recipe(kind, Context(shows.ground, under))
 
     /** What lies on it lies on this. */
     val surface = recipe.material ?: under

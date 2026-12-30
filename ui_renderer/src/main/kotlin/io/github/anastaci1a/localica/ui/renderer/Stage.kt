@@ -56,6 +56,8 @@ import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Picture
+import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Section
 import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Text
 
@@ -138,6 +140,10 @@ internal fun Modifier.recorded(layer: GraphicsLayer): Modifier = onGloballyPosit
 /** What follows from its control now: from the finger's value, or from the described one. */
 internal fun <T> Live<T>.now(live: Map<Id, Float>): T = of(live[source] ?: rest)
 
+/** What the page of this screen is asked with: a section as soon as it holds one. */
+internal val Screen.ground
+    get() = if (content.any { it is Section }) GroupKind.Section else GroupKind.List
+
 /** This element, or what it is now if it follows a control. */
 internal fun Element.now(live: Map<Id, Float>): Element =
     if (this is Following) this.live.now(live) else this
@@ -191,8 +197,8 @@ internal fun Modifier.room(
 ): Modifier {
     val spacing = stage.skin.spacing
     val side =
-        if (container == GroupKind.List) stage.room
-        else if (container == GroupKind.TabBar) spacing.tabs.edge else stage.button.width
+        if (container == GroupKind.Toolbar) stage.button.width
+        else if (container == GroupKind.TabBar) spacing.tabs.edge else stage.room
     // A switch and a picture end below the words beside them.
     val low = last && (element is Switch || (element as? Action)?.image is Picture)
     // No finger taps a text, so in what opens it is only as high as its room asks, and what comes

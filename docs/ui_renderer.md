@@ -4,7 +4,7 @@ Shows a screen in a skin and reports what a finger did. It is the only part that
 
 ## Purpose
 
-`Renderer` fills the window with one scrolling page, and lays a header bar, a tab bar and what [floats](ui_spec.md#purpose) over it. The page is the screen's title, then each group's title and elements. If a screen has a screen inside, that one is shown, with the tab bar of the screen around it.
+`Renderer` fills the window with one scrolling page, and lays a header bar, a tab bar and what [floats](ui_spec.md#purpose) over it. The page is the screen's title, then each group's title, elements and description. If a screen has a screen inside, that one is shown, with the tab bar of the screen around it.
 
 A sheet, a dialog, a menu or a notice lies over all this. How they come, answer and go is on the page about [what opens](opening.md). How a page and its pictures appear is on the page about [what loads](loading.md). What the renderer is made of is on the page about its [parts](parts.md).
 
@@ -41,6 +41,17 @@ A page keeps up to 21 rows or tiles that left the view, for reuse. Compose keeps
 A page that scrolls never ends above the bottom of the window. Near the end of a list a change therefore moves it, and what was at the top can leave the view, also after the way back.
 
 The page also keeps how far it is scrolled into its first line. A row is often lower than a tile, so on the way to rows the next one can be the first in view. Elsewhere the way back can end a few rows higher, because the first line starts at a multiple of the number.
+
+| Contract line    | A section                                                                                                                                                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Show rows that belong together, between their title and their description                                                                                                                                                                                 |
+| Given            | A `Section`, and what the skin says of `Group` and `Line`                                                                                                                                                                                                 |
+| Can be           | Rows on the page, or a [block](ui_skin.md#sections)                                                                                                                                                                                                       |
+| Reports          | Nothing                                                                                                                                                                                                                                                   |
+| Always true      | Each row is one line of the page, as in a list, and has its own piece of the block with it. So a row that comes or goes takes its piece along, and a long section costs no more than its rows in view. The piece cuts the gray of a held row, but no lens |
+| Relies on        | The skin: its shape has the same corner at any height, and a lens is drawn over the whole page                                                                                                                                                            |
+| How it is proven | `RendererTest`: the places of the rows, the title and the description of a block                                                                                                                                                                          |
+| How it is judged | By eye: the corners, the lines, a held first and last row, a row that comes, right to left, and large words                                                                                                                                               |
 
 | Contract line    | A toolbar                                                                                                                                                                               | The tab bar                                                                                                                                                                                                                                                 |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -168,14 +179,12 @@ When a finger lets go of a switch, the furthest it went from where it was taken 
 | Less than half of the thumb's way    | That was a tap: it changes, unless the finger left the touch area of the track up or down |
 | Half of the way or more              | It is on the side its thumb is on                                                         |
 
-Every element looks as the [recipe](ui_skin.md#purpose) of its kind says for its group and the surface it lies on. A bar does too, for the group it holds, and so does what opens, with its title and its texts. These have none:
+Every element looks as the [recipe](ui_skin.md#purpose) of its kind says for its group and the surface it lies on. A bar does too, for the group it holds. So do the page and what opens, for whether they hold a section, and what a group lies on, with its title and its description. These have none:
 
 | Thing                                        | Drawn with                                                                                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| The page                                     | `materials.content`                                                                                                                         |
 | The title in the header                      | `text.title` in `colors.text`, scaled to the size of `text.largeTitle` in its large place. A large title of its own is in `text.largeTitle` |
 | What dims the page under a sheet or a dialog | `materials.veil`                                                                                                                            |
-| A group's title                              | `text.heading` in `colors.quiet`                                                                                                            |
 
 ## Usage
 

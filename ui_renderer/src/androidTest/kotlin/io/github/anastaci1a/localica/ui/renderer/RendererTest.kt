@@ -115,6 +115,7 @@ import io.github.anastaci1a.localica.ui.spec.PageGroup
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Presentation
 import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Section
 import io.github.anastaci1a.localica.ui.spec.Sheet
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Sort
@@ -724,6 +725,20 @@ class RendererTest : Shown() {
         // A window shows far fewer than 100 tiles.
         assertTrue("$named", named.beyond(100).any())
         assertEquals(emptyList<Int>(), built.beyond(100))
+    }
+
+    @Test
+    fun aBlockLiesBetweenItsTitleAndItsDescription() {
+        val block = Section(Id("Block"), texts(1..2), "Title", "Description")
+        val content = listOf(block, Section(Id("Next"), texts(3..3)))
+        show({ GlassSkin }) { Screen(Id("page"), "Page", content = content) }
+        val words = listOf("Title", "Row 1", "Row 2", "Description", "Row 3").map(::bounds)
+        val side = GlassSkin.spacing.page(compose.onRoot().getUnclippedBoundsInRoot().width)
+        for (it in words) assertEquals(2 * side.value, it.left.value, 1f)
+        val between = words.zipWithNext { upper, lower -> (lower.top - upper.bottom).value }
+        for ((asked, found) in listOf(25f, 30f, 23f, 38.5f).zip(between)) {
+            assertEquals("$between", asked, found, 1f)
+        }
     }
 
     @Test

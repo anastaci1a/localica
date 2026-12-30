@@ -77,6 +77,9 @@ internal val glassRow =
         ends = snap(),
         gray = Shade(Color.Black.copy(alpha = 0.12f), Color.White.copy(alpha = 0.11f)),
     )
+// Over the fill of a block it comes to that of [glassRow] alone.
+internal val blockRow =
+    glassRow.copy(gray = Shade(Color.Black.copy(alpha = 0.064f), Color.White.copy(alpha = 0.053f)))
 internal val menuRow =
     Pressed(
         comes = swing(response = 0.3f),

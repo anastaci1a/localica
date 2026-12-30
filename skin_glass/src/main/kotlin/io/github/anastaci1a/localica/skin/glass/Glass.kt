@@ -67,8 +67,9 @@ internal val Appearance.glassy
  * that or is too old. What floats and what opens have one each, because a recipe tells the two
  * apart. Under a finger it does what [answer] says for its size in dp, or nothing, and what lies on
  * it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu comes [from] the
- * box of its button. A fill is its tint. Its edge has the [soft] corners of iOS, while its shape
- * cuts what lies on it round: Android cuts to a path only with a mask, anew in every frame.
+ * box of its button. A fill is its tint, and [ground] its color where it is solid. Its edge has the
+ * [soft] corners of iOS, while its shape cuts what lies on it round: Android cuts to a path only
+ * with a mask, anew in every frame.
  */
 internal open class Glass(
     private val answer: ((Size) -> Answer)?,
@@ -76,11 +77,12 @@ internal open class Glass(
     private val goal: () -> Float = { 1f },
     private val from: (() -> Rect?)? = null,
     private val soft: Boolean = true,
+    private val ground: Shade = solid,
 ) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         if (!appearance.glassy)
             with(plain) {
-                val whole = rest(shape, solid, appearance)
+                val whole = rest(shape, ground, appearance)
                 if (fill == null) whole else whole.rest(shape, fill, appearance)
             }
         else {
@@ -102,6 +104,17 @@ internal open class Floats(soft: Boolean) : Glass(::swells, onGlass, soft = soft
 
 /** What tabs or icons share, where iOS has parts of a circle. */
 internal object Floating : Floats(soft = false)
+
+/** A block of rows on a sheet. It darkens the glass, and has its fill where that is solid. */
+internal object Sunken : Material by plain {
+    private val shade = Shade(Color.Black.copy(alpha = 0.06f), Color.White.copy(alpha = 0.06f))
+
+    override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
+        with(plain) { rest(shape, if (appearance.glassy) shade else fill, appearance) }
+
+    override fun touch(appearance: Appearance): Indication =
+        Presses(if (appearance.glassy) blockRow else row, appearance.tone)
+}
 
 /** What a tab lies on. It is no glass and does not dim, because the [Mark] answers the finger. */
 internal object Bare : Material by Floating {

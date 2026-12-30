@@ -16,8 +16,11 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Toolbar
@@ -64,12 +67,17 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
     val last = (screen.content.lastOrNull() as? Toolbar)?.takeIf { it.elements.any() }
     Column(modifier) {
         if (title != null)
-            Title(
+            Words(
                 screen.title,
                 title,
-                stage,
+                stage.appearance,
                 Modifier.fillMaxWidth()
-                    .paddingFromBaseline(top = stage.room + title.style.capital()),
+                    .paddingFromBaseline(top = stage.room + title.style.capital())
+                    .then(
+                        title.room
+                            ?: Modifier.padding(stage.room, 0.dp, stage.room, skin.spacing.gap)
+                    )
+                    .semantics { heading() },
             )
         Page(
             screen,

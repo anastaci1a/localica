@@ -26,11 +26,11 @@ fun problems(screen: Screen): List<String> = buildList {
     for (element in elements) {
         rule(element.label.isNotBlank(), "The label of ${element.id.value} is blank.")
     }
-    for (list in groups.filterIsInstance<ElementList>()) {
-        rule(list.elements.none { it is Pick }, "The list ${list.id.value} holds a pick.")
+    for (group in groups.filterIsInstance<PageGroup>()) {
+        rule(group.elements.none { it is Pick }, "The group ${group.id.value} holds a pick.")
         rule(
-            list.elements.withIndex().all { (at, element) -> list.idAt(at) == element.id },
-            "The list ${list.id.value} says another id than its element has.",
+            group.elements.withIndex().all { (at, element) -> group.idAt(at) == element.id },
+            "The group ${group.id.value} says another id than its element has.",
         )
     }
     for (bar in groups.filterIsInstance<TabBar>()) {

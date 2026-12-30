@@ -34,7 +34,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -48,6 +47,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Skin
@@ -179,10 +179,13 @@ private fun Modifier.paper(
 ): Modifier {
     val bottom = { if (screens.size > 1) tabs.value else 0.dp }
     val behind = stage.appearance.behind
-    val page = with(stage.bars) { recorded(behind).fade(room::calculateTopPadding, bottom, list) }
-    return with(stage.skin.materials.content) {
-        page.rest(RectangleShape, null, stage.appearance).fillMaxSize()
-    }
+    val skin = stage.skin
+    val recipe = skin.recipe(Kind.Page, Context(screens.last().ground, skin.materials.content))
+    val page =
+        with(stage.bars) {
+            recorded(behind).fade(recipe.fill, room::calculateTopPadding, bottom, list)
+        }
+    return page.surface(recipe, stage.appearance).fillMaxSize()
 }
 
 /**

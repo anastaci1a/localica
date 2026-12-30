@@ -17,6 +17,7 @@ Glass is one [material](ui_skin.md#purpose) for every size and shape. It shows t
 | The bar of the header                                | None, so that its buttons and its [title](glass_buttons.md#the-title) lie over the [edge of the page](glass_buttons.md#the-edge-of-the-page)   |
 | A button that scrolls with its page                  | Flat, in the plain skin's shape, until it is [pressed](glass_presses.md)                                                                       |
 | Rows, tiles and the page                             | Never glass, because they are the content                                                                                                      |
+| A [section](#sections)                               | A block with round corners: a color of its own on the page and on a solid sheet, and on glass a shade that darkens it                          |
 | The thumb of a switch or a slider                    | [Clear glass](glass_controls.md#under-a-finger) while it is held                                                                               |
 
 Its six text styles have the [sizes, line heights and weights of iOS](#the-text-styles), in a [font](#the-font) that is like Apple's.
@@ -94,6 +95,29 @@ L is the longer side of the glass and M the shorter. A spring is given by its da
 | They come             | On 1 and 0.1                                                                                                                                                           | 2.11.12         |
 | After 50 of travel    | The light at the finger has half its strength and twice its size, on 1 and 0.5                                                                                         | 2.11.14         |
 | They leave            | On 1 and 0.5, the one at the finger growing to four times its size                                                                                                     | 2.11.16         |
+
+### Sections
+
+A page of settings is what iOS calls an inset grouped list. "Blocks" is the reading of iOS 26.6.2 and 27.2.1 for them, and where the two differ the value is that of 26.
+
+| What                                                 | Value                                                                         | Source                     |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------- |
+| Sides of a block, and of the words in it             | The margin of the page each: 16, and 20 in a window wider than 402            | Blocks: 1                  |
+| Corner                                               | 26, round. A row in the middle has none                                       | 2.21.10, 2.14.16           |
+| Between two blocks without words                     | 17.5 + 17.5                                                                   | Blocks: 2                  |
+| From the large title, or that of a sheet, to a block | 0                                                                             | Blocks: 2                  |
+| Title                                                | `heading` in `quiet`, 10 above and 10 below it                                | Blocks: 3, 2.14.15         |
+| Description                                          | 13, line 16, weight 400, spacing −0.0062, in `quiet`, 8 above and 6 below it  | Blocks: 3, 2.14.2, 2.14.15 |
+| A row                                                | At least 52: 15 above and below a line of 22                                  | Blocks: 4, 2.14.14         |
+| Line between two rows                                | 1 pixel, from the words to the margin at the end. None at the ends of a block | Blocks: 4                  |
+| Page                                                 | 242 242 247, in dark 0 0 0                                                    | Blocks: 5                  |
+| Block on it                                          | 255 255 255, in dark 28 28 30                                                 | Blocks: 5                  |
+| Solid sheet with sections                            | 242 242 247, in dark 28 28 30                                                 | Blocks: 5                  |
+| Block on it                                          | 255 255 255, in dark 44 44 46                                                 | Blocks: 5                  |
+| Block on glass                                       | Black at 0.06, in dark white at 0.06                                          | 2.19.18                    |
+| Line                                                 | 60 60 67 @0.12, in dark 84 84 88 @0.5                                         | Blocks: 4                  |
+
+The [veil at the bars](glass_buttons.md#the-edge-of-the-page) has the color of the page, so it is gray here in light.
 
 ### Where the values come from
 
@@ -203,6 +227,10 @@ Each of these has the plainest value until it is known:
 - From about 1.3 times the text size on, the large title is higher than its room and reaches up beside the buttons.
 - Apple's tab is 10 and medium below an icon, and its button on a page is regular, at 17 or 15. Both have `label` here.
 - A value in a row is 15. Apple's is 17.
+- A picture is 8 from the words of its row, and a subtitle has no room above it. Apple's are 16 and 4.
+- On glass, black at 0.06 takes a share of each color. iOS takes 0.06 off each (2.19.18), so ours is up to 5 of 255 lighter, over black.
+- The line above a held row stays, and through the gray on glass the one below it shows. In iOS both go (2.19.1).
+- A section that floats has no block of its own.
 - The spacing was read for English, at the default text size.
 - With the bold text of Android 12 and later, Compose adds 300 to the weight twice, so the words are at 900.
 - Compose keeps a font while the app runs, so another text size of the phone changes the cut only after a new start.

@@ -48,7 +48,13 @@ class ProblemsTest {
         }
     }
 
-    @Test fun pickInList() = count(1, outer(content = list(pick("on", true))))
+    @Test
+    fun pickOnThePage() {
+        val picks = listOf(pick("on", true))
+        for (group in listOf(ElementList(Id("list"), picks), Section(Id("section"), picks))) {
+            count(1, outer(content = group))
+        }
+    }
 
     @Test
     fun columnsInMoreThanASingleList() {

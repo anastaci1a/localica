@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.runtime.Composable
@@ -12,17 +14,59 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.translate
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
+import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Lettering
 import io.github.anastaci1a.localica.ui.skin.Material
+import io.github.anastaci1a.localica.ui.skin.Recipe
+import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.PageGroup
 import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Section
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 
 /** Compose keeps seven elements of each type to use them again. So many types keep a window. */
 private const val TYPES = 3
+
+/**
+ * The first row of a [block], or its last. It is so much taller that the other corners are gone,
+ * and stays a round rectangle, because Android cuts to one without a path.
+ */
+private data class End(private val block: Shape, private val first: Boolean) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val more = size.width
+        val whole =
+            block.createOutline(size.copy(height = size.height + more), layoutDirection, density)
+        if (first || whole !is Outline.Rounded) return whole
+        return Outline.Rounded(whole.roundRect.translate(Offset(0f, -more)))
+    }
+}
+
+/** This recipe of a whole block for the row [at] a place up to the [last]. */
+private fun Recipe.piece(at: Int, last: Int) =
+    when {
+        shape == RectangleShape || last == 0 -> this
+        at == 0 || at == last -> copy(shape = End(shape, first = at == 0))
+        else -> copy(shape = RectangleShape)
+    }
 
 /**
  * The groups in the [content] of [screen] on [surface], as rows or as tiles, scrolled as [list]
@@ -45,7 +89,6 @@ internal fun Page(
     top: @Composable () -> Unit = {},
 ) {
     val skin = stage.skin
-    val heading = Lettering(skin.text.heading, skin.colors.quiet)
     // Derived, so a finger on a slider lays the page out only when it changes the number.
     val columns by
         remember(screen) {
@@ -55,7 +98,6 @@ internal fun Page(
                     ?.now(stage.live) ?: 1
             }
         }
-    fun <T> move() = skin.motion.move<T>()
     val arrival = arrival(list, skin, stage.appearance, passes)
     val own = remember(stage, arrival) { stage.copy(arrival = arrival) }
     LazyVerticalGrid(
@@ -64,45 +106,124 @@ internal fun Page(
         list,
         contentPadding = room,
     ) {
-        fun line(key: Any, content: @Composable (Modifier) -> Unit) =
-            item(key, { GridItemSpan(maxLineSpan) }) {
-                content(Modifier.animateItem(move(), move(), move()))
-            }
         // Not the id alone, which in a notice is also that of its words.
-        line(screen.id.value to null) { top() }
+        line(screen.id.value to null, skin) { top() }
         for (group in content) {
-            group.title?.let { words ->
-                line(group.id.value) {
-                    Title(words, heading, stage, it.padding(top = skin.spacing.edge))
-                }
-            }
-            if (group is Toolbar) {
-                val side = if (stage.texts == null) stage.room else skin.spacing.edge
-                line(group.id.value to GroupKind.Toolbar) {
-                    Box(it.padding(horizontal = side)) { Strip(group, surface, own) }
-                }
-            } else {
-                val tile = columns > 1 && (group as? ElementList)?.columns != null
-                // Compose asks for the keys a few hundred places around what is in view:
-                // RendererTest.
-                items(
-                    group.elements.size,
-                    { group.idAt(it).value },
-                    { GridItemSpan(if (tile) 1 else maxLineSpan) },
-                    { it % TYPES },
-                ) {
-                    val place = Context(GroupKind.List, surface, tile = tile)
-                    ElementView(
-                        group,
-                        it,
-                        place,
-                        own,
-                        Modifier.animateItem(move(), move(), move()),
-                        first && group == content.first() && it == 0,
-                        last && group == content.last() && it == group.elements.lastIndex,
+            Rows(group, surface, own).run {
+                title()
+                if (group is Toolbar) strip(group)
+                else
+                    elements(
+                        tile = columns > 1 && (group as? ElementList)?.columns != null,
+                        follows = group != content.first(),
+                        first = first && group == content.first(),
+                        last = last && group == content.last(),
                     )
-                }
+                description()
             }
         }
+    }
+}
+
+/** An item of a page in this [scope] comes, goes and moves as the [skin] says. */
+private fun Modifier.moves(scope: LazyGridItemScope, skin: Skin): Modifier {
+    fun <T> move() = skin.motion.move<T>()
+    return scope.run { animateItem(move(), move(), move()) }
+}
+
+private fun LazyGridScope.line(key: Any, skin: Skin, content: @Composable (Modifier) -> Unit) =
+    item(key, { GridItemSpan(maxLineSpan) }) { content(Modifier.moves(this, skin)) }
+
+/** What a page shows of a [group] on its [surface]. */
+private class Rows(
+    private val group: PageGroup,
+    private val surface: Material,
+    private val stage: Stage,
+) {
+    private val skin = stage.skin
+    private val spacing = skin.spacing
+    private val container = if (group is Section) GroupKind.Section else GroupKind.List
+    private val block = skin.recipe(Kind.Group, Context(container, surface))
+
+    // A block keeps the room to its sides that rows without one give to their words.
+    private val flat = block.material == null
+    private val side = if (flat) 0.dp else stage.room
+
+    fun LazyGridScope.title() =
+        beside(
+            group.id.value,
+            group.title,
+            block.parts?.title,
+            spacing.edge,
+            if (stage.texts == null) spacing.edge else spacing.gap,
+            Modifier.semantics { heading() },
+        )
+
+    fun LazyGridScope.description() =
+        beside(
+            group.id.value to container,
+            (group as? Section)?.description,
+            block.parts?.quiet,
+            spacing.gap,
+            spacing.gap,
+        )
+
+    private fun LazyGridScope.beside(
+        key: Any,
+        words: String?,
+        lettering: Lettering?,
+        above: Dp,
+        below: Dp,
+        named: Modifier = Modifier,
+    ) {
+        if (words == null || lettering == null) return
+        val room = lettering.room ?: Modifier.padding(top = above, bottom = below)
+        line(key, skin) {
+            val sides = it.padding(horizontal = side + stage.room)
+            Words(words, lettering, stage.appearance, sides.then(room).then(named))
+        }
+    }
+
+    fun LazyGridScope.strip(toolbar: Toolbar) {
+        val side = if (stage.texts == null) stage.room else spacing.edge
+        line(toolbar.id.value to GroupKind.Toolbar, skin) {
+            Box(it.padding(horizontal = side)) { Strip(toolbar, surface, stage) }
+        }
+    }
+
+    /** The elements, each as a [tile] or as a row. The group [follows] another. */
+    fun LazyGridScope.elements(tile: Boolean, follows: Boolean, first: Boolean, last: Boolean) {
+        val lastIndex = group.elements.lastIndex
+        val place = Context(container, block.material ?: surface, tile = tile)
+        val lies = if (flat) stage else stage.copy(texts = null)
+        // Compose asks for the keys a few hundred places around what is in view: RendererTest.
+        items(
+            group.elements.size,
+            { group.idAt(it).value },
+            { GridItemSpan(if (tile) 1 else maxLineSpan) },
+            { it % TYPES },
+        ) {
+            ElementView(
+                group,
+                it,
+                place,
+                lies,
+                Modifier.moves(this, skin).run {
+                    if (group is Section) piece(group, it, follows) else this
+                },
+                first && flat && it == 0,
+                last && flat && it == lastIndex,
+            )
+        }
+    }
+
+    /**
+     * What lies below the row [at] a place of a [section], and around it at an end without words.
+     */
+    private fun Modifier.piece(section: Section, at: Int, follows: Boolean): Modifier {
+        val last = section.elements.lastIndex
+        val above = if (at == 0 && section.title == null && follows) spacing.blocks else 0.dp
+        val below = if (at == last && section.description == null) spacing.blocks else 0.dp
+        return padding(side, above, side, below).surface(block.piece(at, last), stage.appearance)
     }
 }

@@ -17,14 +17,14 @@ A skin gives six basics and four places (P2.1 of the [principles](principles.md)
 | How it is proven | By the types: a skin without a basic or a place, a `Shade` without a dark value and a composable function in a skin do not fit the contract       |
 | How it is judged | By eye on a phone                                                                                                                                 |
 
-| Basic       | Holds                                                                                                                                                                                                                             |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `materials` | `content` for the page, `floating` for bars, for what floats over a page and for buttons on it, `opened` for sheets, dialogs, menus and notices on the page, `veil` for what dims what lies behind a sheet or a dialog            |
-| `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom, `sheet`, `dialog` and `menu` for what opens, `submenu` and `back` for the [marks in a menu](opening.md#a-menu). A notice has that of a dialog    |
-| `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                                          |
-| `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                      |
-| `spacing`   | Every size and gap, the two margins, how tabs and buttons lie, the sizes of a switch, a slider and a scroll bar, how wide a sheet, a dialog and a notice are, the most a menu is and what it leaves free above and below its rows |
-| `motion`    | How things travel, how a switch crosses and its track changes, how a fill goes to another color, how long a scroll bar and a notice stay, and how a page appears                                                                  |
+| Basic       | Holds                                                                                                                                                                                                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `materials` | `content` for the page, `floating` for bars, for what floats over a page and for buttons on it, `opened` for sheets, dialogs, menus and notices on the page, `veil` for what dims what lies behind a sheet or a dialog                                                           |
+| `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom, `sheet`, `dialog` and `menu` for what opens, `submenu` and `back` for the [marks in a menu](opening.md#a-menu). A notice has that of a dialog                                                   |
+| `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                                                                                         |
+| `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                                                                     |
+| `spacing`   | Every size and gap, the two margins, how tabs and buttons lie, the room in and around a [section](#sections), the sizes of a switch, a slider and a scroll bar, how wide a sheet, a dialog and a notice are, the most a menu is and what it leaves free above and below its rows |
+| `motion`    | How things travel, how a switch crosses and its track changes, how a fill goes to another color, how long a scroll bar and a notice stay, and how a page appears                                                                                                                 |
 
 A surface is drawn for an `Appearance`. It says what the phone is set to, and has what lies behind the surface as a layer to draw from. The renderer records [what lies there](opening.md#what-lies-behind). A material that shows nothing of it leaves it alone.
 
@@ -34,7 +34,7 @@ The surface of a tab bar reaches the edges of the window, and its tabs keep the 
 
 If `spacing.tabs` says that it `floats`, the bar keeps the margin itself, in the middle. It has its tabs on one line, and lies a `spacing.gap` below what floats over it.
 
-Such a bar is as wide as its tabs need, or fills its room, as `fills` says from their number and whether a list floats above it. It goes from one to the other as `motion.move` says.
+Such a bar is as wide as its tabs need, or fills its room, as `fills` says from their number and whether rows float above it. It goes from one to the other as `motion.move` says.
 
 What marks the chosen tab is up to the skin, which gets its place in `mark`. The renderer gives the box of that tab there, or where a finger takes the mark. A skin that does not use it marks the tab by its recipe, as the plain one does.
 
@@ -97,6 +97,16 @@ A skin that replaces `travel` decides the whole way, for the title and for the s
 
 In the second way the part goes up with `goal` until its movement starts, so that it lies in the page.
 
+### Sections
+
+A skin can show a [section](ui_spec.md#purpose) as a block, and the page below it in another color. No screen asks for that. A page is asked for as `Page` with `Section` as its group if it holds one, and with `List` if not. What opens is asked in the same way.
+
+So one section is enough for the ground of settings. A list on that page still lies on the ground itself, from edge to edge.
+
+`Group` is what the rows of a group lie on. Its parts are the lettering of the title and of the description. With a `material` it is a block: it keeps the margin of the page, and so do the words inside it. The rows answer with the `touch` of that material.
+
+`Line` is the line between two rows of a section, in the color of its `fill`. The words of a row keep `spacing.row` above and below. A section keeps `spacing.blocks` above it if it has no title and is not the first, and below it if it has no description.
+
 ### Two titles
 
 With `title` a skin has two titles in place of the one that docks. The large one lies in its room at the top of the page and scrolls with it. The small one has the room beside the buttons of the bar. Both are laid out all the while, on one line.
@@ -107,7 +117,7 @@ One that is not seen has to be fully transparent. So a screen reader finds one t
 
 ### Where a page ends
 
-With `bars` a skin says what the page and its bars make of each other. Its `fade` lets the page go out of sight at the bars, in place of a surface under them. By default the page stays as it is.
+With `bars` a skin says what the page and its bars make of each other. Its `fade` lets the page go out of sight at the bars, in place of a surface under them. It is given the `fill` of the page. By default the page stays as it is.
 
 The skin is told how far the header and the tab bar reach at that moment, or zero without a tab bar, and what scrolls the page. What floats is no bar, so the page stays as it is behind it.
 
@@ -136,16 +146,16 @@ A preview color belongs to the picture and is the same in light and dark. The fi
 
 `defaultRecipe` makes a recipe from the basics.
 
-| Contract line    | `defaultRecipe`                                                                                                                                                                                                                                                                                            |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say how a kind looks when the skin does not say it itself                                                                                                                                                                                                                                                  |
-| Given            | A `Skin`, a `Kind` and a `Context`                                                                                                                                                                                                                                                                         |
-| Can be           | One of the rows below                                                                                                                                                                                                                                                                                      |
-| Reports          | A `Recipe`                                                                                                                                                                                                                                                                                                 |
-| Always true      | It answers for every kind in every context, and only the thumb of a slider that is no plain value draws nothing. Every kind and every group is named in it, so a new one does not compile until it has a look. Without `enabled` no color is `accent`. Off the page only `Bar` and `Float` are `floating`. |
-| Relies on        | Nothing                                                                                                                                                                                                                                                                                                    |
-| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 44064 combinations, also that the words of a button stand in a pill (P2.10)                                                                                                       |
-| How it is judged | By eye, in the plain skin                                                                                                                                                                                                                                                                                  |
+| Contract line    | `defaultRecipe`                                                                                                                                                                                                                                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say how a kind looks when the skin does not say it itself                                                                                                                                                                                                                                                      |
+| Given            | A `Skin`, a `Kind` and a `Context`                                                                                                                                                                                                                                                                             |
+| Can be           | One of the rows below                                                                                                                                                                                                                                                                                          |
+| Reports          | A `Recipe`                                                                                                                                                                                                                                                                                                     |
+| Always true      | It answers for every kind in every context, and only a `Line` and the thumb of a `Level` or `Progress` draw nothing. Every kind and every group is named in it, so a new one does not compile until it has a look. Without `enabled` no color is `accent`. Off the page only `Bar` and `Float` are `floating`. |
+| Relies on        | Nothing                                                                                                                                                                                                                                                                                                        |
+| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 69120 combinations, also that the words of a button stand in a pill (P2.10)                                                                                                           |
+| How it is judged | By eye, in the plain skin                                                                                                                                                                                                                                                                                      |
 
 | Kind                         | Where    | Material                             | Shape                              | Fill                                                                                    | Flow                                    | Title                                                            |
 | ---------------------------- | -------- | ------------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------- |
@@ -156,6 +166,9 @@ A preview color belongs to the picture and is the same in light and dark. The fi
 | `SliderThumb`                | Anywhere | None                                 | `control`                          | `accent`                                                                                | None                                    | None                                                             |
 | `ScrollThumb`                | Anywhere | None                                 | `control`                          | `text` if selected, else `quiet`                                                        | None                                    | None                                                             |
 | `SubmenuMark`                | Anywhere | None                                 | `back` if selected, else `submenu` | `quiet`                                                                                 | None                                    | None                                                             |
+| `Line`                       | Anywhere | None                                 | Rectangle                          | None                                                                                    | None                                    | None                                                             |
+| `Page`                       | Anywhere | `content`                            | Rectangle                          | None                                                                                    | None                                    | None                                                             |
+| `Group`                      | Anywhere | None                                 | Rectangle                          | None                                                                                    | `Stack`                                 | `heading` in `quiet`                                             |
 | `Bar`, `Float`               | Anywhere | `floating`                           | `bar`, `control`                   | None                                                                                    | None                                    | None                                                             |
 | `Menu`                       | Anywhere | `opened` on the page, else `content` | `menu`                             | None                                                                                    | None                                    | None                                                             |
 | `Sheet`                      | Anywhere | `opened` on the page, else `content` | `sheet`                            | None                                                                                    | `Stack`                                 | `title` in `text`                                                |
@@ -163,7 +176,7 @@ A preview color belongs to the picture and is the same in light and dark. The fi
 | Anything else                | Anywhere | None                                 | Rectangle, `control` for a tile    | None                                                                                    | `Line`, `Stack` for a slider and a tile | `body` in `text`, or in `destructive` if so                      |
 
 1. "On the page" means on `materials.content`, and "in a bar" on `materials.floating`. A skin therefore gives page, bar and what opens as three materials, even if they look alike.
-2. A subtitle and a detail are `caption` in `quiet`.
+2. A subtitle, a detail and a description are `caption` in `quiet`.
 3. Where `enabled` is false, words, thumbs and marks are `disabled`, and `accent` as a fill becomes `fill`.
 4. A slider's track is drawn twice: whole and not selected, and selected inside it up to the thumb. The whole one crops the other.
 5. A scroll thumb is selected while a finger holds it, and the mark of a submenu on the row that leads back.
@@ -214,32 +227,32 @@ val surface =
 
 ## Interface
 
-| Name            | What it is                                                                                                                                                                                          |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `filter`, `travel`, `title` and `bars`                                                                                 |
-| `Materials`     | The three surfaces and the veil                                                                                                                                                                     |
-| `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                                                                                               |
-| `Way`           | The way between two places: the `other` one or else the `edge`, the `goal`, a finger's `pull` and `onRest`                                                                                          |
-| `Place`         | Where a thing that opens rests: `Beside` its source, `Over` the whole box of it, or `Fixed` at a spot of the window                                                                                 |
-| `Shade`         | One color in its light and its dark value                                                                                                                                                           |
-| `Shapes`        | The outlines                                                                                                                                                                                        |
-| `TextStyles`    | The text styles, without a color                                                                                                                                                                    |
-| `Colors`        | The colors, named by what they are for                                                                                                                                                              |
-| `Spacing`       | The sizes and gaps                                                                                                                                                                                  |
-| `Buttons`       | How buttons in a header or over a page lie                                                                                                                                                          |
-| `Tabs`          | How tabs lie in their bar, and whether it floats                                                                                                                                                    |
-| `Motion`        | How things travel, how a switch crosses and its track changes, how long a scroll bar and a notice stay, and how long a page waits and in which order it appears                                     |
-| `Appearance`    | The tone of a surface, whether the phone asks for solid ones, and what lies behind it                                                                                                               |
-| `Tone`          | Light or dark as the phone is set, or in a bar anything between                                                                                                                                     |
-| `Bars`          | The tones of the title, the header and the tabs, and how the page fades at them                                                                                                                     |
-| `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, the mark of a submenu, a bar at the top or bottom, a group that floats, or a thing that opens               |
-| `GroupKind`     | List, toolbar or tab bar                                                                                                                                                                            |
-| `Context`       | The group and surface a thing is on, or the group a bar holds, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile, shows an icon alone or is in a group that floats |
-| `Recipe`        | Material, shape, fill and the layout of the parts                                                                                                                                                   |
-| `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                                                                                                           |
-| `Flow`          | Side by side, one below the other, or the icon alone                                                                                                                                                |
-| `Lettering`     | A text style and a color, and the room around the words if it is not the renderer's. An icon takes the color of the title                                                                           |
-| `defaultRecipe` | The recipe that follows from the basics                                                                                                                                                             |
+| Name            | What it is                                                                                                                                                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `filter`, `travel`, `title` and `bars`                                                                                                                              |
+| `Materials`     | The three surfaces and the veil                                                                                                                                                                                                                  |
+| `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                                                                                                                                            |
+| `Way`           | The way between two places: the `other` one or else the `edge`, the `goal`, a finger's `pull` and `onRest`                                                                                                                                       |
+| `Place`         | Where a thing that opens rests: `Beside` its source, `Over` the whole box of it, or `Fixed` at a spot of the window                                                                                                                              |
+| `Shade`         | One color in its light and its dark value                                                                                                                                                                                                        |
+| `Shapes`        | The outlines                                                                                                                                                                                                                                     |
+| `TextStyles`    | The text styles, without a color                                                                                                                                                                                                                 |
+| `Colors`        | The colors, named by what they are for                                                                                                                                                                                                           |
+| `Spacing`       | The sizes and gaps                                                                                                                                                                                                                               |
+| `Buttons`       | How buttons in a header or over a page lie                                                                                                                                                                                                       |
+| `Tabs`          | How tabs lie in their bar, and whether it floats                                                                                                                                                                                                 |
+| `Motion`        | How things travel, how a switch crosses and its track changes, how long a scroll bar and a notice stay, and how long a page waits and in which order it appears                                                                                  |
+| `Appearance`    | The tone of a surface, whether the phone asks for solid ones, and what lies behind it                                                                                                                                                            |
+| `Tone`          | Light or dark as the phone is set, or in a bar anything between                                                                                                                                                                                  |
+| `Bars`          | The tones of the title, the header and the tabs, and how the page fades at them                                                                                                                                                                  |
+| `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, the mark of a submenu, the line between two rows, the page, what a group lies on, a bar at the top or bottom, a group that floats, or a thing that opens |
+| `GroupKind`     | List, section, toolbar or tab bar                                                                                                                                                                                                                |
+| `Context`       | The group and surface a thing is on, or the group that a bar, a page or what opens holds, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile, shows an icon alone or is in a group that floats                   |
+| `Recipe`        | Material, shape, fill and the layout of the parts                                                                                                                                                                                                |
+| `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                                                                                                                                                        |
+| `Flow`          | Side by side, one below the other, or the icon alone                                                                                                                                                                                             |
+| `Lettering`     | A text style and a color, and the room around the words if it is not the renderer's. An icon takes the color of the title                                                                                                                        |
+| `defaultRecipe` | The recipe that follows from the basics                                                                                                                                                                                                          |
 
 ## Dependencies
 

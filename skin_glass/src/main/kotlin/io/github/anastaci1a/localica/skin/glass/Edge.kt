@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Bars
+import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Tone
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
@@ -111,15 +112,24 @@ internal class GlassBars(val appearance: Appearance) : Bars(appearance.tone) {
     override val title = header.words
 
     override fun Modifier.fade(
+        fill: Shade?,
         top: () -> Dp,
         bottom: () -> Dp,
         scroll: ScrollableState,
-    ) = then(Edges(top, bottom, scroll, this@GlassBars))
+    ) =
+        then(
+            Edges(
+                (fill ?: systemBackground).at(appearance.tone),
+                top,
+                bottom,
+                scroll,
+                this@GlassBars,
+            )
+        )
 }
 
 /** The page below one bar in an app of the tone [app]. It is the tone of the glass there. */
 internal class Ground(private val app: Tone) : Tone {
-    private val page = systemBackground.at(app)
     private val first = Look(veil = true, light = app.dark == 0f)
     private var look = first
     private val veil = Animatable(1f)
@@ -141,9 +151,9 @@ internal class Ground(private val app: Tone) : Tone {
     private val shade
         get() = lerp(SHADE, lerp(BELOW_LIGHT, BELOW_DARK, dark), app.dark)
 
-    /** What lies over the page. */
-    val cover
-        get() = lerp(Color.Black.copy(alpha = shade), page.copy(alpha = VEIL), veil.value)
+    /** What lies over a [page] of this color. */
+    fun cover(page: Color) =
+        lerp(Color.Black.copy(alpha = shade), page.copy(alpha = VEIL), veil.value)
 
     /** How bright the glass counts as, or null without an edge. */
     val bright
@@ -163,31 +173,32 @@ internal class Ground(private val app: Tone) : Tone {
     }
 
     /**
-     * Turns [scope] by [way] to the look over a page of this brightness, or [found] null without an
-     * edge. If the page [rests] it counts at once. Only a [slow] page gets the veil back.
+     * Turns by [way] to the look over a [page] of this brightness, or [found] null without an edge.
+     * If the page [rests] it counts at once. Only a [slow] page gets the veil back.
      */
-    fun hears(
+    fun CoroutineScope.hears(
+        page: Color,
         found: Float?,
         rests: Boolean,
         slow: Boolean,
         way: AnimationSpec<Float>,
-        scope: CoroutineScope,
     ) {
         val before = brightness.takeUnless { rests }
         brightness = found?.let { lerp(before ?: it, it, NEW) }
         val own = luma(page.red, page.green, page.blue)
         look = look.next(brightness ?: own, own, app.dark == 1f, slow || rests || found == null)
-        scope.launch { veil.animateTo(if (look.veil) 1f else 0f, way) }
-        scope.launch { glass.animateTo(if (look.light) 0f else 1f, way) }
+        launch { veil.animateTo(if (look.veil) 1f else 0f, way) }
+        launch { glass.animateTo(if (look.light) 0f else 1f, way) }
     }
 }
 
 /**
- * The edges under which a page goes out of sight at its bars, which are as high as [top] and
+ * The edges under which a [page] goes out of sight at its bars, which are as high as [top] and
  * [bottom] say. One is there while [scroll] has more of the page on that side. The [bars] are told
  * how bright the page is there.
  */
 internal data class Edges(
+    val page: Color,
     val top: () -> Dp,
     val bottom: () -> Dp,
     val scroll: ScrollableState,
@@ -277,8 +288,8 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
                     Rect(0f, 0f, size.width, above).takeIf { top == 1f },
                     Rect(0f, size.height - below, size.width, size.height).takeIf { bottom == 1f },
                 )
-            bars.header.hears(header, rests, slow, if (new) snap() else turns, this)
-            bars.tabs.hears(tabs, rests, slow, turns, this)
+            bars.header.run { hears(now.page, header, rests, slow, if (new) snap() else turns) }
+            bars.tabs.run { hears(now.page, tabs, rests, slow, turns) }
             new = false
         }
     }
@@ -316,7 +327,7 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
         val colors = mask.map { Color.Black.copy(alpha = it) }
         val fade = Brush.verticalGradient(colors, (line - reach).toPx(), end)
         return {
-            val color = ColorFilter.tint(ground.cover)
+            val color = ColorFilter.tint(ground.cover(now.page))
             drawRect(fade, size = Size(size.width, end), alpha = it, colorFilter = color)
         }
     }

@@ -94,9 +94,10 @@ open class Bars(tone: Tone) {
     /**
      * Lets the page, which this draws, go out of sight at its bars while it is moved by [scroll].
      * The header reaches as far as [top] says, and the tab bar as [bottom] does, which is zero
-     * without one. By default the page stays as it is.
+     * without one. The recipe of the page has this [fill]. By default the page stays as it is.
      */
     open fun Modifier.fade(
+        fill: Shade?,
         top: () -> Dp,
         bottom: () -> Dp,
         scroll: ScrollableState,
@@ -183,7 +184,8 @@ data class Colors(
  * sides and from below, and what lies above a tab bar has the sides of the bar. A [sheet], [dialog]
  * and [notice] are that wide where the window allows, a [menu] at most, with [menuEnds] free above
  * and below its rows. The track of a slider leaves its [ends] free, by default as far as the middle
- * of the [thumb] goes.
+ * of the [thumb] goes. The words in a row of a section keep [row] above and below them. A section
+ * keeps [blocks] above it if it has no title, and below it if it has no description.
  */
 data class Spacing(
     val edge: Dp,
@@ -203,6 +205,8 @@ data class Spacing(
     val notice: Dp,
     val menuEnds: Dp = 0.dp,
     val ends: Dp = thumb.width / 2,
+    val row: Dp = gap,
+    val blocks: Dp = 0.dp,
     val page: (window: Dp) -> Dp = { edge },
     val bottom: (height: Dp) -> Dp = { edge },
     val tabs: Tabs = Tabs(edge, gap),

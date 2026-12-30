@@ -88,6 +88,14 @@ class ElementList(
     override val idAt: (Int) -> Id = { elements[it].id },
 ) : PageGroup
 
+/** Rows that belong together, as in settings, and a [description] of them. See docs/ui_spec.md. */
+class Section(
+    override val id: Id,
+    override val elements: List<Element>,
+    override val title: String? = null,
+    val description: String? = null,
+) : PageGroup
+
 /** A toolbar, which holds only actions. See docs/ui_spec.md. */
 class Toolbar(
     override val id: Id,

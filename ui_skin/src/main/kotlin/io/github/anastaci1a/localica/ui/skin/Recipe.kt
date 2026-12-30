@@ -10,7 +10,8 @@ import io.github.anastaci1a.localica.ui.spec.Sort
 
 /**
  * What a recipe is for: the five elements, the parts of a switch, a slider and a scroll bar, the
- * mark of a submenu, and the surfaces of a bar, of a group that floats and of what opens.
+ * mark of a submenu, the line between two rows of a section, and the surfaces of the page, of a
+ * group on it, of a bar, of a group that floats and of what opens.
  */
 enum class Kind {
     Action,
@@ -24,6 +25,9 @@ enum class Kind {
     SliderThumb,
     ScrollThumb,
     SubmenuMark,
+    Line,
+    Page,
+    Group,
     Bar,
     Float,
     Menu,
@@ -35,14 +39,16 @@ enum class Kind {
 /** The group a thing is in, as the app describes it. See docs/ui_skin.md. */
 enum class GroupKind {
     List,
+    Section,
     Toolbar,
     TabBar,
 }
 
 /**
  * Where the thing is and what state it is in. A recipe may depend on nothing else, so a skin cannot
- * treat one element differently from its like (P1.2). A bar is asked with the group it holds, and a
- * thing that opens with the surface it lies over. See docs/ui_skin.md.
+ * treat one element differently from its like (P1.2). A bar is asked with the group it holds. A
+ * page and a thing that opens are asked with a section if they hold one, and else with a list, and
+ * the latter with the surface it lies over. See docs/ui_skin.md.
  */
 data class Context(
     val container: GroupKind,
@@ -59,9 +65,9 @@ data class Context(
 /**
  * How one kind looks in one context. A null [material] means it lies directly on its surface, and
  * [fill] is then a flat color in [shape]. Null [parts] means it has none, as a track or a thumb.
- * Those of what opens are its title and the texts in it, and a menu has neither. A recipe without
- * any of them draws nothing. No field is for one kind alone: a value that only one kind needs has
- * its name in the basics. See docs/ui_skin.md.
+ * Those of what opens are its title and the texts in it, and a menu has neither. Those of a group
+ * are its title and its description. A recipe without any of them draws nothing. No field is for
+ * one kind alone: a value that only one kind needs has its name in the basics. See docs/ui_skin.md.
  */
 data class Recipe(
     val material: Material? = null,
@@ -85,7 +91,7 @@ enum class Flow {
 
 /**
  * Words in one style and one color. [room] is what they keep around them, or null for the room that
- * the renderer gives all words there.
+ * the renderer gives all words there. To the sides of the words beside a group it adds its own.
  */
 data class Lettering(val style: TextStyle, val color: Shade, val room: Modifier? = null)
 
@@ -106,9 +112,18 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
                 onAccent = off,
                 destructive = off,
             ) to skin.colors.fill
-    fun part(on: Shade, off: Shade) =
-        Recipe(shape = skin.shapes.control, fill = context.either(on, off))
     return when (kind) {
+        Kind.Line -> Recipe()
+        Kind.Page -> Recipe(skin.materials.content)
+        Kind.Group ->
+            Recipe(
+                parts =
+                    Layout(
+                        Flow.Stack,
+                        Lettering(skin.text.heading, colors.quiet),
+                        Lettering(skin.text.caption, colors.quiet),
+                    )
+            )
         Kind.Bar -> Recipe(skin.materials.floating, skin.shapes.bar)
         Kind.Float -> Recipe(skin.materials.floating, skin.shapes.control)
         Kind.Menu,
@@ -116,16 +131,11 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
         Kind.Dialog,
         Kind.Notice -> openedRecipe(skin, kind, context.surface, colors)
         Kind.SwitchTrack,
-        Kind.SliderTrack -> part(accentFill, colors.fill)
-        Kind.SwitchThumb -> part(colors.onAccent, colors.quiet)
-        Kind.ScrollThumb -> part(colors.text, colors.quiet)
-        Kind.SubmenuMark ->
-            Recipe(
-                shape = context.either(skin.shapes.back, skin.shapes.submenu),
-                fill = colors.quiet,
-            )
-        Kind.SliderThumb ->
-            if (context.sort == Sort.Value) part(colors.accent, colors.accent) else Recipe()
+        Kind.SwitchThumb,
+        Kind.SliderTrack,
+        Kind.SliderThumb,
+        Kind.ScrollThumb,
+        Kind.SubmenuMark -> partRecipe(skin, kind, context, colors, accentFill)
         Kind.Action,
         Kind.Switch,
         Kind.Pick,
@@ -135,6 +145,30 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
 }
 
 private fun <T> Context.either(on: T, off: T) = if (selected) on else off
+
+/** The parts of a control, the thumb of a long list and the mark of an action with a menu. */
+private fun partRecipe(
+    skin: Skin,
+    kind: Kind,
+    context: Context,
+    colors: Colors,
+    accentFill: Shade,
+): Recipe {
+    fun part(on: Shade, off: Shade) =
+        Recipe(shape = skin.shapes.control, fill = context.either(on, off))
+    return when (kind) {
+        Kind.SwitchThumb -> part(colors.onAccent, colors.quiet)
+        Kind.ScrollThumb -> part(colors.text, colors.quiet)
+        Kind.SubmenuMark ->
+            Recipe(
+                shape = context.either(skin.shapes.back, skin.shapes.submenu),
+                fill = colors.quiet,
+            )
+        Kind.SliderThumb ->
+            if (context.sort == Sort.Value) part(colors.accent, colors.accent) else Recipe()
+        else -> part(accentFill, colors.fill)
+    }
+}
 
 /** What opens over [surface], so that the two differ. */
 private fun Materials.over(surface: Material) = if (surface == content) opened else content
@@ -198,7 +232,8 @@ private fun elementRecipe(
                         context.either(colors.accent, colors.quiet),
                     ),
             )
-        GroupKind.List ->
+        GroupKind.List,
+        GroupKind.Section ->
             Recipe(
                 shape = if (context.tile) skin.shapes.control else RectangleShape,
                 parts =

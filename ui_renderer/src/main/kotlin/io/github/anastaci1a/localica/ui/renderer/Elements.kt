@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
@@ -36,10 +38,10 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Buttons
@@ -145,41 +147,26 @@ internal fun ElementView(
     val skin = stage.skin
     val appearance = stage.appearance
     val element = group.elements[at].now(stage.live)
-    val (kind, context) =
-        when (element) {
-            is Action ->
-                Kind.Action to
-                    place.copy(
-                        role = element.role,
-                        enabled = element.enabled,
-                        icon = element.image is Icon,
-                    )
-            is Switch ->
-                Kind.Switch to
-                    place.copy(
-                        enabled = element.enabled,
-                        selected = Live(element) { it }.now(stage.live),
-                    )
-            is Pick -> Kind.Pick to place.copy(selected = element.selected)
-            is Slider -> Kind.Slider to place.copy(enabled = element.enabled, sort = element.sort)
-            is Text -> Kind.Text to place
-            is Following -> return
-        }
+    val (kind, context) = element.asked(place, stage.live) ?: return
     val recipe = skin.recipe(kind, context)
     // Only a notice has texts and a first row, its words, which look the same if they answer.
     val parts = stage.texts?.takeIf { first || element is Text } ?: recipe.parts ?: return
     val touch = (recipe.material ?: place.surface).touch(appearance)
+    val lined = place.container == GroupKind.Section && at < group.elements.lastIndex
     val box =
         modifier
             .surface(recipe, appearance)
+            .run { if (lined) lined(place, (element as? Action)?.image, stage) else this }
             .onPlaced(stage.placed(element.id))
             .answers(element, touch, stage.onEvent) {
                 stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
             }
             .room(element, place.container, stage, parts.title, first = first, last = last)
+    val more = if (place.container == GroupKind.Section) skin.spacing.run { row - gap } else 0.dp
+    val words = Modifier.padding(vertical = more)
     if (parts.flow == Flow.Stack) {
         Column(box, Arrangement.Center) {
-            Parts(element, parts, Modifier, stage)
+            Parts(element, parts, words, stage)
             Control(element, context, stage)
         }
     } else {
@@ -192,12 +179,61 @@ internal fun ElementView(
             val rest =
                 if (context.container == GroupKind.TabBar)
                     Modifier.wrapContentWidth(unbounded = true)
-                else Modifier.weight(1f, fill = context.container == GroupKind.List)
+                else words.weight(1f, fill = context.container != GroupKind.Toolbar)
             before()
             Parts(element, parts, rest, stage)
             Control(element, context, stage)
             after()
         }
+    }
+}
+
+/** What the skin is asked with for this element in [place], or null if it follows a control. */
+private fun Element.asked(place: Context, live: Map<Id, Float>): Pair<Kind, Context>? {
+    val element = this
+    return when (element) {
+        is Action ->
+            Kind.Action to
+                place.copy(
+                    role = element.role,
+                    enabled = element.enabled,
+                    icon = element.image is Icon,
+                )
+        is Switch ->
+            Kind.Switch to
+                place.copy(
+                    enabled = element.enabled,
+                    selected = Live(element) { it }.now(live),
+                )
+        is Pick -> Kind.Pick to place.copy(selected = element.selected)
+        is Slider -> Kind.Slider to place.copy(enabled = element.enabled, sort = element.sort)
+        is Text -> Kind.Text to place
+        is Following -> null
+    }
+}
+
+/**
+ * A line of one pixel below a row in [place], from where its words begin beside its [image] to the
+ * room at the end.
+ */
+private fun Modifier.lined(place: Context, image: Image?, stage: Stage): Modifier {
+    val color = stage.skin.recipe(Kind.Line, place).fill ?: return this
+    return drawBehind {
+        val spacing = stage.skin.spacing
+        val before =
+            when (image) {
+                is Icon -> spacing.icon + spacing.gap
+                is Picture -> spacing.picture + spacing.gap
+                null -> 0.dp
+            }
+        val start = (stage.room + before).toPx()
+        val end = stage.room.toPx()
+        val left = if (layoutDirection == LayoutDirection.Ltr) start else end
+        drawRect(
+            color.at(stage.appearance.tone),
+            Offset(left, size.height - 1),
+            Size(size.width - start - end, 1f),
+        )
     }
 }
 
@@ -295,14 +331,6 @@ private fun Modifier.barred(id: Id, image: Image?, stage: Stage): Modifier {
         stage.skin.shapes.control,
         stage.skin.colors.fill.at(stage.appearance.tone),
     )
-}
-
-/** [words] as a title, with the room to their sides and below, which is less in what opens. */
-@Composable
-internal fun Title(words: String, lettering: Lettering, stage: Stage, modifier: Modifier) {
-    val below = stage.skin.spacing.run { if (stage.texts == null) edge else gap }
-    val room = lettering.room ?: Modifier.padding(stage.room, 0.dp, stage.room, below)
-    Words(words, lettering, stage.appearance, modifier.then(room).semantics { heading() })
 }
 
 /** An [icon] in the [color] of its tone, which is read only while it is drawn. */

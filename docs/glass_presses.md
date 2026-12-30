@@ -6,20 +6,22 @@ What a finger does to rows and buttons, as a part of the [glass skin](skin_glass
 
 The material a thing lies on says how it answers. One indication serves them all, and each kind is a set of values for it: a gray below the words, how much is left of the words, and the times.
 
-| Thing                           | Where                                                      | Answers as                                                                     |
-| ------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| A row, a tile, a switch, a pick | On the page                                                | A row of a list                                                                |
-| The same                        | In a sheet, a dialog or a notice, or in a list that floats | A row on glass                                                                 |
-| An item                         | In a menu                                                  | A row of a menu                                                                |
-| A button                        | On the page                                                | A gray button                                                                  |
-| The primary action              | On the page                                                | A filled button                                                                |
-| Any button                      | In a sheet, a dialog or a notice                           | A pill of an alert                                                             |
-| A button with or without words  | On glass that floats                                       | Words on glass                                                                 |
-| A tab                           | In the tab bar                                             | Nothing, because its [mark](glass_controls.md#the-mark-of-the-tab-bar) answers |
+| Thing                                        | Where                                                      | Answers as                                                                     |
+| -------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| A row, a tile, a switch, a pick              | On the page                                                | A row of a list                                                                |
+| The same                                     | In a sheet, a dialog or a notice, or in a list that floats | A row on glass                                                                 |
+| A row of a [section](skin_glass.md#sections) | On the page, or in a sheet or a dialog that is solid       | A row of a list                                                                |
+| The same                                     | In a sheet or a dialog of glass                            | A row in a block on glass                                                      |
+| An item                                      | In a menu                                                  | A row of a menu                                                                |
+| A button                                     | On the page                                                | A gray button                                                                  |
+| The primary action                           | On the page                                                | A filled button                                                                |
+| Any button                                   | In a sheet, a dialog or a notice                           | A pill of an alert                                                             |
+| A button with or without words               | On glass that floats                                       | Words on glass                                                                 |
+| A tab                                        | In the tab bar                                             | Nothing, because its [mark](glass_controls.md#the-mark-of-the-tab-bar) answers |
 
 No finger presses the row of a switch or a slider (2.19.20 to 2.19.22).
 
-A tile cuts the gray with its own corner, and glass that of a row at its edge.
+A tile cuts the gray with its own corner, glass that of a row at its edge, and a block that of its first and its last row (2.19.3).
 
 On a solid surface all of this is the same, but for a button there that floats: without the light of the glass a press would not show in dark, so it answers as a filled button.
 
@@ -29,15 +31,16 @@ At rest nothing is drawn for this. Only a button in what opens is in a layer, so
 
 Where there are two values, the first is for light and the second for dark. The last column is a row in the [model of the glass](https://github.com/anastaci1a/liquid-glass). A length there is taken as a dp here.
 
-| Kind               | A press makes                                                                                  | Comes                    | Goes                                              | Model                     |
-| ------------------ | ---------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------- | ------------------------- |
-| A row of a list    | A gray over the whole row, (209, 209, 214) and (58, 58, 60)                                    | At once                  | At once, and after a tap in 0.25 s                | 2.19.1 to 2.19.8          |
-| A row on glass     | A see-through gray over the whole row, black at 0.12 and white at 0.11                         | At once                  | At once, and after a tap on a spring of 1 and 0.3 | 2.19.3 to 2.19.8, 2.19.17 |
-| A row of a menu    | A shape behind it, black at 0.084 and white at 0.12, 10 in from the sides, with a corner of 22 | On a spring of 1 and 0.3 | On the same                                       | 2.19.1 to 2.19.6, 2.19.12 |
-| A gray button      | Words times 0.75, in light only. Fill times 0.75, or with white at 0.05                        | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11   |
-| A filled button    | Words times 0.75. Fill times 0.75, or with white at 0.2                                        | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11   |
-| A pill of an alert | Fill times 0.4, words as they are                                                              | In 0.1 s                 | In 0.1 s                                          | 2.9.6, 2.19.1 to 2.19.6   |
-| Words on glass     | Words times 0.75, in light only                                                                | At once                  | In 0.47 s                                         | 2.11.19, 2.11.20          |
+| Kind                      | A press makes                                                                                                                          | Comes                    | Goes                                              | Model                     |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------- | ------------------------- |
+| A row of a list           | A gray over the whole row, (209, 209, 214) and (58, 58, 60)                                                                            | At once                  | At once, and after a tap in 0.25 s                | 2.19.1 to 2.19.8          |
+| A row on glass            | A see-through gray over the whole row, black at 0.12 and white at 0.11                                                                 | At once                  | At once, and after a tap on a spring of 1 and 0.3 | 2.19.3 to 2.19.8, 2.19.17 |
+| A row in a block on glass | The same, with black at 0.064 and white at 0.053. Together with the [block](skin_glass.md#sections) that makes the 0.12 and 0.11 above | As above                 | As above                                          | 2.19.17, 2.19.18          |
+| A row of a menu           | A shape behind it, black at 0.084 and white at 0.12, 10 in from the sides, with a corner of 22                                         | On a spring of 1 and 0.3 | On the same                                       | 2.19.1 to 2.19.6, 2.19.12 |
+| A gray button             | Words times 0.75, in light only. Fill times 0.75, or with white at 0.05                                                                | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11   |
+| A filled button           | Words times 0.75. Fill times 0.75, or with white at 0.2                                                                                | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11   |
+| A pill of an alert        | Fill times 0.4, words as they are                                                                                                      | In 0.1 s                 | In 0.1 s                                          | 2.9.6, 2.19.1 to 2.19.6   |
+| Words on glass            | Words times 0.75, in light only                                                                                                        | At once                  | In 0.47 s                                         | 2.11.19, 2.11.20          |
 
 What has a keyboard's focus or a pointer over it has the color of the text at 0.1 on it, as in Material.
 

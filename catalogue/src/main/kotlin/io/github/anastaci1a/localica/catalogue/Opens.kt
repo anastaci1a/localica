@@ -12,6 +12,7 @@ import io.github.anastaci1a.localica.ui.spec.PageGroup
 import io.github.anastaci1a.localica.ui.spec.Presentation
 import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Section
 import io.github.anastaci1a.localica.ui.spec.Sheet
 import io.github.anastaci1a.localica.ui.spec.Slider
 import io.github.anastaci1a.localica.ui.spec.Sort
@@ -116,7 +117,7 @@ private fun view(open: View, changed: Boolean): Screen {
         title = "View",
         content =
             listOf(
-                ElementList(
+                Section(
                     id = Id("view.items"),
                     elements =
                         listOf(
@@ -129,7 +130,7 @@ private fun view(open: View, changed: Boolean): Screen {
                             draft.switch("slow", "Slow pictures"),
                         ),
                 ),
-                ElementList(Id("view.controls"), controls(draft), title = "Without effect"),
+                Section(Id("view.controls"), controls(draft), title = "Without effect"),
                 Toolbar(
                     id = Id("view.actions"),
                     elements =

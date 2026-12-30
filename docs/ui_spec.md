@@ -4,7 +4,7 @@ The language in which an app says what is on a screen. It is plain Kotlin data, 
 
 ## Purpose
 
-A screen is a value (P1.1 of the [principles](principles.md)). It has areas, an area has groups, and a group has elements. The group decides how its elements look, so an `Action` is a button in a toolbar and a row in a list.
+A screen is a value (P1.1 of the [principles](principles.md)). It has areas, an area has groups, and a group has elements. The group decides how its elements look, so an `Action` is a button in a toolbar and a row in a list or a section.
 
 The preview of a picture is no look: it is a part of what the picture shows, as its pixels are. The skin still decides what is made of it.
 
@@ -19,11 +19,13 @@ The preview of a picture is no look: it is a part of what the picture shows, as 
 | How it is proven | By the types. `Group`, `Element` and `Event` are sealed, parts and areas are named fields, the content, a header, a toolbar and a tab bar take only what belongs there, and a slider's constructor refuses other values     |
 | How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else                                                                |
 
+A `Section` holds rows that belong together, as in settings. It may have a title above them and a `description` below them, and says no more. An `ElementList` is for the things a person has, such as songs. So each [skin](ui_skin.md#the-default-recipes) can show the two in its own way.
+
 A list may have `columns`: how many of its elements are side by side. At 1 they are rows, above that they are tiles. The number is live, so the page follows while a finger moves the slider that sets it.
 
 The number is a setting of the person, not a design of the screen, so it names no look (P1.1). How wide a tile is follows from the window. No type prevents a fixed number: it would be a fault of the app, like a look in words.
 
-A group in `floats` stays in front of the content while that scrolls, such as a button that is always at hand. If it is a list, its title is not shown. A screen says with `opens` what lies open over it. How that comes and goes is up to the [renderer](opening.md).
+A group in `floats` stays in front of the content while that scrolls, such as a button that is always at hand. If it is no toolbar, its title and its description are not shown. A screen says with `opens` what lies open over it. How that comes and goes is up to the [renderer](opening.md).
 
 | Contract line    | What a screen opens: `Presentation`                                                                                                                         |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -90,7 +92,7 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 1. An id is used once: by a screen, a group, an element, an item of a menu or a notice.
 2. No label is blank, and no title of a screen or a notice.
 3. Exactly one pick of a tab bar is selected.
-4. A list holds no pick.
+4. Only a tab bar holds picks.
 5. A screen with a tab bar has no header, no content and nothing that floats, because they would not be shown.
 6. Only one list of a screen has columns.
 7. A screen with a tab bar opens nothing. The one inside does.
@@ -99,7 +101,7 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 10. Only the outermost screen holds a notice.
 11. An item of a submenu has no menu, and neither has an action in a dialog or a notice.
 12. In one menu every item has an icon, or none has an image.
-13. The id a list gives for a place is the id of the element there.
+13. The id a group gives for a place is the id of the element there.
 
 ## Usage
 
@@ -112,9 +114,11 @@ fun settings(wifi: Boolean) =
         title = "Settings",
         content =
             listOf(
-                ElementList(
+                Section(
                     id = Id("network"),
                     elements = listOf(Switch(Id("wifi"), "Wi-Fi", selected = wifi)),
+                    title = "Network",
+                    description = "Without Wi-Fi the app uses what is on the phone.",
                 )
             ),
     )
@@ -168,9 +172,10 @@ A group's elements may be any `List`. For many thousand things an app gives one 
 | `Sheet`        | A large opened screen                                                                                                                                          |
 | `Dialog`       | A small opened screen                                                                                                                                          |
 | `Notice`       | Words that something worked and may answer a tap, and perhaps one action                                                                                       |
-| `Group`        | Elements that belong together: one of the three below                                                                                                          |
-| `PageGroup`    | A group that can lie in the content or float over it: a list or a toolbar                                                                                      |
+| `Group`        | Elements that belong together: one of the four below                                                                                                           |
+| `PageGroup`    | A group that can lie in the content or float over it: a list, a section or a toolbar                                                                           |
 | `ElementList`  | Any elements but picks, perhaps with columns                                                                                                                   |
+| `Section`      | Any elements but picks, with a title and a description if it needs them                                                                                        |
 | `Toolbar`      | Actions, in the header, in the content or over it                                                                                                              |
 | `TabBar`       | Picks, and the screen of the chosen one inside                                                                                                                 |
 | `Element`      | One thing in a group: one of the six below                                                                                                                     |

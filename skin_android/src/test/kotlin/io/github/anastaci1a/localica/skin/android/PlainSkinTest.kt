@@ -66,9 +66,12 @@ class PlainSkinTest {
                 val name = "$kind in $context"
                 val recipe = PlainSkin.recipe(kind, context)
                 val title = recipe.parts?.title?.color
-                val bare = kind == Kind.SliderThumb && context.sort != Sort.Value
+                val bare =
+                    kind == Kind.Line || kind == Kind.SliderThumb && context.sort != Sort.Value
                 assertEquals(name, bare, recipe == Recipe())
-                if (!bare && kind !in opens + floats) assertNotEquals(name, recipe.fill, title)
+                if (!bare && kind !in opens + floats + Kind.Page) {
+                    assertNotEquals(name, recipe.fill, title)
+                }
                 if (!context.enabled) {
                     assertTrue(
                         name,
@@ -80,7 +83,8 @@ class PlainSkinTest {
                     assertNotEquals(name, materials.floating, recipe.material)
                 }
                 assertEquals(name, kind in opens && onPage, recipe.material == materials.opened)
-                assertEquals(name, kind in opens && !onPage, recipe.material == materials.content)
+                val asThePage = kind == Kind.Page || kind in opens && !onPage
+                assertEquals(name, asThePage, recipe.material == materials.content)
             }
         }
     }
