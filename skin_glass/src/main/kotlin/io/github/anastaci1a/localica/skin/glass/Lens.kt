@@ -42,7 +42,6 @@ import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import kotlin.math.pow
 import kotlin.math.sign
-import kotlin.math.tanh
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.DurationUnit
 import kotlinx.coroutines.Job
@@ -106,11 +105,6 @@ private const val AHEAD = 0.2f
 // How much the frames before a new one still count, at so many frames per second.
 private const val OLD = 0.7f
 private const val RATE = 120
-
-// What is left of a stretch beyond its scales, and how many times more they reach than what is
-// left.
-private const val LEFT = 0.55f
-private const val ROOMS = 3
 
 private val even = Offset(1f, 1f)
 
@@ -288,18 +282,13 @@ internal class Held(
             place = next
             speed = faster
             val times = gain / feel.one
-            stretch(Offset(soft(1 + WIDER * times), soft(1 - LOWER * times)))
+            stretch(
+                Offset(feel.scales.soft(1 + WIDER * times), feel.scales.soft(1 - LOWER * times))
+            )
         }
     }
 
     private fun stretch(to: Offset) {
         node.coroutineScope.launch(pace()) { stretch.animateTo(to, feel.stretches) }
-    }
-
-    /** This [scale], of which ever less is left beyond those of the lens. */
-    private fun soft(scale: Float): Float {
-        val near = scale.coerceIn(feel.scales)
-        val room = feel.scales.run { endInclusive - start } / ROOMS
-        return near + room * tanh(LEFT * (scale - near) / room)
     }
 }

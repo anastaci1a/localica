@@ -15,7 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -23,10 +25,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.node.TraversableNode
+import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
@@ -35,8 +40,12 @@ import io.github.anastaci1a.localica.ui.skin.Shade
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sign
+import kotlin.math.tanh
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
 // The source of every value here is in docs/skin_glass.md, and of an alert in docs/glass_alert.md.
@@ -69,6 +78,17 @@ internal val iosColors =
 /** iOS names a spring by its damping and its [response] in seconds. */
 internal fun <T> swing(damping: Float = 1f, response: Float): SpringSpec<T> =
     spring(damping, (2 * PI.toFloat() / response).pow(2))
+
+// What is left of a scale beyond its limits, and how many times more they reach than what is left.
+private const val LEFT = 0.55f
+private const val ROOMS = 3
+
+/** This [scale], of which ever less is left beyond these limits. */
+internal fun ClosedFloatingPointRange<Float>.soft(scale: Float): Float {
+    val near = scale.coerceIn(this)
+    val room = (endInclusive - start) / ROOMS
+    return near + room * tanh(LEFT * (scale - near) / room)
+}
 
 // Android blurs by this much of a radius, iOS by all of it.
 internal const val SOFTENS = 0.577f
@@ -109,8 +129,9 @@ internal class Follows<T, V : AnimationVector>(
 
 /**
  * What glass of one size does under a finger: how much longer it gets, how strong its two lights
- * are, and the travel that would pull it to twice its size. Lengths are in dp. It moves on [held]
- * while it has the finger, and on [free] after.
+ * are, and the travel that would pull it to twice its size, of which this share counts [within] the
+ * glass. Lengths are in dp. It moves on [held] while it has the finger, and on [free] after. Each
+ * new goal gives it a [push], in seconds.
  */
 internal data class Answer(
     val lift: Float,
@@ -119,7 +140,12 @@ internal data class Answer(
     val pull: Float,
     val held: SpringSpec<Rect>,
     val free: SpringSpec<Rect>,
+    val within: Offset = Offset(INSIDE, INSIDE),
+    val push: Float = 0f,
 )
+
+// How much of a travel counts inside the glass.
+private const val INSIDE = 0.25f
 
 // The longer side from which glass is large, and the sides between which that changes, in dp.
 private const val LARGE = 120
@@ -156,9 +182,49 @@ internal fun swells(size: Size): Answer {
     )
 }
 
-/** The answer of a menu, which only lights up around the finger. */
-internal fun lights(size: Size): Answer =
-    swells(size).copy(lift = 0f, broad = 0f, local = 0.5f, pull = Float.POSITIVE_INFINITY)
+/** The answer of a menu of [size], in dp. */
+internal fun hangs(size: Size): Answer =
+    Answer(
+        lift = 0f,
+        broad = 0f,
+        local = 0.5f,
+        pull = 6000f,
+        held = swing(damping = 0.5f, response = 0.15f),
+        free = swing(damping = 0.5f, response = 0.6f),
+        within = Offset(COUNTS / size.width, COUNTS / size.height),
+        push = 0.016f,
+    )
+
+/** How a menu follows the height of a finger, whose own speed is too uneven. */
+internal val evens = swing<Float>(damping = 0.548f, response = 0.574f)
+
+// The speed of a full pulse in dp per second, how much narrower and taller that makes a menu, and
+// the share of its height by which it moves.
+private const val FULL = 8000
+private const val NARROWER = 50
+private const val TALLER = 32
+private const val MOVES = 0.7f
+
+// The scales of a menu beyond which it soon ends.
+private const val LOWEST = 0.9f
+private const val HIGHEST = 1.1f
+
+// How much of a travel through all of a menu counts, in dp.
+private const val COUNTS = 40
+
+/** A menu in its [box], which came [from] a button, in a window with this [middle]. */
+internal class Hung(val box: Rect, from: Rect, middle: Float) {
+    /** What stays in its place, from the corner of the box: the edge at the button. */
+    val pivot =
+        Offset(
+            box.width / 2 *
+                (2 * (from.center.x - box.left) / box.width).roundToInt().coerceIn(0, 2),
+            if (from.center.y > box.center.y) box.height else 0f,
+        )
+
+    /** Which way a pulse goes. */
+    val side = if (box.center.y < middle) 1 else -1
+}
 
 // How a light comes, and how it spreads and leaves.
 private val comes = swing<Float>(response = 0.1f)
@@ -166,9 +232,6 @@ private val leaves = swing<Float>(response = 0.5f)
 
 // The travel after which it spreads.
 private val far = 50.dp
-
-// How much less of a travel counts inside the glass.
-private const val INSIDE = 0.75f
 
 // How much larger an alert is when it comes.
 private const val LARGER = 0.2f
@@ -185,8 +248,9 @@ internal data class Finger(
     val press: Ref<Press>,
     val answer: (Size) -> Answer,
     val goal: () -> Float,
+    val from: (() -> Rect?)?,
 ) : ModifierNodeElement<Press>() {
-    override fun create() = Press(answer, goal).also { press.value = it }
+    override fun create() = Press(answer, goal, from).also { press.value = it }
 
     override fun update(node: Press) {
         node.answer = answer
@@ -208,19 +272,29 @@ internal open class Surface : DelegatingNode(), TraversableNode {
 /**
  * What a finger has done to the glass: how far each edge of its [box] is from rest, in pixels, the
  * strength of the [broad] light, and the [lights] around this finger and the ones before it. It
- * also [arrives] once at its size at rest, when its [goal] is first 1, and never goes back. The
- * node holds it, so the skin holds nothing (P2.3).
+ * also [arrives] once at its size at rest, when its [goal] is first 1, and never goes back. Glass
+ * that comes [from] a button hangs there. The node holds it, so the skin holds nothing (P2.3).
  */
-internal class Press(var answer: (Size) -> Answer, var goal: () -> Float) : Surface() {
+internal class Press(
+    var answer: (Size) -> Answer,
+    var goal: () -> Float,
+    private val from: (() -> Rect?)?,
+) : Surface() {
     val box = Animatable(Rect.Zero, Rect.VectorConverter)
     val broad = Animatable(0f)
     val lights = mutableStateListOf<Light>()
     private val arrives = Animatable(goal())
+    private var button: Rect? = null
 
     override fun onAttach() {
         coroutineScope.launch {
             snapshotFlow { goal() }.first { it == 1f }
             arrives.animateTo(1f, calm())
+        }
+        coroutineScope.launch {
+            // While it opens, because the renderer keeps a box that is read for the way back.
+            withFrameNanos {}
+            button = from?.invoke()
         }
     }
 
@@ -245,14 +319,25 @@ internal class Press(var answer: (Size) -> Answer, var goal: () -> Float) : Surf
                     coroutineScope.launch {
                         light.strength.animateTo(answer.local, comes)
                     }
+                    val menu = from?.let { hung() }
+                    val height = Animatable(0f)
+                    val follows = Job(coroutineScope.coroutineContext.job)
                     var at = down.position
                     var spreads = false
                     while (true) {
                         light.at =
                             Offset(at.x.coerceIn(0f, size.width), at.y.coerceIn(0f, size.height))
                         val travel = at - down.position
-                        val edges = answer.edges(size, travel, light.at - down.position, density)
-                        coroutineScope.launch { box.animateTo(edges, answer.held) }
+                        val inside = light.at - down.position
+                        if (menu == null) answer.go(answer.edges(size, travel, inside, density))
+                        else if (
+                            coroutineScope.coroutineContext[MotionDurationScale]?.scaleFactor != 0f
+                        )
+                            coroutineScope.launch(follows) {
+                                height.animateTo(travel.y, evens) {
+                                    answer.go(answer.edges(menu, travel, inside, density, velocity))
+                                }
+                            }
                         if (!spreads && travel.getDistance() > far.toPx()) {
                             spreads = true
                             spread(light, answer.local / 2, scale = 2f)
@@ -260,12 +345,23 @@ internal class Press(var answer: (Size) -> Answer, var goal: () -> Float) : Surf
                         val now = awaitPointerEvent(PointerEventPass.Initial).changes
                         at = now.find { it.id == down.id && it.pressed }?.position ?: break
                     }
-                    coroutineScope.launch { box.animateTo(Rect.Zero, answer.free) }
+                    follows.cancel()
+                    answer.go(Rect.Zero, answer.free)
                     coroutineScope.launch { broad.animateTo(0f, leaves) }
                     spread(light, 0f, scale = 4f).invokeOnCompletion { lights -= light }
                 }
             }
         )
+    }
+
+    private fun hung(): Hung {
+        val lies = requireLayoutCoordinates()
+        val own = lies.boundsInWindow(clipBounds = false)
+        return Hung(own, button ?: own, lies.findRootCoordinates().size.height / 2f)
+    }
+
+    private fun Answer.go(edges: Rect, spring: SpringSpec<Rect> = held) = coroutineScope.launch {
+        box.animateTo(edges, spring, pushed(box.velocity, box.targetValue, edges, spring))
     }
 
     private fun spread(light: Light, strength: Float, scale: Float) = coroutineScope.launch {
@@ -279,11 +375,50 @@ internal class Press(var answer: (Size) -> Answer, var goal: () -> Float) : Surf
  * the part [inside] the glass. All but [density] is in pixels.
  */
 internal fun Answer.edges(size: Size, travel: Offset, inside: Offset, density: Float): Rect {
-    val x = (abs(travel.x) - INSIDE * abs(inside.x)) / (pull * density)
-    val y = (abs(travel.y) - INSIDE * abs(inside.y)) / (pull * density)
+    val (x, y) = pulled(travel, inside, density)
     val grown = lift * density / size.maxDimension
     val wide = size.width * (grown + x - y) / 2
     val tall = size.height * (grown + y - x) / 2
     return Rect(-wide, -tall, wide, tall)
         .translate(sign(travel.x) * x * size.width, sign(travel.y) * y * size.height)
+}
+
+/** The same of a [menu], about its pivot, while the finger goes down or up at this [speed]. */
+internal fun Answer.edges(
+    menu: Hung,
+    travel: Offset,
+    inside: Offset,
+    density: Float,
+    speed: Float,
+): Rect {
+    val (x, y) = pulled(travel, inside, density)
+    val (width, height) = menu.box.size
+    val pulse = speed / FULL
+    val wide = (LOWEST..HIGHEST).soft((1 + x - y) * (1 - menu.side * NARROWER * pulse / width))
+    val tall = (LOWEST..HIGHEST).soft((1 + y - x) * (1 + menu.side * TALLER * pulse / height))
+    val across = sign(travel.x) * x * width
+    val down = sign(travel.y) * y * height + MOVES * TALLER * pulse
+    val left = menu.pivot.x + wide * (across - menu.pivot.x)
+    val top = menu.pivot.y + tall * (down - menu.pivot.y)
+    return Rect(left, top, left + width * (wide - 1), top + height * (tall - 1))
+}
+
+/** How much longer than at rest a [travel] makes glass across and down. */
+private fun Answer.pulled(travel: Offset, inside: Offset, density: Float): Offset {
+    fun share(all: Float, inside: Float, within: Float) =
+        (abs(all) - (1 - within) * abs(inside)) / (pull * density)
+    return Offset(share(travel.x, inside.x, within.x), share(travel.y, inside.y, within.y))
+}
+
+/**
+ * The [speed] of the edges on a [spring] after a new goal, [to], in place of the last one, [from].
+ */
+internal fun Answer.pushed(speed: Rect, from: Rect, to: Rect, spring: SpringSpec<Rect>): Rect {
+    val by = push * spring.stiffness
+    return Rect(
+        speed.left + by * (to.left - from.left),
+        speed.top + by * (to.top - from.top),
+        speed.right + by * (to.right - from.right),
+        speed.bottom + by * (to.bottom - from.bottom),
+    )
 }

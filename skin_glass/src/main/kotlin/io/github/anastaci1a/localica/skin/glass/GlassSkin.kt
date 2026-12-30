@@ -44,6 +44,7 @@ import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tabs
 import io.github.anastaci1a.localica.ui.skin.TextStyles
+import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.spec.Role
 import kotlin.time.Duration
@@ -100,8 +101,18 @@ private object Plain : Skin by PlainSkin {
 // Of the plain skin, where iOS has parts of a circle.
 private val round = PlainSkin.shapes.control
 
-// In iOS a menu only lights up around the finger. A notice stays as it is.
-private val glows = Glass(::lights, menuRow)
+/** The glass of a menu, which a finger stretches from the edge at its button. */
+private object Hanging : Material by Glass(::hangs, menuRow) {
+    override fun Modifier.appear(
+        shape: Shape,
+        appearance: Appearance,
+        motion: Motion,
+        way: Way,
+    ): Modifier =
+        with(Glass(::hangs, menuRow, from = way.other)) { appear(shape, appearance, motion, way) }
+}
+
+// In iOS a notice stays as it is.
 private val still = Glass(answer = null)
 
 private val alert = Alert { Glass(::swells, goal = it) }
@@ -299,7 +310,7 @@ object GlassSkin : Skin by Plain {
             Kind.Float ->
                 if (context.container == GroupKind.List) recipe.copy(materials.opened)
                 else recipe.copy(shape = round)
-            Kind.Menu -> recipe.copy(glows)
+            Kind.Menu -> recipe.copy(Hanging)
             Kind.Dialog ->
                 recipe.copy(
                     alert,

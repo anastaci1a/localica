@@ -65,12 +65,14 @@ internal val Appearance.glassy
  * Glass of any size and any shape with four equal corners. It is solid where the phone asks for
  * that or is too old. What floats and what opens have one each, because a recipe tells the two
  * apart. Under a finger it does what [answer] says for its size in dp, or nothing, and what lies on
- * it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A fill is its tint.
+ * it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu comes [from] the
+ * box of its button. A fill is its tint.
  */
 internal open class Glass(
     private val answer: ((Size) -> Answer)?,
     private val pressed: Pressed = glassRow,
     private val goal: () -> Float = { 1f },
+    private val from: (() -> Rect?)? = null,
 ) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         if (!appearance.glassy)
@@ -83,7 +85,7 @@ internal open class Glass(
             // Inside the clip, so that it takes no finger beside the glass.
             glass(shape, fill, appearance, press)
                 .clip(shape)
-                .then(if (answer == null) Modifier else Finger(press, answer, goal))
+                .then(if (answer == null) Modifier else Finger(press, answer, goal, from))
         }
 
     override fun touch(appearance: Appearance): Indication = Presses(pressed, appearance.tone)
