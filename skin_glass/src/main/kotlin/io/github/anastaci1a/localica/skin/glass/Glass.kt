@@ -319,8 +319,8 @@ internal class Pane(
 
 /**
  * The numbers of a lens of clear glass. It bends what lies behind it so [high] and so [far], and
- * its [words], if it has any, so high. These are shares of its shorter side. Before that the page
- * below it bends outward, by [page] in dp at a lift.
+ * its [words], if it has any, so high. These are shares of its shorter side. Before that all below
+ * it bends outward, by [page] in dp at a lift.
  */
 internal data class Clear(
     val high: Float,
@@ -333,7 +333,7 @@ internal data class Clear(
 }
 
 internal val overPage = Clear(high = 0.18f, far = -0.5f)
-internal val overBar = Clear(high = 0.1f, far = -0.25f, words = 0.16f)
+internal val overBar = Clear(high = 0.1f, far = -0.25f, words = 0.16f, page = { 9 * it })
 
 // How much sooner a lens is all glass.
 private const val SOONER = 4

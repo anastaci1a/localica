@@ -117,7 +117,11 @@ internal abstract class Lifts : DelegatingNode(), GlobalPositionAwareModifierNod
     private val lens: DrawScope.(DrawScope.() -> Unit) -> Unit = { below ->
         if (appearance.glassy && moves.lift.value != 0f)
             translate(at.x, at.y) {
-                draws { translate(-at.x - it.left, -at.y - it.top, below) }
+                draws {
+                    // Beyond the window there is nothing, which would be black.
+                    drawRect(systemBackground.at(appearance.tone))
+                    translate(-at.x - it.left, -at.y - it.top, below)
+                }
             }
     }
 
@@ -174,13 +178,7 @@ private class Lifted(
         val grown = if (moves.pace().scaleFactor > 0f) lift else 0f
         val large = lerp(size, thumb.large.toSize(), grown)
         val box = moves.stretched(Rect(size.center - large.center, large), size.width)
-        pane.run {
-            lens(large.pill(), box, thumb.clear, lift) {
-                // Beyond the window there is nothing, which would be black.
-                drawRect(systemBackground.at(appearance.tone))
-                below(it)
-            }
-        }
+        pane.run { lens(large.pill(), box, thumb.clear, lift, below) }
         pill.alpha = (1 - lift).coerceIn(0f, 1f)
         placed(box.topLeft, size.grows(box)) { drawLayer(pill) }
     }

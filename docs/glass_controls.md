@@ -96,7 +96,7 @@ It is the [one glass](skin_glass.md#how-glass-is-drawn) with these numbers of it
 | Blur                            | None in the mark. In a thumb a ring inside the outline, see below                                               | 2.3.26 |
 | Inner bend, over the bar        | 0.1 M high, 0.25 M far                                                                                          | 2.3.3  |
 | Inner bend, over a track        | 0.18 M high, 0.5 M far                                                                                          | 2.3.3  |
-| Bend of the page below a switch | Outward, 36 high, and 50 to 9 far with the lift                                                                 | 2.3.29 |
+| Bend of all below, before those | Outward, 36 high, and with the lift 50 to 9 far below a switch, 0 to 9 below the mark                           | 2.3.29 |
 | Bend of the words               | 0.16 M high, 0.25 M far, growing with the lift                                                                  | 2.3.27 |
 | Outer bend                      | None                                                                                                            | 2.3.5  |
 | Face                            | The color and 0.1 · (1 − its luma) in both tones over a track, and the color alone over the bar                 | 2.3.7  |
@@ -109,7 +109,9 @@ A switch has the glass of a slider, each number by its own M. That is a reading 
 
 What differs is the page below that glass, which bends first. The glass then takes it from where its own bend lands. So a held switch looks 18.1 further in at its outline, 2.3 further out at 4 inside, and 1.1 further out near its middle.
 
-What it shows is recorded as far around it as the page bends, also where it is stretched, and the program reads nothing beyond that.
+Below the mark the bar bends along with the page, before the glass does. So the edge of the bar, which lies 4 inside the held lens, shows at 1.8 and at 7.5 inside. By the glass alone it would show nowhere.
+
+What a lens shows is recorded as far around it as the page bends, also where it is stretched, and the program reads nothing beyond that. Beyond the window it shows white, and in dark black.
 
 If Android cut the picture at the clip, it would be black from there on. So `RendererTest` holds that the lens is never darker than its edge light, on the page and on a sheet.
 
@@ -160,7 +162,7 @@ These depart from iOS. The first three hold in every skin, by decision of the ow
 - The accent does not color the edge light (2.3.10).
 - The colors come apart also where the phone asks for less motion (2.3.31).
 - The lens of the tab bar has no shadow around it (2.3.8).
-- It bends the page together with the bar, where Apple bends the page alone once before (2.3.29).
+- It bends the bar along with the page. That follows from the order of Apple's layers, and was not seen on a phone (2.3.29).
 - It has the edge light of a thumb, not one of its own (2.3.10).
 - It has no shortest time of 0.22 s, so after a very quick tap it may land before it is all glass (2.10.3).
 - Its stretch has one spring, not another one at rest, and its size changes with the lift alone (2.10.5, 2.10.6).
