@@ -156,7 +156,9 @@ One that is not seen has to be fully transparent. So a screen reader finds one t
 
 With `bars` a skin says what the page and its bars make of each other. Its `fade` lets the page go out of sight at the bars, in place of a surface under them. It is given the recipe of the page. By default the page stays as it is.
 
-The same `fade` serves what scrolls in a sheet and a notice, at the title and the final actions. There it is given no recipe, for a color of its own would lie on the material. So the content itself gets weaker: by default to a tenth, evenly over the last quarter of the title or the final actions.
+The same `fade` serves what scrolls in a sheet and a notice, at the title and the final actions. There it is given no recipe, for a color of its own would lie on the material.
+
+So the content itself gets weaker: by default to a tenth, evenly over the last quarter of the title or the final actions. A skin may also blur it with the material.
 
 A dialog cuts its content instead, and with `cut` a skin can mark where. By default it does not.
 

@@ -328,6 +328,11 @@ private object Glassy : Skin by GlassSkin {
         }
 }
 
+/** The glass skin, with edges that do not blur. */
+private object Sharp : Skin by GlassSkin {
+    override fun bars(appearance: Appearance) = GlassSkin.bars(appearance.copy(solid = true))
+}
+
 /** A renderer on the screen, what it reported, and the ways to look at it and touch it. */
 @RunWith(AndroidJUnit4::class)
 abstract class Shown {
@@ -400,6 +405,23 @@ abstract class Shown {
     }
 
     protected fun bounds(words: String) = compose.onNodeWithText(words).getUnclippedBoundsInRoot()
+
+    protected fun picture() = compose.onRoot().captureToImage().toPixelMap()
+
+    /** The rows of pixels between two heights. */
+    protected fun rows(from: Dp, to: Dp) =
+        with(compose.density) { from.roundToPx() until to.roundToPx() }
+
+    /** How much the second of two pictures leaves of the steps between the pixels in a row. */
+    protected fun List<PixelMap>.left(from: Dp, to: Dp): Double {
+        fun PixelMap.steps() =
+            rows(from, to).sumOf { y ->
+                (1 until width / 4).sumOf {
+                    abs(get(it, y).green - get(it - 1, y).green).toDouble()
+                }
+            }
+        return last().steps() / first().steps()
+    }
 }
 
 class BarsTest : Shown() {
@@ -727,12 +749,7 @@ class BarsTest : Shown() {
     @Test
     @Category(Pixels::class)
     fun thePageIsSofterTheNearerItIsToItsBarsAndSharpBetweenThem() {
-        val sharp =
-            object : Skin by GlassSkin {
-                override fun bars(appearance: Appearance) =
-                    GlassSkin.bars(appearance.copy(solid = true))
-            }
-        var skin by mutableStateOf<Skin>(sharp)
+        var skin by mutableStateOf<Skin>(Sharp)
         // Few words, so that the page is bright enough for the veil in both.
         val words = list(listOf(Text(Id("words"), "Words on\n".repeat(500))))
         show({ skin }) { tabs("One", Screen(Id("page"), "Page", content = listOf(words))) }
@@ -741,23 +758,17 @@ class BarsTest : Shown() {
         val places =
             List(2) {
                 scrollBy(1f)
-                listOf(sharp, GlassSkin).map {
+                listOf(Sharp, GlassSkin).map {
                     skin = it
-                    compose.onRoot().captureToImage().toPixelMap()
+                    picture()
                 }
             }
         val pictures = places.first()
         // The lines of the two edges, by the title and the tab in their bars.
         val top = bounds("Page").run { top + bottom } / 2 + 17.dp
         val low = bounds("One").top - 4.dp
-        fun rows(from: Dp, to: Dp) = with(compose.density) { from.roundToPx() until to.roundToPx() }
-        fun PixelMap.steps(rows: IntRange) = rows.sumOf { y ->
-            (1 until width / 4).sumOf { abs(get(it, y).green - get(it - 1, y).green).toDouble() }
-        }
-        fun left(from: Dp, to: Dp) =
-            pictures.map { it.steps(rows(from, to)) }.let { (before, after) -> after / before }
-        val near = left(top - 24.dp, top)
-        val far = listOf(left(top, top + 16.dp), left(low - 16.dp, low))
+        val near = pictures.left(top - 24.dp, top)
+        val far = listOf(pictures.left(top, top + 16.dp), pictures.left(low - 16.dp, low))
         assertTrue("$near $far", far.all { near < it && it < 1 })
         val (before, after) =
             pictures.map { picture ->
@@ -2491,8 +2502,8 @@ class SheetTest : Shown() {
 
     private var skin by mutableStateOf<Skin>(PlainSkin)
 
-    private fun showSheet() {
-        show({ skin }) { Screen(Id("page"), "Page", opens = open) }
+    private fun showSheet(vararg behind: PageGroup) {
+        show({ skin }) { Screen(Id("page"), "Page", content = behind.asList(), opens = open) }
         compose.mainClock.autoAdvance = false
     }
 
@@ -2674,14 +2685,115 @@ class SheetTest : Shown() {
             if (kind == Kind.Sheet) {
                 assertTrue(name, middle < above && above < still[0])
                 assertTrue(name, middle < below && below < beside[2])
-                assertEquals(name, beside, seen(0.03f))
+                // Its blur may round the glass there by a level.
+                assertArrayEquals(name, beside.toFloatArray(), seen(0.03f).toFloatArray(), 0.01f)
             } else assertEquals(name, listOf(still[0], still[2]), listOf(above, below))
             scrollBy(100_000f)
             settle()
             // The last line is clear of the buttons, and as strong as any.
-            val gap = if (kind == Kind.Sheet) beside[2] else still[2]
+            val gap = if (kind == Kind.Sheet) seen(0.03f)[2] else still[2]
             assertEquals(name, listOf(gap, middle), seen(0.5f).drop(2))
         }
+    }
+
+    /** A sheet with this many lines of words, which leave most of the glass free. */
+    private fun words(lines: Int): Sheet {
+        val words = Text(Id("words"), List(lines) { "Words on" }.joinToString("\n"))
+        val content = listOf(list(listOf(words)), buttons(listOf("OK")))
+        return Sheet(Screen(Id("S"), "S", content = content))
+    }
+
+    /** The pictures with sharp edges and with soft ones, each after it was made [ready]. */
+    private fun pictures(ready: () -> Unit) =
+        listOf(Sharp, GlassSkin).map {
+            skin = it
+            settle()
+            ready()
+            settle()
+            picture()
+        }
+
+    /** Of two pictures, that at the [line] of an edge the words are softer in the second. */
+    private fun List<PixelMap>.assertSofter(line: Dp, inward: Int) {
+        val (near, far) =
+            listOf(-inward, inward).map { side ->
+                val end = line + 16.dp * side
+                left(minOf(line, end), maxOf(line, end))
+            }
+        assertTrue("$near $far", near < far && far < 1)
+    }
+
+    /** That in two pictures the glass beside the words is the same, but for a rounded level. */
+    private fun List<PixelMap>.assertGlass() {
+        val (sharp, soft) = this
+        for (y in rows(bounds("S").top, bounds("OK").top)) {
+            for (x in sharp.width / 2..sharp.width * 3 / 4) {
+                assertEquals("$x $y", sharp[x, y].green, soft[x, y].green, 1.5f / 255)
+            }
+        }
+    }
+
+    /** Needs what a blur by pixel needs: Android 13, and no wish for solid surfaces. */
+    @Test
+    @Category(Pixels::class)
+    fun wordsInASheetAreSofterTheNearerTheyAreToItsEndsAndTheGlassIsNot() {
+        open = words(500)
+        showSheet(rows(0..99))
+        scrollBy(2000f)
+        val pictures = pictures {}
+        // The room of the title goes on for 8 below it, and the line lies 10 inside that.
+        val (top, low) = bounds("S").bottom - 2.dp to bounds("OK").top - 16.dp
+        pictures.assertSofter(top, 1)
+        pictures.assertSofter(low, -1)
+        pictures.assertGlass()
+        val (sharp, soft) =
+            pictures.map { picture ->
+                rows(top + 17.dp, low - 17.dp).map { y ->
+                    List(picture.width / 4) { picture[it, y] }
+                }
+            }
+        assertEquals(sharp, soft)
+    }
+
+    /** Compose tells an edge of a list also of the way of a finger that the list did not take. */
+    @Test
+    @Category(Pixels::class)
+    fun aFingerThatLeadsAWholeSheetLeavesItsEdgeSoft() {
+        open = words(500)
+        showSheet()
+        front.performTouchInput { down(center) }
+        val pictures = pictures {
+            // Another skin lays the sheet back, and only a new touch leads it again.
+            front.performTouchInput {
+                lift()
+                down(center)
+                repeat(4) { move(0, 15) }
+            }
+        }
+        pictures.assertSofter(bounds("OK").top - 16.dp, -1)
+    }
+
+    /** Compose measures and draws the glass anew, and has to show it in what the edge has kept. */
+    @Test
+    @Category(Pixels::class)
+    fun aSheetThatGrowsHasItsNewGlassInItsEdge() {
+        showSheet(rows(0..99))
+        val pictures = pictures {
+            open = words(3)
+            settle()
+            open = words(500)
+        }
+        val low = bounds("OK").top
+        pictures.assertSofter(low - 16.dp, -1)
+        pictures.assertGlass()
+        // Without the glass below them, the soft words would not hide the sharp ones.
+        val (sharp, soft) =
+            pictures.map { picture ->
+                rows(low - 16.dp, low).minOf { y ->
+                    (0 until picture.width / 4).minOf { picture[it, y].green }
+                }
+            }
+        assertTrue("$sharp $soft", sharp < soft)
     }
 }
 

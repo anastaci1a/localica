@@ -66,7 +66,9 @@ Both bars have one rule, and the band at the bottom is the one at the top turned
 | It comes and goes  | On a spring of 0.35 s without a bounce, of 0.2 s under a finger. A new page has it at once                              | 2.18.18                    |
 | Fast scrolling     | Takes the blur alone: all of it is there up to 0.3 in a ms and none from 0.6 on, in 16 steps, by the spring of the band | 2.18.19                    |
 
-The color is two rectangles in the drawing of the page. In [a sheet](glass_alert.md#a-sheet) it is taken out of the content instead, without a blur, and its upper line is the lower edge of the title. The page is recorded in a layer of its own below them, so that it can be blurred, and measured without them.
+The color is two rectangles in the drawing of the page. The page is recorded in a layer of its own below them, so that it can be blurred, and measured without them.
+
+In [a sheet](glass_alert.md#a-sheet) the color is that of the glass, so it is taken out of the content instead. The header there ends with the room of its title.
 
 The blur is [one of the skin](skin_glass.md#a-blur-by-pixel), and the page goes softer pixel by pixel toward the bar. It begins 16 outside the line. With solid surfaces, so also before Android 13, there is none (2.18.10).
 
@@ -76,7 +78,7 @@ Both bars share one blur. The strip at the bottom is drawn right below the one a
 
 The speed is that of the finger, or of the page once it flies on. That of a finger is a fifth of its last way and four fifths of the one before, each in its own time.
 
-A scroll by code has none. A finger that stops leaves the blur as it is, because only a page that moves changes it, as in iOS.
+A scroll by code has none. A finger that stops leaves the blur as it is, because only a page that moves changes it, as in iOS. One that leads a whole sheet has no speed either.
 
 ### Veil or shade
 

@@ -84,6 +84,10 @@ internal fun Rect.moved(by: Rect) = Rect(topLeft + by.topLeft, bottomRight + by.
 internal inline fun DrawScope.placed(at: Offset, grows: Offset, what: DrawScope.() -> Unit) =
     translate(at.x, at.y) { scale(grows.x, grows.y, Offset.Zero, what) }
 
+/** Draws [what] as if it were not [placed]. */
+internal inline fun DrawScope.back(at: Offset, grows: Offset, what: DrawScope.() -> Unit) =
+    scale(1 / grows.x, 1 / grows.y, Offset.Zero) { translate(-at.x, -at.y, what) }
+
 /** How much wider and how much taller [box] is than this. */
 internal fun Size.grows(box: Rect) = Offset(box.width / width, box.height / height)
 

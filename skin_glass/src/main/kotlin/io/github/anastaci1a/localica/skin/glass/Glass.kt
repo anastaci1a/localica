@@ -148,7 +148,8 @@ private fun Rim.grown(density: Float) =
  *
  * The glass and what lies on it are drawn as large as the [press] has made them. Only while that
  * has lights, both go into one more layer, which a second program lights. Its marks lie above them.
- * What lies on glass that is flying goes under the glass program, which cuts it to the outline.
+ * What lies on glass that is flying goes under the glass program, which cuts it to the outline. So
+ * only glass that never flies is the [Backing] of what lies on it.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun Modifier.glass(
@@ -159,6 +160,7 @@ private fun Modifier.glass(
     press: Ref<Press>,
 ): Modifier {
     var at by mutableStateOf(Offset.Zero)
+    val backing = Ref<Backing>()
     return onGloballyPositioned { at = it.positionInRoot() }
         .drawWithCache {
             val pane = Pane(this::obtainGraphicsLayer) { appearance }
@@ -181,12 +183,11 @@ private fun Modifier.glass(
                 val seen = pane.run { sees(now, at) }
                 if (seen.isEmpty) return@onDrawWithContent drawContent()
                 shadow(now, appearance.tone.dark)
-                fun DrawScope.moved(what: DrawScope.() -> Unit) =
-                    placed(now.menu.topLeft, now.grows, what)
                 val words: DrawScope.() -> Unit = {
-                    moved { this@onDrawWithContent.drawContent() }
+                    placed(now.menu.topLeft, now.grows) { this@onDrawWithContent.drawContent() }
                 }
                 val alone = pane.run { recorded(now, at, seen, words) }
+                backing.value?.layer?.record { back(now.menu.topLeft, now.grows, alone) }
                 val all: DrawScope.() -> Unit = {
                     alone()
                     if (now.button == null) words()
@@ -201,17 +202,18 @@ private fun Modifier.glass(
                 }
                 drawn()
                 val below: DrawScope.() -> Unit = {
-                    scale(1 / now.grows.x, 1 / now.grows.y, Offset.Zero) {
-                        translate(-now.menu.left, -now.menu.top) {
-                            // The lens reaches beyond the glass.
-                            behind(appearance, at)
-                            drawn()
-                        }
+                    back(now.menu.topLeft, now.grows) {
+                        // The lens reaches beyond the glass.
+                        behind(appearance, at)
+                        drawn()
                     }
                 }
-                moved { for (mark in finger?.marks.orEmpty()) mark(below) }
+                placed(now.menu.topLeft, now.grows) {
+                    for (mark in finger?.marks.orEmpty()) mark(below)
+                }
             }
         }
+        .then(if (of.flying == null) Backs(backing) else Modifier)
 }
 
 /**

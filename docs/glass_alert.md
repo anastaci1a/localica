@@ -38,20 +38,22 @@ The last column is a row in the [model of the glass](https://github.com/anastaci
 
 W and C are the width and the height of the window. T is the safe area at the top and 10 more, where a sheet of the whole height begins. B is the safe area at the bottom. H is the height of the sheet before the scale s.
 
-| What                                 | Value                                                                            | Source           |
-| ------------------------------------ | -------------------------------------------------------------------------------- | ---------------- |
-| Gap                                  | 8 to the sides and the bottom                                                    | 2.17.12          |
-| Scale s                              | 1 − 16 / W, for the height and the corners                                       | 2.17.12, 2.17.13 |
-| H at most                            | 0.56 (C − T − B) + B, and 0.63 in place of 0.56 where C − T − B is at most 568   | 2.17.15a         |
-| Corners at the top                   | 38 s                                                                             | Reading          |
-| Corners at the bottom                | s · max(X − 14 u, 20). X is the corner of the screen, and u is 1 − H / (C − T)   | Reading          |
-| Spring                               | 1 and 0.344, after a throw 0.8 and 0.344                                         | 2.17.16, reading |
-| Gives upward                         | At most 100, at first 0.55 of the finger's way                                   | Reading          |
-| Content at the title and the buttons | Weaker by 0.85, on the [edge of the page](glass_buttons.md#the-edge-of-the-page) | Reading          |
+| What                                 | Value                                                                                       | Source           |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- | ---------------- |
+| Gap                                  | 8 to the sides and the bottom                                                               | 2.17.12          |
+| Scale s                              | 1 − 16 / W, for the height and the corners                                                  | 2.17.12, 2.17.13 |
+| H at most                            | 0.56 (C − T − B) + B, and 0.63 in place of 0.56 where C − T − B is at most 568              | 2.17.15a         |
+| Corners at the top                   | 38 s                                                                                        | Reading          |
+| Corners at the bottom                | s · max(X − 14 u, 20). X is the corner of the screen, and u is 1 − H / (C − T)              | Reading          |
+| Spring                               | 1 and 0.344, after a throw 0.8 and 0.344                                                    | 2.17.16, reading |
+| Gives upward                         | At most 100, at first 0.55 of the finger's way                                              | Reading          |
+| Content at the title and the buttons | Weaker by 0.85 and softer, on the [edge of the page](glass_buttons.md#the-edge-of-the-page) | Reading          |
 
 The content takes the whole of B inside the sheet. A notice has the same edge, at its button.
 
 The edge is taken out of the content, in one layer of its size. That layer is there only while an edge shows.
+
+The content is blurred together with the glass below it, as in iOS, so what is soft hides what is sharp. For this the glass is recorded once more, without what lies on it, and the edge keeps its pixels until the glass is drawn anew. Glass that flies offers none, and glass without an edge records nothing more.
 
 ## What is open
 

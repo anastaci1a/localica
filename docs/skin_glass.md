@@ -229,7 +229,7 @@ These are still missing ([issue 143](https://github.com/anastaci1a/localica/issu
 
 `Blur.kt` blurs a part of a picture, each pixel by a radius of its own: the largest one times a mask. It knows neither page nor bar, and the [edge of the page](glass_buttons.md#the-edge-of-the-page) uses it.
 
-It draws the picture into a layer, copies its pixels at half size, runs one program over the copy across and then down, and lays the result over the picture. A pixel without a radius stays empty, so the picture is seen there as it was.
+It draws the picture into a layer, copies its pixels at half size, runs one program over the copy across and then down, and lays the result over the picture. A pixel without a radius stays empty, so the picture is seen there as it was. The others cover the sharp ones, so the picture must be opaque.
 
 The copy is not drawn anew at half size. Android would then move each line of words to a whole pixel of the copy, so up to one of the picture beside its place, and the words would break where the blur ends.
 

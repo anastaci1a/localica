@@ -41,12 +41,16 @@ import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
+import androidx.compose.ui.node.Ref
+import androidx.compose.ui.node.TraversableNode
+import androidx.compose.ui.node.findNearestAncestor
 import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.node.requireView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntSize
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -229,6 +233,34 @@ internal class Ground(private val app: Tone) : Tone {
     }
 }
 
+/** Lets what draws glass find the [backing] that lies behind it. */
+internal data class Backs(val backing: Ref<Backing>) : ModifierNodeElement<Backing>() {
+    override fun create() = Backing().also { backing.value = it }
+
+    override fun update(node: Backing) {
+        backing.value = node
+    }
+}
+
+/**
+ * The glass alone, for the edge of what scrolls on it. Its [layer] is there once an edge has asked,
+ * and stays the same when the glass is made anew.
+ */
+internal class Backing : Modifier.Node(), TraversableNode {
+    override val traverseKey = Backing
+    var layer: GraphicsLayer? = null
+        private set
+
+    fun asked() = layer ?: requireGraphicsContext().createGraphicsLayer().also { layer = it }
+
+    override fun onDetach() {
+        layer?.let(requireGraphicsContext()::releaseGraphicsLayer)
+        layer = null
+    }
+
+    companion object
+}
+
 /**
  * The edges under which a [page] goes out of sight at its bars, which are as high as [top] and
  * [bottom] say. One is there while [scroll] has more of the page on that side. The [bars] are told
@@ -246,6 +278,7 @@ internal data class Edges(
 
     override fun update(node: EdgesNode) {
         node.now = this
+        node.ask()
     }
 }
 
@@ -270,6 +303,9 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
     // The page without its edges, once it is drawn. It is not the drawing cache's, which lets its
     // layers go with each change: a measure that waits for another would then find it black.
     private var page: GraphicsLayer? = null
+
+    // The glass alone, below what scrolls on it.
+    private var glass: GraphicsLayer? = null
     private var frames: ViewTreeObserver.OnPreDrawListener? = null
     private var new = true
 
@@ -278,29 +314,25 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
             CacheDrawModifierNode {
                 val layer =
                     page ?: requireGraphicsContext().createGraphicsLayer().also { page = it }
-                val above =
-                    edge(now.top() - if (now.page == null) 0.dp else inside, now.bars.header)
+                val whole = obtainGraphicsLayer()
+                whole.compositingStrategy = CompositingStrategy.Offscreen
+                val above = edge(now.top() - inside, now.bars.header)
                 val below = edge(now.bottom(), now.bars.tabs)
-                val soften =
-                    if (now.page != null && now.bars.appearance.glassy) softened(layer) else null
+                val soften = if (now.bars.appearance.glassy) softened(layer) else null
                 onDrawWithContent {
                     val (top, bottom) = shown.value
-                    val edges: DrawScope.() -> Unit = {
+                    layer.record { this@onDrawWithContent.drawContent() }
+                    val all: DrawScope.() -> Unit = {
+                        drawLayer(layer)
+                        if (shown.value != Offset.Zero && left.value > 0) soften?.invoke(this)
                         above(top)
                         rotate(degrees = 180f) { below(bottom) }
                     }
-                    val own = now.page == null
-                    layer.compositingStrategy =
-                        if (own && shown.value != Offset.Zero) CompositingStrategy.Offscreen
-                        else CompositingStrategy.Auto
-                    layer.record {
-                        this@onDrawWithContent.drawContent()
-                        if (own) edges()
+                    if (now.page != null || shown.value == Offset.Zero) all()
+                    else {
+                        whole.record(block = all)
+                        drawLayer(whole)
                     }
-                    drawLayer(layer)
-                    if (own) return@onDrawWithContent
-                    if (shown.value != Offset.Zero && left.value > 0) soften?.invoke(this)
-                    edges()
                 }
             }
         )
@@ -313,7 +345,9 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
                         source: NestedScrollSource,
                     ): Offset {
                         val time = AnimationUtils.currentAnimationTimeMillis()
-                        if (source == NestedScrollSource.UserInput) speed = finger
+                        // A finger that leads a whole sheet does not move the list in it.
+                        if (source == NestedScrollSource.UserInput)
+                            speed = if (consumed.y == 0f) 0f else finger
                         // A flight begins with a step of nothing.
                         else if (consumed.y != 0f)
                             speed =
@@ -328,17 +362,23 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
     }
 
     override fun onAttach() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || now.page == null) return
-        now.bars.header.clear()
-        now.bars.tabs.clear()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        ask()
+        if (now.page != null) {
+            now.bars.header.clear()
+            now.bars.tabs.clear()
+        }
         val view = requireView()
         view.viewTreeObserver.addOnPreDrawListener(Frames(view, ::measure).also { frames = it })
+    }
+
+    fun ask() {
+        glass = (findNearestAncestor(Backing) as Backing?)?.asked()
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun measure(rests: Boolean) {
         val page = page ?: return
-        val color = now.page ?: return
         // At once, while the page is as it was drawn.
         coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
             if (!now.scroll.isScrollInProgress) {
@@ -346,6 +386,7 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
                 // What moves the page without a touch, as an aid does, has no speed.
                 finger = 0f
             }
+            val color = now.page ?: return@launch
             val slow = speed < SLOW
             val bars = now.bars
             val (top, bottom) = if (bars.appearance.solid) Offset.Zero else goal()
@@ -406,10 +447,12 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
 
     /**
      * The blur of the [page] at both bars. It is worked out as one picture, the strip at the top
-     * with the one at the bottom right below it.
+     * with the one at the bottom right below it. What scrolls on glass is blurred together with it,
+     * and has no blur on glass that offers none.
      */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun CacheDrawScope.softened(page: GraphicsLayer): DrawScope.() -> Unit {
+    private fun CacheDrawScope.softened(page: GraphicsLayer): (DrawScope.() -> Unit)? {
+        if (now.page == null && glass == null) return null
         val top = now.top() - inside
         val bottom = now.bottom()
         // Even, or the copy of half the size would not begin at a whole pixel of it.
@@ -421,18 +464,25 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
         val to = Offset(0f, (top + reach).toPx())
         val radius =
             scattered(LinearGradientShader(from, to, radii), all.height + (top - bottom).toPx())
+        fun DrawScope.strips(of: GraphicsLayer) {
+            clipRect(bottom = cut) { drawLayer(of) }
+            clipRect(top = cut) { translate(top = -down) { drawLayer(of) } }
+        }
+        // It holds pixels, so a scroll does not run the program of the glass again.
+        val under = glass?.let {
+            obtainGraphicsLayer().apply {
+                compositingStrategy = CompositingStrategy.Offscreen
+                record(size = all.roundToIntSize()) { strips(it) }
+            }
+        }
         val blur =
             blur(all, blurs, radius) {
-                fun strip(share: Float) =
-                    drawRect(Color.Black, alpha = share, blendMode = BlendMode.DstIn)
-                clipRect(bottom = cut) {
-                    drawLayer(page)
-                    strip(shown.value.x)
-                }
-                clipRect(top = cut) {
-                    translate(top = -down) { drawLayer(page) }
-                    strip(shown.value.y)
-                }
+                under?.let { drawLayer(it) }
+                strips(page)
+                val (above, below) = shown.value
+                val high = Size(size.width, cut)
+                drawRect(Color.Black, size = high, alpha = above, blendMode = BlendMode.DstIn)
+                drawRect(Color.Black, Offset(0f, cut), alpha = below, blendMode = BlendMode.DstIn)
             }
         return {
             val over = blur(left.value)
