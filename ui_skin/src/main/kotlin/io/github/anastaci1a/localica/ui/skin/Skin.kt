@@ -39,8 +39,8 @@ interface Skin {
     fun recipe(kind: Kind, context: Context): Recipe = defaultRecipe(this, kind, context)
 
     /**
-     * The light in [color] that runs behind the page and shows through what waits, as it is when it
-     * is in the middle. The page sets its size. See docs/ui_skin.md.
+     * One wave of the light in [color] that runs behind the page and shows through what waits. The
+     * brush repeats, and the page sets its size. See docs/ui_skin.md.
      */
     fun light(color: Color): Brush
 
@@ -259,14 +259,15 @@ data class Tabs(
 
 /**
  * How things travel, how long a scroll bar and a notice stay, how long a page that opens or lands
- * [wait]s at most for its pictures, and how long the [light] takes over it. Times are the skin's
- * (P2.4).
+ * [wait]s at most for its pictures, and how long the [light] takes for one [wave], which is so many
+ * widths of the page long. Times are the skin's (P2.4).
  */
 interface Motion {
     val stay: Duration
     val noticeStays: Duration
     val wait: Duration
     val light: Duration
+    val wave: Float
 
     /**
      * When the place at [line] and [column] of the part in view is let in, after the first. That

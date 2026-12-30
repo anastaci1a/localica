@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.unit.DpSize
@@ -38,6 +39,8 @@ import io.github.anastaci1a.localica.ui.skin.Shapes
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.TextStyles
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
 
 // Every color, text style and number below is a public default of Material 3 1.4.0, or taken from
@@ -51,7 +54,12 @@ private fun shade(of: (ColorScheme) -> Color) = Shade(of(light), of(dark))
 
 private val onSurface = shade { it.onSurface }
 
-private const val FAINT = 0.065f // the light of the earlier Android app
+// The light, with its time in motion: chosen by eye by the maker of the app.
+private const val STRENGTH = 0.1f
+private const val WAVE = 1.2f
+
+// So many lines lie within half a step of a color from the sine, without a texture from GL ES 3 on.
+private const val LINES = 16
 
 private val cascade = 300.milliseconds // MotionTokens.DurationMedium2
 
@@ -161,9 +169,8 @@ object PlainSkin : Skin {
             override val stay = 1500.milliseconds // BasicTooltipDefaults.TooltipDuration
             override val noticeStays = 4000.milliseconds // SnackbarDuration.Short, SnackbarHost.kt
             override val wait = 800.milliseconds // MotionTokens.DurationExtraLong2
-
-            // The loop of Placeholder.kt in Wear Compose Material 3 1.5.6.
-            override val light = 2000.milliseconds
+            override val light = 600.milliseconds
+            override val wave = WAVE
 
             // From the top at the start side along the diagonals, which share the time.
             override fun turn(line: Int, column: Int, lines: Int, columns: Int) =
@@ -174,10 +181,13 @@ object PlainSkin : Skin {
                 spring(dampingRatio = 0.9f, stiffness = 700f)
         }
 
-    override fun light(color: Color): Brush {
-        val clear = color.copy(alpha = 0f)
-        return Brush.horizontalGradient(listOf(clear, color.copy(alpha = FAINT), clear))
-    }
+    override fun light(color: Color) =
+        Brush.horizontalGradient(
+            List(LINES + 1) {
+                color.copy(alpha = STRENGTH * (1 - sin(2 * PI.toFloat() * it / LINES)) / 2)
+            },
+            tileMode = TileMode.Repeated,
+        )
 
     override val menu = Place.Beside
     override val sheet = Place.Fixed(BiasAlignment(0f, 0f))

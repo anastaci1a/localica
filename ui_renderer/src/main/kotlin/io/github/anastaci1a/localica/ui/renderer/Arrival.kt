@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -72,7 +73,7 @@ internal class Arrival(
 
     lateinit var page: LayoutCoordinates
 
-    /** The skin's light, and how many widths of the page it is from the middle in this frame. */
+    /** The skin's light, and how much of a wave it has gone in this frame. */
     var light by mutableStateOf<Pair<Brush, Float>?>(null)
         private set
 
@@ -140,10 +141,9 @@ internal class Arrival(
             if (it == null || scale() == 0f) return@collectLatest
             val brush = skin.light(skin.colors.text.at(appearance.tone))
             val time = skin.motion.light.inWholeNanoseconds
-            val start = withFrameNanos { now -> now }
             while (true) {
                 withInfiniteAnimationFrameNanos { now ->
-                    light = brush to 2f * ((now - start) % time) / time - 1
+                    light = brush to (now % time).toFloat() / time
                 }
             }
         }
@@ -242,13 +242,15 @@ internal fun Modifier.lit(arrival: Arrival): Modifier =
         .drawWithContent {
             drawContent()
             val (brush, at) = arrival.light ?: return@drawWithContent
-            val way =
-                if (layoutDirection == LayoutDirection.Ltr) at * size.width else -at * size.width
+            val wave = arrival.skin.motion.wave * size.width
+            val way = wave * if (layoutDirection == LayoutDirection.Ltr) at else -at
             // The canvas moves and not the brush, whose shader would be made anew.
-            translate(way) {
-                for (cover in arrival.covers) {
-                    val place = cover.place ?: continue
-                    draw(cover, brush, arrival.page.localPositionOf(place, Offset(-way, 0f)))
+            inset(0f, 0f, size.width - wave, 0f) {
+                translate(way) {
+                    for (cover in arrival.covers) {
+                        val place = cover.place ?: continue
+                        draw(cover, brush, arrival.page.localPositionOf(place, Offset(-way, 0f)))
+                    }
                 }
             }
         }
