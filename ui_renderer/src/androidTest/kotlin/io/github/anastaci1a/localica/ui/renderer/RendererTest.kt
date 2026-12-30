@@ -1988,14 +1988,11 @@ class NoticeTest : Shown() {
         scrollBy(100_000f)
         assertTrue(bounds("Row 59").bottom <= said().top)
         assertTrue(bar.getUnclippedBoundsInRoot().bottom <= said().top)
-        // Back brings the page to its top. The menu stays when the notice goes.
+        // Back brings the page to its top.
         pressBack()
-        touch("Row 1") { click() }
         touch("Undo") { click() }
-        notice = null
+        touch("Row 1") { click() }
         compose.onNodeWithText("Copy").assertExists()
-        pressBack()
-        lacks("Copy")
         assertEquals(listOf(Tapped(Id("One")), Tapped(Id("Undo"))), events.toList())
     }
 
@@ -2018,45 +2015,45 @@ class NoticeTest : Shown() {
     }
 
     @Test
-    fun aNoticeAndWhatOpensHideNoButtonOfEachOther() {
+    fun whatOpensLiesOverANoticeInThePlaceItHasWithoutOne() {
         showNotice()
-        // On a phone a sheet without rows has room in the middle, one with 5 moves, and 40 scroll.
-        for (kind in listOf(Kind.Sheet, Kind.Dialog)) for (rows in listOf(0, 5, 40)) {
-            notice = null
-            open = opened(kind, rows)
-            val rests = bounds("OK").bottom
-            // It is not read while it closes.
-            val button = compose.onNodeWithText("OK", useUnmergedTree = true)
-            val tops = mutableListOf<Float>()
-            fun step() {
-                nextFrame()
-                tops += button.getUnclippedBoundsInRoot().top.value
+        val undo = bounds("Undo").run { DpOffset((left + right) / 2, (top + bottom) / 2) }
+        val ways =
+            listOf(
+                "OK" to { open = opened(rows = 40) },
+                "OK" to { open = opened(Kind.Dialog, 40) },
+                "Copy" to
+                    {
+                        scrollBy(100_000f)
+                        touch("Row 59") { click() }
+                    },
+            )
+        for ((name, opens) in ways) {
+            opens()
+            lacks("Undo")
+            val rests = bounds(name)
+            for (next in listOf(null, deleted)) {
+                notice = next
+                assertEquals(rests, bounds(name))
             }
-            compose.mainClock.autoAdvance = false
+            compose.onRoot().performTouchInput { click(undo.run { Offset(x.toPx(), y.toPx()) }) }
+            assertFalse(Tapped(Id("Undo")) in events)
             open = null
-            notice = deleted
-            repeat(5) { step() }
-            assertEquals("$kind $rows", tops.sorted(), tops)
-            open = opened(kind, rows)
-            step()
-            assertEquals(tops[4], tops[5], 5f)
-            compose.mainClock.autoAdvance = true
-            val lowest = said().top - PlainSkin.spacing.edge * 2
-            assertEquals(minOf(rests, lowest).value, bounds("OK").bottom.value, 1f)
-            for (name in listOf("OK", "Undo")) touch(name) { click() }
-            assertEquals(listOf("OK", "Undo").map { Tapped(Id(it)) }, events.toList())
-            events.clear()
-            compose.mainClock.autoAdvance = false
-            tops.clear()
-            notice = null
-            repeat(5) { step() }
-            open = null
-            repeat(5) { step() }
-            assertEquals("$kind $rows", tops.sorted(), tops)
-            open = opened(kind, rows)
-            compose.mainClock.autoAdvance = true
-            assertEquals(rests, bounds("OK").bottom)
         }
+    }
+
+    @Test
+    fun theTimeOfANoticeStandsStillWhileSomethingIsOpen() {
+        open = opened()
+        showNotice()
+        pass(stays * 3)
+        open = null
+        pass(stays)
+        touch("Row 1") { click() }
+        pass(stays * 3)
+        pressBack()
+        pass(stays / 2)
+        pass(stays, "Deleted")
     }
 
     @Test

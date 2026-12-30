@@ -13,7 +13,7 @@ Glass is one [material](ui_skin.md#purpose) for every size and shape. It shows t
 | A button that floats, or is in the header            | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                                        |
 | The chosen tab                                       | The glass below it in other colors, so no second glass. Under a finger a [lens](glass_controls.md#the-mark-of-the-tab-bar) of clear glass    |
 | A dialog                                             | Glass, which lies and moves as [Apple's alert](glass_alert.md)                                                                               |
-| A sheet, a notice                                    | Glass, with corners as large as in the plain skin, and its travel, also over a sheet                                                         |
+| A sheet, a notice                                    | Glass, with corners as large as in the plain skin, and its travel                                                                            |
 | A menu                                               | The same, with [distances and corners](#a-menu) of its own                                                                                   |
 | The bar of the header                                | None, so that its buttons and its [title](glass_buttons.md#the-title) lie over the [edge of the page](glass_buttons.md#the-edge-of-the-page) |
 | A button that scrolls with its page                  | Flat, in the plain skin's shape, until it is [pressed](glass_presses.md)                                                                     |

@@ -28,7 +28,6 @@ import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Context
@@ -229,15 +228,14 @@ private fun Rows(menu: Opened, stage: Stage, lead: Lead, modifier: Modifier) {
 
 /**
  * The open [menu], and those that still close. Each owner has its own [Opening], so the menu of one
- * never goes over to another. It lies on [under] and above the [floor], and [onEvent] is told what
- * its rows report. The row that leads back from a submenu is called [back].
+ * never goes over to another. It lies on [under], and [onEvent] is told what its rows report. The
+ * row that leads back from a submenu is called [back].
  */
 @Composable
 internal fun Stage.Menus(
     menu: MenuOpen?,
     back: String,
     under: Material,
-    floor: State<Dp>,
     onEvent: (Event) -> Unit,
 ) {
     val rows = remember(this, onEvent) { copy(onEvent = onEvent, opens = null) }
@@ -253,7 +251,6 @@ internal fun Stage.Menus(
             Opening(
                 opened.takeIf { each == menu },
                 rows,
-                floor,
                 covered = false,
                 down = { lead.down.value },
                 onClosed = { kept -= each },

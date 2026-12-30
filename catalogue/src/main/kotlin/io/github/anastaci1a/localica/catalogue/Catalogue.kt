@@ -229,8 +229,7 @@ private fun tapped(state: State, id: String): State {
         "more" -> state.copy(open = More(name.toInt()))
         "delete" -> state.copy(open = Delete(name.toInt()))
         "player" -> state.copy(open = Playing)
-        "apply" ->
-            state.copy(values = state.draft, open = null, note = Note("The changes are applied"))
+        "apply" -> state.copy(values = state.draft, open = null)
         "back" -> state.back()
         "close" -> state.copy(open = null)
         "gone" ->

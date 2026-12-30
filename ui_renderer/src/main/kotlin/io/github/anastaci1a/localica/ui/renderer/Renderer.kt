@@ -2,6 +2,8 @@ package io.github.anastaci1a.localica.ui.renderer
 
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -33,6 +35,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -65,8 +69,9 @@ import io.github.anastaci1a.localica.ui.spec.Sheet
 import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Shows [screen] in [skin], filling the window, and reports each finished touch through [onEvent].
@@ -105,35 +110,37 @@ fun Renderer(
     val tabs = remember { mutableStateOf(0.dp) }
     val above = stage.over()
     val margin = skin.spacing.margin(screens)
-    Noticed(screen.notice, stage, margin) { bar, raised ->
+    Box {
         Box(Modifier.recorded(above.appearance.behind)) {
-            Framed(read.recorded(over.appearance.behind), bar, raised, skin.motion) { room ->
-                // Compose keeps the scroll place of a screen that is not shown: RendererTest.
-                places.SaveableStateProvider(shown.id.value) {
-                    val trail = remember { Trail() }
-                    val list = rememberLazyGridState(prefetchStrategy = trail)
-                    Back(list, skin, closes)
-                    CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
-                        ScrollBar(list, trail, stage, room) { fingers ->
-                            val paper = fingers.paper(screens, list, stage, room, tabs)
-                            Page(shown, list, stage, room, paper, trail::passes) {
-                                Large(shown, list, stage, room)
+            Box(read.recorded(over.appearance.behind)) {
+                Noticed(screen.notice, stage, margin, waits = closes != null) { room ->
+                    // Compose keeps the scroll place of a screen that is not shown: RendererTest.
+                    places.SaveableStateProvider(shown.id.value) {
+                        val trail = remember { Trail() }
+                        val list = rememberLazyGridState(prefetchStrategy = trail)
+                        Back(list, skin, closes)
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
+                            ScrollBar(list, trail, stage, room) { fingers ->
+                                val paper = fingers.paper(screens, list, stage, room, tabs)
+                                Page(shown, list, stage, room, paper, trail::passes) {
+                                    Large(shown, list, stage, room)
+                                }
+                                Header(shown, list, stage)
                             }
-                            Header(shown, list, stage)
                         }
                     }
+                    Floats(screens, stage, margin, tabs)
                 }
-                Floats(screens, stage, margin, tabs)
             }
-            Opening(sheet, over, raised, covered = menu != null || dialog != null, inside = Thing)
+            Opening(sheet, over, covered = menu != null || dialog != null, inside = Thing)
         }
-        above.Menus(open, back, innermost?.surface ?: page, raised) { event ->
+        above.Menus(open, back, innermost?.surface ?: page) { event ->
             menu?.after(event)?.let { (next, heard) ->
                 menu = next
                 heard?.let(onEvent)
             }
         }
-        Opening(dialog, above, raised, covered = menu != null, inside = Thing)
+        Opening(dialog, above, covered = menu != null, inside = Thing)
     }
 }
 
@@ -191,22 +198,21 @@ private fun Modifier.paper(
 }
 
 /**
- * Shows [notice] in front of [content], with the [margin] of what floats. It rests on `bar`, the
- * height of the tab bar, which [content] fills in. All else ends above `raised`, which reaches to
- * the top of the notice.
+ * Shows [notice] in front of the page in [content], which ends above it, with the [margin] of what
+ * floats. It rests on what lies at the bottom there. Its time [waits] while something covers it.
  */
 @Composable
 private fun Noticed(
     notice: Notice?,
     stage: Stage,
     margin: Dp,
-    content: @Composable (bar: MutableState<Dp>, raised: State<Dp>) -> Unit,
+    waits: Boolean,
+    content: @Composable (room: PaddingValues) -> Unit,
 ) {
     val skin = stage.skin
     val bar = remember { mutableStateOf(0.dp) }
     var tall by remember { mutableStateOf(0.dp) }
-    val raised =
-        rememberUpdatedState(if (notice == null) 0.dp else bar.value + skin.spacing.edge + tall)
+    val raised = if (notice == null) 0.dp else bar.value + skin.spacing.edge + tall
     val screen = notice?.run {
         val words = if (answers) Action(id, title) else Text(id, title)
         val button = action?.let { Toolbar(id, listOf(it)) }
@@ -214,6 +220,17 @@ private fun Noticed(
     }
     val shown = screen?.let {
         Opened(Kind.Notice, it, skin.materials.content, skin, sides = margin)
+    }
+    // First read in the layout, for before that the bar has no height.
+    val lift by remember { lazy { Animatable(bar.value, Dp.VectorConverter) } }
+    LaunchedEffect(skin) {
+        snapshotFlow { bar.value }.collect { launch { lift.animateTo(it, skin.motion.move()) } }
+    }
+    val floor = remember {
+        object : PaddingValues by PaddingValues() {
+            // The skin's spring may swing below 0, which no padding may.
+            override fun calculateBottomPadding() = maxOf(lift.value, 0.dp)
+        }
     }
     val density = LocalDensity.current
     val measured = Modifier.onSizeChanged { tall = with(density) { it.height.toDp() } }
@@ -228,28 +245,37 @@ private fun Noticed(
     // It stands still, and so sees each move of a finger. Compose drops one that nothing sees, and
     // the notice moves with the finger: RendererTest.
     Box(Modifier.pointerInput(Unit) {}) {
-        Box(Modifier.recorded(over.appearance.behind)) { content(bar, raised) }
-        Opening(shown, over, bar, covered = false, held, pull = { slide.by }, inside = Thing)
+        Framed(Modifier.recorded(over.appearance.behind), bar, raised, skin.motion, content)
+        Opening(shown, over, covered = false, held, floor, pull = { slide.by }, inside = Thing)
     }
     // One that a finger was on has its whole time again.
-    if (notice != null && !slide.touched) Timed(notice, stage)
+    if (notice != null && !slide.touched) Timed(notice, stage, waits)
 }
 
-/** Reports once that the time of [notice] is up, however often it is described meanwhile. */
+/**
+ * Reports once that the time of [notice] is up, however often it is described meanwhile. That time
+ * stands still while it [waits].
+ */
 @Composable
-private fun Timed(notice: Notice, stage: Stage) {
+private fun Timed(notice: Notice, stage: Stage, waits: Boolean) {
+    val still by rememberUpdatedState(waits)
     val hears by rememberUpdatedState(stage.onEvent)
     val phone = LocalAccessibilityManager.current
     LaunchedEffect(notice.id) {
         val stays = stage.skin.motion.noticeStays.inWholeMilliseconds
         // The phone's setting for more time to read and to act.
-        delay(
+        var left =
             phone?.calculateRecommendedTimeoutMillis(
                 stays,
                 containsText = true,
                 containsControls = notice.answers || notice.action != null,
             ) ?: stays
-        )
+        while (true) {
+            snapshotFlow { still }.first { !it }
+            val from = withFrameMillis { it }
+            withTimeoutOrNull(left) { snapshotFlow { still }.first { it } } ?: break
+            left -= withFrameMillis { it } - from
+        }
         hears(Dismissed(notice.id))
     }
 }
@@ -282,13 +308,13 @@ private fun clear(room: PaddingValues): BringIntoViewSpec {
 private fun Framed(
     modifier: Modifier,
     bar: MutableState<Dp>,
-    raised: State<Dp>,
+    raised: Dp,
     motion: Motion,
     content: @Composable (room: PaddingValues) -> Unit,
 ) {
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
     var top by remember { mutableStateOf(0.dp) }
-    val lift by animateDpAsState(raised.value, motion.move())
+    val lift by animateDpAsState(raised, motion.move())
     val room =
         remember(sides) {
             object : PaddingValues by sides {

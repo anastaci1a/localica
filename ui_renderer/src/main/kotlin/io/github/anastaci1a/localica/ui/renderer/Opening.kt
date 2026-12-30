@@ -1,7 +1,5 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -19,15 +17,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -67,7 +62,6 @@ import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
-import kotlinx.coroutines.launch
 
 /**
  * What sets one kind that opens apart: where in the window it rests, and how wide it is at most. If
@@ -244,13 +238,11 @@ private fun Modifier.read(opened: Opened, beside: (() -> Unit)?): Modifier =
 
 /**
  * Lays [opened] where it rests. It keeps away from the edges of the safe area, but not from its
- * source when it lies over that. A spot is one of the whole window, and only what would reach below
- * the [floor] there lies higher. [owner] is the box of its source.
+ * source when it lies over that. [owner] is the box of its source.
  */
 @Composable
 private fun Modifier.rests(
     opened: Opened,
-    floor: PaddingValues,
     spot: Ref<Spot>,
     down: () -> Float,
     owner: () -> Rect?,
@@ -265,15 +257,8 @@ private fun Modifier.rests(
                 val low = opened.manner.reaches && place.spot.verticalBias == 1f
                 val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
                 val edge = windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
-                val density = LocalDensity.current
-                val system = WindowInsets.safeDrawing
                 val free = if (low) edge else safe.padding(opened.sides, spacing.edge)
-                free.wrapContentSize({ size, room, side ->
-                    val raised = with(density) { floor.calculateBottomPadding().roundToPx() }
-                    val over = maxOf(raised - system.getBottom(density), 0)
-                    val at = place.spot.align(size, IntSize(room.width, room.height + over), side)
-                    at.copy(y = minOf(at.y, room.height - size.height))
-                })
+                free.wrapContentSize(place.spot)
             }
         }
     return rests.widthIn(max = opened.manner.width)
@@ -282,18 +267,18 @@ private fun Modifier.rests(
 /**
  * The one way anything opens and closes (P7.1). It shows the screen that is [wanted], coming from
  * its source or, without one, from the edge it rests near, and keeps showing it while it closes,
- * until [onClosed]. It looks and rests as the skin says for its kind. It moves with the [floor] it
- * lies above, but not while it closes. What is [covered] is not read. [modifier] is laid inside its
- * box, which a finger may [pull] from its place, and [inside] lays out what lies in it. Beside its
- * source or over it, it lies lower by [down]. See docs/opening.md.
+ * until [onClosed]. It looks and rests as the skin says for its kind. It lies above the [floor].
+ * What is [covered] is not read. [modifier] is laid inside its box, which a finger may [pull] from
+ * its place, and [inside] lays out what lies in it. Beside its source or over it, it lies lower by
+ * [down]. See docs/opening.md.
  */
 @Composable
 internal fun Opening(
     wanted: Opened?,
     stage: Stage,
-    floor: State<Dp>,
     covered: Boolean,
     modifier: Modifier = Modifier,
+    floor: PaddingValues = PaddingValues(),
     pull: () -> Offset = { Offset.Zero },
     down: () -> Float = { 0f },
     onClosed: () -> Unit = {},
@@ -314,19 +299,6 @@ internal fun Opening(
     val goal = { if (open) 1f else 0f }
     val closed = remember { Ref<Origin>() }
     val spot = remember(skin.menu) { Ref<Spot>() }
-    // First read in the layout, for before that the bar below a notice has no height.
-    val lift by remember { lazy { Animatable(floor.value, Dp.VectorConverter) } }
-    if (wanted != null)
-        LaunchedEffect(skin) {
-            snapshotFlow { floor.value }
-                .collect { launch { lift.animateTo(it, skin.motion.move()) } }
-        }
-    val raised = remember {
-        object : PaddingValues by PaddingValues() {
-            // The skin's spring may swing below 0, which no padding may.
-            override fun calculateBottomPadding() = maxOf(lift.value, 0.dp)
-        }
-    }
     val way =
         Way(
             other = { origin(closed.value, from, stage.seen(from)).also { closed.value = it }.box },
@@ -348,9 +320,9 @@ internal fun Opening(
     val box =
         with(opened.surface) {
             Modifier.fillMaxSize()
-                .padding(raised)
-                .consumeWindowInsets(raised)
-                .rests(opened, raised, spot, down) { stage.seen(from) }
+                .padding(floor)
+                .consumeWindowInsets(floor)
+                .rests(opened, spot, down) { stage.seen(from) }
                 .appear(opened.recipe.shape, over.appearance, skin.motion, way)
         }
     inside(

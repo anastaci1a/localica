@@ -93,9 +93,8 @@ class CatalogueTest {
     @Test
     fun applyIsOnWithAChangeAndTakesTheDraftOver() {
         assertEquals(false, find(view, "apply")?.enabled)
-        val applied = changed.after("apply")
-        assertEquals(first.values + ("columns" to 1f), applied.values)
-        assertEquals(first, applied.timeUp().copy(values = first.values))
+        val values = first.values + ("columns" to 1f)
+        assertEquals(first.copy(values = values), changed.after("apply"))
     }
 
     @Test
