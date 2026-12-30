@@ -92,13 +92,9 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
     val lead: Float
         get() = finger.coerceIn(0f, 1f) - page.coerceIn(0f, 1f)
 
-    /** How fast the finger let go of the thumb, in pixels a second. */
-    var speed = 0f
-
     /** A finger takes the thumb where it is, with the page at [place] and perhaps still behind. */
     fun hold(place: Float) {
         held = true
-        speed = 0f
         finger = place + lead
         page = place
     }
@@ -113,13 +109,23 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
         with(own) { onVisibleItemsUpdated(layoutInfo) }
     }
 
-    /** Lets [list] fly on when the finger is gone and the page is where it was. */
-    suspend fun fly(list: LazyGridState, motion: Motion, density: Float) {
-        val lift = motion.lift(speed / density) * density
-        if (lift == 0f) return
-        snapshotFlow { finger == page }.first { it }
+    /**
+     * Lets [list] fly on when the finger leaves a held thumb at [speed], in pixels a second. A page
+     * that is behind takes the finger's place first. It does so by [aim], as under a drag, so it
+     * never goes against the finger, and the thumb stays where it is.
+     */
+    suspend fun fly(list: LazyGridState, motion: Motion, speed: Float, density: Float) {
+        if (!held) return
         list.scroll {
             val jumps = LazyLayoutScrollScope(list, this)
+            if (page != finger) {
+                list.layoutInfo.aim(finger, finger - page)?.let { (index, offset) ->
+                    jumps.snapToItem(index, offset)
+                }
+                page = finger
+            }
+            val lift = motion.lift(speed / density) * density
+            if (lift == 0f) return@scroll
             var gone = 0f
             try {
                 AnimationState(0f, lift / list.layoutInfo.share()).animateDecay(motion.flight) {
@@ -167,8 +173,8 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
         // A line that is gone is never built, but then the page is laid out anew.
         snapshotFlow { left == 0 || list.layoutInfo !== info || list.isScrollInProgress }
             .first { it }
-        // Something else moves the page now, as Back.
-        if (list.isScrollInProgress) page = finger
+        // Something else moves the page now, as Back, or the lift has taken it there.
+        if (list.isScrollInProgress || page == finger) page = finger
         else {
             val goal = goal()
             page = to

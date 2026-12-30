@@ -1615,7 +1615,7 @@ class GlassScrollBarTest : Shown() {
 
     @Test
     @Category(LinesAhead::class)
-    fun theScrollThumbIsHeldAfterARestAndLetsThePageFlyOn() {
+    fun theScrollThumbIsHeldAfterARest() {
         val rows = list(actions(0..9999))
         show({ Glassy }) { Screen(Id("page"), "Page", content = listOf(rows)) }
         scrollTo(100)
@@ -1648,19 +1648,62 @@ class GlassScrollBarTest : Shown() {
             up()
         }
         assertEquals(1, events.size)
-        val start = barAt()
-        bar.performTouchInput {
-            down(center)
-            advanceEventTime(200)
-            move(0, 16)
+    }
+
+    private fun showLong() {
+        val rows = list(actions(0..9999))
+        show({ Glassy }) { Screen(Id("page"), "Page", content = listOf(rows)) }
+        scrollTo(5000)
+        compose.mainClock.autoAdvance = false
+        scrollBy(1f)
+        nextFrame()
+    }
+
+    /** Lets go of the thumb in one go with its way, so that the page is still where it was. */
+    private fun throwThumb(way: Int) = bar.performTouchInput {
+        down(center)
+        advanceEventTime(200)
+        repeat(5) { move(0, way) }
+        up()
+    }
+
+    private fun place() =
+        front.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+    private fun places() =
+        List(5) {
+            nextFrame()
+            place()
         }
-        // The lift in one go with the moves, or the clock runs on and the finger has rested.
-        bar.performTouchInput {
-            repeat(4) { move(0, 16) }
-            up()
+
+    @Test
+    fun aPageBehindItsThumbGoesOnWithItInEachFrameAfterTheLift() {
+        showLong()
+        for (way in listOf(16, -16)) {
+            val start = barAt()
+            val before = place()
+            throwThumb(way)
+            assertEquals(start + 5 * way, barAt(), 1f)
+            val places = listOf(before) + places()
+            val steps = places.zipWithNext { last, next -> (next - last) * way }
+            assertTrue("$places", steps.all { it > 0 })
+            compose.mainClock.advanceTimeBy(1000)
+            assertTrue((barAt() - start) * way.sign > 180)
         }
-        // The page flies only when it has come after its thumb.
-        compose.waitUntil(10_000) { barAt() > start + 180 }
+    }
+
+    @Test
+    fun aTouchAtAnyTimeAfterTheLiftStopsThePageAndNothingElse() {
+        showLong()
+        for (frames in 0..3) {
+            val start = barAt()
+            throwThumb(8)
+            repeat(frames) { nextFrame() }
+            front.performTouchInput { click() }
+            assertEquals(1, places().distinct().size)
+            assertTrue(barAt() > start + 39)
+        }
+        assertEquals(emptyList<Event>(), events.toList())
     }
 }
 

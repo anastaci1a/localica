@@ -31,7 +31,6 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.lerp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
@@ -41,7 +40,11 @@ import io.github.anastaci1a.localica.ui.spec.Id
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.withSign
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * How many elements of a page lie above [edge], when it shows those from [first] on at [spans]. One
@@ -140,6 +143,7 @@ private suspend fun PointerInputScope.grip(
     list: LazyGridState,
     motion: Motion,
     live: Map<Id, Float>,
+    flights: CoroutineScope,
 ) = awaitEachGesture {
     // After what lies below, so a press that it can use is taken by now.
     val down = awaitFirstDown(requireUnconsumed = false)
@@ -168,7 +172,10 @@ private suspend fun PointerInputScope.grip(
             // Those of every finger, or the page would jump to one that stays.
             if (trail.held) event.changes.forEach { it.consume() }
         } while (event.changes.any { it.pressed })
-        trail.speed = tracker.calculateVelocity().y
+        // Undispatched, or the next touch could come before it and go to a row.
+        flights.launch(start = CoroutineStart.UNDISPATCHED) {
+            trail.fly(list, motion, tracker.calculateVelocity().y, density)
+        }
     } finally {
         trail.held = false
     }
@@ -209,9 +216,11 @@ internal fun ScrollBar(
             }
         }
     LaunchedEffect(trail) { trail.follow(list) }
-    val density = LocalDensity.current.density
-    LaunchedEffect(trail.held) { if (!trail.held) trail.fly(list, motion, density) }
-    page(watch.pointerInput(trail, motion) { grip(trail, list, motion, stage.live) })
+    page(
+        watch.pointerInput(trail, motion) {
+            coroutineScope { grip(trail, list, motion, stage.live, this) }
+        }
+    )
     Box(contentAlignment = Alignment.TopEnd) {
         // A thumb that cannot be seen is not there, so it takes no finger either.
         if (shown > 0f) {
