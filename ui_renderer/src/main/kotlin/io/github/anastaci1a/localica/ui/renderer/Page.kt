@@ -77,8 +77,9 @@ internal fun Page(
                 }
             }
             if (group is Toolbar) {
+                val side = if (stage.texts == null) stage.room else skin.spacing.edge
                 line(group.id.value to GroupKind.Toolbar) {
-                    Box(it.padding(horizontal = skin.spacing.edge)) { Strip(group, surface, own) }
+                    Box(it.padding(horizontal = side)) { Strip(group, surface, own) }
                 }
             } else {
                 val tile = columns > 1 && (group as? ElementList)?.columns != null

@@ -52,7 +52,9 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
     val hugs = tabs != null && group.elements.size <= tabs.hugged
     val gap = Arrangement.spacedBy(tabs?.gap ?: spacing.gap)
     val boxes = remember { mutableStateMapOf<Id, Rect>() }
-    val inset = if (group is TabBar) Modifier.chosen(group, boxes, stage) else Modifier
+    val beside = if (tabs?.floats == false) stage.room else 0.dp
+    val room = Modifier.padding(horizontal = beside)
+    val inset = if (group is TabBar) room.chosen(group, boxes, stage) else room
     val elements: @Composable RowScope.() -> Unit = {
         val (kind, share) =
             if (tabs == null) GroupKind.Toolbar to Modifier
@@ -73,7 +75,7 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
     when {
         hugs -> Row(inset.width(IntrinsicSize.Max), gap, content = elements)
         // A FlowRow rounds a gap below zero in two ways, and leaves pixels over at the end.
-        tabs?.margin != null -> Row(inset, gap, content = elements)
+        tabs?.floats == true -> Row(inset, gap, content = elements)
         else -> FlowRow(inset, gap, Arrangement.spacedBy(spacing.gap)) { elements() }
     }
 }

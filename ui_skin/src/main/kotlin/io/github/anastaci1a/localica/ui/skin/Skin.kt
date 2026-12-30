@@ -53,10 +53,17 @@ interface Skin {
 
     /**
      * The large title in its room at the top of the page, or the small one beside the buttons of
-     * the bar. The goal is how much of that room has passed as the scroll moves the page. Null, as
-     * by default, if the skin has one title, which [travel] carries. See docs/ui_skin.md.
+     * the bar, with the margin of the page. The goal is how much of that room has passed as the
+     * scroll moves the page. Null, as by default, if the skin has one title, which [travel]
+     * carries. See docs/ui_skin.md.
      */
-    val title: (Modifier.(small: Boolean, scroll: ScrollableState, goal: () -> Float) -> Modifier)?
+    val title:
+        (Modifier.(
+            small: Boolean,
+            margin: Dp,
+            scroll: ScrollableState,
+            goal: () -> Float,
+        ) -> Modifier)?
         get() = null
 
     /** What the page and its bars make of each other, for as long as [appearance] stays. */
@@ -171,10 +178,12 @@ data class Colors(
 )
 
 /**
- * Every size and gap a skin has. No recipe and no screen holds another one. A [sheet], [dialog] and
- * [notice] are that wide where the window allows, a [menu] at most, with [menuEnds] free above and
- * below its rows. The track of a slider leaves its [ends] free, by default as far as the middle of
- * the [thumb] goes.
+ * Every size and gap a skin has. No recipe and no screen holds another one. All of a page keeps
+ * [page] to the sides of a window of that width. What is so high at its [bottom] keeps that to the
+ * sides and from below, and what lies above a tab bar has the sides of the bar. A [sheet], [dialog]
+ * and [notice] are that wide where the window allows, a [menu] at most, with [menuEnds] free above
+ * and below its rows. The track of a slider leaves its [ends] free, by default as far as the middle
+ * of the [thumb] goes.
  */
 data class Spacing(
     val edge: Dp,
@@ -194,15 +203,17 @@ data class Spacing(
     val notice: Dp,
     val menuEnds: Dp = 0.dp,
     val ends: Dp = thumb.width / 2,
+    val page: (window: Dp) -> Dp = { edge },
+    val bottom: (height: Dp) -> Dp = { edge },
     val tabs: Tabs = Tabs(edge, gap),
-    val header: Buttons = Buttons(touch, edge, edge, gap, apart = 0.dp, margin = 0.dp),
-    val floats: Buttons = Buttons(touch, edge, edge, gap, apart = edge, margin = edge),
+    val header: Buttons = Buttons(touch, edge, edge, gap, apart = 0.dp),
+    val floats: Buttons = Buttons(touch, edge, edge, gap, apart = edge),
 )
 
 /**
  * How buttons lie in a header or float over a page: at least [height] high, with [alone] beside an
  * icon that has a surface to itself. Those that share one have [side] beside them and are [gap]
- * apart. The surfaces are [apart] from each other, and [margin] from the sides of the window.
+ * apart. The surfaces are [apart] from each other.
  */
 data class Buttons(
     val height: Dp,
@@ -210,15 +221,14 @@ data class Buttons(
     val side: Dp,
     val gap: Dp,
     val apart: Dp,
-    val margin: Dp,
 )
 
 /**
  * How tabs lie in their bar: [inset] from its surface, [gap] apart or that much over each other, at
  * least as high as [least], with [edge] beside their words. Up to [hugged] tabs are at least that
- * wide too, and the bar is as wide as they need; more share the width. With a [margin] the bar
- * floats in the middle, at least that far from the sides and the bottom of the window. Without one
- * it reaches them.
+ * wide too, and the bar is as wide as they need; more share the width. A bar that [floats] keeps
+ * the margin of the bottom around it. The surface of another one reaches the edges of the window,
+ * and only its tabs keep the margin.
  */
 data class Tabs(
     val edge: Dp,
@@ -226,7 +236,7 @@ data class Tabs(
     val inset: Dp = 0.dp,
     val least: DpSize = DpSize.Zero,
     val hugged: Int = 0,
-    val margin: Dp? = null,
+    val floats: Boolean = false,
 )
 
 /**

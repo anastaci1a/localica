@@ -121,11 +121,11 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
                 .travel(Way({ null }, goal))
         Bar(WindowInsetsSides.Top, GroupKind.Toolbar, stage, surface) { floor ->
             val place = Modifier.weight(1f)
-            val small = title?.invoke(place, true, list, goal)
+            val small = title?.invoke(place, true, stage.room, list, goal)
             // As wide as its words, and narrow enough to fit the page when it is large.
             val docks =
                 place
-                    .padding(spacing.edge)
+                    .padding(stage.room, spacing.edge)
                     .wrapContentWidth(Alignment.Start)
                     .fillMaxWidth(1 / grown)
                     .wrapContentWidth(Alignment.Start)
@@ -146,7 +146,7 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
 @Composable
 internal fun Large(shown: Screen, list: LazyGridState, stage: Stage, room: PaddingValues) {
     val above = WindowInsets.safeDrawing
-    val large = stage.skin.title?.invoke(Modifier, false, list, list::collapsed)
+    val large = stage.skin.title?.invoke(Modifier, false, stage.room, list, list::collapsed)
     val style = stage.skin.text.largeTitle
     Layout({ large?.let { Heading(shown, style, stage, it) } }) { things, width ->
         val title = things.firstOrNull()?.measure(width)
@@ -177,8 +177,8 @@ private fun Heading(
 /**
  * What floats at one [side] of the window, over the page, which gets no touch through it (P6.5).
  * Its surface reaches under the system's bar, unless the skin lets the tabs float. It holds the
- * tabs, and lies behind the buttons of the header, where [modifier] moves it alone. The [content]
- * is told what it lies on.
+ * tabs, and lies behind the buttons of the header, where [modifier] moves it alone. If it has none,
+ * the buttons keep the margin themselves. The [content] is told what it lies on.
  */
 @Composable
 internal fun Bar(
@@ -191,20 +191,22 @@ internal fun Bar(
     val page = stage.skin.materials.content
     val recipe = stage.skin.recipe(Kind.Bar, Context(group, page))
     val insets = WindowInsets.safeDrawing.only(side + WindowInsetsSides.Horizontal)
-    val margin = stage.skin.spacing.tabs.margin.takeIf { group == GroupKind.TabBar }
+    val margin = stage.room
+    val holds = group == GroupKind.TabBar
     val floats =
-        if (margin == null) Modifier
+        if (!holds || !stage.skin.spacing.tabs.floats) Modifier
         else
-            Modifier.windowInsetsPadding(insets.union(WindowInsets(margin, 0.dp, margin, margin)))
+            Modifier.windowInsetsPadding(insets.union(WindowInsets(bottom = margin)))
+                .padding(horizontal = margin)
                 .wrapContentWidth()
     val surface = modifier.surface(recipe, stage.appearance)
-    val holds = group == GroupKind.TabBar
     val buttons = stage.skin.spacing.header
     val whole = floats.pointerInput(Unit) {}.then(if (holds) surface else Modifier)
     Box(whole, propagateMinConstraints = true) {
         if (!holds) Box(Modifier.matchParentSize().then(surface))
         FlowRow(
-            Modifier.windowInsetsPadding(insets).padding(end = if (holds) 0.dp else buttons.margin),
+            Modifier.windowInsetsPadding(insets)
+                .padding(end = if (recipe.material == null) margin else 0.dp),
             Arrangement.spacedBy(buttons.apart, Alignment.End),
             Arrangement.spacedBy(buttons.apart),
             itemVerticalAlignment = Alignment.CenterVertically,
@@ -226,11 +228,16 @@ internal fun Floats(screens: List<Screen>, stage: Stage, tabs: MutableState<Dp>)
     val surface = recipe.material ?: page
     val floats = screens.last().floats
     val buttons = skin.spacing.floats
+    val bar = skin.spacing.tabs
+    val alone = screens.size == 1 && floats.isNotEmpty()
+    val height = if (alone) buttons.height else bar.least.height + bar.inset * 2
+    val margin = skin.spacing.bottom(height)
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     val gap = Arrangement.spacedBy(buttons.apart)
+    val inside = stage.at(room = skin.spacing.edge)
     Column {
         val room = Modifier.weight(1f, fill = false).windowInsetsPadding(sides)
-        FlowRow(room.padding(horizontal = buttons.margin), gap, gap) {
+        FlowRow(room.padding(horizontal = margin), gap, gap) {
             for (group in floats) {
                 key(group.id) {
                     if (group is Toolbar) Pieces(group, page, buttons, stage)
@@ -238,18 +245,24 @@ internal fun Floats(screens: List<Screen>, stage: Stage, tabs: MutableState<Dp>)
                         // The page gets no touch through it (P6.5).
                         Column(Modifier.surface(recipe, stage.appearance).pointerInput(Unit) {}) {
                             for (at in group.elements.indices) {
-                                ElementView(group, at, Context(GroupKind.List, surface), stage)
+                                ElementView(group, at, Context(GroupKind.List, surface), inside)
                             }
                         }
                     }
                 }
             }
         }
-        if (floats.isNotEmpty()) Spacer(Modifier.height(buttons.apart))
+        val below =
+            when {
+                !bar.floats -> margin
+                alone -> 0.dp
+                else -> skin.spacing.gap
+            }
+        if (floats.isNotEmpty()) Spacer(Modifier.height(below))
         val density = LocalDensity.current
         val measured = Modifier.onSizeChanged { tabs.value = with(density) { it.height.toDp() } }
         Box(measured.fillMaxWidth(), propagateMinConstraints = true) {
-            val own = stage.at(stage.bars.tabs)
+            val own = stage.at(stage.bars.tabs, margin)
             Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, own, Modifier) { floor ->
                 // Without the text size of the phone.
                 CompositionLocalProvider(LocalDensity provides Density(density.density)) {

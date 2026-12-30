@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
@@ -238,6 +239,9 @@ object GlassSkin : Skin by Plain {
             line = 7.dp,
             menuEnds = 10.dp,
             ends = 0.dp,
+            page = { if (it > 402.dp) 20.dp else 16.dp },
+            // The middle of a round end is as far from both edges at every height.
+            bottom = { 52.dp - it / 2 },
             tabs =
                 Tabs(
                     edge = 20.dp,
@@ -245,7 +249,7 @@ object GlassSkin : Skin by Plain {
                     inset = 4.dp,
                     least = DpSize(94.dp, 54.dp),
                     hugged = 3,
-                    margin = 21.dp,
+                    floats = true,
                 ),
             header =
                 Buttons(
@@ -254,7 +258,6 @@ object GlassSkin : Skin by Plain {
                     side = 11.dp,
                     gap = 8.dp,
                     apart = 12.dp,
-                    margin = 16.dp,
                 ),
             floats =
                 Buttons(
@@ -263,7 +266,6 @@ object GlassSkin : Skin by Plain {
                     side = 13.dp,
                     gap = 4.dp,
                     apart = 12.dp,
-                    margin = 28.dp,
                 ),
         )
 
@@ -320,9 +322,9 @@ object GlassSkin : Skin by Plain {
         return { colors.text.at(appearance.tone).copy(alpha = sheen(it).alpha) }
     }
 
-    override val title: Modifier.(Boolean, ScrollableState, () -> Float) -> Modifier =
-        { small, scroll, goal ->
-            val (edge, side) = spacing.edge to spacing.header.margin
+    override val title: Modifier.(Boolean, Dp, ScrollableState, () -> Float) -> Modifier =
+        { small, side, scroll, goal ->
+            val edge = spacing.edge
             // Below the letters of the large title there are 8 more in its line.
             val room =
                 if (small) padding(start = side, top = edge, bottom = edge)

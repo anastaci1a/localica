@@ -62,9 +62,9 @@ import io.github.anastaci1a.localica.ui.spec.Text
 /**
  * What everything on the screen is given. [opens] is told the action whose menu a tap asks for,
  * with its group and place. In a menu it is null: there such an action leads into its submenu or
- * back. [room] is what the words in a list keep to its sides, and [texts] how a text looks in what
- * opened, and the words of a notice. A [button] is as high as that at least, and has its width to
- * both sides.
+ * back. [room] is what a page, a bar and the words in a list keep to their sides, and [texts] how a
+ * text looks in what opened, and the words of a notice. A [button] is as high as that at least, and
+ * has its width to both sides.
  */
 internal data class Stage(
     val skin: Skin,
@@ -120,10 +120,10 @@ internal fun Stage.over(): Stage {
     return remember(this) { copy(appearance = appearance.copy(behind = behind)) }
 }
 
-/** This stage for what has a [tone] of its own. */
+/** This stage for what has a [tone] of its own, or keeps another [room] to its sides. */
 @Composable
-internal fun Stage.at(tone: Tone): Stage =
-    remember(this, tone) { copy(appearance = appearance.copy(tone = tone)) }
+internal fun Stage.at(tone: Tone = appearance.tone, room: Dp = this.room): Stage =
+    remember(this, tone, room) { copy(appearance = appearance.copy(tone = tone), room = room) }
 
 /** Keeps in [layer] all that this draws, and its place in the window. */
 internal fun Modifier.recorded(layer: GraphicsLayer): Modifier = onGloballyPositioned {

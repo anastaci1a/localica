@@ -70,7 +70,7 @@ When a finger lifts, the tab whose middle is nearest to that of the mark's goal 
 
 A skin with [two titles](ui_skin.md#two-titles) places them itself. Else there is one, which goes between two places.
 
-It is laid out once, in the bar, a `spacing.edge` from its edges and before the buttons. That is its docked place, and that of the surface is the bar. The large place of the surface reaches from the top of the window to a `spacing.edge` below the large title. The skin draws the [way there](ui_skin.md#purpose) and back.
+It is laid out once, before the buttons, as far from the side as the page. That is its docked place, and that of the surface is the bar. The large place of the surface reaches from the top of the window to a `spacing.edge` below the large title. The skin draws the [way there](ui_skin.md#purpose) and back.
 
 The large place has the same start edge. It lies as far under the docked one as the room is high that the page keeps free for it, which is the height of the bar without the system's part. The title is as much larger there as `text.largeTitle` is than `text.title`.
 

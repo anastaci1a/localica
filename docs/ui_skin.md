@@ -17,22 +17,26 @@ A skin gives six basics and four places (P2.1 of the [principles](principles.md)
 | How it is proven | By the types: a skin without a basic or a place, a `Shade` without a dark value and a composable function in a skin do not fit the contract       |
 | How it is judged | By eye on a phone                                                                                                                                 |
 
-| Basic       | Holds                                                                                                                                                                                                                                                        |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `materials` | `content` for the page, `floating` for bars, for what floats over a page and for buttons on it, `opened` for sheets, dialogs, menus and notices on the page, `veil` for what dims what lies behind a sheet or a dialog                                       |
-| `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom, `sheet`, `dialog` and `menu` for what opens, `submenu` and `back` for the [marks in a menu](opening.md#a-menu). A notice has that of a dialog                               |
-| `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                                                                     |
-| `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                                                 |
-| `spacing`   | Every size and gap, how the tabs lie in their bar and buttons in a header or over a page, the sizes of a switch, a slider and a scroll bar, how wide a sheet, a dialog and a notice are, the most a menu is and what it leaves free above and below its rows |
-| `motion`    | How things travel, how a switch crosses and its track changes, how a fill goes to another color, how long a scroll bar and a notice stay, and how a page appears                                                                                             |
+| Basic       | Holds                                                                                                                                                                                                                             |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `materials` | `content` for the page, `floating` for bars, for what floats over a page and for buttons on it, `opened` for sheets, dialogs, menus and notices on the page, `veil` for what dims what lies behind a sheet or a dialog            |
+| `shapes`    | `control` for a control and its parts, `bar` for the bars at the top and bottom, `sheet`, `dialog` and `menu` for what opens, `submenu` and `back` for the [marks in a menu](opening.md#a-menu). A notice has that of a dialog    |
+| `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                                          |
+| `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                      |
+| `spacing`   | Every size and gap, the two margins, how tabs and buttons lie, the sizes of a switch, a slider and a scroll bar, how wide a sheet, a dialog and a notice are, the most a menu is and what it leaves free above and below its rows |
+| `motion`    | How things travel, how a switch crosses and its track changes, how a fill goes to another color, how long a scroll bar and a notice stay, and how a page appears                                                                  |
 
 A surface is drawn for an `Appearance`. It says what the phone is set to, and has what lies behind the surface as a layer to draw from. The renderer records [what lies there](opening.md#what-lies-behind). A material that shows nothing of it leaves it alone.
 
-A tab bar reaches the edges of the window. With a `margin` in `spacing.tabs` it floats: it ends that far from them, in the middle, is as wide as its tabs need, and keeps them on one line. The page runs under it either way.
+There are two margins, and no part has one of its own. `spacing.page` is for the page, its title and its header buttons, by the width of the window. `spacing.bottom` is for what rests at the bottom, by its height, to the sides and from below. What floats above a tab bar has the sides of the bar.
+
+The surface of a tab bar reaches the edges of the window, and its tabs keep the margin. The page runs under it.
+
+If `spacing.tabs` says that it `floats`, the bar keeps the margin itself, in the middle. It is as wide as its tabs need, has them on one line, and lies a `spacing.gap` below what floats over it.
 
 What marks the chosen tab is up to the skin, which gets its place in `mark`. The renderer gives the box of that tab there, or where a finger takes the mark. A skin that does not use it marks the tab by its recipe, as the plain one does.
 
-Buttons in the header lie as `spacing.header` says, and those that float over a page as `spacing.floats` does. In the header they lie on the surface of its bar, if it has one.
+Buttons in the header lie as `spacing.header` says, and those that float over a page as `spacing.floats` does. In the header they lie on the surface of its bar, if it has one, and end with it.
 
 Else they lie on the page, as those that float do. One whose recipe has a `material` on `floating` lies on that alone. The others next to each other share one surface, that of `Float`. So the skin alone says which share one, and in the default recipe all of a toolbar do.
 
@@ -65,7 +69,7 @@ The reason is in Compose: for a new shape or clip it reads the semantics while i
 
 The skin decides the whole way, the outline, the widest size, the veil and the place. The renderer works the place out, and decides when the goal changes and who gets a touch beside it.
 
-A notice rests at the bottom, because the renderer keeps the [room for it](opening.md#a-notice) there. It stays for `motion.noticeStays`, or longer if the phone is set to give more time. A finger that slides it `spacing.touch` far [sends it away](opening.md#a-notice).
+A notice rests at the bottom, because the renderer keeps the [room for it](opening.md#a-notice) there. Like all that opens it keeps a `spacing.edge` to the sides, on a skin with another bottom margin too. It stays for `motion.noticeStays`, or longer if the phone is set to give more time. A finger that slides it `spacing.touch` far [sends it away](opening.md#a-notice).
 
 | Contract line    | `Skin.travel`                                                                                                                                                        |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -95,7 +99,7 @@ In the second way the part goes up with `goal` until its movement starts, so tha
 
 With `title` a skin has two titles in place of the one that docks. The large one lies in its room at the top of the page and scrolls with it. The small one has the room beside the buttons of the bar. Both are laid out all the while, on one line.
 
-The skin gives each its place in that room, and decides when it comes and goes and how. It is told how much of the large title's room has passed. What scrolls the page tells it whether that is a scroll or a jump by code.
+The skin gives each its place in that room, and decides when it comes and goes and how. It is told the margin of the page, and how much of the large title's room has passed. What scrolls the page tells it whether that is a scroll or a jump by code.
 
 One that is not seen has to be fully transparent. So a screen reader finds one title.
 

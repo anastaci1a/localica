@@ -105,14 +105,14 @@ Two sources, and the second wins where they differ. "Model" is a row of the [mod
 
 The tab bar has these of its own, all from the reading:
 
-| What                | Value                                                           |
-| ------------------- | --------------------------------------------------------------- |
-| Height, corners     | 62, a capsule                                                   |
-| Margin              | At least 21 at the sides and the bottom, in the middle          |
-| Width, up to 3 tabs | 112 + 3w for three, where w is the widest label and at least 54 |
-| Width, 4 or more    | The whole room between the margins                              |
-| A tab               | 54 high, w + 40 wide, 4 from the edge, 8 over the next          |
-| Chosen tab          | A color matrix per tone, met on gray by blending                |
+| What                | Value                                                                           |
+| ------------------- | ------------------------------------------------------------------------------- |
+| Height, corners     | 62, a capsule                                                                   |
+| Margin              | At least 21 at the sides and the bottom, in the middle: 52 less half the height |
+| Width, up to 3 tabs | 112 + 3w for three, where w is the widest label and at least 54                 |
+| Width, 4 or more    | The whole room between the margins                                              |
+| A tab               | 54 high, w + 40 wide, 4 from the edge, 8 over the next                          |
+| Chosen tab          | A color matrix per tone, met on gray by blending                                |
 
 ### The colors
 

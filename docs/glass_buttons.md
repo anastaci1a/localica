@@ -22,7 +22,8 @@ Where there are two values, the first is for the header and the second for what 
 | Between two icons in one glass | 8 and 4 more, so 30 in all                                     | Measures               |
 | Beside words                   | 16                                                             | Measures               |
 | Between two pieces             | 12                                                             | Measures               |
-| To the sides of the window     | 16 and 28                                                      | Our own, 2.13.11       |
+| To the sides of the window     | 16, or 20 above a width of 402, and 28, or 21 above a tab bar  | 2.14.9e, 2.13.11       |
+| To what is below               | 28 to the bottom of the window, 8 to a tab bar                 | 2.13.11, reading       |
 | Words                          | `label`, and `heading` for the primary action                  | 2.13.4                 |
 | Tint                           | The accent, by the law with two colors                         | 2.5.7a, 2.5.7b         |
 | Words on the tint              | White, because the luma of the accent is below 195 of 255      | Words                  |
@@ -33,18 +34,18 @@ Where there are two values, the first is for the header and the second for what 
 
 A page has a large title in its own room, which scrolls away with it like a row. Once nothing of that room is left, a small one comes in the bar. The change takes its own time, not the finger's, and turns round from where it is.
 
-| What               | Value                                                                                          | Model            |
-| ------------------ | ---------------------------------------------------------------------------------------------- | ---------------- |
-| Large title        | 16 from the side, its letters 16 above the end of the room, which lies right below the buttons | 2.14.9, 2.14.9h  |
-| Small title        | In the middle of the bar, or at the start of its room if it would end too near the buttons     | 2.14.9a, 2.14.9c |
-| Its room           | From 16 beside the window to 12 before the first button                                        | 2.14.9b          |
-| Too long           | One line, which ends in "…"                                                                    | 2.14.9g, G88     |
-| Gone               | With a room of less than 75                                                                    | 2.14.9f          |
-| They change places | When all of the large title's room has passed                                                  | 2.14.10          |
-| The large one      | Fades in 0.2 s                                                                                 | 2.14.11          |
-| The small one      | Comes from 15 lower, out of a blur of 4 and a fade, and goes the same way                      | 2.14.11          |
-| Its spring         | 0.45 s to come and 0.7 s to go, without a bounce                                               | 2.14.11, G88     |
-| Moved by code      | The right one is there at once                                                                 | 2.14.11          |
+| What               | Value                                                                                                          | Model            |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Large title        | As far from the side as the page, its letters 16 above the end of the room, which lies right below the buttons | 2.14.9, 2.14.9h  |
+| Small title        | In the middle of the bar, or at the start of its room if it would end too near the buttons                     | 2.14.9a, 2.14.9c |
+| Its room           | From the margin of the page to 12 before the first button                                                      | 2.14.9b          |
+| Too long           | One line, which ends in "…"                                                                                    | 2.14.9g, G88     |
+| Gone               | With a room of less than 75                                                                                    | 2.14.9f          |
+| They change places | When all of the large title's room has passed                                                                  | 2.14.10          |
+| The large one      | Fades in 0.2 s                                                                                                 | 2.14.11          |
+| The small one      | Comes from 15 lower, out of a blur of 4 and a fade, and goes the same way                                      | 2.14.11          |
+| Its spring         | 0.45 s to come and 0.7 s to go, without a bounce                                                               | 2.14.11, G88     |
+| Moved by code      | The right one is there at once                                                                                 | 2.14.11          |
 
 ## The edge of the page
 
@@ -124,9 +125,9 @@ It relies on Android, and only a phone can show it: `registerFrameCommitCallback
 - The band also springs when the page changes without a scroll. In iOS it is then there at once (2.18.18).
 - The band at the top comes with the first pixel, not once the page has moved by 10 (2.18.13).
 - Where the phone asks for solid surfaces, the band stays soft. In iOS it is then an even surface (2.18.10).
-- The header lies 16 from the sides of the window, as the page does, where iOS has 20 above a width of 402 (2.14.9e).
+- The page keeps 20 above a width of 402 also with a safe area at both sides. In iOS it then keeps 16.
 - The header goes on in lines 12 apart, which is our own choice.
-- What floats lies 12 above the tab bar, which is our own choice. The 28 of iOS (2.13.11) are for a toolbar without tabs below it.
+- What floats above a tab bar has the sides of the bar, as in iOS 26. In iOS 27 it is 28 from the sides.
 - A glass that icons share also answers under one that is switched off. In iOS it does not (2.12.11).
 - The gap between two icons in one glass takes no tap. In iOS each reaches to its middle (2.13.10).
 - The words of the primary action dim under a finger. In iOS they do not.

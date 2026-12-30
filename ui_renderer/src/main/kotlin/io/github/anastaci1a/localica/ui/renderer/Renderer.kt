@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -80,18 +81,10 @@ fun Renderer(
     back: String,
     onEvent: (Event) -> Unit,
 ) {
-    val appearance = appearance()
-    val live = remember { mutableStateMapOf<Id, Float>() }
-    val spots = remember { mutableMapOf<Id, LayoutCoordinates>() }
     // The open menu, which the description does not show (P3.1).
     var menu by remember { mutableStateOf<MenuOpen?>(null) }
-    val bars = remember(skin, appearance) { skin.bars(appearance) }
     val stage =
-        remember(bars, pictures, onEvent) {
-            Stage(skin, appearance, bars, pictures, live, spots, onEvent) { owner, group, at ->
-                menu = MenuOpen(owner, group, at)
-            }
-        }
+        stage(skin, pictures, onEvent) { owner, group, at -> menu = MenuOpen(owner, group, at) }
     val screens = generateSequence(screen) { it.navigation?.inside }.toList()
     val shown = screens.last()
     val over = stage.over()
@@ -101,7 +94,7 @@ fun Renderer(
     val small = (sheet?.shows ?: shown).opens as? Dialog
     val dialog = small?.let { Opened(Kind.Dialog, it.shows, sheet?.surface ?: page, skin) }
     val innermost = dialog ?: sheet
-    val open = menu?.under(innermost?.shows ?: shown, live)
+    val open = menu?.under(innermost?.shows ?: shown, stage.live)
     SideEffect { menu = open }
     val closes =
         if (open != null) ({ menu = menu?.up() })
@@ -139,6 +132,24 @@ fun Renderer(
             }
         }
         Opening(dialog, above, raised, covered = menu != null, inside = Thing)
+    }
+}
+
+/** The stage of a page, with the margin that it has in this window. */
+@Composable
+private fun stage(
+    skin: Skin,
+    pictures: Pictures,
+    onEvent: (Event) -> Unit,
+    opens: (Action, Id, Int) -> Unit,
+): Stage {
+    val appearance = appearance()
+    val live = remember { mutableStateMapOf<Id, Float>() }
+    val spots = remember { mutableMapOf<Id, LayoutCoordinates>() }
+    val bars = remember(skin, appearance) { skin.bars(appearance) }
+    val room = skin.spacing.page(LocalWindowInfo.current.containerDpSize.width)
+    return remember(bars, pictures, onEvent, room) {
+        Stage(skin, appearance, bars, pictures, live, spots, onEvent, room = room, opens = opens)
     }
 }
 

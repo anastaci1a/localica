@@ -299,12 +299,15 @@ open class Shown {
 
 class BarsTest : Shown() {
     @Test
-    fun aTabKeepsItsPlaceAndEndsAboveTheBar() {
-        show {
+    fun aTabKeepsItsPlaceAndEndsAboveWhatFloatsAsWideAsTheBar() {
+        var skin by mutableStateOf<Skin>(PlainSkin)
+        val names = listOf("One", "The second tab", "Three", "Four")
+        show({ skin }) {
             val chosen = events.lastOrNull()?.source?.value ?: "One"
-            val floats = listOf(buttons(listOf("A button that floats")))
+            val floats = listOf(ElementList(Id("Floats"), listOf(action("A row that floats"))))
             val page = listOf(rows(0..99))
-            tabs(chosen, Screen(Id("in $chosen"), "In $chosen", content = page, floats = floats))
+            val inside = Screen(Id("in $chosen"), "In $chosen", content = page, floats = floats)
+            tabs(chosen, inside, names)
         }
         scrollTo(60)
         val before = bounds("Row 60")
@@ -312,10 +315,22 @@ class BarsTest : Shown() {
         compose.onAllNodesWithText("In The second tab").assertCountEquals(1)
         compose.onNodeWithText("One").performClick()
         assertEquals(before, bounds("Row 60"))
-        scrollTo(101)
-        val floats = bounds("A button that floats")
-        assertTrue(bounds("Row 99").bottom <= floats.top)
-        assertTrue(floats.bottom <= bounds("One").top)
+        for (own in listOf(PlainSkin, GlassSkin)) {
+            skin =
+                object : Skin by own {
+                    override val spacing = own.spacing.copy(page = { it / 10 })
+                }
+            scrollTo(101)
+            val (row, floats) = listOf("Row 99", "A row that floats").map(::bounds)
+            val (first, last) = listOf("One", "Four").map(::bounds)
+            val inset = own.spacing.tabs.inset
+            val window = compose.onRoot().getUnclippedBoundsInRoot()
+            assertEquals(window.width.value / 10, row.left.value, 1f)
+            assertTrue(row.bottom <= floats.top)
+            assertTrue(floats.bottom <= first.top)
+            assertEquals((first.left - inset).value, floats.left.value, 1f)
+            assertEquals((last.right + inset).value, floats.right.value, 1f)
+        }
     }
 
     @Test
@@ -333,7 +348,7 @@ class BarsTest : Shown() {
         scrollTo(60)
         val before = bounds("Row 60")
         skin = GlassSkin
-        assertEquals(before, bounds("Row 60"))
+        assertEquals(before.top, bounds("Row 60").top)
         scrollTo(101)
         val tabs = List(3) { bounds("Tab $it") }
         assertTrue(bounds("Row 99").bottom <= tabs[0].top - 4.dp)
