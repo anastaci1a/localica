@@ -12,3 +12,6 @@ dependencies {
     implementation(libs.compose.foundation)
     testImplementation(libs.junit)
 }
+
+// ScatterTest reads them.
+tasks.withType<Test> { inputs.files(fileTree("..") { include("*/src/main/**/*.kt") }) }

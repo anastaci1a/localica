@@ -1,0 +1,25 @@
+package io.github.anastaci1a.localica.skin.glass
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class ScatterTest {
+    /** The light of a page that is loading is never still, so its steps do not show. */
+    @Test
+    fun `every other gradient and program goes through the scatter`() {
+        val past = Regex("""(?<!scattered\()\b(RuntimeShader|\w*Gradient\w*)\(""")
+        val found =
+            File("..")
+                .listFiles()!!
+                .flatMap { it.resolve("src/main").walk() }
+                .filter { it.extension == "kt" }
+                .flatMap { file ->
+                    past.findAll(file.readText()).map { file.name to it.groupValues[1] }
+                }
+        assertEquals(
+            setOf("PlainSkin.kt" to "horizontalGradient", "Scatter.kt" to "RuntimeShader"),
+            found.toSet(),
+        )
+    }
+}

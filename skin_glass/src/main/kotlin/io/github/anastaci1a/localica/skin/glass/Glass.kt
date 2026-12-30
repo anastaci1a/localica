@@ -382,9 +382,9 @@ private fun Press.lit(radius: Float, glass: RuntimeShader.(Offset) -> Unit) =
 /** Every surface sets the values of its own before it draws, and Android then copies them. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private object Programs {
-    val glass = RuntimeShader(EDGE + GLASS)
-    val shadow = RuntimeShader(EDGE + SHADOW)
-    val light = RuntimeShader(EDGE + LIGHT)
+    val glass = program(EDGE + GLASS)
+    val shadow = program(EDGE + SHADOW)
+    val light = program(EDGE + LIGHT)
 }
 
 /**
@@ -470,7 +470,7 @@ private const val EDGE =
 /** The shadow alone, 8 down and up to 48 around. The glass lies over its middle. */
 private const val SHADOW =
     """
-    half4 main(float2 pixel) {
+    half4 drawn(float2 pixel) {
         float2 at = (pixel - middle) / dp;
         float shadow = soft(edge(at - float2(0, 8)).z, 24);
         float large = grown(48, 160);
@@ -536,7 +536,7 @@ private const val GLASS =
         return mix(behind(pixel), color, clamp(near.z * dp.y + 0.5, 0, 1));
     }
 
-    half4 main(float2 pixel) {
+    half4 drawn(float2 pixel) {
         float2 at = (pixel - middle) / dp;
         float3 near = edge(at);
         float2 way = near.xy;
@@ -623,7 +623,7 @@ private const val LIGHT =
     uniform float local;
     uniform float most;
 
-    half4 main(float2 pixel) {
+    half4 drawn(float2 pixel) {
         float4 found = below.eval(pixel);
         if (found.a == 0) return half4(0);
         float3 color = found.rgb / found.a;

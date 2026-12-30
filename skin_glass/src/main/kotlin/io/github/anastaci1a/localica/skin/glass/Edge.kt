@@ -18,9 +18,8 @@ import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -323,12 +322,13 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
 
     /** One edge at the top, with its line at [line]. It is told how much of it is there. */
     private fun CacheDrawScope.edge(line: Dp, ground: Ground): DrawScope.(Float) -> Unit {
-        val end = (line + reach).toPx()
-        val colors = mask.map { Color.Black.copy(alpha = it) }
-        val fade = Brush.verticalGradient(colors, (line - reach).toPx(), end)
+        val from = Offset(0f, (line - reach).toPx())
+        val to = Offset(0f, (line + reach).toPx())
         return {
-            val color = ColorFilter.tint(ground.cover(now.page))
-            drawRect(fade, size = Size(size.width, end), alpha = it, colorFilter = color)
+            val color = ground.cover(now.page)
+            val colors = mask.map { part -> color.copy(alpha = color.alpha * part) }
+            val fade = scattered(LinearGradientShader(from, to, colors))
+            drawRect(fade, size = Size(size.width, to.y), alpha = it)
         }
     }
 

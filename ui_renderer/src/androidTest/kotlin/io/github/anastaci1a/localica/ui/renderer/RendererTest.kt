@@ -11,13 +11,17 @@ import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -28,6 +32,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
@@ -645,6 +650,34 @@ class BarsTest : Shown() {
                 .size > 1
         }
         assertEquals(emptyList<Offset>(), seams)
+    }
+
+    @Test
+    fun theShadowOfGlassHasNoBands() {
+        compose.setContent {
+            val behind = rememberGraphicsLayer()
+            val look = Appearance(Tone.Light, solid = false, behind)
+            val page =
+                Modifier.fillMaxSize().drawBehind {
+                    behind.record { drawRect(Color.White) }
+                    drawLayer(behind)
+                }
+            Box(page, Alignment.Center) {
+                val glass =
+                    with(GlassSkin.materials.floating) { Modifier.rest(CircleShape, null, look) }
+                Box(glass.size(200.dp, 56.dp))
+            }
+        }
+        val pixels = compose.onRoot().captureToImage().toPixelMap()
+        val below = pixels.height / 2 + with(compose.density) { 30.dp.roundToPx() }
+        val rows =
+            (below until pixels.height).map { y ->
+                List(40) { pixels[pixels.width / 2 + it, y] }.distinct()
+            }
+        // A band is many rows of one and the same color, other than the page's.
+        val bands =
+            rows.windowed(6).filter { it.distinct().size == 1 && it[0].size == 1 }.map { it[0][0] }
+        assertEquals(emptySet<Color>(), bands.toSet() - Color.White)
     }
 
     @Test
