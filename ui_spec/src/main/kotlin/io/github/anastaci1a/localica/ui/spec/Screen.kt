@@ -66,6 +66,10 @@ sealed interface Group {
     val id: Id
     val elements: List<Element>
     val title: String?
+
+    /** The id of the element at a place. */
+    val idAt: (Int) -> Id
+        get() = { elements[it].id }
 }
 
 /** A group that a page can hold: any but a tab bar. */
@@ -73,14 +77,15 @@ sealed interface PageGroup : Group
 
 /**
  * A list. [elements] is asked for its size and for one element at a time, by place, so it may be
- * any list, however long. With [columns] they are tiles, so many side by side, and rows while that
- * is 1. See docs/ui_spec.md.
+ * any list, however long. One that builds its elements also gives [idAt], which builds none. With
+ * [columns] they are tiles, so many side by side, and rows while that is 1. See docs/ui_spec.md.
  */
 class ElementList(
     override val id: Id,
     override val elements: List<Element>,
     override val title: String? = null,
     val columns: Live<Int>? = null,
+    override val idAt: (Int) -> Id = { elements[it].id },
 ) : PageGroup
 
 /** A toolbar, which holds only actions. See docs/ui_spec.md. */

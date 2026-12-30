@@ -62,9 +62,10 @@ private const val NEAR = 200
  */
 internal fun MenuOpen.under(innermost: Screen, live: Map<Id, Float>): MenuOpen? {
     val groups = innermost.header + innermost.content + innermost.floats
-    val elements = groups.find { it.id == group }?.elements.orEmpty()
-    val near = (0..NEAR).flatMap { listOf(place - it, place + it) }
-    val at = near.find { elements.getOrNull(it)?.id == owner.id } ?: return null
+    val holds = groups.find { it.id == group }
+    val elements = holds?.elements.orEmpty()
+    val near = (0..NEAR).asSequence().flatMap { listOf(place - it, place + it) }
+    val at = near.find { it in elements.indices && holds?.idAt(it) == owner.id } ?: return null
     val now = elements[at].now(live) as? Action
     val leads = now?.menu?.find { it.id == submenu && it.menu.isNotEmpty() }
     return now?.takeIf { it.menu.isNotEmpty() }?.let { MenuOpen(it, group, at, leads?.id) }

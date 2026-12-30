@@ -28,6 +28,10 @@ fun problems(screen: Screen): List<String> = buildList {
     }
     for (list in groups.filterIsInstance<ElementList>()) {
         rule(list.elements.none { it is Pick }, "The list ${list.id.value} holds a pick.")
+        rule(
+            list.elements.withIndex().all { (at, element) -> list.idAt(at) == element.id },
+            "The list ${list.id.value} says another id than its element has.",
+        )
     }
     for (bar in groups.filterIsInstance<TabBar>()) {
         val chosen = bar.elements.count { it.selected }

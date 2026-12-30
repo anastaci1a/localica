@@ -99,6 +99,7 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 10. Only the outermost screen holds a notice.
 11. An item of a submenu has no menu, and neither has an action in a dialog or a notice.
 12. In one menu every item has an icon, or none has an image.
+13. The id a list gives for a place is the id of the element there.
 
 ## Usage
 
@@ -152,7 +153,7 @@ A test of the app runs `problems` over each of its screens:
 assertEquals(emptyList<String>(), problems(settings(wifi = true)))
 ```
 
-A group's elements may be any `List`. An app with many thousand things gives a list that builds an element when it is asked for one. `problems` reads every element, so it belongs in a test.
+A group's elements may be any `List`. For many thousand things an app gives one that builds an element when it is asked for it. It then also gives `idAt`, because a page asks for the ids of hundreds of places that are not in view. `problems` reads every element, so it belongs in a test.
 
 ## Interface
 

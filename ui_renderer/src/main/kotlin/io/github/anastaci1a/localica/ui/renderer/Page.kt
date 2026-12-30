@@ -87,7 +87,7 @@ internal fun Page(
                 // RendererTest.
                 items(
                     group.elements.size,
-                    { group.elements[it].id.value },
+                    { group.idAt(it).value },
                     { GridItemSpan(if (tile) 1 else maxLineSpan) },
                     { it % TYPES },
                 ) {

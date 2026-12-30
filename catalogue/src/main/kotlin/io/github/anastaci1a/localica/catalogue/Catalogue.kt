@@ -96,6 +96,7 @@ internal fun columns(value: Float) = 1 + (value * STEPS).roundToInt()
 private fun items(state: State): Screen {
     // Another id than the slider in the sheet, which the page would follow before "Apply".
     val columns = Slider(Id("items.columns"), "Columns", state.values.getValue("columns"))
+    val items = Items(state.deleted)
     return Screen(
         id = Id("items"),
         title = "Catalog",
@@ -107,8 +108,9 @@ private fun items(state: State): Screen {
             listOf(
                 ElementList(
                     Id("items.all"),
-                    Items(state.deleted),
+                    items,
                     columns = Live(columns, ::columns),
+                    idAt = items::idAt,
                 )
             ),
         floats =
@@ -151,9 +153,14 @@ private fun picture(item: Int) = Picture("$item", previews[item % FILES])
 private class Items(val deleted: List<Int>) : AbstractList<Element>() {
     override val size = ITEMS - deleted.size
 
+    private fun item(place: Int) =
+        deleted.fold(place) { at, gone -> if (gone <= at) at + 1 else at }
+
+    fun idAt(place: Int) = Id("item.${item(place)}")
+
     override fun get(index: Int): Element {
-        val item = deleted.fold(index) { at, gone -> if (gone <= at) at + 1 else at }
-        val id = "item.$item"
+        val item = item(index)
+        val id = idAt(index).value
         return Action(
             id = Id(id),
             label = "Item ${item + 1}",

@@ -30,9 +30,10 @@ class ProblemsTest {
     @Test fun wellFormed() = count(0, outer(navigation = tabs()))
 
     @Test
-    fun idUsedTwice() {
+    fun idUsedTwiceOrNotThatOfItsElement() {
         count(1, outer(navigation = tabs(Screen(Id("on"), "Inner"))))
         count(1, outer(content = list(Text(Id("list"), "Text"))))
+        count(1, outer(content = ElementList(Id("list"), list.elements, idAt = { Id("other") })))
     }
 
     @Test fun blankLabel() = count(1, outer(content = list(Text(Id("text"), " "))))

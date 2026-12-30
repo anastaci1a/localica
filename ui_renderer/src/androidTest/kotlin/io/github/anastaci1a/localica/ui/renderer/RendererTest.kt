@@ -664,19 +664,26 @@ class RendererTest : Shown() {
     }
 
     @Test
-    fun aLongListIsAskedOnlyForPlacesNearby() {
-        val asked = mutableSetOf<Int>()
+    fun aLongListIsAskedOnlyForPlacesNearbyAndForIdsWithoutElements() {
+        val named = mutableSetOf<Int>()
+        val built = mutableSetOf<Int>()
         class Rows(val first: Int) : AbstractList<Element>() {
             override val size = 50_000
 
+            fun idAt(place: Int): Id {
+                named += place
+                return Id("${first + place}")
+            }
+
             override fun get(index: Int): Element {
-                asked += index
+                built += index
                 return owner("${first + index}")
             }
         }
         var rows by mutableStateOf(Rows(0))
         show({ Marked }) {
-            val list = ElementList(Id("list"), rows, columns = Live(slider) { 4 })
+            val list =
+                ElementList(Id("list"), rows, columns = Live(slider) { 4 }, idAt = rows::idAt)
             Screen(Id("long"), "Long", content = listOf(list))
         }
         val places = listOf(0, rows.lastIndex, rows.size / 2)
@@ -698,9 +705,12 @@ class RendererTest : Shown() {
         // It is forgotten, so it does not open again with its owner.
         rows = Rows(0)
         lacks("Copy")
-        assertTrue("$asked", asked.containsAll(places))
-        val far = asked.filter { place -> places.none { abs(it - place) <= 500 } }
-        assertEquals(emptyList<Int>(), far)
+        fun Set<Int>.beyond(way: Int) = filter { place -> places.none { abs(it - place) <= way } }
+        assertTrue("$built", built.containsAll(places))
+        assertEquals(emptyList<Int>(), named.beyond(500))
+        // A window shows far fewer than 100 tiles.
+        assertTrue("$named", named.beyond(100).any())
+        assertEquals(emptyList<Int>(), built.beyond(100))
     }
 
     @Test
