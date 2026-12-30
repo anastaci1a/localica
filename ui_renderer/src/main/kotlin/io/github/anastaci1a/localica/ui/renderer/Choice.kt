@@ -27,7 +27,7 @@ internal fun Modifier.placed(element: Element, container: GroupKind, stage: Stag
     if (element is Choice) this
     else
         with(stage) {
-            placed(element.id, stays = container != GroupKind.Toolbar && opens != null)
+            placed(element.id, stays = container != GroupKind.Toolbar && on != Kind.Menu)
         }
 
 /** The surface of [element], with which a menu flies if it is a button that shares none. */
@@ -38,7 +38,7 @@ internal fun Modifier.bears(
     place: Context,
     stage: Stage,
 ): Modifier {
-    val shares = place.floats && recipe.material == null
+    val shares = place.on == Kind.Float && recipe.material == null
     val own = listOf(element).takeIf { place.container == GroupKind.Toolbar && !shares }
     return with(stage) { bears(own.orEmpty(), recipe) }
 }

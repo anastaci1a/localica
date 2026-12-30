@@ -30,11 +30,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Lettering
-import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.ElementList
@@ -73,10 +71,10 @@ private fun Recipe.piece(at: Int, last: Int) =
     }
 
 /**
- * The groups in the [content] of [screen] on [surface], as rows or as tiles, scrolled as [list]
- * says: the page, and what scrolls in a sheet, a dialog and a notice. It leaves [room] around them,
- * and [top], if any, comes first. While it [passes], no line in view stays. Its rows may be the
- * [first] or the [last] of a thing.
+ * The groups in the [content] of [screen], as rows or as tiles, scrolled as [list] says: the page,
+ * and what scrolls in a sheet, a dialog and a notice. It leaves [room] around them, and [top], if
+ * any, comes first. While it [passes], no line in view stays. Its rows may be the [first] or the
+ * [last] of a thing.
  */
 @Composable
 internal fun Page(
@@ -86,7 +84,6 @@ internal fun Page(
     room: PaddingValues,
     modifier: Modifier,
     passes: () -> Boolean = { false },
-    surface: Material = stage.skin.materials.content,
     content: List<PageGroup> = screen.content,
     first: Boolean = false,
     last: Boolean = false,
@@ -126,7 +123,7 @@ internal fun Page(
         // An empty line with no room above it would count as scrolled away, and a pull as a scroll.
         if (top != null) line(screen.id.value to null, skin) { top() }
         for (group in content) {
-            Rows(group, surface, own).run {
+            Rows(group, own).run {
                 title()
                 if (group is Toolbar) strip(group)
                 else
@@ -170,16 +167,12 @@ private fun Modifier.moves(scope: LazyGridItemScope, skin: Skin): Modifier {
 private fun LazyGridScope.line(key: Any, skin: Skin, content: @Composable (Modifier) -> Unit) =
     item(key, { GridItemSpan(maxLineSpan) }) { content(Modifier.moves(this, skin)) }
 
-/** What a page shows of a [group] on its [surface]. */
-private class Rows(
-    private val group: PageGroup,
-    private val surface: Material,
-    private val stage: Stage,
-) {
+/** What a page shows of a [group]. */
+private class Rows(private val group: PageGroup, private val stage: Stage) {
     private val skin = stage.skin
     private val spacing = skin.spacing
     private val container = if (group is Section) GroupKind.Section else GroupKind.List
-    private val block = skin.recipe(Kind.Group, Context(container, surface))
+    private val block = skin.recipe(Kind.Group, stage.asks(container))
 
     // A block keeps the room to its sides that rows without one give to their words.
     private val flat = block.material == null
@@ -191,7 +184,7 @@ private class Rows(
             group.title,
             block.parts?.title,
             spacing.edge,
-            if (stage.texts == null) spacing.edge else spacing.gap,
+            if (stage.on == Kind.Page) spacing.edge else spacing.gap,
             Modifier.semantics { heading() },
         )
 
@@ -221,17 +214,17 @@ private class Rows(
     }
 
     fun LazyGridScope.strip(toolbar: Toolbar) {
-        val side = if (stage.texts == null) stage.room else spacing.edge
+        val side = if (stage.on == Kind.Page) stage.room else spacing.edge
         line(toolbar.id.value to GroupKind.Toolbar, skin) {
-            Box(it.padding(horizontal = side)) { Strip(toolbar, surface, stage) }
+            Box(it.padding(horizontal = side)) { Strip(toolbar, stage) }
         }
     }
 
     /** The elements, each as a [tile] or as a row. The group [follows] another. */
     fun LazyGridScope.elements(tile: Boolean, follows: Boolean, first: Boolean, last: Boolean) {
         val lastIndex = group.elements.lastIndex
-        val place = Context(container, block.material ?: surface, tile = tile)
-        val lies = if (flat) stage else stage.copy(texts = null)
+        val place = stage.asks(container, tile)
+        val lies = block.material?.let { stage.copy(surface = it, texts = null) } ?: stage
         // Compose asks for the keys a few hundred places around what is in view: RendererTest.
         items(
             group.elements.size,

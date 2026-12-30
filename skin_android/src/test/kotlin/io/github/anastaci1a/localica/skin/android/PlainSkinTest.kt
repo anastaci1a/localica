@@ -14,32 +14,28 @@ import org.junit.Test
 
 class PlainSkinTest {
     private val materials = PlainSkin.materials
-    private val surfaces = listOf(materials.content, materials.floating, materials.opened)
     private val opens = listOf(Kind.Menu, Kind.Sheet, Kind.Dialog, Kind.Notice)
     private val floats = listOf(Kind.Bar, Kind.Float)
     private val either = listOf(true, false)
     private val contexts =
         GroupKind.entries.flatMap { container ->
-            surfaces.flatMap { surface ->
+            (opens + floats + Kind.Page).flatMap { on ->
                 Role.entries.flatMap { role ->
                     either.flatMap { enabled ->
                         either.flatMap { selected ->
                             Sort.entries.flatMap { sort ->
                                 either.flatMap { tile ->
-                                    either.flatMap { icon ->
-                                        either.map {
-                                            Context(
-                                                container,
-                                                surface,
-                                                role,
-                                                enabled,
-                                                selected,
-                                                sort,
-                                                tile,
-                                                icon,
-                                                it,
-                                            )
-                                        }
+                                    either.map { icon ->
+                                        Context(
+                                            container,
+                                            on,
+                                            role,
+                                            enabled,
+                                            selected,
+                                            sort,
+                                            tile,
+                                            icon,
+                                        )
                                     }
                                 }
                             }
@@ -78,11 +74,11 @@ class PlainSkinTest {
                         off.containsAll(listOf(recipe.fill, title, recipe.parts?.quiet?.color)),
                     )
                 }
-                val onPage = context.surface == materials.content
+                val onPage = context.on == Kind.Page
                 if (!onPage && kind !in floats) {
                     assertNotEquals(name, materials.floating, recipe.material)
                 }
-                val first = kind in opens && !context.selected
+                val first = kind in opens && context.on != Kind.Menu
                 assertEquals(name, first && onPage, recipe.material == materials.opened)
                 val asThePage = kind == Kind.Page || first && !onPage
                 assertEquals(name, asThePage, recipe.material == materials.content)
@@ -95,7 +91,7 @@ class PlainSkinTest {
         for (context in contexts.filter { it.container == GroupKind.Toolbar }) {
             val recipe = PlainSkin.recipe(Kind.Action, context)
             val alone = context.icon && recipe.parts?.flow == Flow.Icon
-            assertTrue("$context", alone || context.floats || recipe.fill != null)
+            assertTrue("$context", alone || context.on == Kind.Float || recipe.fill != null)
         }
     }
 }

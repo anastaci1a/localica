@@ -50,19 +50,19 @@ enum class GroupKind {
 /**
  * Where the thing is and what state it is in. A recipe may depend on nothing else, so a skin cannot
  * treat one element differently from its like (P1.2). A bar is asked with the group it holds. A
- * page and a thing that opens are asked with a section if they hold one, and else with a list, and
- * the latter with the surface it lies over. See docs/ui_skin.md.
+ * page and what opens are asked with a section if they hold one, and else with a list. See
+ * docs/ui_skin.md.
  */
 data class Context(
     val container: GroupKind,
-    val surface: Material,
+    /** What it lies on: Page, Bar, Float, Menu, Sheet, Dialog or Notice. */
+    val on: Kind,
     val role: Role = Role.Normal,
     val enabled: Boolean = true,
     val selected: Boolean = false,
     val sort: Sort = Sort.Value,
     val tile: Boolean = false,
     val icon: Boolean = false,
-    val floats: Boolean = false,
 )
 
 /**
@@ -184,9 +184,9 @@ private fun partRecipe(
 
 /** What opens in [context], so that it differs from all it lies over. */
 private fun Materials.over(context: Context) =
-    when {
-        context.selected -> nested
-        context.surface == content -> opened
+    when (context.on) {
+        Kind.Page -> opened
+        Kind.Menu -> nested
         else -> content
     }
 
@@ -224,14 +224,14 @@ private fun elementRecipe(
     return when (context.container) {
         GroupKind.Toolbar -> {
             // In a bar, where an icon needs no pill (P2.10).
-            val alone = context.icon && context.surface == skin.materials.floating
+            val alone = context.icon && context.on in setOf(Kind.Bar, Kind.Float)
             val primary = context.role == Role.Primary
             Recipe(
-                material =
-                    skin.materials.floating.takeIf { context.surface == skin.materials.content },
+                material = skin.materials.floating.takeIf { context.on == Kind.Page },
                 shape = skin.shapes.control,
                 fill =
-                    if (primary) accentFill else colors.fill.takeUnless { alone || context.floats },
+                    if (primary) accentFill
+                    else colors.fill.takeUnless { alone || context.on == Kind.Float },
                 parts =
                     parts(
                         if (alone) Flow.Icon else Flow.Line,

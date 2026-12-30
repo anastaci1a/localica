@@ -14,24 +14,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
-import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Recipe
 
 /**
- * The button called [back] in a header on [floor], with the mark of the skin. It looks as an icon
- * does there, and is no element, for the app hears no tap of it.
+ * The button called [back] in a header, with the mark of the skin. It looks as an icon does there,
+ * and is no element, for the app hears no tap of it.
  */
 @Composable
-internal fun Leaves(back: String, floor: Material, stage: Stage, onClick: () -> Unit) {
+internal fun Leaves(back: String, stage: Stage, onClick: () -> Unit) {
     val skin = stage.skin
-    val floats = floor == skin.materials.content
-    val recipe =
-        if (floats) skin.recipe(Kind.Float, Context(GroupKind.Toolbar, floor)) else Recipe()
-    val surface = recipe.material ?: floor
-    val place = Context(GroupKind.Toolbar, surface, icon = true, floats = floats)
+    val floats = stage.on == Kind.Page
+    val recipe = if (floats) skin.recipe(Kind.Float, stage.asks(GroupKind.Toolbar)) else Recipe()
+    val floor = stage.on(Kind.Float, recipe.material)
+    val place = floor.asks(GroupKind.Toolbar).copy(icon = true)
     val mark = Recipe(null, skin.shapes.leaves, skin.recipe(Kind.Action, place).parts?.title?.color)
     val lies = skin.spacing.header
     Box(
@@ -39,7 +36,12 @@ internal fun Leaves(back: String, floor: Material, stage: Stage, onClick: () -> 
             .heightIn(skin.spacing.touch)
             .wrapContentHeight()
             .surface(recipe, stage.appearance)
-            .clickable(null, surface.touch(stage.appearance), role = Role.Button, onClick = onClick)
+            .clickable(
+                null,
+                floor.surface.touch(stage.appearance),
+                role = Role.Button,
+                onClick = onClick,
+            )
             .semantics { contentDescription = back }
             .height(lies.height)
             .padding(horizontal = lies.alone),

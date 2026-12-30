@@ -25,10 +25,8 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
-import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Choice
@@ -118,11 +116,19 @@ internal fun MenuOpen.screen(): Screen {
     )
 }
 
-/** This menu as it opens over [under], or over its own menu if it is a submenu. */
-internal fun MenuOpen.opened(under: Material, skin: Skin): Opened {
-    val menu = up()?.opened(under, skin)
-    val over = menu?.surface ?: under
-    return Opened(Kind.Menu, screen(), over, skin, source, owner is Choice, menu, button)
+/** This menu as it opens [on] what its owner lies on, or on its own menu if it is a submenu. */
+internal fun MenuOpen.opened(on: Kind, skin: Skin): Opened {
+    val menu = up()?.opened(on, skin)
+    return Opened(
+        Kind.Menu,
+        screen(),
+        menu?.kind ?: on,
+        skin,
+        source,
+        owner is Choice,
+        menu,
+        button,
+    )
 }
 
 /**
@@ -167,7 +173,7 @@ private fun chosen(items: List<Element>, scroll: ScrollState, stage: Stage): Ele
 @Composable
 private fun Rows(menu: Opened, back: String, stage: Stage, modifier: Modifier) {
     val group = menu.shows.content.single()
-    val list = Context(GroupKind.List, menu.surface)
+    val list = stage.asks(GroupKind.List)
     val items = group.elements
     val arrows = menu.over != null || items.any { it.items.isNotEmpty() }
     val scroll = rememberScrollState()
@@ -218,18 +224,21 @@ private fun Rows(menu: Opened, back: String, stage: Stage, modifier: Modifier) {
 
 /**
  * The open [menu], and those that still close. Each has its own [Opening], so the menu of one owner
- * never goes over to another. It lies on [under], or [covered] by its submenu, and [onEvent] is
- * told what its rows report. What leads back from a submenu is called [back].
+ * never goes over to another. It lies on what is [under] it, or [covered] by its submenu, and
+ * [onEvent] is told what its rows report. What leads back from a submenu is called [back].
  */
 @Composable
 internal fun Stage.Menus(
     menu: MenuOpen?,
     back: String,
-    under: Material,
+    under: Kind,
     covered: Boolean = false,
     onEvent: (Event) -> Unit,
 ) {
-    val rows = remember(this, onEvent) { copy(onEvent = onEvent, opens = null) }
+    val rows =
+        remember(this, onEvent) {
+            copy(onEvent = onEvent, opens = { item, _, _ -> onEvent(Tapped(item.id)) })
+        }
     var kept by remember { mutableStateOf(emptyList<MenuOpen>()) }
     // The open one is the last, so it lies over the others.
     val shown = kept.filter { it.source != menu?.source } + listOfNotNull(menu)
@@ -240,7 +249,7 @@ internal fun Stage.Menus(
                 each.opened(under, skin).takeIf { each == menu },
                 rows,
                 covered,
-                onAgain = { opens?.invoke(each.owner, each.group, each.place) },
+                onAgain = { opens(each.owner, each.group, each.place) },
                 onClosed = { kept -= each },
             ) { thing, own, box ->
                 // One that closes keeps its rows too when their skin was chosen in it.

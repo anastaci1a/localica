@@ -51,7 +51,6 @@ import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Layout
 import io.github.anastaci1a.localica.ui.skin.Lettering
-import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.spec.Action
@@ -81,17 +80,17 @@ internal fun pieces(alone: List<Boolean>): List<IntRange> {
 }
 
 /**
- * The buttons of [group] on [floor], set out as [buttons] says. On the page, one whose recipe has a
- * material lies on that alone, and the others next to each other share a surface. The group goes to
- * the next line as a whole, and breaks only if it is wider than its room.
+ * The buttons of [group], set out as [buttons] says. On the page, one whose recipe has a material
+ * lies on that alone, and the others next to each other share a surface. The group goes to the next
+ * line as a whole, and breaks only if it is wider than its room.
  */
 @Composable
-internal fun Pieces(group: Toolbar, floor: Material, buttons: Buttons, stage: Stage) {
+internal fun Pieces(group: Toolbar, buttons: Buttons, stage: Stage) {
     val skin = stage.skin
-    val floats = floor == skin.materials.content
-    val recipe =
-        if (floats) skin.recipe(Kind.Float, Context(GroupKind.Toolbar, floor)) else Recipe()
-    val place = Context(GroupKind.Toolbar, recipe.material ?: floor, floats = floats)
+    val floats = stage.on == Kind.Page
+    val recipe = if (floats) skin.recipe(Kind.Float, stage.asks(GroupKind.Toolbar)) else Recipe()
+    val floor = stage.on(Kind.Float, recipe.material)
+    val place = floor.asks(GroupKind.Toolbar)
     val alone =
         group.elements.map {
             val own = place.copy(role = it.role, icon = it.image is Icon)
@@ -108,7 +107,7 @@ internal fun Pieces(group: Toolbar, floor: Material, buttons: Buttons, stage: St
                     if (piece.first < piece.last) buttons.side
                     else if (first.image is Icon) buttons.alone else skin.spacing.edge
                 val own =
-                    remember(stage, side) { stage.copy(button = DpSize(side, buttons.height)) }
+                    remember(floor, side) { floor.copy(button = DpSize(side, buttons.height)) }
                 // A lower button takes a finger as far as this room, as Compose has it.
                 val room = Modifier.heightIn(skin.spacing.touch).wrapContentHeight()
                 val shares = floats && !alone[piece.first]
@@ -155,7 +154,7 @@ internal fun ElementView(
     val recipe = skin.recipe(kind, context)
     // Only a notice has texts and a first row, its words, which look the same if they answer.
     val parts = stage.texts?.takeIf { first || element is Text } ?: recipe.parts ?: return
-    val touch = (recipe.material ?: place.surface).touch(appearance)
+    val touch = (recipe.material ?: stage.surface).touch(appearance)
     val lined = place.container == GroupKind.Section && at < group.elements.lastIndex
     val box =
         modifier
@@ -163,7 +162,7 @@ internal fun ElementView(
             .placed(element, place.container, stage)
             .bears(element, recipe, place, stage)
             .answers(element, touch, place.container, stage.onEvent) {
-                stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
+                stage.opens(it, group.id, at)
             }
             .room(element, place, stage, parts.title, first = first, last = last)
     val more = if (place.container == GroupKind.Section) skin.spacing.run { row - gap } else 0.dp

@@ -32,7 +32,6 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.lerp
-import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Motion
@@ -263,7 +262,7 @@ private fun ScrollThumb(list: LazyGridState, trail: Trail, stage: Stage, modifie
     ) {
         // A spring may go past its goal, but the thumb has no room for more.
         val size = lerp(spacing.scroll, spacing.scrollHeld, grown.coerceAtMost(1f))
-        val context = Context(GroupKind.List, stage.skin.materials.content, selected = trail.held)
+        val context = stage.asks(GroupKind.List).copy(selected = trail.held)
         val recipe = stage.skin.recipe(Kind.ScrollThumb, context).eased(stage)
         Box(
             Modifier.padding(vertical = (spacing.scrollHeld.height - size.height) / 2)

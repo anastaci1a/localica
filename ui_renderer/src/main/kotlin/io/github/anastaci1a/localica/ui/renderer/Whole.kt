@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
-import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
@@ -152,7 +151,7 @@ private fun Modifier.paper(
     val bottom = { tabs?.value ?: 0.dp }
     val behind = stage.appearance.behind
     val skin = stage.skin
-    val recipe = skin.recipe(Kind.Page, Context(shown.ground, skin.materials.content))
+    val recipe = skin.recipe(Kind.Page, stage.asks(shown.ground))
     val page =
         with(stage.bars) {
             recorded(behind).fade(recipe, room::calculateTopPadding, bottom, list)

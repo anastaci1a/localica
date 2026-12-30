@@ -197,7 +197,7 @@ A preview color belongs to the picture and is the same in light and dark. The li
 | Reports          | A `Recipe`                                                                                                                                                                                                                                                                                              |
 | Always true      | It answers for every kind in every context, empty only for a `Line` and the thumb of a `Level` or `Progress`. Every kind and every group is named in it, so a new one does not compile until it has a look. Without `enabled` no color is `accent`. Off the page only `Bar` and `Float` are `floating`. |
 | Relies on        | Nothing                                                                                                                                                                                                                                                                                                 |
-| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 79488 combinations, also that the words of a button stand in a pill (P2.10)                                                                                                    |
+| How it is proven | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt), over all 92736 combinations, also that the words of a button stand in a pill (P2.10)                                                                                                    |
 | How it is judged | By eye, in the plain skin                                                                                                                                                                                                                                                                               |
 
 | Kind                         | Where    | Material                             | Shape                              | Fill                                                                                    | Flow                                    | Title                                                            |
@@ -215,23 +215,25 @@ A preview color belongs to the picture and is the same in light and dark. The li
 | `Page`                       | Anywhere | `content`                            | Rectangle                          | None                                                                                    | None                                    | None                                                             |
 | `Group`                      | Anywhere | None                                 | Rectangle                          | None                                                                                    | `Stack`                                 | `heading` in `quiet`                                             |
 | `Bar`, `Float`               | Anywhere | `floating`                           | `bar`, `control`                   | None                                                                                    | None                                    | None                                                             |
-| `Menu`                       | Anywhere | `nested` if selected, else as below  | `menu`                             | None                                                                                    | None                                    | None                                                             |
+| `Menu`                       | Anywhere | `nested` on a menu, else as below    | `menu`                             | None                                                                                    | None                                    | None                                                             |
 | `Sheet`                      | Anywhere | `opened` on the page, else `content` | `sheet`                            | None                                                                                    | `Stack`                                 | `title` in `text`                                                |
 | `Dialog`, `Notice`           | Anywhere | `opened` on the page, else `content` | `dialog`                           | None                                                                                    | `Stack`                                 | `body` in `text`, centered                                       |
 | Anything else                | Anywhere | None                                 | Rectangle, `control` for a tile    | None                                                                                    | `Line`, `Stack` for a slider and a tile | `body` in `text`, or in `destructive` if so                      |
 
-1. "On the page" means on `materials.content`, and "in a bar" on `materials.floating`. A skin therefore gives page, bar and what opens as three materials, even if they look alike.
+1. The context says with `on` what a thing lies on. "In a bar" means on a `Bar` or a `Float`.
 2. A subtitle, a detail and a description are `caption` in `quiet`, and the value of a choice is `body` in `quiet`.
 3. Where `enabled` is false, words, thumbs and marks are `disabled`, and `accent` as a fill becomes `fill`.
 4. A slider's track is drawn twice: whole and not selected, and selected inside it up to the thumb. The whole one crops the other.
-5. A scroll thumb is selected while held, a submenu, its title and its mark always, and the mark of a choice at the chosen item.
-6. A thing answers a finger with the `touch` of its material, or of the context's surface if it has none. What the surface does is in its `rest`.
+5. A scroll thumb is selected while held, the title of a submenu and its mark always, and the mark of a choice at the chosen item.
+6. A thing answers a finger with the `touch` of its material, or of what it lies on if it has none. What the surface does is in its `rest`.
 7. What the types forbid, such as a switch in a toolbar, is drawn as its group is.
 8. A rectangle with neither material nor fill is not clipped. There the `touch` keeps inside by itself.
-9. What opens over a sheet is `content` again, so the two differ and things on it look as on the page.
+9. What opens over a sheet is `content` again, so the two differ.
 10. The texts in a sheet, a dialog and a notice are `body` in `text`. Those of a dialog and a notice are centered, and those of a dialog `quiet`.
 
 A submenu lies over two surfaces: its menu and what that opened on. Two materials in turn would give it the outer one, so it has `nested`.
+
+A row in a block is on what the block lies on, and answers a finger as the block does.
 
 The [sort](ui_spec.md#purpose) of a slider decides how its track and its thumb look:
 
@@ -280,7 +282,7 @@ class SquareThumbs(plain: Skin) : Skin by plain {
 What draws a thing asks for its recipe and lets the material draw the surface:
 
 ```kotlin
-val recipe = skin.recipe(Kind.Action, Context(GroupKind.Toolbar, skin.materials.content))
+val recipe = skin.recipe(Kind.Action, Context(GroupKind.Toolbar, Kind.Page))
 val surface =
     recipe.material?.run { Modifier.rest(recipe.shape, recipe.fill, appearance) }
 ```
@@ -311,7 +313,7 @@ val surface =
 | `Bars`          | The tones of the title, the header and the tabs, how the page and what scrolls in a sheet fade, and how a dialog marks its cut                                                                                                                                                            |
 | `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, the mark of a submenu or a choice, the line between two rows, the page, what a group lies on, a bar at the top or bottom, a group that floats, or a thing that opens                              |
 | `GroupKind`     | List, section, toolbar or tab bar                                                                                                                                                                                                                                                         |
-| `Context`       | The group and surface a thing is on, or the group that a bar, a page or what opens holds, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile, shows an icon alone or is in a group that floats                                                            |
+| `Context`       | The group a thing is in, or that a bar, a page or what opens holds, what kind of thing it lies `on`, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile or shows an icon alone                                                                            |
 | `Recipe`        | Material, shape, fill and the layout of the parts                                                                                                                                                                                                                                         |
 | `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                                                                                                                                                                                                 |
 | `Flow`          | Side by side, one below the other, or the icon alone                                                                                                                                                                                                                                      |

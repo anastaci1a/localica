@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.sp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
-import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Window
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -24,19 +23,15 @@ class GlassSkinTest {
     @Test
     fun `the page, a block, a picture, a slider, a switch and a scroll bar have the colors of iOS`() {
         fun track(kind: Kind, on: Boolean) =
-            GlassSkin.recipe(
-                    kind,
-                    Context(GroupKind.List, GlassSkin.materials.content, selected = on),
-                )
-                .fill!!
-        fun section(kind: Kind, surface: Material = GlassSkin.materials.content) =
-            GlassSkin.recipe(kind, Context(GroupKind.Section, surface)).fill!!
+            GlassSkin.recipe(kind, Context(GroupKind.List, Kind.Page, selected = on)).fill!!
+        fun section(kind: Kind, on: Kind = Kind.Page) =
+            GlassSkin.recipe(kind, Context(GroupKind.Section, on)).fill!!
         val shades =
             listOf(
                 systemBackground,
                 section(Kind.Page),
                 section(Kind.Group),
-                section(Kind.Group, GlassSkin.materials.opened),
+                section(Kind.Group, Kind.Sheet),
                 section(Kind.Line),
                 section(Kind.Picture),
                 track(Kind.SliderTrack, on = true),
@@ -75,11 +70,10 @@ class GlassSkinTest {
 
     @Test
     fun `a picture has the corner of iOS in a row, a tile and a list that floats`() {
-        val row = Context(GroupKind.List, GlassSkin.materials.content)
-        val floating = GlassSkin.recipe(Kind.Float, row).material!!
+        val row = Context(GroupKind.List, Kind.Page)
         assertEquals(
             listOf(5.dp, 8.dp, 5.5.dp).map(::RoundedCornerShape),
-            listOf(row, row.copy(tile = true), row.copy(surface = floating)).map {
+            listOf(row, row.copy(tile = true), row.copy(on = Kind.Float)).map {
                 GlassSkin.recipe(Kind.Picture, it).shape
             },
         )
@@ -113,10 +107,9 @@ class GlassSkinTest {
 
     @Test
     fun `a row in a list that floats is that of the small player`() {
-        val row = Context(GroupKind.List, GlassSkin.materials.content)
-        val list = GlassSkin.recipe(Kind.Float, row)
-        val (_, title, second) =
-            GlassSkin.recipe(Kind.Action, row.copy(surface = list.material!!)).parts!!
+        val row = Context(GroupKind.List, Kind.Float)
+        val list = GlassSkin.recipe(Kind.Float, row.copy(on = Kind.Page))
+        val (_, title, second) = GlassSkin.recipe(Kind.Action, row).parts!!
         assertEquals(RoundedCornerShape(24.dp), list.shape)
         assertEquals(30.dp, GlassSkin.spacing.floatPicture)
         assertEquals(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), title.room)

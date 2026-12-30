@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.roundToIntRect
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Low
-import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Source
@@ -115,16 +114,16 @@ internal class Lies(
 )
 
 /**
- * A screen that is open over the surface [under] it, the element it opened from, and its look and
+ * A screen that is open [on] a thing of that kind, the element it opened from, and its look and
  * manner in [skin]. It keeps them while it closes, when what it lay on may be gone. The menu of a
  * [choice] lies over its value in every skin, and a submenu [over] its menu. That of a [button]
  * [flies] with the glass of it, if its surface hides that. One that rests at a spot keeps [sides]
  * beside it.
  */
 internal class Opened(
-    kind: Kind,
+    val kind: Kind,
     val shows: Screen,
-    under: Material,
+    on: Kind,
     val skin: Skin,
     source: Id? = null,
     choice: Boolean = false,
@@ -132,13 +131,13 @@ internal class Opened(
     button: Boolean = false,
     val sides: Dp = skin.spacing.edge,
 ) {
-    val recipe = skin.recipe(kind, Context(shows.ground, under, selected = over != null))
+    val recipe = skin.recipe(kind, Context(shows.ground, on))
 
     /** Where it lies is kept under this id, for that of its screen may be that of its source. */
     val box = Id("${shows.id.value}.box")
 
     /** What lies on it lies on this. */
-    val surface = recipe.material ?: under
+    val surface = recipe.material ?: skin.materials.content
 
     val flies = button && over == null && surface.hidesSource
 
@@ -506,7 +505,12 @@ internal fun Opening(
         }
     inside(
         opened,
-        stage.copy(room = opened.room(lies.shape), texts = opened.texts),
+        stage.copy(
+            on = opened.kind,
+            surface = opened.surface,
+            room = opened.room(lies.shape),
+            texts = opened.texts,
+        ),
         with(stage) { box.then(lies.box).placed(opened.box) }
             .dead(wanted == null || opened.manner.waits && !stands) {
                 opened.below(stage, source, onAgain, dismiss, at = it)

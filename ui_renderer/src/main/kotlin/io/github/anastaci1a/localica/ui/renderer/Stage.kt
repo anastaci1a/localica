@@ -48,8 +48,10 @@ import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
+import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Layout
 import io.github.anastaci1a.localica.ui.skin.Lettering
+import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
@@ -71,11 +73,10 @@ import io.github.anastaci1a.localica.ui.spec.Text
 
 /**
  * What everything on the screen is given. [opens] is told the element whose menu a tap asks for,
- * with its group and place. In a menu it is null: there such an action leads into its submenu or
- * back. [room] is what a page, a bar and the words in a list keep to their sides, [tiles] the gap
- * between two tiles, [picture] the size of one in a line, and [texts] how a text looks in what
- * opened, and the words of a notice. A [button] is as high as that at least, and has its width to
- * both sides.
+ * with its group and place. All lies [on] a thing of that kind, and answers as its [surface] does.
+ * [room] is what a page, a bar and the words in a list keep to their sides, [tiles] the gap between
+ * two tiles, [picture] the size of one in a line, and [texts] how a text looks in what opened, and
+ * the words of a notice. A [button] is as high as that at least, and has its width to both sides.
  */
 internal data class Stage(
     val skin: Skin,
@@ -95,7 +96,9 @@ internal data class Stage(
     val picture: Dp = skin.spacing.picture,
     val texts: Layout? = null,
     val button: DpSize = DpSize(skin.spacing.edge, skin.spacing.touch),
-    val opens: ((Element, Id, Int) -> Unit)?,
+    val on: Kind = Kind.Page,
+    val surface: Material = skin.materials.content,
+    val opens: (Element, Id, Int) -> Unit,
     /** Whether something around could take a finger now (P6.4). */
     val scrolls: () -> Boolean = { false },
 ) {
@@ -104,6 +107,15 @@ internal data class Stage(
 
     /** Where each element in view lies, for what opens from it. */
     val places: Map<Id, LayoutCoordinates> = lies
+
+    /** What the skin is asked with for what lies here. */
+    fun asks(container: GroupKind, tile: Boolean = false) = Context(container, on, tile = tile)
+
+    /** This stage for what lies on the [surface] of a [kind], or this one if that has none. */
+    @Composable
+    fun on(kind: Kind, surface: Material?): Stage =
+        if (surface == null) this
+        else remember(this, kind, surface) { copy(on = kind, surface = surface) }
 
     /** What the words of an element in [place] keep to their sides. */
     fun side(place: Context): Dp =

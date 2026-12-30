@@ -45,10 +45,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
-import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.spec.Dismissed
@@ -121,8 +119,8 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage, back: Stri
                 .travel(Way(behind, goal))
                 .travel(Way({ null }, goal))
         Bar(WindowInsetsSides.Top, GroupKind.Toolbar, stage, surface) { floor ->
-            val own = stage.at(stage.bars.header)
-            if (back != null) Leaves(back, floor, own) { stage.onEvent(Dismissed(shown.id)) }
+            val own = floor.at(stage.bars.header)
+            if (back != null) Leaves(back, own) { stage.onEvent(Dismissed(shown.id)) }
             val place = Modifier.weight(1f)
             val small = title?.invoke(place, true, stage.room, list, goal)
             // As wide as its words, and narrow enough to fit the page when it is large.
@@ -136,7 +134,7 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage, back: Stri
                     .travel(Way(page, goal))
             val cut = if (small == null) TextOverflow.Clip else TextOverflow.Ellipsis
             Heading(shown, text.title, stage.at(stage.bars.title), small ?: docks, cut)
-            for (group in shown.header) Pieces(group, floor, spacing.header, own)
+            for (group in shown.header) Pieces(group, spacing.header, own)
         }
     }
 }
@@ -180,7 +178,7 @@ private fun Heading(
  * What floats at one [side] of the window, over the page, which gets no touch through it (P6.5).
  * Its surface reaches under the system's bar, unless the skin lets the tabs float. It holds the
  * tabs, and lies behind the buttons of the header, where [modifier] moves it alone. If it has none,
- * the buttons keep the margin themselves. The [content] is told what it lies on.
+ * the buttons keep the margin themselves. The [content] is given the stage on it.
  */
 @Composable
 internal fun Bar(
@@ -188,10 +186,9 @@ internal fun Bar(
     group: GroupKind,
     stage: Stage,
     modifier: Modifier,
-    content: @Composable FlowRowScope.(Material) -> Unit,
+    content: @Composable FlowRowScope.(Stage) -> Unit,
 ) {
-    val page = stage.skin.materials.content
-    val recipe = stage.skin.recipe(Kind.Bar, Context(group, page))
+    val recipe = stage.skin.recipe(Kind.Bar, stage.asks(group))
     val insets = WindowInsets.safeDrawing.only(side + WindowInsetsSides.Horizontal)
     val margin = stage.room
     val holds = group == GroupKind.TabBar
@@ -212,7 +209,7 @@ internal fun Bar(
             Arrangement.spacedBy(buttons.apart, Alignment.End),
             Arrangement.spacedBy(buttons.apart),
             itemVerticalAlignment = Alignment.CenterVertically,
-            content = { content(recipe.material ?: page) },
+            content = { content(stage.on(Kind.Bar, recipe.material)) },
         )
     }
 }
@@ -227,24 +224,23 @@ internal fun Spacing.margin(screens: List<Screen>): Dp {
 @Composable
 private fun Beside(groups: List<PageGroup>, stage: Stage) {
     val skin = stage.skin
-    val page = skin.materials.content
-    val recipe = skin.recipe(Kind.Float, Context(GroupKind.List, page))
-    val surface = recipe.material ?: page
+    val recipe = skin.recipe(Kind.Float, stage.asks(GroupKind.List))
+    val floor = stage.on(Kind.Float, recipe.material)
     val buttons = skin.spacing.floats
     val gap = Arrangement.spacedBy(buttons.apart)
     val inside =
-        remember(stage) {
-            skin.spacing.run { stage.copy(room = edge, picture = floatPicture) }
+        remember(floor) {
+            skin.spacing.run { floor.copy(room = edge, picture = floatPicture) }
         }
     FlowRow(Modifier, gap, gap) {
         for (group in groups) {
             key(group.id) {
-                if (group is Toolbar) Pieces(group, page, buttons, stage)
+                if (group is Toolbar) Pieces(group, buttons, stage)
                 else {
                     // The page gets no touch through it (P6.5).
                     Column(Modifier.surface(recipe, stage.appearance).pointerInput(Unit) {}) {
                         for (at in group.elements.indices) {
-                            ElementView(group, at, Context(GroupKind.List, surface), inside)
+                            ElementView(group, at, inside.asks(GroupKind.List), inside)
                         }
                     }
                 }
@@ -288,7 +284,7 @@ internal fun Floats(screens: List<Screen>, stage: Stage, margin: Dp, tabs: Mutab
                     Column {
                         for (screen in screens) {
                             val attached = screen.floats.any { it !is Toolbar }
-                            screen.navigation?.let { Strip(it, floor, own, attached) }
+                            screen.navigation?.let { Strip(it, floor, attached) }
                         }
                     }
                 }

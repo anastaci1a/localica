@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
-import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 
@@ -119,7 +118,6 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
                             Modifier.fade(null, room::top, bottom, list)
                         }
                     },
-                    surface = thing.surface,
                     content = screen.content - listOfNotNull(last),
                     first = title == null,
                     last = last == null,
@@ -158,7 +156,7 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
                         {
                             for (at in last.elements.indices) {
                                 key(last.elements[at].id) {
-                                    val place = Context(GroupKind.Toolbar, thing.surface)
+                                    val place = stage.asks(GroupKind.Toolbar)
                                     ElementView(last, at, place, stage)
                                 }
                             }

@@ -85,10 +85,9 @@ fun Renderer(
     val screens = outer.dropLast(1) + shown
     val over = stage.over(scrolls = { true })
     val (above, top) = List(2) { stage.over() }
-    val page = skin.materials.content
-    val sheet = (shown.opens as? Sheet)?.let { Opened(Kind.Sheet, it.shows, page, skin) }
+    val sheet = (shown.opens as? Sheet)?.let { Opened(Kind.Sheet, it.shows, Kind.Page, skin) }
     val small = (sheet?.shows ?: shown).opens as? Dialog
-    val dialog = small?.let { Opened(Kind.Dialog, it.shows, sheet?.surface ?: page, skin) }
+    val dialog = small?.let { Opened(Kind.Dialog, it.shows, sheet?.kind ?: Kind.Page, skin) }
     val innermost = dialog ?: sheet
     val open = menu?.under(innermost?.let { listOf(it.shows) } ?: screens, stage.live)
     SideEffect { menu = open }
@@ -106,7 +105,7 @@ fun Renderer(
         }
     }
     val margin = skin.spacing.margin(screens)
-    val floor = innermost?.surface ?: page
+    val floor = innermost?.kind ?: Kind.Page
     val chain = chain(pages, stage, back)
     Box {
         Box(Modifier.recorded(top.appearance.behind)) {
@@ -197,7 +196,7 @@ private fun Noticed(
         Screen(id, title, content = listOfNotNull(ElementList(id, listOf(words)), button))
     }
     val shown = screen?.let {
-        Opened(Kind.Notice, it, skin.materials.content, skin, sides = margin)
+        Opened(Kind.Notice, it, Kind.Page, skin, sides = margin)
     }
     // First read in the layout, for before that the bar has no height.
     val lift by remember { lazy { Animatable(bar.value, Dp.VectorConverter) } }

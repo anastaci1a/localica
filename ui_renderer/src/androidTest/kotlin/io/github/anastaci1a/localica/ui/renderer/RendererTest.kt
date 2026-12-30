@@ -1001,7 +1001,7 @@ class BarsTest : Shown() {
         compose.setContent {
             val look = Appearance(Tone.Light, solid = false, rememberGraphicsLayer())
             val page = GlassSkin.materials.content
-            val context = Context(GroupKind.List, page)
+            val context = Context(GroupKind.List, Kind.Page)
             val thumb = GlassSkin.recipe(Kind.SliderThumb, context).material
             val touch = Modifier.indication(source, thumb?.touch(look.copy(tone = tone)))
             Box(with(page) { Modifier.rest(RectangleShape, null, look) }.graphicsLayer()) {

@@ -151,7 +151,7 @@ private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs,
 private val first = Hanging(stacked = false)
 private val second = Hanging(stacked = true)
 
-private fun hanging(over: Material) = if (over is Hanging) second else first
+private fun hanging(on: Kind) = if (on == Kind.Menu) second else first
 
 /** The title of a submenu, which has a line below it. */
 private object Titled : Material by second {
@@ -219,7 +219,7 @@ private fun picture(recipe: Recipe, context: Context) =
         shape =
             when {
                 context.tile -> tilePicture
-                context.surface == list -> floatPicture
+                context.on == Kind.Float && context.container == GroupKind.List -> floatPicture
                 else -> recipe.shape
             },
         fill = pictureLine,
@@ -246,10 +246,10 @@ private fun button(recipe: Recipe, context: Context): Recipe {
 private fun action(recipe: Recipe, context: Context): Recipe {
     val fill = if (context.enabled) recipe.fill else offFill
     return when {
-        context.surface is Hanging ->
+        context.on == Kind.Menu ->
             if (context.selected) hanging(recipe.copy(Titled), titled, Plain.text.heading)
             else hanging(recipe, item)
-        context.surface == list ->
+        context.on == Kind.Float && context.container == GroupKind.List ->
             recipe.copy(
                 parts =
                     recipe.parts?.run {
@@ -260,8 +260,8 @@ private fun action(recipe: Recipe, context: Context): Recipe {
                     }
             )
         context.container != GroupKind.Toolbar -> recipe
-        context.surface == Floating -> button(recipe, context)
-        context.surface != GlassSkin.materials.content ->
+        context.on == Kind.Float -> button(recipe, context)
+        context.on != Kind.Page ->
             recipe.copy(
                 AlertButton,
                 fill = fill,
@@ -387,7 +387,7 @@ private data class Below(private val window: Window, private val scale: Float) :
 
 /** What a screen with sections looks like, and a section on it. */
 private fun section(recipe: Recipe, kind: Kind, context: Context): Recipe {
-    val onPage = context.surface == Paper
+    val onPage = context.on == Kind.Page
     return when (kind) {
         Kind.Page -> recipe.copy(fill = Shade(gray, Color.Black))
         Kind.Sheet -> recipe.copy(sheetOfBlocks)
@@ -559,7 +559,7 @@ object GlassSkin : Skin by Plain {
             // The buttons of the header are glass, which shows only what lies behind the bar.
             Kind.Bar -> if (tabs) recipe.copy(shape = CircleShape) else recipe.copy(material = null)
             Kind.Float -> if (context.container == GroupKind.List) recipe.copy(list) else recipe
-            Kind.Menu -> recipe.copy(hanging(context.surface))
+            Kind.Menu -> recipe.copy(hanging(context.on))
             Kind.SubmenuMark -> recipe.copy(fill = recipe(Kind.Action, context).parts?.title?.color)
             Kind.Picture -> picture(recipe, context)
             Kind.Dialog ->

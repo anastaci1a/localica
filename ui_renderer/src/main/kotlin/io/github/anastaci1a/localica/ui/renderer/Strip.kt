@@ -29,9 +29,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
-import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.spec.Group
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Pick
@@ -40,11 +38,11 @@ import io.github.anastaci1a.localica.ui.spec.Tapped
 import kotlin.math.abs
 
 /**
- * A toolbar or a tab bar on [surface]. What does not fit continues on the next line, but not in a
- * bar that floats. Tabs share the width. A list may be [attached] above them.
+ * A toolbar or a tab bar. What does not fit continues on the next line, but not in a bar that
+ * floats. Tabs share the width. A list may be [attached] above them.
  */
 @Composable
-internal fun Strip(group: Group, surface: Material, stage: Stage, attached: Boolean = false) {
+internal fun Strip(group: Group, stage: Stage, attached: Boolean = false) {
     val spacing = stage.skin.spacing
     val tabs = spacing.tabs.takeIf { group is TabBar }
     val gap = Arrangement.spacedBy(tabs?.gap ?: spacing.gap)
@@ -59,7 +57,7 @@ internal fun Strip(group: Group, surface: Material, stage: Stage, attached: Bool
                 val id = group.elements[at].id
                 val lies = share.onPlaced { boxes[id] = it.boundsInParent() }
                 Box(lies, propagateMinConstraints = true) {
-                    ElementView(group, at, Context(kind, surface), stage)
+                    ElementView(group, at, stage.asks(kind), stage)
                 }
             }
         }
