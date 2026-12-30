@@ -184,7 +184,7 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
         }
         val whole = page.measure(if (cuts) free.offset(vertical = -ends) else free)
         val tall = if (cuts) whole.height + ends else whole.height
-        layout(whole.width, tall) {
+        layout(constraints.maxWidth, tall) {
             whole.place(0, if (cuts) above.height else 0)
             above.place(0, 0)
             below.place(0, tall - below.height)

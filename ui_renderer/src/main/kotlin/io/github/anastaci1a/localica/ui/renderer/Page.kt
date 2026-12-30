@@ -75,8 +75,8 @@ private fun Recipe.piece(at: Int, last: Int) =
 /**
  * The groups in the [content] of [screen] on [surface], as rows or as tiles, scrolled as [list]
  * says: the page, and what scrolls in a sheet, a dialog and a notice. It leaves [room] around them,
- * and [top] comes first. While it [passes], no line in view stays. Its rows may be the [first] or
- * the [last] of a thing.
+ * and [top], if any, comes first. While it [passes], no line in view stays. Its rows may be the
+ * [first] or the [last] of a thing.
  */
 @Composable
 internal fun Page(
@@ -90,7 +90,7 @@ internal fun Page(
     content: List<PageGroup> = screen.content,
     first: Boolean = false,
     last: Boolean = false,
-    top: @Composable () -> Unit = {},
+    top: (@Composable () -> Unit)? = null,
 ) {
     val skin = stage.skin
     // Derived, so a finger on a slider lays the page out only when it changes the number.
@@ -123,7 +123,8 @@ internal fun Page(
         userScrollEnabled = scrolls.value,
     ) {
         // Not the id alone, which in a notice is also that of its words.
-        line(screen.id.value to null, skin) { top() }
+        // An empty line with no room above it would count as scrolled away, and a pull as a scroll.
+        if (top != null) line(screen.id.value to null, skin) { top() }
         for (group in content) {
             Rows(group, surface, own).run {
                 title()

@@ -6,6 +6,7 @@ import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.DragInteraction
@@ -319,6 +320,8 @@ open class Shown {
             CompositionLocalProvider(
                 LocalConfiguration provides phone,
                 LocalLayoutDirection provides direction,
+                // Android's stretch is only drawn, and never idle under a finger.
+                LocalOverscrollFactory provides null,
             ) {
                 Renderer(screen(), skin(), pictures, "Back") { events += it }
             }
@@ -1588,7 +1591,7 @@ class TilesTest : Shown() {
 class OpensTest : Shown() {
     private var open by mutableStateOf<Presentation?>(null)
 
-    private var skin by mutableStateOf(Found(Place.Beside))
+    private var skin by mutableStateOf<Skin>(Found(Place.Beside))
 
     /** Marks what opens and its veil, so that they are found while they close and are not read. */
     private class Found(
@@ -1766,6 +1769,41 @@ class OpensTest : Shown() {
             val ok = bounds("OK")
             val below = minOf(thing().bottom, end) - ok.bottom
             assertEquals((ok.left - thing().left).value, below.value, 1f)
+        }
+    }
+
+    @Test
+    fun aPullAtTheTopMovesNoRowOfAThing() {
+        // The title of a sheet would be room above its first row.
+        skin =
+            object : Skin by skin {
+                override fun recipe(kind: Kind, context: Context) =
+                    defaultRecipe(this, kind, context).run {
+                        copy(parts = parts.takeIf { kind != Kind.Sheet })
+                    }
+            }
+        showOpen()
+        val place = { (bounds("Row 100").top - thing().top).value }
+        for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
+            describe(opened(kind, 40), 60)
+            val before = place()
+            front.performTouchInput { swipeDown(startY = centerY) }
+            nextFrame()
+            assertEquals("$kind", before, place(), 0.1f)
+            describe(null, 60)
+        }
+    }
+
+    @Test
+    fun aThingWithFinalActionsAloneIsAsWideAsOneWithRows() {
+        showOpen()
+        val shows = Screen(Id("alone"), "Alone", content = listOf(buttons(listOf("OK"))))
+        for ((alone, rows) in
+            listOf(Sheet(shows) to opened(), Dialog(shows) to opened(Kind.Dialog))) {
+            open = alone
+            val width = thing().width
+            open = rows
+            assertEquals(thing().width, width)
         }
     }
 
@@ -2157,11 +2195,7 @@ class SheetTest : Shown() {
 
     private fun settle() = repeat(90) { nextFrame() }
 
-    /**
-     * Slides a finger on [words] past the slop and then by each of [steps], in dp. The lift is in
-     * the same touch: while a finger holds a list past its end, Android draws its stretch anew in
-     * every frame, and a test that waits for the last one waits forever.
-     */
+    /** Slides a finger on [words] past the slop and then by each of [steps], in dp. */
     private fun drag(words: String, vararg steps: Int, up: Boolean = false) {
         val start = slop.roundToInt() * steps.first().sign
         touch(words) {
