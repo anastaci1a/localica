@@ -7,18 +7,23 @@ plugins {
 
 android {
     namespace = "io.github.anastaci1a.localica.ui.renderer"
-    testOptions { targetSdk = 36 }
+    testOptions {
+        targetSdk = 36
+        unitTests.isIncludeAndroidResources = true
+    }
+    sourceSets["test"].kotlin.srcDir("src/androidTest/kotlin")
     defaultConfig { testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
 }
+
+configurations.testImplementation { extendsFrom(configurations.androidTestImplementation.get()) }
 
 dependencies {
     api(project(":ui_skin"))
     implementation(libs.androidx.activity)
     implementation(libs.compose.foundation)
-    testImplementation(project(":skin_android"))
-    testImplementation(project(":skin_glass"))
     testImplementation(libs.archunit)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
     androidTestImplementation(project(":skin_android"))
     androidTestImplementation(project(":skin_glass"))
     androidTestImplementation(libs.androidx.espresso)
@@ -26,5 +31,8 @@ dependencies {
     androidTestImplementation(libs.compose.ui.test.manifest)
 }
 
-// PartsTest reads it.
-tasks.withType<Test> { inputs.file("../docs/parts.md") }
+tasks.withType<Test> {
+    // PartsTest reads it.
+    inputs.file("../docs/parts.md")
+    useJUnit { excludeCategories("${android.namespace}.Phone") }
+}

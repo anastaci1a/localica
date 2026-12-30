@@ -101,6 +101,7 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.core.view.WindowCompat
 import androidx.test.espresso.Espresso.pressBack
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.skin.glass.GlassSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -158,6 +159,8 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.experimental.categories.Category
+import org.junit.runner.RunWith
 
 private fun page(vararg elements: Element) =
     Screen(
@@ -299,8 +302,18 @@ internal object Marked : Skin by PlainSkin {
         }
 }
 
+/** The JVM leaves out a test of this category. Each kind says why. */
+interface Phone
+
+/** Robolectric draws no frame. */
+interface Pixels : Phone
+
+/** Compose builds no line ahead of the page in Robolectric. */
+interface LinesAhead : Phone
+
 /** A renderer on the screen, what it reported, and the ways to look at it and touch it. */
-open class Shown {
+@RunWith(AndroidJUnit4::class)
+abstract class Shown {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     protected val events = mutableStateListOf<Event>()
@@ -635,6 +648,7 @@ class BarsTest : Shown() {
 
     /** Needs Android 13, and a phone that does not ask for solid surfaces. */
     @Test
+    @Category(Pixels::class)
     fun theWordsOfTheStatusBarTurnWithTheTitleAndBackAtTheTopAndOnAnotherPage() {
         val black = Shade(Color.Black, Color.Black)
         val skin =
@@ -689,6 +703,7 @@ class BarsTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun theScrollThumbLiesInFrontOfTheHeadersSurfaceOnItsWay() {
         show({ Marked }) { page() }
         fun colorsAfter(way: Dp): Set<Int> {
@@ -701,6 +716,7 @@ class BarsTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun theMarkHasNoSeam() {
         // Only rounding makes a seam, so it takes many, scaled as a held bar is. Their middles lie
         // in the middle of a pixel, and half a step of the GPU, 1/256 of a pixel, beside it.
@@ -737,6 +753,7 @@ class BarsTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun theShadowOfGlassHasNoBands() {
         compose.setContent {
             val behind = rememberGraphicsLayer()
@@ -766,6 +783,7 @@ class BarsTest : Shown() {
 
     /** The colors that the shadow of iOS gives the page 4 and 10 below a lens. */
     @Test
+    @Category(Pixels::class)
     fun theShadowOfAHeldSwitchHasItsHueAndFollowsIt() {
         show({ GlassSkin }) { page(Switch(Id("Switch"), "Switch", false)) }
         val row = compose.onNodeWithText("Switch").fetchSemanticsNode().boundsInRoot
@@ -804,6 +822,7 @@ class BarsTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun aSwitchHasNoHardEdgeInItsLensOnTheWayAndLeavesNothingBehind() {
         compose.setContent {
             val light = Configuration(LocalConfiguration.current)
@@ -917,6 +936,7 @@ class RendererTest : Shown() {
     }
 
     @Test
+    @Category(LinesAhead::class)
     fun aLongListIsAskedOnlyForPlacesNearbyAndForIdsWithoutElements() {
         val named = mutableSetOf<Int>()
         val built = mutableSetOf<Int>()
@@ -1199,6 +1219,7 @@ class RendererTest : Shown() {
     }
 
     @Test
+    @Category(LinesAhead::class)
     fun theScrollThumbTakesThePageToBothEndsAndLeavesTheTapToTheRow() {
         var count by mutableStateOf(0)
         var columns by mutableStateOf(1)
@@ -1499,6 +1520,7 @@ class RendererTest : Shown() {
 
     /** What a lens takes from outside its picture is black. */
     @Test
+    @Category(Pixels::class)
     fun aSwitchIsALensWithoutAnEdgeOfItsPictureOnThePageAndOnGlass() {
         fun list(name: String) = listOf(list(listOf(Switch(Id(name), name, false))))
         val sheet = Sheet(Screen(Id("Sheet"), "Sheet", content = list("On glass")))
@@ -1826,6 +1848,7 @@ class OpensTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun whatOpensKeepsOneRoomAroundItsLettersThatFollowsItsCorner() {
         var screen by mutableStateOf(Screen(Id("none"), "None"))
         show({ skin }) { screen }
@@ -2332,6 +2355,7 @@ class SheetTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun whatScrollsFadesBelowTheEndsOfASheetAndIsCutInADialog() {
         val ink = "\u2588".repeat(4000)
         val solid = Text(Id("solid"), ink)
@@ -2425,6 +2449,7 @@ class GlassMenuTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun aMenuOfTheGlassSkinHidesWhatItGrowsOutOfButNoRow() {
         val content = listOf(toolbar(listOf(owner("Button"))), list(listOf(owner("Row"), choice)))
         val bars = listOf(Toolbar(Id("Bar"), listOf(owner("In the header"))))
@@ -2444,6 +2469,7 @@ class GlassMenuTest : Shown() {
         Screen(Id("page"), "Page", content = listOf(toolbar(listOf(owner("Button")))))
 
     @Test
+    @Category(Pixels::class)
     fun aButtonIsBackWhateverChangesWhileItsMenuFlies() {
         var skin by mutableStateOf<Skin>(unseen)
         var screen by mutableStateOf(button)
@@ -2493,6 +2519,7 @@ class GlassMenuTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun aMenuThatFlewStandsAsOneThatGrew() {
         var skin by mutableStateOf(Menus())
         show({ skin }) { button }
@@ -2519,6 +2546,7 @@ class GlassMenuTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun aNewValueIsWholeWhenTheMenuOfTheGlassSkinHasClosed() {
         show({ unseen }) {
             page(choice.copy(chosen = (events.lastOrNull() as? Chosen)?.place ?: choice.chosen))

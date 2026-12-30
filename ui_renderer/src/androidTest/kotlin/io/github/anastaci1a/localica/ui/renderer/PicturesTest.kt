@@ -34,6 +34,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 /** Nothing fades, so what shows is in its own color at its turn. */
 private object Quick : Skin by Marked {
@@ -105,6 +106,7 @@ class PicturesTest : Shown() {
         }
 
     @Test
+    @Category(Pixels::class)
     fun aPageThatOpensShowsAllFromTheTopOnceNothingInViewIsAwaited() {
         skin = Quick
         nextFrame()
@@ -124,6 +126,7 @@ class PicturesTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun aPageThatMovesOrIsShownAgainHidesNoWords() {
         assertFalse(reads("1"))
         scrollBy(100f)
@@ -138,6 +141,7 @@ class PicturesTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun anotherViewOfThePageOpensAtItsTopAndOneThatWasShownHidesNoWords() {
         skin = Quick
         settle()
@@ -154,6 +158,7 @@ class PicturesTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun aPictureFadesInWithoutMovingAnythingAndIsThereAtOnceWhenItIsKept() {
         // The page no longer waits.
         settle()
@@ -179,6 +184,7 @@ class PicturesTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun aPictureAndTheLightBeforeItHaveRoundCorners() {
         skin =
             object : Skin by PlainSkin {
@@ -192,6 +198,7 @@ class PicturesTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun aLargerPlaceShowsWhatItHasUntilALargerPictureComes() {
         settle()
         come("0", Color.RED, side = 8)
@@ -209,6 +216,7 @@ class PicturesTest : Shown() {
     }
 
     @Test
+    @Category(LinesAhead::class)
     fun aPlaceAsksOnlyWhereTheThumbLandsAndThePicturesThereComeTogether() {
         skin = Quick
         scrollBy(1f)
@@ -232,6 +240,7 @@ class PicturesTest : Shown() {
     }
 
     @Test
+    @Category(Pixels::class)
     fun theLightEndsWhereItsListDoes() {
         skin =
             object : Skin by PlainSkin {

@@ -37,7 +37,7 @@ npx --yes prettier@3.10.1 --check .
 ./gradlew ktfmtCheck detekt lintDebug testDebugUnitTest assembleRelease assembleDebugAndroidTest
 ```
 
-CI does not run the device tests. Run them on a phone or an emulator that `adb` sees, or report that you had none:
+CI does not run the device tests marked `Phone`. Run all on a phone or an emulator that `adb` sees, or report that you had none:
 
 ```sh
 ./gradlew :ui_renderer:connectedDebugAndroidTest
