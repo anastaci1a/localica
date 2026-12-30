@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -113,6 +114,8 @@ internal fun Page(
         modifier.lit(arrival),
         list,
         contentPadding = room,
+        // Cells overlap, so the words of a tile are as far inside its cell as those of a row.
+        horizontalArrangement = Arrangement.spacedBy(stage.tiles.width - stage.room * 2),
         // Or Compose lets what lies in it wait for a scroll that cannot come.
         userScrollEnabled = scrolls.value,
     ) {
@@ -219,7 +222,9 @@ private class Rows(
                 place,
                 lies,
                 Modifier.moves(this, skin).run {
-                    if (group is Section) piece(group, it, follows) else this
+                    if (group is Section) piece(group, it, follows)
+                    else if (tile) padding(horizontal = stage.room - stage.tiles.width / 2)
+                    else this
                 },
                 first && flat && it == 0,
                 last && flat && it == lastIndex,

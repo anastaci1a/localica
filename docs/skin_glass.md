@@ -136,12 +136,14 @@ The [veil at the bars](glass_buttons.md#the-edge-of-the-page) has the color of t
 
 The values are those of Apple's Music, read from iOS 26 and 27 and not seen on a screen. Each corner is a number of its place, not a share of the size.
 
-| What                         | Value                                                   | In Music                 |
-| ---------------------------- | ------------------------------------------------------- | ------------------------ |
-| Corner in a row              | 5                                                       | A song in a list         |
-| Corner in a tile             | 8                                                       | The grid of the library  |
-| Corner on a list that floats | 5.5                                                     | The small player         |
-| Line                         | 1 pixel inside the edge, black @0.1, in dark white @0.1 | The cells of the library |
+| What                         | Value                                                   | In Music                       |
+| ---------------------------- | ------------------------------------------------------- | ------------------------------ |
+| Corner in a row              | 5                                                       | A song in a list               |
+| Corner in a tile             | 8                                                       | The grid of the library        |
+| Corner on a list that floats | 5.5                                                     | The small player               |
+| Between tiles, across        | 10. In a window from 375 wide 12, from 727 on 20        | The grid of the library, in 26 |
+| Between tiles, down          | 20, from the words to the next picture                  | The grid of the library, in 26 |
+| Line                         | 1 pixel inside the edge, black @0.1, in dark white @0.1 | The cells of the library       |
 
 The line also lies on a place that waits, as on a missing cover in Music. Nothing here has a shadow, and neither have rows and tiles there.
 

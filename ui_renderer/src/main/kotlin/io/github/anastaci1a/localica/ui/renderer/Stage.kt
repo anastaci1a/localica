@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Bars
+import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Layout
 import io.github.anastaci1a.localica.ui.skin.Lettering
@@ -72,9 +73,10 @@ import io.github.anastaci1a.localica.ui.spec.Text
 /**
  * What everything on the screen is given. [opens] is told the element whose menu a tap asks for,
  * with its group and place. In a menu it is null: there such an action leads into its submenu or
- * back. [room] is what a page, a bar and the words in a list keep to their sides, [picture] the
- * size of one in a line, and [texts] how a text looks in what opened, and the words of a notice. A
- * [button] is as high as that at least, and has its width to both sides.
+ * back. [room] is what a page, a bar and the words in a list keep to their sides, [tiles] the gap
+ * between two tiles, [picture] the size of one in a line, and [texts] how a text looks in what
+ * opened, and the words of a notice. A [button] is as high as that at least, and has its width to
+ * both sides.
  */
 internal data class Stage(
     val skin: Skin,
@@ -90,6 +92,7 @@ internal data class Stage(
     val arrival: Arrival = Arrival(LazyGridState(), { skin }, { false }),
     private val icons: MutableMap<Icon, Painter> = mutableMapOf(),
     val room: Dp = skin.spacing.edge,
+    val tiles: DpSize,
     val picture: Dp = skin.spacing.picture,
     val texts: Layout? = null,
     val button: DpSize = DpSize(skin.spacing.edge, skin.spacing.touch),
@@ -102,6 +105,12 @@ internal data class Stage(
 
     /** Where each element in view lies, for what opens from it. */
     val places: Map<Id, LayoutCoordinates> = lies
+
+    /** What the words of an element in [place] keep to their sides. */
+    fun side(place: Context): Dp =
+        if (place.container == GroupKind.Toolbar) button.width
+        else if (place.container == GroupKind.TabBar) skin.spacing.tabs.edge
+        else if (place.tile) tiles.width / 2 else room
 
     /** Whether what [state] scrolls or something around that could take a finger now. */
     fun scrolls(state: ScrollableState) =
@@ -259,22 +268,20 @@ internal fun TextStyle.capital(): Dp {
 
 /**
  * The height and the room of [element] inside its box. Its [words] without a room of their own keep
- * [Stage.room] to the sides of a list. Those of the [first] and of the [last] row keep at least the
- * same above and below their letters.
+ * [Stage.room] to the sides of a list, and in a tile half of [Stage.tiles]. Those of the [first]
+ * and of the [last] row keep at least the same above and below their letters.
  */
 @Composable
 internal fun Modifier.room(
     element: Element,
-    container: GroupKind,
+    place: Context,
     stage: Stage,
     words: Lettering,
     first: Boolean = false,
     last: Boolean = false,
 ): Modifier {
     val spacing = stage.skin.spacing
-    val side =
-        if (container == GroupKind.Toolbar) stage.button.width
-        else if (container == GroupKind.TabBar) spacing.tabs.edge else stage.room
+    val side = stage.side(place)
     // A switch and a picture end below the words beside them.
     val low = last && (element is Switch || (element as? Action)?.image is Picture)
     // No finger taps a text, so in what opens it is only as high as its room asks, and what comes
@@ -292,7 +299,8 @@ internal fun Modifier.room(
                     side,
                     if (close) 0.dp else spacing.gap,
                     side,
-                    if (low) stage.room else spacing.gap,
+                    if (low) stage.room
+                    else if (place.tile) stage.tiles.height - spacing.gap else spacing.gap,
                 )
         )
 }

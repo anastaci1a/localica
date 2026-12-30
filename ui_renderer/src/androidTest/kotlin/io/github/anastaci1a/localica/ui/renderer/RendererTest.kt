@@ -91,6 +91,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -1514,6 +1515,37 @@ class RendererTest : Shown() {
         for (node in compose.onAllNodes(read, true).fetchSemanticsNodes()) {
             val layout = node.words()
             assertFalse("${layout.layoutInput.text}", layout.didOverflowHeight)
+        }
+    }
+}
+
+class TilesTest : Shown() {
+    @Test
+    fun tilesAreEquallyWideAsFarApartAsTheSkinSaysAndKeepTheMargin() {
+        val skin =
+            object : Skin by PlainSkin {
+                override val spacing =
+                    PlainSkin.spacing.copy(page = { 20.dp }, tiles = { DpSize(12.dp, 30.dp) })
+            }
+        var columns by mutableStateOf(2)
+        fun words(tile: Int) = "$tile word".repeat(20)
+        val tiles = List(4) { Text(Id("$it"), words(it)) }
+        show({ skin }) {
+            val list = ElementList(Id("tiles"), tiles, columns = Live(slider) { columns })
+            Screen(Id("page"), "Page", content = listOf(list))
+        }
+        val window = compose.onRoot().getUnclippedBoundsInRoot().width
+        for (side in LayoutDirection.entries) for (number in 2..3) {
+            direction = side
+            columns = number
+            val line = List(number) { bounds(words(it)) }.sortedBy { it.left }
+            assertEquals(20f, line.first().left.value, 1f)
+            assertEquals(20f, (window - line.last().right).value, 1f)
+            assertEquals(30f, (bounds(words(number)).top - line.first().bottom).value, 1f)
+            for ((tile, next) in line.zipWithNext()) {
+                assertEquals(12f, (next.left - tile.right).value, 1f)
+                assertEquals(tile.width.value, next.width.value, 1f)
+            }
         }
     }
 }

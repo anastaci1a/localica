@@ -412,6 +412,9 @@ object GlassSkin : Skin by Plain {
             row = 15.dp,
             blocks = 17.5.dp,
             page = { if (it > 402.dp) 20.dp else 16.dp },
+            tiles = {
+                DpSize(if (it < 375.dp) 10.dp else if (it < 727.dp) 12.dp else 20.dp, 20.dp)
+            },
             // The middle of a round end is as far from both edges at every height.
             bottom = { 52.dp - it / 2 },
             tabs =

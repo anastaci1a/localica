@@ -189,12 +189,13 @@ data class Colors(
 
 /**
  * Every size and gap a skin has. No recipe and no screen holds another one. All of a page keeps
- * [page] to the sides of a window of that width. What is so high at its [bottom] keeps that to the
- * sides and from below, and what lies above it has the same sides. A [sheet], [dialog] and [notice]
- * are that wide where the window allows. In a list that floats a picture is [floatPicture] large.
- * The track of a slider leaves its [ends] free, by default as far as the middle of the [thumb]
- * goes. The words in a row of a section keep [row] above and below them. A section keeps [blocks]
- * above it if it has no title, and below it if it has no description.
+ * [page] to the sides of a window of that width, and its tiles are [tiles] apart, across and down,
+ * down at least a [gap]. What is so high at its [bottom] keeps that to the sides and from below,
+ * and what lies above it has the same sides. A [sheet], [dialog] and [notice] are that wide where
+ * the window allows. In a list that floats a picture is [floatPicture] large. The track of a slider
+ * leaves its [ends] free, by default as far as the middle of the [thumb] goes. The words in a row
+ * of a section keep [row] above and below them. A section keeps [blocks] above it if it has no
+ * title, and below it if it has no description.
  */
 data class Spacing(
     val edge: Dp,
@@ -217,6 +218,7 @@ data class Spacing(
     val row: Dp = gap,
     val blocks: Dp = 0.dp,
     val page: (window: Dp) -> Dp = { edge },
+    val tiles: (window: Dp) -> DpSize = { DpSize(page(it), page(it)) },
     val bottom: (height: Dp) -> Dp = { edge },
     val tabs: Tabs = Tabs(edge, gap),
     val header: Buttons = Buttons(touch, edge, edge, gap, apart = 0.dp),

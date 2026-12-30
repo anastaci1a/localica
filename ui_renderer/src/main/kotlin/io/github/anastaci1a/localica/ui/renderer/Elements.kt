@@ -165,7 +165,7 @@ internal fun ElementView(
             .answers(element, touch, place.container, stage.onEvent) {
                 stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
             }
-            .room(element, place.container, stage, parts.title, first = first, last = last)
+            .room(element, place, stage, parts.title, first = first, last = last)
     val more = if (place.container == GroupKind.Section) skin.spacing.run { row - gap } else 0.dp
     val words = Modifier.padding(vertical = more)
     if (parts.flow == Flow.Stack) {
