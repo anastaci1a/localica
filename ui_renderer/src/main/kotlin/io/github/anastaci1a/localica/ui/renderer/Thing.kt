@@ -90,7 +90,8 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
             first = title == null,
             last = last == null,
         )
-        if (last != null)
+        if (last != null) {
+            val scroll = rememberScrollState()
             Layout(
                 {
                     for (at in last.elements.indices) {
@@ -100,8 +101,9 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
                     }
                 },
                 // A button at the bottom corner is as far from below as from the side (P2.9).
-                Modifier.verticalScroll(rememberScrollState()).padding(edge),
+                Modifier.verticalScroll(scroll, enabled = stage.scrolls(scroll)).padding(edge),
                 Finals(skin.spacing.gap),
             )
+        }
     }
 }

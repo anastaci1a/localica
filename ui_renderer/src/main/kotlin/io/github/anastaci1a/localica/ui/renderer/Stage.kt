@@ -6,6 +6,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
@@ -89,12 +90,18 @@ internal data class Stage(
     val texts: Layout? = null,
     val button: DpSize = DpSize(skin.spacing.edge, skin.spacing.touch),
     val opens: ((Element, Id, Int) -> Unit)?,
+    /** Whether something around could take a finger now (P6.4). */
+    val scrolls: () -> Boolean = { false },
 ) {
     /** The value of each control that a finger has, and only as long as it has it (P3.3). */
     val live: Map<Id, Float> = held
 
     /** Where each element in view lies, for what opens from it. */
     val places: Map<Id, LayoutCoordinates> = lies
+
+    /** Whether what [state] scrolls or something around that could take a finger now. */
+    fun scrolls(state: ScrollableState) =
+        state.canScrollForward || state.canScrollBackward || scrolls()
 
     /** A finger that gives the control [id] its [value], which [onEnd] still finds in [live]. */
     fun finger(
@@ -139,9 +146,11 @@ internal data class Stage(
 
 /** This stage for a surface that lies over what is [recorded] in a layer of its own. */
 @Composable
-internal fun Stage.over(): Stage {
+internal fun Stage.over(scrolls: () -> Boolean = this.scrolls): Stage {
     val behind = rememberGraphicsLayer()
-    return remember(this) { copy(appearance = appearance.copy(behind = behind)) }
+    return remember(this) {
+        copy(appearance = appearance.copy(behind = behind), scrolls = scrolls)
+    }
 }
 
 /** This stage for what has a [tone] of its own, or keeps another [room] to its sides. */

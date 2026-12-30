@@ -259,7 +259,7 @@ private fun Noticed(
     val sent by rememberUpdatedState { notice?.let { stage.onEvent(Dismissed(it.id)) } }
     val held =
         if (notice == null) measured else measured.slides(slide, skin.spacing.touch) { sent() }
-    val over = stage.over()
+    val over = stage.over(scrolls = { true })
     // It stands still, and so sees each move of a finger. Compose drops one that nothing sees, and
     // the notice moves with the finger: RendererTest.
     Box(Modifier.pointerInput(Unit) {}) {

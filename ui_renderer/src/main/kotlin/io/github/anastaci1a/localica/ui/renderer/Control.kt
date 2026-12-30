@@ -99,8 +99,9 @@ internal fun Control(element: Element, context: Context, stage: Stage) {
                 .padding((spacing.switch.height - spacing.thumb.height) / 2)
     val source = remember { MutableInteractionSource() }
     val touch =
-        room.pointerInput(context.enabled, direction, spacing) {
-            if (context.enabled) sideways(direction, spacing.thumb.width, source) { finger }
+        room.pointerInput(context.enabled, direction, spacing, stage.scrolls) {
+            if (context.enabled)
+                sideways(direction, spacing.thumb.width, source, stage.scrolls) { finger }
         }
     Box(touch, BiasAlignment(2 * place - 1, 0f)) { Parts(place, source, slides, context, stage) }
 }

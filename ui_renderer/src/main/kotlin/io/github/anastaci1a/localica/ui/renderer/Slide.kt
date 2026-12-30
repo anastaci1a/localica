@@ -45,9 +45,9 @@ internal class Slide {
 }
 
 /**
- * Moves [slide] with the first finger, down or to a side. [onSent] hears that it was let go: fast,
- * in the direction it has come, or slowly, at least as far as [enough] from its place. What lies in
- * it gets a tap, and nothing of a slide.
+ * Moves [slide] with the first finger, from the touch slop on, down or to a side. [onSent] hears
+ * that it was let go: fast, in the direction it has come, or slowly, at least as far as [enough]
+ * from its place. What lies in it gets a tap, and nothing of a slide.
  */
 internal fun Modifier.slides(slide: Slide, enough: Dp, onSent: () -> Unit): Modifier =
     pointerInput(enough) {
@@ -56,6 +56,7 @@ internal fun Modifier.slides(slide: Slide, enough: Dp, onSent: () -> Unit): Modi
             val from = slide.by
             val tracker = VelocityTracker()
             var way = Offset.Zero
+            var start = Offset.Zero
             var across = false
             var held = false
             var taken = false
@@ -73,11 +74,14 @@ internal fun Modifier.slides(slide: Slide, enough: Dp, onSent: () -> Unit): Modi
                     if (!held) {
                         across = abs(way.x) > abs(way.y)
                         // At the slop itself too, or the list in it would start there first.
-                        held = way.getDistance() >= viewConfiguration.touchSlop
+                        val share = viewConfiguration.touchSlop / way.getDistance()
+                        held = share <= 1
+                        start = way * minOf(share, 1f)
                     }
+                    val moved = way - start
                     slide.by =
-                        if (across) from.copy(x = from.x + way.x)
-                        else from.copy(y = maxOf(from.y + way.y, 0f))
+                        if (across) from.copy(x = from.x + moved.x)
+                        else from.copy(y = maxOf(from.y + moved.y, 0f))
                     // Those of every finger, or another one could tap what lies in it. The way up
                     // is left to the list, or the end of a long one is out of reach.
                     if (held && slide.by != Offset.Zero) event.changes.forEach { it.consume() }

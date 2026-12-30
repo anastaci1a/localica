@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.lerp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.spec.Id
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.withSign
@@ -101,13 +102,21 @@ internal fun LazyGridLayoutInfo.aim(place: Float, step: Float): Pair<Int, Int>? 
 
 /**
  * Takes a finger that lands in the box of the thumb of [trail]. A press that something below can
- * use stays there until the finger goes along the bar. See docs/ui_renderer.md.
+ * use stays there until the finger goes along the bar, and for good once a control is [live]. See
+ * docs/ui_renderer.md.
  */
-private suspend fun PointerInputScope.grip(trail: Trail, list: LazyGridState) = awaitEachGesture {
+private suspend fun PointerInputScope.grip(
+    trail: Trail,
+    list: LazyGridState,
+    live: Map<Id, Float>,
+) = awaitEachGesture {
     // After what lies below, so a press that it can use is taken by now.
     val down = awaitFirstDown(requireUnconsumed = false)
     if (!trail.covers(down.position)) return@awaitEachGesture
-    fun hold() = list.layoutInfo.hidden().let { (above, below) -> trail.hold(place(above, below)) }
+    fun hold() {
+        val (above, below) = list.layoutInfo.hidden()
+        trail.hold(place(above, below))
+    }
     // A page that moves takes the press itself, and nothing in it can use it.
     if (!down.isConsumed || list.isScrollInProgress) hold()
     val slop = viewConfiguration.touchSlop
@@ -120,7 +129,7 @@ private suspend fun PointerInputScope.grip(trail: Trail, list: LazyGridState) = 
             if (trail.held) trail.pull(change.positionChange().y)
             // At the slop itself too, or the page would start there first.
             else if (maxOf(abs(x), abs(y)) >= slop) {
-                if (abs(x) > abs(y)) break
+                if (abs(x) > abs(y) || live.isNotEmpty()) break
                 hold()
                 trail.pull(y - slop.withSign(y))
             }
@@ -149,7 +158,7 @@ internal fun ScrollBar(
     var visible by remember { mutableStateOf(false) }
     var touched by remember { mutableStateOf(false) }
     val shown by animateFloatAsState(if (visible) 1f else 0f, motion.move())
-    val tall = list.canScrollForward || list.canScrollBackward
+    val tall = stage.scrolls(list)
     // The finger first, or each arrival of the page under it would compose the bar again.
     val active = tall && (touched && shown > 0f || list.isScrollInProgress)
     LaunchedEffect(active) {
@@ -165,7 +174,7 @@ internal fun ScrollBar(
             }
         }
     LaunchedEffect(trail) { trail.follow(list) }
-    page(watch.pointerInput(trail) { grip(trail, list) })
+    page(watch.pointerInput(trail) { grip(trail, list, stage.live) })
     Box(contentAlignment = Alignment.TopEnd) {
         // A thumb that cannot be seen is not there, so it takes no finger either.
         if (shown > 0f) {

@@ -99,12 +99,22 @@ internal fun Page(
             }
         }
     val arrival = arrival(list, skin, stage.appearance, passes, content)
-    val own = remember(stage, arrival) { stage.copy(arrival = arrival) }
+    val scrolls =
+        remember(list, stage.scrolls) {
+            // Before its first layout a list does not know yet.
+            derivedStateOf { stage.scrolls(list) || list.layoutInfo.totalItemsCount == 0 }
+        }
+    val own =
+        remember(stage, arrival, scrolls) {
+            stage.copy(arrival = arrival, scrolls = scrolls::value)
+        }
     LazyVerticalGrid(
         GridCells.Fixed(columns),
         modifier.lit(arrival),
         list,
         contentPadding = room,
+        // Or Compose lets what lies in it wait for a scroll that cannot come.
+        userScrollEnabled = scrolls.value,
     ) {
         // Not the id alone, which in a notice is also that of its words.
         line(screen.id.value to null, skin) { top() }

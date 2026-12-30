@@ -45,7 +45,7 @@ A spring is given by its damping and its response in seconds. M is the shorter s
 | A switch crosses   | On 1 and 0.3                                                                                              | 2.16.8 |
 | Its track          | Gets its color on 1 and 0.68, and loses it on 1 and 0.4                                                   | 2.16.8 |
 
-A tap on a switch runs the same way as a hold, only shorter: it becomes glass at the touch, and a pill again when the finger is gone, but not before the shortest time is over. [`LensTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/LensTest.kt) holds the code to the times that the model computes for a tap.
+A tap on a switch runs the same way as a hold, only shorter: it becomes glass when the switch [has the finger](ui_renderer.md#purpose), and a pill again when the finger is gone, but not before the shortest time is over. [`LensTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/LensTest.kt) holds the code to the times that the model computes for a tap.
 
 ### The stretch
 
@@ -151,7 +151,7 @@ These depart from iOS. The first three hold in every skin, by decision of the ow
 - A control that is switched off fades color by color, not as one picture (2.15.9). So the track shows a little through the thumb.
 - A slider has no marks for its steps and no pictures at its ends (2.15.7).
 - A held thumb is under the finger at once, where Apple's switch flips after 25 of travel (2.16.6).
-- In a list a thumb becomes glass at the touch, not after 0.15 s (2.16.1).
+- Where something can scroll, a thumb becomes glass after 0.1 s or a movement sideways, not after 0.15 s (2.16.1).
 - The track of a switch changes its color as a whole, not along a strip that moves with the thumb (G98).
 - A switch stretches with the numbers of a slider. Its own are 2020 for 2000, and 0.894 and 1.102 for its limits (2.16.5).
 - A slider does not stretch past its ends, is not thrown, and does not cling to its steps (2.16.11 to 2.16.13).

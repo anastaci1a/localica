@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import android.content.res.Configuration
+import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.IndicationNodeFactory
@@ -209,6 +210,29 @@ private fun SemanticsNode.words() = buildList {
 }
     .single()
 
+/** Keeps what the material of a thing is told. */
+private data class Heard(val told: MutableList<Interaction>) : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode =
+        object : Modifier.Node() {
+            override fun onAttach() {
+                coroutineScope.launch { interactionSource.interactions.collect(told::add) }
+            }
+        }
+}
+
+/** Keeps in [heard] what each thing of one [kind] is told. */
+private class Hearing(val kind: Kind, val heard: MutableList<Interaction>) : Skin by PlainSkin {
+    private val hears =
+        object : Material by PlainSkin.materials.content {
+            override fun touch(appearance: Appearance) = Heard(heard)
+        }
+
+    override fun recipe(kind: Kind, context: Context) =
+        PlainSkin.recipe(kind, context).let {
+            if (kind == this.kind) it.copy(material = hears) else it
+        }
+}
+
 /** Puts a finger on the control, near its end. */
 private fun TouchInjectionScope.land() = down(percentOffset(1f, 0.7f) - Offset(24.dp.toPx(), 0f))
 
@@ -305,6 +329,13 @@ open class Shown {
     protected fun touch(words: String, act: TouchInjectionScope.() -> Unit) {
         compose.onNodeWithText(words).performTouchInput(act)
     }
+
+    /** The way in dp from which on a finger moves something. */
+    protected val slop
+        get() =
+            compose.density.run {
+                ViewConfiguration.get(compose.activity).scaledTouchSlop.toDp().value
+            }
 
     /** Draws once more. Before that, what a finger just changed has to reach Compose. */
     protected fun nextFrame() {
@@ -605,6 +636,30 @@ class BarsTest : Shown() {
         waitForBlack(false)
         name = "another page"
         waitForBlack(true)
+    }
+
+    @Test
+    fun theScrollThumbCatchesAPageThatMovesAndLeavesItTheRestOfTheEdge() {
+        val rows = list(actions(0..99))
+        show({ Marked }) { Screen(Id("page"), "Page", content = listOf(rows)) }
+        compose.mainClock.autoAdvance = false
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY) }
+        repeat(4) { nextFrame() }
+        val caught = barAt()
+        bar.performTouchInput {
+            down(center)
+            move(0, 5)
+        }
+        nextFrame()
+        assertEquals(caught + 5, barAt(), 1f)
+        bar.performTouchInput {
+            up()
+            down(center - Offset(44.dp.toPx(), 0f))
+            move(0, 60)
+        }
+        nextFrame()
+        assertTrue(barAt() < caught + 5)
+        bar.performTouchInput { up() }
     }
 
     @Test
@@ -958,32 +1013,41 @@ class RendererTest : Shown() {
     }
 
     @Test
-    fun aControlAnswersAtOnceAndLeavesASteepFingerToThePage() {
-        var control by mutableStateOf<Element>(slider)
+    fun aControlWaitsForARestAndLeavesASteepFingerToThePage() {
+        val steps = slider.copy(sort = Sort.Value, steps = 4)
+        var control by mutableStateOf<Element>(steps)
         show { page(control, Following(Live(slider) { Text(Id("text"), "At $it") })) }
-        touch("Slider") {
-            land()
-            up()
-        }
-        val switch = Switch(Id("Switch"), "Switch", false)
-        for (element in listOf(slider, slider.copy(sort = Sort.Value, steps = 4), switch)) {
+        for (element in listOf(steps, Switch(Id("Switch"), "Switch", false))) {
             control = element
-            scrollTo(0)
             val before = bounds("Row 0").top
-            compose.mainClock.autoAdvance = false
-            touch(element.label) { land() }
-            nextFrame()
-            val value = if (element in listOf(slider, switch)) 0.5f else 1f
-            compose.onNodeWithText("At $value").assertExists()
-            compose.mainClock.autoAdvance = true
-            touch(element.label) {
-                // As far as the page needs to start, and hardly less sideways.
-                viewConfiguration.touchSlop.let { moveBy(Offset(it - 1, -it)) }
-                move(200, -90)
+            // The second is slow: when the time is up, it has come half as far as the page needs.
+            for (time in listOf(16L, 40L)) {
+                fun TouchInjectionScope.climb() {
+                    val quarter = viewConfiguration.touchSlop / 4
+                    // Hardly less sideways.
+                    moveBy(Offset(quarter - 1, -quarter), time)
+                }
+                touch(element.label) {
+                    land()
+                    repeat(3) { climb() }
+                }
+                compose.onNodeWithText("At 0.5").assertExists()
+                touch(element.label) {
+                    repeat(2) { climb() }
+                    move(200, -90)
+                }
+                assertEquals(before.value - 90 - slop / 4, bounds("Row 0").top.value, 1f)
+                touch(element.label) { up() }
+                scrollTo(0)
             }
-            assertEquals(before.value - 90, bounds("Row 0").top.value, 1f)
-            compose.onNodeWithText("At 0.5").assertExists()
-            touch(element.label) { up() }
+            touch(element.label) {
+                land()
+                moveBy(Offset(0f, -1f), delayMillis = 200)
+            }
+            if (element == steps) compose.onNodeWithText("At 1.0").assertExists()
+            touch(element.label) { move(0, -90) }
+            assertEquals(before, bounds("Row 0").top)
+            touch(element.label) { cancel() }
         }
         assertEquals(emptyList<Event>(), events.toList())
     }
@@ -998,7 +1062,10 @@ class RendererTest : Shown() {
             )
         }
         val before = bounds("Slider").top
-        touch("Slider") { land() }
+        touch("Slider") {
+            land()
+            pull(1)
+        }
         assertTrue(bounds("Slider").top > before + 40.dp)
         compose.onRoot().performTouchInput { up() }
         assertEquals(listOf(Changed(slider.id, 1f)), events.toList())
@@ -1037,7 +1104,7 @@ class RendererTest : Shown() {
             compose.waitForIdle()
             compose.mainClock.autoAdvance = false
             touch("Slider") { down(percentOffset(x(0.8f), 0.7f)) }
-            for (at in listOf(0.8f, 0.6f)) {
+            for (at in listOf(0.7f, 0.6f)) {
                 touch("Slider") { moveTo(percentOffset(x(at), 0.7f)) }
                 nextFrame()
                 assertEquals(bounds("Slider").right.value * x(at), thumb(), 0.5f)
@@ -1074,7 +1141,8 @@ class RendererTest : Shown() {
             tabs("One", Screen(Id("long"), "Long", content = listOf(list)))
         }
         val page = compose.onNode(hasScrollToIndexAction())
-        page.performTouchInput { swipeUp(startY = centerY) }
+        // What fits has nothing to scroll.
+        page.assertDoesNotExist()
         bar.assertDoesNotExist()
         for ((side, number) in LayoutDirection.entries.zip(listOf(4, 1))) {
             direction = side
@@ -1117,30 +1185,6 @@ class RendererTest : Shown() {
             compose.mainClock.autoAdvance = true
             bar.assertDoesNotExist()
         }
-    }
-
-    @Test
-    fun theScrollThumbCatchesAPageThatMovesAndLeavesItTheRestOfTheEdge() {
-        val rows = list(actions(0..99))
-        show({ Marked }) { Screen(Id("page"), "Page", content = listOf(rows)) }
-        compose.mainClock.autoAdvance = false
-        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY) }
-        repeat(4) { nextFrame() }
-        val caught = barAt()
-        bar.performTouchInput {
-            down(center)
-            move(0, 5)
-        }
-        nextFrame()
-        assertEquals(caught + 5, barAt(), 1f)
-        bar.performTouchInput {
-            up()
-            down(center - Offset(44.dp.toPx(), 0f))
-            move(0, 60)
-        }
-        nextFrame()
-        assertTrue(barAt() < caught + 5)
-        bar.performTouchInput { up() }
     }
 
     @Test
@@ -1323,31 +1367,11 @@ class RendererTest : Shown() {
         assertReported(false)
     }
 
-    /** Keeps what the material of a thumb is told. */
-    private data class Heard(val told: MutableList<Interaction>) : IndicationNodeFactory {
-        override fun create(interactionSource: InteractionSource): DelegatableNode =
-            object : Modifier.Node() {
-                override fun onAttach() {
-                    coroutineScope.launch { interactionSource.interactions.collect(told::add) }
-                }
-            }
-    }
-
     @Test
     fun aFingerOnASwitchIsToldToItsThumbAndTheAppIsNot() {
         var on by mutableStateOf(false)
         val heard = mutableListOf<Interaction>()
-        val thumb =
-            object : Material by PlainSkin.materials.content {
-                override fun touch(appearance: Appearance) = Heard(heard)
-            }
-        val skin =
-            object : Skin by PlainSkin {
-                override fun recipe(kind: Kind, context: Context) =
-                    PlainSkin.recipe(kind, context).let {
-                        if (kind == Kind.SwitchThumb) it.copy(material = thumb) else it
-                    }
-            }
+        val skin = Hearing(Kind.SwitchThumb, heard)
         show({ skin }) { page(Switch(Id("Switch"), "Switch", on)) }
         fun told(act: () -> Unit): List<Any> {
             heard.clear()
@@ -2255,11 +2279,12 @@ class NoticeTest : Shown() {
         val rests = at()
         // On the button, on the words, which answer too, and beside both.
         val ways = mapOf(0 to (-1 to 0), -45 to (1 to 0), 32 to (0 to 1))
-        for ((from, to) in ways) for (step in listOf(15, 17)) {
+        for ((from, to) in ways) for (third in listOf(15, 17)) {
+            val step = (third + slop / 3).roundToInt()
             val (x, y) = to
             val way = Offset(x.toFloat(), y.toFloat())
-            val held = slide(*Array(3) { x * step to y * step }, stops = step == 17, from = from)
-            assertEquals(0f, (rests + way * (3f * step) - held).getDistance(), 1f)
+            val held = slide(*Array(3) { x * step to y * step }, stops = third == 17, from = from)
+            assertEquals(0f, (rests + way * (3 * step - slop) - held).getDistance(), 1f)
             touch("Undo") { up() }
             assertEquals(listOf(Dismissed(deleted.id)), events.toList())
             notice = null
@@ -2281,12 +2306,45 @@ class NoticeTest : Shown() {
     }
 
     @Test
+    fun aButtonShowsAtOnceUnlessSomethingCouldTakeItsFinger() {
+        var rows by mutableStateOf(0)
+        val heard = mutableListOf<Interaction>()
+        val skin = Hearing(Kind.Action, heard)
+        val high = action("High").copy(subtitle = "word ".repeat(100))
+        val notice = Notice(Id("Notice"), "Notice", action("Undo"), answers = true)
+        show({ skin }) {
+            val content = listOf(list(listOf(high) + texts(0 until rows)))
+            Screen(Id("page"), "Page", content = content, notice = notice)
+        }
+        fun assertShows(atOnce: Boolean, words: String) {
+            compose.waitForIdle()
+            compose.mainClock.autoAdvance = false
+            heard.clear()
+            touch(words) { down(bottomCenter - Offset(0f, 4.dp.toPx())) }
+            nextFrame()
+            assertEquals(words, atOnce, heard.isNotEmpty())
+            compose.mainClock.autoAdvance = true
+            touch(words) {
+                move(0, -40)
+                up()
+            }
+        }
+        assertShows(true, "High")
+        assertEquals(listOf(Tapped(high.id)), events.toList())
+        assertShows(false, "Notice")
+        assertShows(false, "Undo")
+        rows = 60
+        assertShows(false, "High")
+        assertEquals(1, events.size)
+    }
+
+    @Test
     fun aNoticeComesBackFromAShortSlideAndDoesNotGoUp() {
         showNotice()
         val rests = at()
-        assertEquals(5f, (slide(5 to 0) - rests).x, 1f)
+        assertEquals(rests, slide(5 to 0))
         touch("Undo") { cancel() }
-        assertEquals(40f, (slide(20 to 0, 20 to 0) - rests).x, 1f)
+        assertEquals(40 - slop, (slide(20 to 0, 20 to 0) - rests).x, 1f)
         touch("Undo") { up() }
         slide(60 to 0, -9 to 0, stops = false)
         touch("Undo") { up() }

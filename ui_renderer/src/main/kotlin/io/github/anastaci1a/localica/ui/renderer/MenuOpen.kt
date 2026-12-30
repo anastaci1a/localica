@@ -175,7 +175,7 @@ private fun Rows(menu: Opened, back: String, stage: Stage, modifier: Modifier) {
             .widthIn(room.start, room.endInclusive)
             .width(IntrinsicSize.Max)
             .heightIn(max = lies.most)
-            .verticalScroll(scroll)
+            .verticalScroll(scroll, enabled = stage.scrolls(scroll))
     // What is left free at the ends takes the place of the room there.
     val flush = lies.ends == 0.dp
     Column(rows.padding(vertical = lies.ends)) {
