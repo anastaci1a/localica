@@ -58,13 +58,12 @@ private val solid =
 
 /**
  * Glass of any size and any shape with equal corners at an end. It is solid where the phone asks
- * for that or is too old. What floats and what opens have one each, because a recipe tells the two
- * apart. Under a finger it does what [answer] says for its size in dp, or nothing, and what lies on
- * it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu comes [from] the
- * box of its button, and is [less] of its size smaller under its submenu. A fill is its tint, and
- * [ground] its color where it is solid. Its edge has the soft corners of iOS, while its shape cuts
- * what lies on it round: Android cuts to a path only with a mask, anew in every frame. A menu may
- * be [flying].
+ * for that or is too old. Under a finger it does what [answer] says for its size in dp, or nothing,
+ * and what lies on it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu
+ * comes [from] the box of its button, and is [less] of its size smaller under its submenu. A fill
+ * is its tint, and [ground] its color where it is solid. Its edge has the soft corners of iOS,
+ * while its shape cuts what lies on it round: Android cuts to a path only with a mask, anew in
+ * every frame. A menu may be [flying].
  */
 internal open class Glass(
     private val answer: ((Size) -> Answer)?,
@@ -99,7 +98,7 @@ internal object Floating : Glass(::swells, onGlass) {
 }
 
 /** A block of rows on a sheet. It darkens the glass, and has its fill where that is solid. */
-internal object Sunken : Material by plain {
+internal object Sunken : Material {
     private val shade = Shade(Color.Black.copy(alpha = 0.06f), Color.White.copy(alpha = 0.06f))
 
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
@@ -110,7 +109,7 @@ internal object Sunken : Material by plain {
 }
 
 /** What a tab lies on. It is no glass and does not dim, because the [Mark] answers the finger. */
-internal object Bare : Material by Floating {
+internal object Bare : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         clip(shape)
 

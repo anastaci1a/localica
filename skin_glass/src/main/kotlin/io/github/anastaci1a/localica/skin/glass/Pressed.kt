@@ -91,7 +91,7 @@ internal val menuRow =
 internal val onGlass = Pressed(goes = tween(durationMillis = 470), light = 0.75f)
 
 /** A flat surface, on which a thing answers as [pressed] says. */
-internal open class Flat(private val pressed: Pressed) : Material by PlainSkin.materials.content {
+internal open class Flat(private val pressed: Pressed) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         with(PlainSkin.materials.content) { rest(shape, fill ?: systemBackground, appearance) }
 

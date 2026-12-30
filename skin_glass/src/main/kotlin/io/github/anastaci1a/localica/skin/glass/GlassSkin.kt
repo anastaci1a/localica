@@ -205,7 +205,6 @@ private val offFill =
     )
 
 // A list that floats, such as a small player. Its rows answer as those of a sheet.
-private val list = Glass(::swells)
 private val listTitle = inter(15.sp, 20.sp, FontWeight.Medium, -0.0156.em)
 private val listRoom = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
 
@@ -311,12 +310,10 @@ private val switchThumb = Shade(Color.White, Color.White.copy(alpha = 0.85f))
 private val sliderThumb = Shade(Color.White, Color.White)
 private val scrollThumb = Shade(Color.Black.copy(alpha = 0.35f), Color.White.copy(alpha = 0.5f))
 
-private val content = PlainSkin.materials.content
-
 /** The pill of a [thumb], in a control of this [tint]. */
-private class Pill(private val thumb: Thumb, private val tint: Shade) : Material by content {
+private class Pill(private val thumb: Thumb, private val tint: Shade) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
-        with(content) { then(Tint(tint)).rest(shape, fill, appearance) }
+        with(PlainSkin.materials.content) { then(Tint(tint)).rest(shape, fill, appearance) }
 
     override fun touch(appearance: Appearance): Indication = Lens(thumb, appearance)
 }
@@ -558,7 +555,8 @@ object GlassSkin : Skin by Plain {
             Kind.Action -> action(recipe, context)
             // The buttons of the header are glass, which shows only what lies behind the bar.
             Kind.Bar -> if (tabs) recipe.copy(shape = CircleShape) else recipe.copy(material = null)
-            Kind.Float -> if (context.container == GroupKind.List) recipe.copy(list) else recipe
+            Kind.Float ->
+                if (context.container == GroupKind.List) recipe.copy(materials.opened) else recipe
             Kind.Menu -> recipe.copy(hanging(context.on))
             Kind.SubmenuMark -> recipe.copy(fill = recipe(Kind.Action, context).parts?.title?.color)
             Kind.Picture -> picture(recipe, context)
