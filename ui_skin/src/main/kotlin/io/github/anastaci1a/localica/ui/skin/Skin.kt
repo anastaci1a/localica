@@ -224,19 +224,22 @@ data class Buttons(
 )
 
 /**
- * How tabs lie in their bar: [inset] from its surface, [gap] apart or that much over each other, at
- * least as high as [least], with [edge] beside their words. Up to [hugged] tabs are at least that
- * wide too, and the bar is as wide as they need; more share the width. A bar that [floats] keeps
- * the margin of the bottom around it. The surface of another one reaches the edges of the window,
- * and only its tabs keep the margin.
+ * How tabs lie in their bar: [inset] from its surface, [gap] apart or that much over each other,
+ * with [edge] beside their words. The surface reaches the edges of the window, and only the tabs
+ * keep the margin.
+ *
+ * A bar that [floats] keeps the margin of the bottom around it. Its tabs are at least as large as
+ * [least], and it is as wide as they need. Or it [fills] its room, by how many tabs there are and
+ * whether a list is attached above it. Then each has its [share] of that room, and they lie evenly.
  */
 data class Tabs(
     val edge: Dp,
     val gap: Dp,
     val inset: Dp = 0.dp,
     val least: DpSize = DpSize.Zero,
-    val hugged: Int = 0,
     val floats: Boolean = false,
+    val fills: (count: Int, attached: Boolean) -> Boolean = { _, _ -> true },
+    val share: (count: Int, room: Dp) -> Dp = { count, room -> room / count },
 )
 
 /**

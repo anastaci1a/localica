@@ -41,9 +41,12 @@ private val feel =
         one = 2500,
     )
 
+// How near it ends, in widths of a tab: less than a pixel.
+private const val REST = 0.0001f
+
 // How it goes after a finger that moves, and how it goes there else.
-private val after = swing<Float>(damping = 0.85f, response = 0.2f)
-private val there = swing<Float>(damping = 0.85f, response = 0.4f)
+private val after = swing(damping = 0.85f, response = 0.2f, rest = REST)
+private val there = swing(damping = 0.85f, response = 0.4f, rest = REST)
 
 // How much larger the lifted mark is on every side, how near its tab it lands, and how much larger
 // the words in it are.
@@ -76,8 +79,9 @@ internal class Marked(
     var held: () -> Boolean,
     override var appearance: Appearance,
 ) : Lifts() {
-    private val place by lazy { Animatable(goal()?.left ?: 0f) }
-    override val moves = Held(this, feel) { place.value }
+    // In widths of its tab, so it goes along when the bar changes its own.
+    private val place by lazy { Animatable(goal()?.run { left / width } ?: 0f) }
+    override val moves = Held(this, feel) { place.value * (goal()?.width ?: 0f) }
     private lateinit var words: GraphicsLayer
     private lateinit var pane: Pane
 
@@ -116,7 +120,8 @@ internal class Marked(
     }
 
     private fun DrawScope.large(goal: Rect) =
-        Rect(Offset(place.value, goal.top), goal.size).inflate(wider.toPx() * moves.lift.value)
+        Rect(Offset(place.value * goal.width, goal.top), goal.size)
+            .inflate(wider.toPx() * moves.lift.value)
 
     /** The words of the tabs lie in the lens. */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -147,19 +152,20 @@ internal class Marked(
                 .collectLatest(moves::hold)
         }
         coroutineScope.launch {
-            snapshotFlow { goal()?.left to held() }
-                .collect { (left, held) ->
-                    if (left == null) return@collect
+            snapshotFlow { goal()?.run { left / width } to held() }
+                .collect { (share, held) ->
+                    if (share == null) return@collect
                     val spring = if (moves.led && held) after else there
                     moves.led = held
-                    coroutineScope.launch(moves.pace()) { place.animateTo(left, spring) }
+                    coroutineScope.launch(moves.pace()) { place.animateTo(share, spring) }
                 }
         }
     }
 
     private fun isFar() =
         goal().let {
-            it != null && abs(place.value - it.left) >= near.value * requireDensity().density
+            it != null &&
+                abs(place.value * it.width - it.left) >= near.value * requireDensity().density
         }
 }
 

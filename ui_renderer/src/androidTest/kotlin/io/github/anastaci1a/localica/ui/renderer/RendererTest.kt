@@ -111,6 +111,7 @@ import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Notice
+import io.github.anastaci1a.localica.ui.spec.PageGroup
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Presentation
 import io.github.anastaci1a.localica.ui.spec.Screen
@@ -344,26 +345,38 @@ class BarsTest : Shown() {
                 }
             )
         var count by mutableStateOf(3)
-        show({ skin }) { tabs("Tab 0", page(), List(count) { "Tab $it" }) }
+        var floats by mutableStateOf(emptyList<PageGroup>())
+        compose.setContent {
+            val inside = Screen(Id("page"), "Page", content = listOf(rows(0..99)), floats = floats)
+            Box(Modifier.requiredWidth(402.dp)) {
+                val shown = tabs("Tab 0", inside, List(count) { "Tab $it" })
+                Renderer(shown, skin, pictures, "Back") {}
+            }
+        }
         scrollTo(60)
         val before = bounds("Row 60")
         skin = GlassSkin
         assertEquals(before.top, bounds("Row 60").top)
         scrollTo(101)
-        val tabs = List(3) { bounds("Tab $it") }
-        assertTrue(bounds("Row 99").bottom <= tabs[0].top - 4.dp)
-        val window = compose.onRoot().getUnclippedBoundsInRoot()
-        for ((at, tab) in tabs.withIndex()) {
-            assertEquals(94f, tab.width.value, 1f)
-            assertEquals(
-                window.width.value / 2 + (at - 1) * 86,
-                (tab.left + tab.right).value / 2,
-                1f,
-            )
+        assertTrue(bounds("Row 99").bottom <= bounds("Tab 0").top - 4.dp)
+        val middle = compose.onRoot().getUnclippedBoundsInRoot().width.value / 2
+        fun assertLie(tabs: Int, above: PageGroup, width: Float, step: Float) {
+            count = tabs
+            floats = listOf(above)
+            for (at in 0 until tabs) {
+                val tab = bounds("Tab $at")
+                assertEquals(width, tab.width.value, 1f)
+                val place = middle + (at - (tabs - 1) / 2f) * step
+                assertEquals(place, (tab.left + tab.right).value / 2, 1f)
+            }
         }
-        count = 4
-        assertEquals(25f, bounds("Tab 0").left.value, 1f)
-        assertEquals(25f, (window.right - bounds("Tab 3").right).value, 1f)
+        // The reading of iOS 26 for this width.
+        val player = ElementList(Id("Player"), listOf(action("Player")))
+        assertLie(3, buttons(listOf("Loose")), width = 94f, step = 86f)
+        assertLie(1, player, width = 352f, step = 0f)
+        assertLie(2, player, width = 176f, step = 176f)
+        assertLie(3, player, width = 124f, step = 114f)
+        assertLie(5, player, width = 77f, step = 68.75f)
         count = 9
         assertEquals(1, compose.onNodeWithText("Tab 8").fetchSemanticsNode().words().lineCount)
     }

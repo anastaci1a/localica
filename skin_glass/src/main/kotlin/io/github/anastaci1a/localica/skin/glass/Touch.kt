@@ -75,9 +75,9 @@ internal val iosColors =
         disabled = weak(alpha = 0.3f),
     )
 
-/** iOS names a spring by its damping and its [response] in seconds. */
-internal fun <T> swing(damping: Float = 1f, response: Float): SpringSpec<T> =
-    spring(damping, (2 * PI.toFloat() / response).pow(2))
+/** iOS names a spring by its damping and [response] in seconds. It ends [rest] from its goal. */
+internal fun <T> swing(damping: Float = 1f, response: Float, rest: T? = null): SpringSpec<T> =
+    spring(damping, (2 * PI.toFloat() / response).pow(2), rest)
 
 // What is left of a scale beyond its limits, and how many times more they reach than what is left.
 private const val LEFT = 0.55f

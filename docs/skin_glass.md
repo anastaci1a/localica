@@ -112,14 +112,15 @@ Two sources, and the second wins where they differ. "Model" is a row of the [mod
 
 The tab bar has these of its own, all from the reading:
 
-| What                | Value                                                                           |
-| ------------------- | ------------------------------------------------------------------------------- |
-| Height, corners     | 62, a capsule                                                                   |
-| Margin              | At least 21 at the sides and the bottom, in the middle: 52 less half the height |
-| Width, up to 3 tabs | 112 + 3w for three, where w is the widest label and at least 54                 |
-| Width, 4 or more    | The whole room between the margins                                              |
-| A tab               | 54 high, w + 40 wide, 4 from the edge, 8 over the next                          |
-| Chosen tab          | A color matrix per tone, met on gray by blending                                |
+| What               | Value                                                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Height, corners    | 62, a capsule                                                                                                                       |
+| Margin             | At least 21 at the sides and the bottom, in the middle: 52 less half the height                                                     |
+| Width              | As its tabs need. The whole room between the margins from 4 tabs on, or with a list above it. Loose buttons change nothing          |
+| A tab              | 54 high, 4 from the edge, w + 40 wide for the widest label w, at least 54, and 8 over the next                                      |
+| One of n that fill | (r + e(n − 2)) / n wide, at least 54 + 2e, evenly over the room r inside the 4. e is 20, or 11 from 5 on. A single one has all of r |
+| The same, tight    | (r − 20) / n + 20 wide, at most 74, if r − 2e − 54n is less than 14(n − 1). In iOS 27 it is not held to 74                          |
+| Chosen tab         | A color matrix per tone, met on gray by blending                                                                                    |
 
 ### The colors
 

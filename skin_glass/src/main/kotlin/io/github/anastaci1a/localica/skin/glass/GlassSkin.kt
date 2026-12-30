@@ -180,6 +180,17 @@ private fun tab(recipe: Recipe, context: Context): Recipe =
             },
     )
 
+// So many tabs have less room at both ends.
+private const val MANY = 5
+
+/** How wide each of [count] tabs is that fill [room]. The source is in docs/skin_glass.md. */
+private fun share(count: Int, room: Dp): Dp {
+    val end = if (count == 1) 0.dp else if (count < MANY) 20.dp else 11.dp
+    val tight = room - end * 2 - 54.dp * count < 14.dp * (count - 1)
+    return if (tight) minOf(54.dp, (room - 20.dp) / count) + 20.dp
+    else maxOf(54.dp + end * 2, (room + end * (count - 2)) / count)
+}
+
 // The colors of a switch and a slider. The source of every value is in docs/glass_controls.md.
 private val switchOn =
     Shade(Color(red = 52, green = 199, blue = 89), Color(red = 48, green = 209, blue = 88))
@@ -259,8 +270,9 @@ object GlassSkin : Skin by Plain {
                     gap = (-8).dp,
                     inset = 4.dp,
                     least = DpSize(94.dp, 54.dp),
-                    hugged = 3,
                     floats = true,
+                    fills = { count, attached -> attached || count > 3 },
+                    share = ::share,
                 ),
             header =
                 Buttons(

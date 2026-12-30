@@ -75,6 +75,8 @@ The mark lies behind the words of all tabs. Under a finger it becomes the same l
 | Stretch          | As a thumb, but for each 2500, and between 0.75 and 1.15         | 2.10.6         |
 | Its spring       | 0.9 and 0.5                                                      | 2.10.6         |
 
+When the bar changes its width, the mark goes along with its tab.
+
 The row of tabs is recorded once, as commands. The bar shows that record in the color of all words, and the lens shows it in the accent. The bar leaves out what the lens covers, so a word that is partly below it has two colors.
 
 The lens lies above the lights of the bar and has none of its own (2.16.4). It shows the bar as it is drawn, with its lights, and what lies behind the bar beyond that. So the bar is drawn once more, only as far as the lens, and then the program runs over the lens.
