@@ -232,15 +232,20 @@ private val sliderTrack = Shade(Color.Black.copy(alpha = 0.1f), Color.White.copy
 private val switchThumb = Shade(Color.White, Color.White.copy(alpha = 0.85f))
 private val sliderThumb = Shade(Color.White, Color.White)
 
-/** The pill of a [thumb]. */
-private open class Pill(private val thumb: Thumb) : Material by PlainSkin.materials.content {
+private val content = PlainSkin.materials.content
+
+/** The pill of a [thumb], in a control of this [tint]. */
+private class Pill(private val thumb: Thumb, private val tint: Shade) : Material by content {
+    override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
+        with(content) { then(Tint(tint)).rest(shape, fill, appearance) }
+
     override fun touch(appearance: Appearance): Indication = Lens(thumb, appearance)
 }
 
-private val pill = Pill(ofSwitch)
+private val pill = Pill(ofSlider, iosColors.accent)
 
 /** The thumb of a slider, whose shadow tells it from a white surface. */
-private object Raised : Pill(ofSlider) {
+private object Raised : Material by pill {
     private val shadow =
         Shadow(radius = 5.dp / SOFTENS, Color.Black, offset = DpOffset(0.dp, 1.dp), alpha = 0.14f)
 
@@ -252,11 +257,12 @@ private object Raised : Pill(ofSlider) {
 private fun control(kind: Kind, context: Context): Recipe {
     val recipe = defaultRecipe(Plain, kind, context.copy(enabled = true))
     val accent = recipe.fill ?: return recipe
+    val tint = if (context.selected) switchOn else iosColors.disabled
     val fill =
         when {
             kind == Kind.SwitchThumb -> switchThumb
             kind == Kind.SliderThumb -> sliderThumb
-            kind == Kind.SwitchTrack -> if (context.selected) switchOn else iosColors.disabled
+            kind == Kind.SwitchTrack -> tint
             context.selected -> accent
             else -> sliderTrack
         }
@@ -264,7 +270,7 @@ private fun control(kind: Kind, context: Context): Recipe {
     return recipe.copy(
         material =
             when (kind.takeIf { context.enabled }) {
-                Kind.SwitchThumb -> pill
+                Kind.SwitchThumb -> Pill(ofSwitch, tint)
                 Kind.SliderThumb -> Raised
                 else -> null
             },

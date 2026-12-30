@@ -680,6 +680,57 @@ class BarsTest : Shown() {
         assertEquals(emptySet<Color>(), bands.toSet() - Color.White)
     }
 
+    /** The colors that the shadow of iOS gives the page 4 and 10 below a lens. */
+    @Test
+    fun theShadowOfAHeldSwitchHasItsHueAndFollowsIt() {
+        var night by mutableStateOf(Configuration.UI_MODE_NIGHT_NO)
+        compose.setContent {
+            val phone = Configuration(LocalConfiguration.current)
+            phone.uiMode = night
+            CompositionLocalProvider(LocalConfiguration provides phone) {
+                Renderer(
+                    page(Switch(Id("Switch"), "Switch", false)),
+                    GlassSkin,
+                    pictures,
+                    "Back",
+                ) {}
+            }
+        }
+        val row = compose.onNodeWithText("Switch").fetchSemanticsNode().boundsInRoot
+        fun below(): List<Color> {
+            nextFrame()
+            compose.mainClock.advanceTimeBy(1000)
+            val pixels = compose.onRoot().captureToImage().toPixelMap()
+            return listOf(4f, 10f).map { far ->
+                val y = row.center.y + (38.33f / 2 + far) * compose.density.density
+                val end = (row.right * 3 / 4).toInt() until row.right.toInt()
+                val colors = end.map { pixels[it, y.toInt()] }
+                colors.maxBy { abs(it.green - colors.last().green) }
+            }
+        }
+        val shades =
+            listOf(0xEDEDED, 0xF7F7F7, 0xEBEFEC, 0xF7F8F7, 0x0D0D10, 0x060607, 0x0C110D, 0x050706)
+        val found =
+            shades.indices.chunked(4).flatMap {
+                compose.mainClock.autoAdvance = false
+                touch("Switch") { down(centerRight - Offset(40.dp.toPx(), 0f)) }
+                val off = below()
+                touch("Switch") { moveBy(Offset(40.dp.toPx(), 0f)) }
+                val all = off + below()
+                touch("Switch") { up() }
+                compose.mainClock.autoAdvance = true
+                compose.waitForIdle()
+                night = Configuration.UI_MODE_NIGHT_YES
+                compose.onRoot().captureToImage()
+                all
+            }
+        for ((shade, color) in shades.map { Color(it) }.zip(found)) {
+            val apart =
+                listOf(color.red - shade.red, color.green - shade.green, color.blue - shade.blue)
+            assertTrue("$found", apart.all { abs(it) < 2.5f / 255 })
+        }
+    }
+
     @Test
     fun backScrollsToTheTopBeforeItLeavesTheScreen() {
         var left = 0

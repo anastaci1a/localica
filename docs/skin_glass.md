@@ -38,7 +38,7 @@ Its six text styles have the [sizes, line heights and weights of iOS](#the-text-
 
 The renderer records [what lies behind](opening.md#what-lies-behind) each surface. The material draws from that:
 
-1. The shadow, in light only. A small program works it out from the outline and lays it below the glass.
+1. The shadow, in light only, but for [a lens](glass_controls.md#clear-glass). A small program works it out from the outline and lays it below the glass.
 2. A blurred copy of the page below the glass and as far around it as that bends and blurs. It has half the size. A lens has none.
 3. The glass itself, by one program at full size. It bends the copy, colors it, lays the tint and the edge light on it and cuts the outline.
 
@@ -273,7 +273,7 @@ Each of these has the plainest value until it is known:
 - The variant is taken as regular (G16), and no corner turns the bend (2.21.8, G104).
 - The app asks for no headroom, so all colors end at white (G12, G18, G87), and glass has the values for that (2.1.13a).
 - The 0.97 also holds in the outer 2 pixels, where iOS lets it fade out. That is at most 8 of 255, mostly below the edge light.
-- Clear glass has no 0.97, and dark no shadow (G15).
+- Clear glass has no 0.97, and in dark only a lens has a shadow (G15).
 - The limit is there for the [gray of a menu](glass_presses.md#what-is-open).
 - It costs a gray up to 17 of 255 in a menu, 12 on other large glass and 3 on a bar. Strong colors lose more.
 - Only glass in a [bar](glass_buttons.md#veil-or-shade) follows what lies below it. All other glass keeps the tone of the phone (G3).

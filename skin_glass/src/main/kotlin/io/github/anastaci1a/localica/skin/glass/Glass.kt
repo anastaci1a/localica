@@ -35,7 +35,6 @@ import androidx.compose.ui.node.Ref
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.roundToIntSize
 import androidx.compose.ui.unit.toOffset
@@ -126,7 +125,7 @@ private const val MIDDLE = 2.625f
 private const val MOST = 3f
 private const val AT_MIDDLE = 5.755008753607619f
 
-// The shorter sides, in dp, between which the blur grows.
+// The shorter sides, in dp, between which the blur and the shadow change.
 private const val LEAST = 48f
 private const val LARGEST = 160f
 
@@ -139,17 +138,9 @@ private const val BLURS = 4f
 private const val SPREAD = 0.75f
 private const val WIDEST = 80f
 
-/**
- * Android's radius for the blur of glass at a [density], in pixels of the copy. The fit is for the
- * smallest glass, and glass that has [grown] to its largest blurs three times as far.
- */
-private fun blur(density: Float, grown: Float): Float {
-    val at = density.coerceIn(2f, MOST)
-    val fitted =
-        if (at < MIDDLE) lerp(start = 5.16559357624602f, AT_MIDDLE, (at - 2) / (MIDDLE - 2))
-        else lerp(AT_MIDDLE, stop = 6.062170952331097f, (at - MIDDLE) / (MOST - MIDDLE))
-    return fitted * (1 + 2 * grown)
-}
+/** How far glass has grown from the smallest to the largest. */
+private fun Rim.grown(density: Float) =
+    ((size.minDimension / density - LEAST) / (LARGEST - LEAST)).coerceIn(0f, 1f)
 
 /**
  * Draws glass in [shape], which may be another one in every frame: its shadow, and over it the
@@ -187,7 +178,13 @@ private fun Modifier.glass(
                 val seen = pane.run { sees(glass, box, at) }.intersect(page)
                 if (seen.isEmpty) return@onDrawWithContent drawContent()
                 val dark = appearance.tone.dark
-                if (dark < 1f) shadow(glass, box, grows, alpha = 1 - dark)
+                if (dark < 1f) {
+                    val large = glass.grown(density)
+                    val alpha =
+                        lerp(start = 0.2f, stop = 0.36f, large) *
+                            lerp(start = 0.5f, stop = 0.25f, large)
+                    shadow(glass, box, Color.Black, alpha * (1 - dark))
+                }
                 val alone = pane.run { recorded(glass, box, at, seen) }
                 fun DrawScope.moved(what: DrawScope.() -> Unit) = placed(origin, grows, what)
                 val all: DrawScope.() -> Unit = {
@@ -237,10 +234,16 @@ internal class Pane(
     private val copy = scope.obtainGraphicsLayer()
     private val whole = scope.obtainGraphicsLayer()
 
+    /**
+     * Android's radius for the blur of [glass], in pixels of the copy. The fit is for the smallest
+     * glass, and the largest blurs three times as far.
+     */
     private fun Density.blur(glass: Rim): Float {
-        val short = glass.size.minDimension / density
-        val grown = ((short - LEAST) / (LARGEST - LEAST)).coerceIn(0f, 1f)
-        return blur(density, grown)
+        val at = density.coerceIn(2f, MOST)
+        val fitted =
+            if (at < MIDDLE) lerp(start = 5.16559357624602f, AT_MIDDLE, (at - 2) / (MIDDLE - 2))
+            else lerp(AT_MIDDLE, stop = 6.062170952331097f, (at - MIDDLE) / (MOST - MIDDLE))
+        return fitted * (1 + 2 * glass.grown(density))
     }
 
     /** What [glass] that is drawn in [box] shows of the window, in which it lies [at] a place. */
@@ -268,8 +271,8 @@ internal class Pane(
     }
 
     /**
-     * Draws a lens of [clear] glass at its [lift] over [content], which is told what it fills. The
-     * words of the lens lie right below that.
+     * Draws a lens of [clear] glass and its shadow at its [lift] over [content], which is told what
+     * it fills. The words of the lens lie right below that.
      */
     fun DrawScope.lens(
         glass: Rim,
@@ -282,6 +285,8 @@ internal class Pane(
         val reach = glass.size.grows(box).run { page * density * maxOf(x, y) }
         val seen = box.inflate(reach).roundToIntRect().toRect()
         whole.alpha = clear.glass(lift)
+        val shade = clear.shadow
+        shadow(glass, box, shade, shade.alpha * whole.alpha, low = 7f, wide = 8f)
         clear.run { Programs.glass.setFloatUniform("clear", high, far, lift, words) }
         Programs.glass.setFloatUniform("page", page)
         shown(glass, box, seen, rows = if (clear.words > 0) 2 else 1) { content(seen) }()
@@ -317,13 +322,14 @@ internal class Pane(
 /**
  * The numbers of a lens of clear glass. It bends what lies behind it so [high] and so [far], and
  * its [words], if it has any, so high. These are shares of its shorter side. Before that all below
- * it bends outward, by [page] in dp at a lift.
+ * it bends outward, by [page] in dp at a lift. Its [shadow] lies around it.
  */
 internal data class Clear(
     val high: Float,
     val far: Float,
     val words: Float = 0f,
     val page: (lift: Float) -> Float = { 0f },
+    val shadow: Color = Color.Black.copy(alpha = 0.1f),
 ) {
     /** How strong the glass is at this [lift]. */
     fun glass(lift: Float) = (SOONER * lift).coerceIn(0f, 1f)
@@ -335,12 +341,25 @@ internal val overBar = Clear(high = 0.1f, far = -0.25f, words = 0.16f, page = { 
 // How much sooner a lens is all glass.
 private const val SOONER = 4
 
+/** The shadow alone, so [low] and up to twice so [wide] around. What casts it lies over it. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun DrawScope.shadow(glass: Rim, box: Rect, grows: Offset, alpha: Float) {
+private fun DrawScope.shadow(
+    glass: Rim,
+    box: Rect,
+    color: Color,
+    alpha: Float,
+    low: Float = 8f,
+    wide: Float = 24f,
+) {
+    val grows = glass.size.grows(box)
     Programs.shadow.outline(glass, box.center, density, grows)
+    Programs.shadow.setFloatUniform("color", color.red, color.green, color.blue, alpha)
+    Programs.shadow.setFloatUniform("low", low)
+    Programs.shadow.setFloatUniform("wide", wide)
     val shadow =
-        box.translate(0f, 8.dp.toPx() * grows.y).inflate(48.dp.toPx() * maxOf(grows.x, grows.y))
-    drawRect(ShaderBrush(Programs.shadow), shadow.topLeft, shadow.size, alpha)
+        box.translate(0f, low * density * grows.y)
+            .inflate(2 * wide * density * maxOf(grows.x, grows.y))
+    drawRect(ShaderBrush(Programs.shadow), shadow.topLeft, shadow.size)
 }
 
 /** What lies below the surfaces of the window, seen [from] a place in it. */
@@ -464,14 +483,16 @@ private const val EDGE =
     }
     """
 
-/** The shadow alone, 8 down and up to 48 around. The glass lies over its middle. */
 private const val SHADOW =
     """
+    uniform float4 color;
+    uniform float low;
+    uniform float wide;
+
     half4 drawn(float2 pixel) {
         float2 at = (pixel - middle) / dp;
-        float shadow = soft(edge(at - float2(0, 8)).z, 24);
-        float large = grown(48, 160);
-        return half4(0, 0, 0, mix(0.2, 0.36, large) * mix(0.5, 0.25, large) * shadow);
+        float shadow = soft(edge(at - float2(0, low)).z, wide);
+        return half4(half3(color.rgb), 1) * color.a * shadow;
     }
     """
 

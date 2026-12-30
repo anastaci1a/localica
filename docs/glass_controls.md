@@ -100,10 +100,14 @@ It is the [one glass](skin_glass.md#how-glass-is-drawn) with these numbers of it
 | Bend of the words               | 0.16 M high, 0.25 M far, growing with the lift                                                                  | 2.3.27 |
 | Outer bend                      | None                                                                                                            | 2.3.5  |
 | Face                            | The color and 0.1 · (1 − its luma) in both tones over a track, and the color alone over the bar                 | 2.3.7  |
-| Shadow                          | None around it while it is lifted                                                                               | 2.16.3 |
+| Shadow                          | 7 down, soft over 8. Around a thumb 0.18 of the color below, around the mark black at 0.1                       | iOS 26 |
 | Shadow inside                   | Black at 0.12, 7 down, a Gaussian of 3, all growing with the lift                                               | 2.3.28 |
 | Edge light, top left            | The gray of what is there 0.3 times and 0.2 more, its color 1.2 times                                           | 2.3.10 |
 | Edge light, bottom right        | Half as strong as on other glass. White in light. In dark the gray 0.5 times and 0.75 more, its color 1.5 times | 2.3.10 |
+
+The shadow is that of iOS 26.6.2, where the model has none (2.16.3). It is the same in light and dark, and comes with the glass. Around a thumb it has the hue of the tint, a quarter of its HSL saturation, and a lightness of 0.45. So it darkens a light page and lightens a dark one.
+
+The tint is the accent for a slider, and for a switch the color of its track, on or off. How opaque it is does not count. `BarsTest` holds the colors below a held switch.
 
 A switch has the glass of a slider, each number by its own M. That is a reading of iOS 26.6.2, which ran its own builder of the glass. The model still says that the lens of a switch bends only outward and splits no colors (2.3.21, 2.3.22, 2.3.26, G99), and is wrong there.
 
@@ -132,7 +136,7 @@ At its edge the colors come apart (2.3.22). The lens as it is by then, with the 
 
 Red and blue so lie 4.5 apart at the top of a thumb and 8.4 at that of the mark. A stretch draws all of this along as a scale, so nothing jumps. That is our own choice too (G86).
 
-The surface on which a control lies draws its lens, last of all. So the lens shows the finished surface: its glass, its lights, the row and the track. No glass sees itself, and neither the row nor the surface cuts the lens.
+The surface on which a control lies draws its lens, last of all. So the lens shows the finished surface: its glass, its lights, the row and the track. No glass sees itself, and neither the row nor the surface cuts the lens or its shadow, which falls on what lies around it too.
 
 For that the surface is drawn once more, only as far as the lens and as commands, not as a picture. It leaves the thumb out, which fades above the lens. Nothing is drawn twice at rest.
 
@@ -157,12 +161,13 @@ These depart from iOS. The first three hold in every skin, by decision of the ow
 - The glass of a switch was read from the code of iOS, not seen on a phone. How Apple draws the inner end of the ring is open.
 - The colors of the edge light of a switch in dark were not read.
 - A thumb has the split, the ring and the bend of iOS 26. iOS 27 has neither of the first two, and bends 0.3 M far.
+- The shadow of a lens is that of iOS 26. iOS 27 has another one, always black.
 - The edge light at the bottom right is as wide as the other. Apple's is 200° and not 90° (2.3.10).
 - Both edge lights fade to 0.3 over their depth as on other glass, not to nothing (2.3.10).
 - The accent does not color the edge light (2.3.10).
 - The colors come apart also where the phone asks for less motion (2.3.31).
-- The lens of the tab bar has no shadow around it (2.3.8).
-- It bends the bar along with the page. That follows from the order of Apple's layers, and was not seen on a phone (2.3.29).
+- How the shadow of a lens comes and goes in iOS was not seen.
+- The lens of the tab bar bends the bar along with the page. That follows from the order of Apple's layers, and was not seen on a phone (2.3.29).
 - It has the edge light of a thumb, not one of its own (2.3.10).
 - It has no shortest time of 0.22 s, so after a very quick tap it may land before it is all glass (2.10.3).
 - Its stretch has one spring, not another one at rest, and its size changes with the lift alone (2.10.5, 2.10.6).

@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
@@ -32,14 +33,20 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.TraversableNode
+import androidx.compose.ui.node.TraversableNode.Companion.TraverseDescendantsAction.CancelTraversal
 import androidx.compose.ui.node.findNearestAncestor
 import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.node.traverseDescendants
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.Shade
+import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sign
 import kotlin.time.Duration.Companion.nanoseconds
@@ -66,6 +73,36 @@ internal data class Lens(private val thumb: Thumb, private val appearance: Appea
         if (appearance.glassy) Lifted(interactionSource, thumb, appearance)
         else object : Modifier.Node() {}
 }
+
+/** Tells the lens around it the [tint] of its control, so that a new one leaves the lens lifted. */
+internal data class Tint(private val tint: Shade) : ModifierNodeElement<Tinted>() {
+    override fun create() = Tinted(tint)
+
+    override fun update(node: Tinted) {
+        node.tint = tint
+    }
+}
+
+internal class Tinted(tint: Shade) : Modifier.Node(), TraversableNode {
+    var tint by mutableStateOf(tint)
+    override val traverseKey = Tinted
+
+    companion object
+}
+
+/** The shadow of a lens that has this tint, of which only the hue and some saturation count. */
+private fun Color.shadow(): Color {
+    val most = maxOf(red, green, blue)
+    val least = minOf(red, green, blue)
+    val middle = (most + least) / 2
+    val strong = COLORED / (1 - abs(2 * middle - 1))
+    fun of(part: Float) = LIGHT + strong * (part - middle)
+    return Color(of(red), of(green), of(blue), alpha = 0.18f)
+}
+
+// The lightness of a shadow, and what a quarter of the saturation is at it.
+private const val LIGHT = 0.45f
+private const val COLORED = 0.225f
 
 /**
  * How a lens moves: [up], [down], and how it [stretches], between two [scales] beyond which it soon
@@ -178,7 +215,12 @@ private class Lifted(
         val grown = if (moves.pace().scaleFactor > 0f) lift else 0f
         val large = lerp(size, thumb.large.toSize(), grown)
         val box = moves.stretched(Rect(size.center - large.center, large), size.width)
-        pane.run { lens(large.pill(), box, thumb.clear, lift, below) }
+        var clear = thumb.clear
+        traverseDescendants(Tinted) {
+            clear = clear.copy(shadow = (it as Tinted).tint.at(appearance.tone).shadow())
+            CancelTraversal
+        }
+        pane.run { lens(large.pill(), box, clear, lift, below) }
         pill.alpha = (1 - lift).coerceIn(0f, 1f)
         placed(box.topLeft, size.grows(box)) { drawLayer(pill) }
     }
