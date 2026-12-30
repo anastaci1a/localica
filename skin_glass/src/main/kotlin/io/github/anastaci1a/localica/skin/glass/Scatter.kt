@@ -14,12 +14,16 @@ internal fun program(text: String) = RuntimeShader(text + SCATTERED)
 
 /**
  * A [gradient] of Android that is see-through. Android scatters its colors, but not how much it
- * covers, so nothing of a black one.
+ * covers, so nothing of a black one. Below half of [fold] it comes again, from there up.
  */
-internal fun scattered(gradient: Shader) =
+internal fun scattered(gradient: Shader, fold: Float = Float.MAX_VALUE) =
     ShaderBrush(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) gradient
-        else Gradients.android.apply { setInputShader("gradient", gradient) }
+        else
+            Gradients.android.apply {
+                setInputShader("gradient", gradient)
+                setFloatUniform("fold", fold)
+            }
     )
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -28,9 +32,10 @@ private object Gradients {
         program(
             """
             uniform shader gradient;
+            uniform float fold;
 
             half4 drawn(float2 pixel) {
-                return gradient.eval(pixel);
+                return gradient.eval(float2(pixel.x, min(pixel.y, fold - pixel.y)));
             }
             """
         )

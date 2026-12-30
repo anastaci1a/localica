@@ -3,7 +3,6 @@ package io.github.anastaci1a.localica.skin.glass
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
-import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Indication
 import androidx.compose.runtime.getValue
@@ -56,11 +55,6 @@ private val solid =
         Color(red = 0.98f, green = 0.98f, blue = 0.98f),
         Color(red = 0.08f, green = 0.08f, blue = 0.08f),
     )
-
-/** Whether a surface is glass: the phone can draw it and does not ask for a solid one. */
-@get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
-internal val Appearance.glassy
-    get() = !solid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 /**
  * Glass of any size and any shape with equal corners at an end. It is solid where the phone asks

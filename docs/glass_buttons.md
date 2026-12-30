@@ -55,16 +55,28 @@ The band is a veil in the page's color, or a shade in black where the page below
 
 Both bars have one rule, and the band at the bottom is the one at the top turned round. The line is where the band has half its strength.
 
-| What               | Value                                                                                        | Model                      |
-| ------------------ | -------------------------------------------------------------------------------------------- | -------------------------- |
-| Color              | The page's at 0.85, or black                                                                 | 2.18.3                     |
-| Edge               | A Gaussian of 18, from 54 inside the line to 54 outside, as a gradient with a stop at each 9 | 2.18.2                     |
-| Line at the top    | 10 above the lower edge of the header                                                        | 2.18.12, 2.18.13           |
-| Line at the bottom | The upper edge of the tab bar, whatever floats above it. Without a tab bar there is no band  | 2.18.10a, 2.18.12, 2.18.15 |
-| It is there        | While the page goes on past the bar, so not at its very top or its very end                  | 2.18.17                    |
-| It comes and goes  | On a spring of 0.35 s without a bounce, of 0.2 s under a finger. A new page has it at once   | 2.18.18                    |
+| What               | Value                                                                                                                   | Model                      |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Color              | The page's at 0.85, or black                                                                                            | 2.18.3                     |
+| Edge               | A Gaussian of 18, from 54 inside the line to 54 outside, as a gradient with a stop at each 9                            | 2.18.2                     |
+| Blur               | Of the page, by 1.25 of the band's strength less 0.25, so by 1 at most, below the color                                 | 2.18.9                     |
+| Line at the top    | 10 above the lower edge of the header                                                                                   | 2.18.12, 2.18.13           |
+| Line at the bottom | The upper edge of the tab bar, whatever floats above it. Without a tab bar there is no band                             | 2.18.10a, 2.18.12, 2.18.15 |
+| It is there        | While the page goes on past the bar, so not at its very top or its very end                                             | 2.18.17                    |
+| It comes and goes  | On a spring of 0.35 s without a bounce, of 0.2 s under a finger. A new page has it at once                              | 2.18.18                    |
+| Fast scrolling     | Takes the blur alone: all of it is there up to 0.3 in a ms and none from 0.6 on, in 16 steps, by the spring of the band | 2.18.19                    |
 
-The band is two rectangles in the drawing of the page, so it needs no pass. In [a sheet](glass_alert.md#a-sheet) it is taken out of the content instead, and its upper line is the lower edge of the title. The page is recorded in a layer of its own below them, so that it can be measured without them.
+The color is two rectangles in the drawing of the page. In [a sheet](glass_alert.md#a-sheet) it is taken out of the content instead, without a blur, and its upper line is the lower edge of the title. The page is recorded in a layer of its own below them, so that it can be blurred, and measured without them.
+
+The blur is [one of the skin](skin_glass.md#a-blur-by-pixel), and the page goes softer pixel by pixel toward the bar. It begins 16 outside the line. With solid surfaces, so also before Android 13, there is none (2.18.10).
+
+What is drawn again goes to 18 outside the line. Android draws the end of a gradient a little late, and a copy that ends before it would show its last row twice.
+
+Both bars share one blur. The strip at the bottom is drawn right below the one at the top, blurred with it, and laid back in its place. Neither reads the other, because both end without a radius. So two bars cost as many passes as one, and a page that is fast, or has no band, costs none.
+
+The speed is that of the finger, or of the page once it flies on. That of a finger is a fifth of its last way and four fifths of the one before, each in its own time.
+
+A scroll by code has none. A finger that stops leaves the blur as it is, because only a page that moves changes it, as in iOS.
 
 ### Veil or shade
 
@@ -85,7 +97,7 @@ Between two limits all stays as it is, so nothing flickers. The rest is the same
 
 | What              | Value                                                                                                | Model           |
 | ----------------- | ---------------------------------------------------------------------------------------------------- | --------------- |
-| Speed             | The veil comes back only while the page moves by less than 0.15 in a ms                              | 2.18.7          |
+| Speed             | The veil comes back only below 0.15 in a ms, by the speed that takes the blur                        | 2.18.7          |
 | Lag               | A new l counts 0.7 and the one before 0.3. 0.35 s after the last frame it counts alone               | 2.18.8          |
 | Way               | A spring of 0.6 s without a bounce. The header of a new page has the right look at its first measure | 2.18.8, 2.18.23 |
 | At first          | The veil, and glass in the tone of the phone. This is our own choice                                 | G85             |
@@ -111,7 +123,6 @@ It relies on Android, and only a phone can show it: `registerFrameCommitCallback
 - The words of the chosen tab have the accent, in the tone of the glass. How iOS fits them to the glass is not known (G54).
 - The status bar has only two looks in Android, and goes from one to the other in 0.12 s. The title takes the 0.6 s of its spring.
 - The status bar has no limits and no measure of its own, as iOS has for a page without a header, because every page has one (2.18.29).
-- The band does not blur the page. In iOS it does, by 1 at most (2.18.9, 2.18.19). That would take about three more passes a frame.
 - The colors of the glass follow its tone, but not l itself, and the shade does not darken them (2.1.16 to 2.1.19, 2.18.25).
 - The brightness is not rounded to 32 steps as in iOS, which is 0.03 at most (2.1.23).
 - The shade of 0.1 for a dark app without a title or a button is left out, because the header always has a title (2.18.6).

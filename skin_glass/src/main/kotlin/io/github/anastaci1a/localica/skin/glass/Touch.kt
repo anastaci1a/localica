@@ -1,5 +1,7 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import android.os.Build
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector
@@ -35,6 +37,7 @@ import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
+import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Colors
 import io.github.anastaci1a.localica.ui.skin.Shade
 import kotlin.math.PI
@@ -49,6 +52,11 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
 // The source of every value here is in docs/skin_glass.md, and of an alert in docs/glass_alert.md.
+
+/** Whether a surface is glass: the phone can draw it and does not ask for a solid one. */
+@get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
+internal val Appearance.glassy
+    get() = !solid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 internal val systemBackground = Shade(Color.White, Color.Black)
 

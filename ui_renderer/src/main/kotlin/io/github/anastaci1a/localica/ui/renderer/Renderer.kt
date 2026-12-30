@@ -39,6 +39,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -90,8 +91,7 @@ fun Renderer(
 ) {
     // The open menu, which the description does not show (P3.1).
     var menu by remember { mutableStateOf<MenuOpen?>(null) }
-    val stage =
-        stage(skin, pictures, onEvent) { owner, group, at -> menu = MenuOpen(owner, group, at) }
+    val stage = stage(skin, pictures, onEvent) { on, group, at -> menu = MenuOpen(on, group, at) }
     val screens = generateSequence(screen) { it.navigation?.inside }.toList()
     val shown = screens.last()
     val over = stage.over(scrolls = { true })
@@ -134,7 +134,8 @@ fun Renderer(
                             CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
                                 ScrollBar(list, trail, stage, room) { fingers ->
                                     val paper = fingers.paper(screens, list, stage, room, tabs)
-                                    Page(shown, list, stage, room, paper, trail::passes) {
+                                    val flown = paper.nestedScroll(trail, trail.flight)
+                                    Page(shown, list, stage, room, flown, trail::passes) {
                                         Large(shown, list, stage, room)
                                     }
                                     Header(shown, list, stage)

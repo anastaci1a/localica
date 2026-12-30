@@ -687,6 +687,66 @@ class BarsTest : Shown() {
         waitForBlack(true)
     }
 
+    /** Needs what the test above needs. */
+    @Test
+    @Category(Pixels::class)
+    fun thePageIsSofterTheNearerItIsToItsBarsAndSharpBetweenThem() {
+        val sharp =
+            object : Skin by GlassSkin {
+                override fun bars(appearance: Appearance) =
+                    GlassSkin.bars(appearance.copy(solid = true))
+            }
+        var skin by mutableStateOf<Skin>(sharp)
+        // Few words, so that the page is bright enough for the veil in both.
+        val words = list(listOf(Text(Id("words"), "Words on\n".repeat(500))))
+        show({ skin }) { tabs("One", Screen(Id("page"), "Page", content = listOf(words))) }
+        scrollBy(2000f)
+        // At an even pixel and at an odd one.
+        val places =
+            List(2) {
+                scrollBy(1f)
+                listOf(sharp, GlassSkin).map {
+                    skin = it
+                    compose.onRoot().captureToImage().toPixelMap()
+                }
+            }
+        val pictures = places.first()
+        // The lines of the two edges, by the title and the tab in their bars.
+        val top = bounds("Page").run { top + bottom } / 2 + 17.dp
+        val low = bounds("One").top - 4.dp
+        fun rows(from: Dp, to: Dp) = with(compose.density) { from.roundToPx() until to.roundToPx() }
+        fun PixelMap.steps(rows: IntRange) = rows.sumOf { y ->
+            (1 until width / 4).sumOf { abs(get(it, y).green - get(it - 1, y).green).toDouble() }
+        }
+        fun left(from: Dp, to: Dp) =
+            pictures.map { it.steps(rows(from, to)) }.let { (before, after) -> after / before }
+        val near = left(top - 24.dp, top)
+        val far = listOf(left(top, top + 16.dp), left(low - 16.dp, low))
+        assertTrue("$near $far", far.all { near < it && it < 1 })
+        val (before, after) =
+            pictures.map { picture ->
+                rows(top + 17.dp, low - 17.dp).map { y ->
+                    List(picture.width / 4) { picture[it, y] }
+                }
+            }
+        assertEquals(before, after)
+        // Where the blur ends it has hardly a radius. A pixel there is that of the page, or of its
+        // copy of half the size, which is scaled up evenly.
+        val ends = rows(top + 6.dp, top + 18.dp) + rows(low - 18.dp, low - 6.dp)
+        for ((page, soft) in places) {
+            fun block(x: Int, y: Int) =
+                List(4) { page[2 * x + it % 2, 2 * y + it / 2].green }.average()
+            fun copy(x: Int, y: Int) =
+                0.75 * block(x / 2, y) + 0.25 * block(x / 2 + x % 2 * 2 - 1, y)
+            for (y in ends) for (x in 2 until page.width / 4) {
+                val own = page[x, y].green.toDouble()
+                val all = listOf(own, copy(x, y / 2), copy(x, y / 2 + y % 2 * 2 - 1))
+                val found = soft[x, y].green.toDouble()
+                assertEquals("$x $y", found.coerceIn(all.min(), all.max()), found, 0.02)
+            }
+        }
+    }
+
     @Test
     fun theScrollThumbCatchesAPageThatMovesAndLeavesItTheRestOfTheEdge() {
         val rows = list(actions(0..99))

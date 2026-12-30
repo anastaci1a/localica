@@ -15,15 +15,16 @@ Eight principles carry everything else. Every rule below follows from one of the
 
 ## P1. The app says what, never how
 
-| No.  | Rule                                                                                                                                                             |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P1.1 | A screen is described as data: what things are, never how they look.                                                                                             |
-| P1.2 | No screen adjusts a single element. A new need becomes a new role that every skin handles.                                                                       |
-| P1.3 | The group decides how its elements look. A button, a menu item, a row and a tab are one thing in different groups.                                               |
-| P1.4 | What looks special is an ordinary kind. The mini player is an accessory of the tab bar and shrinks with it. The song scrubber is a media slider without a thumb. |
-| P1.5 | The UI system contains nothing about music. It can be used by itself before a backend is connected, and by another app.                                          |
-| P1.6 | Every color has a light and a dark value. A screen never mentions either.                                                                                        |
-| P1.7 | Everything a gesture can do is also possible with a screen reader. The renderer adds this by itself.                                                             |
+| No.  | Rule                                                                                                                                                                                                                                                         |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P1.1 | A screen is described as data: what things are, never how they look.                                                                                                                                                                                         |
+| P1.2 | No screen adjusts a single element. A new need becomes a new role that every skin handles.                                                                                                                                                                   |
+| P1.3 | The group decides how its elements look. A button, a menu item, a row and a tab are one thing in different groups.                                                                                                                                           |
+| P1.4 | What looks special is an ordinary kind. The mini player is an accessory of the tab bar and shrinks with it. The song scrubber is a media slider without a thumb.                                                                                             |
+| P1.5 | The UI system contains nothing about music. It can be used by itself before a backend is connected, and by another app.                                                                                                                                      |
+| P1.6 | Every color has a light and a dark value. A screen never mentions either.                                                                                                                                                                                    |
+| P1.7 | Everything a gesture can do is also possible with a screen reader. The renderer adds this by itself.                                                                                                                                                         |
+| P1.8 | An app is written as one for iOS is, on a system that has settled the small things: where something opens, what a touch reaches, how a page passes below a bar. The skin and the rules here settle them. The app never asks for them and cannot change them. |
 
 ## P2. The skin says how, from a few basics
 
@@ -41,6 +42,7 @@ Eight principles carry everything else. Every rule below follows from one of the
 | P2.10 | What is a button looks like one: its words stand in a pill, and text alone is never a button. An icon may stand alone, and so may a link. A row of a list or a menu that can be tapped is no button and stays a row.                                                                              |
 | P2.11 | The color of a button says what it is for. The main action has the accent as its fill, and what opens has at most one such. Any other is a gray pill. One that destroys something is a gray pill with red words, and is never the filled one.                                                     |
 | P2.12 | What a skin does not decide is the same in every skin.                                                                                                                                                                                                                                            |
+| P2.13 | A skin also says how things behave where no rule here does. The glass skin does as iOS 26, read in its code and never guessed (P8.3), and names each departure as our own, with its reason.                                                                                                       |
 
 ## P3. The description wins
 
@@ -78,7 +80,7 @@ Eight principles carry everything else. Every rule below follows from one of the
 | P6.2 | One finger has one owner. The innermost thing that wants its direction gets it. When what scrolls reaches its end, the rest of the movement passes to what lies behind it, as standard scrolling does. A sheet takes it only if its content was at its top when the finger came down. Nothing else changes owner before release. |
 | P6.3 | A thing that is opening or closing keeps its own gestures, on the box of that moment (P5.1). A closing thing takes every tap in it, and does nothing. All outside belongs to what lies below. A menu that flies has its touches where it rests, but its button's go to that while it closes or has hardly left.                  |
 | P6.4 | A finger belongs to what it lies on, at once if nothing else can take it now. Else nothing shows until it moves, rests or lifts. Its first movement decides by direction, after a short distance; a rest or a lift is for what lies below. Rows, buttons and holding (P2.4) never keep it from a scroll.                         |
-| P6.5 | What is wholly covered takes no touch. A visible sliver always does: the clear window carries no spacing of its own.                                                                                                                                                                                                             |
+| P6.5 | What is wholly covered takes no touch. A visible sliver always does: the clear window carries no spacing of its own. What the empty part of a bar keeps from the page is for the skin to say (P2.13).                                                                                                                            |
 | P6.6 | There is no swiping between tabs. Sideways belongs to shelves and sliders.                                                                                                                                                                                                                                                       |
 | P6.7 | A control that can be dragged, such as a slider, keeps a finger from its first answer until the lift. Where something can scroll, it answers to a first movement sideways, a rest or the lift. Its row is not pressed.                                                                                                           |
 | P6.8 | The controls of a dialog answer only once it stands, because what it asks must be seen first.                                                                                                                                                                                                                                    |

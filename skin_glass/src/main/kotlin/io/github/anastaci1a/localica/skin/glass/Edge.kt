@@ -1,8 +1,8 @@
 package io.github.anastaci1a.localica.skin.glass
 
 import android.os.Build
-import android.os.SystemClock
 import android.view.ViewTreeObserver
+import android.view.animation.AnimationUtils
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
@@ -10,6 +10,7 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -19,11 +20,14 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -33,6 +37,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScrollModifierNode
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
@@ -47,7 +52,8 @@ import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Tone
-import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -55,6 +61,9 @@ import kotlinx.coroutines.launch
 // The source of every value here is in docs/glass_buttons.md.
 
 private const val VEIL = 0.85f
+
+// The largest radius of the blur below the veil or the shade.
+private val blurs = 1.dp
 
 // The shade in a light app, and in a dark one below light glass and below dark glass.
 private const val SHADE = 0.25f
@@ -67,18 +76,32 @@ private const val NEW = 0.7f
 // The speed below which the veil comes back, in dp in a millisecond.
 private const val SLOW = 0.15f
 
+// The speed from which the blur gets less, the one from which there is none, and the steps between.
+private const val LESS = 0.3f
+private const val NONE = 0.6f
+private const val STEPS = 16
+
 // How far the line lies inside the bar at the top.
 private val inside = 10.dp
 
-// How far an edge goes to both sides of its line.
+// How far an edge goes to both sides of its line, and how far what it blurs goes outside. The blur
+// ends at 16, but Android draws the end of a gradient a little late.
 private val reach = 54.dp
-
-// How an edge comes and goes, by itself and under a finger.
-private val free = swing<Offset>(response = 0.35f)
-private val touched = swing<Offset>(response = 0.2f)
+private val soft = 18.dp
 
 // How a bar turns with the page.
 private val turns = swing<Float>(response = 0.6f)
+
+/** How much of the largest radius a pixel has where this much of an edge is. */
+internal fun blurred(mask: Float) =
+    lerp(start = -0.25f, stop = 1f, fraction = mask).coerceAtLeast(0f)
+
+/** How much of the blur is there at this [speed], in dp in a millisecond. */
+internal fun remains(speed: Float) =
+    floor((NONE - speed) / (NONE - LESS) * STEPS).coerceIn(0f, STEPS.toFloat()) / STEPS
+
+/** The speed of a finger, from the [new] way between two touches and the one [before]. */
+internal fun smooth(new: Offset, before: Offset) = lerp(before, new, fraction = 0.2f)
 
 /**
  * Whether a page has the [veil] at a bar, not the shade, and whether the glass there is [light].
@@ -230,17 +253,23 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
     private var held = false
 
     // How much is there of the edge at the top, as x, and of the one at the bottom, as y.
-    private val shown =
-        Follows(this, Offset.VectorConverter, ::goal) { if (held) touched else free }
+    private val shown = Follows(this, Offset.VectorConverter, ::goal) { way() }
+
+    // How fast the page moves, in dp in a millisecond. One that code moves counts as still.
+    private var speed by mutableFloatStateOf(0f)
+
+    // How much of the blur the speed leaves.
+    private val left = Follows(this, Float.VectorConverter, { remains(speed) }) { way() }
+
+    // How fast the finger is, its last way in a millisecond, and when the page last moved.
+    private var finger = 0f
+    private var last = Offset.Zero
+    private var then = 0L
 
     // The page without its edges, once it is drawn.
     private var page: GraphicsLayer? = null
     private var frames: ViewTreeObserver.OnPreDrawListener? = null
     private var new = true
-
-    // How far the page has moved since the time [then].
-    private var moved = 0f
-    private var then = 0L
 
     init {
         delegate(
@@ -249,6 +278,8 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
                 val above =
                     edge(now.top() - if (now.page == null) 0.dp else inside, now.bars.header)
                 val below = edge(now.bottom(), now.bars.tabs)
+                val soften =
+                    if (now.page != null && now.bars.appearance.glassy) softened(layer) else null
                 onDrawWithContent {
                     val (top, bottom) = shown.value
                     val edges: DrawScope.() -> Unit = {
@@ -266,6 +297,7 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
                     drawLayer(layer)
                     if (own) return@onDrawWithContent
                     page = layer
+                    if (shown.value != Offset.Zero && left.value > 0) soften?.invoke(this)
                     edges()
                 }
             }
@@ -278,7 +310,13 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
                         available: Offset,
                         source: NestedScrollSource,
                     ): Offset {
-                        moved += consumed.y
+                        val time = AnimationUtils.currentAnimationTimeMillis()
+                        if (source == NestedScrollSource.UserInput) speed = finger
+                        // A flight begins with a step of nothing.
+                        else if (consumed.y != 0f)
+                            speed =
+                                consumed.getDistance() / requireDensity().density / (time - then)
+                        then = time
                         return Offset.Zero
                     }
                 },
@@ -301,10 +339,12 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
         val color = now.page ?: return
         // At once, while the page is as it was drawn.
         coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            val time = SystemClock.uptimeMillis()
-            val slow = abs(moved) < SLOW * requireDensity().density * (time - then)
-            moved = 0f
-            then = time
+            if (!now.scroll.isScrollInProgress) {
+                speed = 0f
+                // What moves the page without a touch, as an aid does, has no speed.
+                finger = 0f
+            }
+            val slow = speed < SLOW
             val bars = now.bars
             val (top, bottom) = if (bars.appearance.solid) Offset.Zero else goal()
             val size = page.size.toSize()
@@ -327,6 +367,14 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
         bounds: IntSize,
     ) {
         held = pointerEvent.changes.any { it.pressed }
+        // Compose may tell the last way of a finger only after its lift.
+        if (pass != PointerEventPass.Initial || !held) return
+        val change = pointerEvent.changes.first()
+        // A touch that is new has no time before it.
+        val time = (change.uptimeMillis - change.previousUptimeMillis).coerceAtLeast(1)
+        val new = change.positionChangeIgnoreConsumed() / time.toFloat()
+        finger = smooth(new, last).getDistance() / requireDensity().density
+        last = new
     }
 
     override fun onCancelPointerInput() {
@@ -335,10 +383,15 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
 
     override fun onDetach() {
         shown.end()
+        left.end()
+        speed = 0f
         page = null
         requireView().viewTreeObserver.removeOnPreDrawListener(frames)
         new = true
     }
+
+    /** How an edge and its blur come and go, by themselves and under a finger. */
+    private fun <T> way() = swing<T>(response = if (held) 0.2f else 0.35f)
 
     private fun goal(): Offset {
         val scroll = now.scroll
@@ -346,6 +399,43 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
             if (scroll.canScrollBackward && now.top() > 0.dp) 1f else 0f,
             if (scroll.canScrollForward && now.bottom() > 0.dp) 1f else 0f,
         )
+    }
+
+    /**
+     * The blur of the [page] at both bars. It is worked out as one picture, the strip at the top
+     * with the one at the bottom right below it.
+     */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun CacheDrawScope.softened(page: GraphicsLayer): DrawScope.() -> Unit {
+        val top = now.top() - inside
+        val bottom = now.bottom()
+        // Even, or the copy of half the size would not begin at a whole pixel of it.
+        fun high(line: Dp) = 2 * ceil((line + soft).toPx() / 2)
+        val cut = high(top)
+        val all = Size(size.width, cut + high(bottom))
+        val down = size.height - all.height
+        val from = Offset(0f, (top - reach).toPx())
+        val to = Offset(0f, (top + reach).toPx())
+        val radius =
+            scattered(LinearGradientShader(from, to, radii), all.height + (top - bottom).toPx())
+        val blur =
+            blur(all, blurs, radius) {
+                fun strip(share: Float) =
+                    drawRect(Color.Black, alpha = share, blendMode = BlendMode.DstIn)
+                clipRect(bottom = cut) {
+                    drawLayer(page)
+                    strip(shown.value.x)
+                }
+                clipRect(top = cut) {
+                    translate(top = -down) { drawLayer(page) }
+                    strip(shown.value.y)
+                }
+            }
+        return {
+            val over = blur(left.value)
+            clipRect(bottom = cut) { over() }
+            translate(top = down) { clipRect(top = cut) { over() } }
+        }
     }
 
     /** One edge at the top, with its line at [line]. It is told how much of it is there. */
@@ -368,5 +458,13 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
             listOf(1f, 0.994f, 0.977f, 0.933f, 0.841f, 0.691f, 0.5f).let { half ->
                 half + half.dropLast(1).reversed().map { 1 - it }
             }
+
+        // In steps of 1, because the radius ends between two of those.
+        val radii =
+            mask
+                .zipWithNext { here, next -> List(9) { lerp(here, next, it / 9f) } }
+                .flatten()
+                .plus(0f)
+                .map { Color.Black.copy(alpha = blurred(it)) }
     }
 }

@@ -15,6 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.node.Ref
@@ -62,7 +65,10 @@ private fun LazyGridLayoutInfo.leap(step: Float, jump: (Int, Int) -> Unit): Bool
  */
 @OptIn(ExperimentalFoundationApi::class)
 internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetchStrategy()) :
-    LazyGridPrefetchStrategy by own {
+    LazyGridPrefetchStrategy by own, NestedScrollConnection {
+    /** Tells what the page lies in how it flies on, as Compose does after a finger on the page. */
+    val flight = NestedScrollDispatcher()
+
     // Compose gives it to its callbacks alone.
     private lateinit var builder: LazyGridPrefetchScope
 
@@ -136,6 +142,11 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
                     val ends =
                         if (passes) list.layoutInfo.leap(step, jumps::snapToItem)
                         else scrollBy(step) != step
+                    flight.dispatchPostScroll(
+                        Offset(0f, -step),
+                        Offset.Zero,
+                        NestedScrollSource.SideEffect,
+                    )
                     if (ends) cancelAnimation()
                 }
             } finally {

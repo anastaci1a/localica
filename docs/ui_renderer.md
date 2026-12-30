@@ -131,6 +131,8 @@ At the lift the page waits for no line. It takes the finger's place in one step,
 
 A flight goes by pixels, as any scroll. `scrollBy` of Compose lays out every line that it passes. So where a frame takes the page farther than the window, it jumps by elements instead, as if all were as high as those in view. A page of any length then costs at most one window of lines a frame.
 
+It tells each step as nested scrolling does, so that a skin hears this flight as one from a finger on the page.
+
 Six rules of the trailing page depend on timing, and no test proves them:
 
 - The thumb goes ahead of its page.
