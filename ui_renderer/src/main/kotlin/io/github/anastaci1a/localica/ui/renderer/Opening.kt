@@ -87,7 +87,7 @@ internal class Manner(
 /**
  * A screen that is open over the surface [under] it, the element it opened from, and its look and
  * manner in [skin]. It keeps them while it closes, when what it lay on may be gone. The menu of a
- * [choice] lies over its value in every skin.
+ * [choice] lies over its value in every skin. One that rests at a spot keeps [sides] beside it.
  */
 internal class Opened(
     kind: Kind,
@@ -96,6 +96,7 @@ internal class Opened(
     val skin: Skin,
     val source: Id? = null,
     choice: Boolean = false,
+    val sides: Dp = skin.spacing.edge,
 ) {
     val recipe = skin.recipe(kind, Context(shows.ground, under))
 
@@ -266,7 +267,7 @@ private fun Modifier.rests(
                 val edge = windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
                 val density = LocalDensity.current
                 val system = WindowInsets.safeDrawing
-                val free = if (low) edge else safe.padding(spacing.edge)
+                val free = if (low) edge else safe.padding(opened.sides, spacing.edge)
                 free.wrapContentSize({ size, room, side ->
                     val raised = with(density) { floor.calculateBottomPadding().roundToPx() }
                     val over = maxOf(raised - system.getBottom(density), 0)

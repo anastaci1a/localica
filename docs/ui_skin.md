@@ -28,7 +28,9 @@ A skin gives six basics and four places (P2.1 of the [principles](principles.md)
 
 A surface is drawn for an `Appearance`. It says what the phone is set to, and has what lies behind the surface as a layer to draw from. The renderer records [what lies there](opening.md#what-lies-behind). A material that shows nothing of it leaves it alone.
 
-There are two margins, and no part has one of its own. `spacing.page` is for the page, its title and its header buttons, by the width of the window. `spacing.bottom` is for what rests at the bottom, by its height, to the sides and from below. What floats above a tab bar has the sides of the bar.
+There are two margins, and no part has one of its own. `spacing.page` is for the page, its title and its header buttons, by the width of the window. `spacing.bottom` is for what rests at the bottom, by its height, to the sides and from below.
+
+What floats above a tab bar has the sides of the bar, and a [notice](opening.md#a-notice) those of what floats below it. Where nothing floats, it has those of a tab bar.
 
 The surface of a tab bar reaches the edges of the window, and its tabs keep the margin. The page runs under it.
 
@@ -75,7 +77,7 @@ The reason is in Compose: for a new shape or clip it reads the semantics while i
 
 The skin decides the whole way, the outline, the widest size, the veil and the place. The renderer works the place out, and decides when the goal changes and who gets a touch beside it.
 
-A notice rests at the bottom, because the renderer keeps the [room for it](opening.md#a-notice) there. Like all that opens it keeps a `spacing.edge` to the sides, on a skin with another bottom margin too. It stays for `motion.noticeStays`, or longer if the phone is set to give more time. A finger that slides it `spacing.touch` far [sends it away](opening.md#a-notice).
+A notice rests at the bottom, because the renderer keeps the [room for it](opening.md#a-notice) there. It stays for `motion.noticeStays`, or longer if the phone is set to give more time. A finger that slides it `spacing.touch` far [sends it away](opening.md#a-notice).
 
 | Contract line    | `Skin.travel`                                                                                                                                                        |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -104,7 +104,8 @@ fun Renderer(
     val read = if (closes == null) Modifier else Modifier.clearAndSetSemantics {}
     val tabs = remember { mutableStateOf(0.dp) }
     val above = stage.over()
-    Noticed(screen.notice, stage) { bar, raised ->
+    val margin = skin.spacing.margin(screens)
+    Noticed(screen.notice, stage, margin) { bar, raised ->
         Box(Modifier.recorded(above.appearance.behind)) {
             Framed(read.recorded(over.appearance.behind), bar, raised, skin.motion) { room ->
                 // Compose keeps the scroll place of a screen that is not shown: RendererTest.
@@ -122,7 +123,7 @@ fun Renderer(
                         }
                     }
                 }
-                Floats(screens, stage, tabs)
+                Floats(screens, stage, margin, tabs)
             }
             Opening(sheet, over, raised, covered = menu != null || dialog != null, inside = Thing)
         }
@@ -190,13 +191,15 @@ private fun Modifier.paper(
 }
 
 /**
- * Shows [notice] in front of [content]. It rests on `bar`, the height of the tab bar, which
- * [content] fills in. All else ends above `raised`, which reaches to the top of the notice.
+ * Shows [notice] in front of [content], with the [margin] of what floats. It rests on `bar`, the
+ * height of the tab bar, which [content] fills in. All else ends above `raised`, which reaches to
+ * the top of the notice.
  */
 @Composable
 private fun Noticed(
     notice: Notice?,
     stage: Stage,
+    margin: Dp,
     content: @Composable (bar: MutableState<Dp>, raised: State<Dp>) -> Unit,
 ) {
     val skin = stage.skin
@@ -209,7 +212,9 @@ private fun Noticed(
         val button = action?.let { Toolbar(id, listOf(it)) }
         Screen(id, title, content = listOfNotNull(ElementList(id, listOf(words)), button))
     }
-    val shown = screen?.let { Opened(Kind.Notice, it, skin.materials.content, skin) }
+    val shown = screen?.let {
+        Opened(Kind.Notice, it, skin.materials.content, skin, sides = margin)
+    }
     val density = LocalDensity.current
     val measured = Modifier.onSizeChanged { tall = with(density) { it.height.toDp() } }
     val slide = remember { Slide() }

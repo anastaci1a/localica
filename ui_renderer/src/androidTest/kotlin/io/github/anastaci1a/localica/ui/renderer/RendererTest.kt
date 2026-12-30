@@ -1988,6 +1988,24 @@ class NoticeTest : Shown() {
     }
 
     @Test
+    fun aNoticeHasTheSidesOfWhatFloatsBelowItInEachSkin() {
+        val page =
+            Screen(Id("page"), "Page", floats = listOf(list(actions(0..0))), notice = deleted)
+        val app =
+            Screen(Id("app"), "App", navigation = tabs("One", page).navigation, notice = deleted)
+        var skin by mutableStateOf<Skin>(PlainSkin)
+        var screen by mutableStateOf(page)
+        show({ skin }) { screen }
+        for (own in listOf(PlainSkin, GlassSkin)) for (shown in listOf(page, app)) {
+            skin = own
+            screen = shown
+            val (floats, said) = bounds("Row 0") to said()
+            assertEquals(floats.left.value, said.left.value, 1f)
+            assertEquals(floats.right.value, said.right.value, 1f)
+        }
+    }
+
+    @Test
     fun aNoticeAndWhatOpensHideNoButtonOfEachOther() {
         showNotice()
         // On a phone a sheet without rows has room in the middle, one with 5 moves, and 40 scroll.

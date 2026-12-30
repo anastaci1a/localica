@@ -53,6 +53,7 @@ import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
+import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Toolbar
@@ -215,13 +216,19 @@ internal fun Bar(
     }
 }
 
+/** What all that rests at the bottom of the last of [screens] keeps to its sides. */
+internal fun Spacing.margin(screens: List<Screen>): Dp {
+    val alone = screens.size == 1 && screens.last().floats.isNotEmpty()
+    return bottom(if (alone) floats.height else tabs.least.height + tabs.inset * 2)
+}
+
 /**
- * What rests at the bottom of the last of [screens]: the groups that float over its page, and below
- * them the tab bar around it, which gets its height first and tells it to [tabs]. A list shows no
- * title.
+ * What rests at the bottom of the last of [screens], with this [margin]: the groups that float over
+ * its page, and below them the tab bar around it, which gets its height first and tells it to
+ * [tabs]. A list shows no title.
  */
 @Composable
-internal fun Floats(screens: List<Screen>, stage: Stage, tabs: MutableState<Dp>) {
+internal fun Floats(screens: List<Screen>, stage: Stage, margin: Dp, tabs: MutableState<Dp>) {
     val skin = stage.skin
     val page = skin.materials.content
     val recipe = skin.recipe(Kind.Float, Context(GroupKind.List, page))
@@ -229,9 +236,6 @@ internal fun Floats(screens: List<Screen>, stage: Stage, tabs: MutableState<Dp>)
     val floats = screens.last().floats
     val buttons = skin.spacing.floats
     val bar = skin.spacing.tabs
-    val alone = screens.size == 1 && floats.isNotEmpty()
-    val height = if (alone) buttons.height else bar.least.height + bar.inset * 2
-    val margin = skin.spacing.bottom(height)
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     val gap = Arrangement.spacedBy(buttons.apart)
     val inside = stage.at(room = skin.spacing.edge)
@@ -255,7 +259,7 @@ internal fun Floats(screens: List<Screen>, stage: Stage, tabs: MutableState<Dp>)
         val below =
             when {
                 !bar.floats -> margin
-                alone -> 0.dp
+                screens.size == 1 -> 0.dp
                 else -> skin.spacing.gap
             }
         if (floats.isNotEmpty()) Spacer(Modifier.height(below))
