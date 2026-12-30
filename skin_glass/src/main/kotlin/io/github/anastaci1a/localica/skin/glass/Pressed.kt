@@ -12,7 +12,7 @@ import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.toRect
@@ -83,7 +83,7 @@ internal val menuRow =
         goes = swing(response = 0.3f),
         gray = Shade(Color.Black.copy(alpha = 0.084f), Color.White.copy(alpha = 0.12f)),
         inset = 10.dp,
-        shape = Soft(CornerSize(22.dp)),
+        shape = RoundedCornerShape(22.dp),
     )
 internal val onGlass = Pressed(goes = tween(durationMillis = 470), light = 0.75f)
 

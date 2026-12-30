@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
@@ -66,13 +67,15 @@ internal val Appearance.glassy
  * that or is too old. What floats and what opens have one each, because a recipe tells the two
  * apart. Under a finger it does what [answer] says for its size in dp, or nothing, and what lies on
  * it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu comes [from] the
- * box of its button. A fill is its tint.
+ * box of its button. A fill is its tint. Its edge has the [soft] corners of iOS, while its shape
+ * cuts what lies on it round: Android cuts to a path only with a mask, anew in every frame.
  */
 internal open class Glass(
     private val answer: ((Size) -> Answer)?,
     private val pressed: Pressed = glassRow,
     private val goal: () -> Float = { 1f },
     private val from: (() -> Rect?)? = null,
+    private val soft: Boolean = true,
 ) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         if (!appearance.glassy)
@@ -83,7 +86,7 @@ internal open class Glass(
         else {
             val press = Ref<Press>()
             // Inside the clip, so that it takes no finger beside the glass.
-            glass(shape, fill, appearance, press)
+            glass(shape, soft, fill, appearance, press)
                 .clip(shape)
                 .then(if (answer == null) Modifier else Finger(press, answer, goal, from))
         }
@@ -92,10 +95,13 @@ internal open class Glass(
 }
 
 /** The glass of what floats. A solid one has no light, so what lies on it answers more strongly. */
-internal object Floating : Glass(::swells, onGlass) {
+internal open class Floats(soft: Boolean) : Glass(::swells, onGlass, soft = soft) {
     override fun touch(appearance: Appearance): Indication =
         if (appearance.glassy) super.touch(appearance) else filledButton.touch(appearance)
 }
+
+/** What tabs or icons share, where iOS has parts of a circle. */
+internal object Floating : Floats(soft = false)
 
 /** What a tab lies on. It is no glass and does not dim, because the [Mark] answers the finger. */
 internal object Bare : Material by Floating {
@@ -145,6 +151,7 @@ private fun blur(density: Float, grown: Float): Float {
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun Modifier.glass(
     shape: Shape,
+    soft: Boolean,
     fill: Shade?,
     appearance: Appearance,
     press: Ref<Press>,
@@ -157,7 +164,8 @@ private fun Modifier.glass(
             onDrawWithContent {
                 val outline = shape.createOutline(size, layoutDirection, this)
                 // Without a size it has no corners.
-                val glass = outline.rim ?: return@onDrawWithContent drawContent()
+                if (outline !is Outline.Rounded) return@onDrawWithContent drawContent()
+                val glass = Rim(outline.bounds.size, outline.roundRect.topLeftCornerRadius.x, soft)
                 val finger = press.value
                 val rest = glass.size.toRect()
                 val moved = finger?.moved(rest.size) ?: Rect.Zero

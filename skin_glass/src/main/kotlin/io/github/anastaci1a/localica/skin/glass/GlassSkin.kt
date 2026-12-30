@@ -5,8 +5,7 @@ import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CornerBasedShape
-import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
@@ -77,16 +76,9 @@ private fun inter(
     )
 }
 
-private fun Shape.soft() = Soft((this as CornerBasedShape).topStart)
-
-/** The plain skin in Inter, in the colors of iOS and with soft corners. */
+/** The plain skin in Inter and in the colors of iOS. */
 private object Plain : Skin by PlainSkin {
     override val colors = iosColors
-    override val shapes =
-        PlainSkin.shapes.run {
-            copy(control.soft(), menu = menu.soft(), sheet = sheet.soft(), dialog = dialog.soft())
-        }
-
     override val text =
         TextStyles(
             largeTitle = inter(34.sp, 41.sp, FontWeight.Bold, 0.0019.em),
@@ -97,9 +89,6 @@ private object Plain : Skin by PlainSkin {
             caption = inter(15.sp, 20.sp, FontWeight.Normal, -0.0156.em),
         )
 }
-
-// Of the plain skin, where iOS has parts of a circle.
-private val round = PlainSkin.shapes.control
 
 /** The glass of a menu, which a finger stretches from the edge at its button. */
 private object Hanging : Material by Glass(::hangs, menuRow) {
@@ -116,7 +105,7 @@ private object Hanging : Material by Glass(::hangs, menuRow) {
 private val still = Glass(answer = null)
 
 private val alert = Alert { Glass(::swells, goal = it) }
-private val alertShape = Soft(CornerSize(34.dp))
+private val alertShape = RoundedCornerShape(34.dp)
 private val alertButton = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
 
 // The tint of a button that is switched off, as light as the accent, and its fill without glass.
@@ -131,6 +120,11 @@ private val offFill =
         Color(red = 118, green = 118, blue = 128, alpha = 61),
     )
 
+private val own = Floats(soft = true)
+
+// A list that floats. Its rows answer as those of a sheet.
+private val list = Glass(::swells)
+
 /**
  * A button that floats. It has glass of its own if it shows words or is the primary action. Only
  * that action keeps the fill of its default [recipe], as a tint.
@@ -138,7 +132,7 @@ private val offFill =
 private fun button(recipe: Recipe, context: Context): Recipe {
     val primary = context.role == Role.Primary
     return recipe.copy(
-        material = if (context.icon && !primary) null else if (context.enabled) Floating else still,
+        material = if (context.icon && !primary) null else if (context.enabled) own else still,
         fill = if (!primary) null else if (context.enabled) recipe.fill else offTint,
         parts =
             recipe.parts?.run {
@@ -157,7 +151,6 @@ private fun action(recipe: Recipe, context: Context): Recipe {
         context.surface != GlassSkin.materials.content ->
             recipe.copy(
                 AlertButton,
-                round,
                 fill = fill,
                 parts = recipe.parts?.run { copy(title = title.copy(room = alertButton)) },
             )
@@ -234,7 +227,6 @@ private fun control(kind: Kind, context: Context): Recipe {
                 Kind.SliderThumb -> Raised
                 else -> null
             },
-        shape = if (kind == Kind.SliderTrack) round else recipe.shape,
         fill = if (context.enabled) fill else Shade(fill.light.half(), fill.dark.half()),
     )
 }
@@ -248,7 +240,8 @@ object GlassSkin : Skin by Plain {
         PlainSkin.materials.copy(
             content = Paper,
             floating = Floating,
-            opened = Glass(::swells),
+            // On so much glass a soft edge makes frames late. See docs/skin_glass.md.
+            opened = Glass(::swells, soft = false),
             veil = Alert { Dark },
         )
 
@@ -318,10 +311,7 @@ object GlassSkin : Skin by Plain {
             Kind.Action -> action(recipe, context)
             // The buttons of the header are glass, which shows only what lies behind the bar.
             Kind.Bar -> if (tabs) recipe.copy(shape = CircleShape) else recipe.copy(material = null)
-            // The rows of a list that floats answer as those of a sheet.
-            Kind.Float ->
-                if (context.container == GroupKind.List) recipe.copy(materials.opened)
-                else recipe.copy(shape = round)
+            Kind.Float -> if (context.container == GroupKind.List) recipe.copy(list) else recipe
             Kind.Menu -> recipe.copy(Hanging)
             Kind.Dialog ->
                 recipe.copy(
