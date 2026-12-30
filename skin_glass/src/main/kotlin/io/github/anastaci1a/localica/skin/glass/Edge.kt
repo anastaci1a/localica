@@ -42,6 +42,7 @@ import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.node.requireDensity
+import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.node.requireView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -266,7 +267,8 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
     private var last = Offset.Zero
     private var then = 0L
 
-    // The page without its edges, once it is drawn.
+    // The page without its edges, once it is drawn. It is not the drawing cache's, which lets its
+    // layers go with each change: a measure that waits for another would then find it black.
     private var page: GraphicsLayer? = null
     private var frames: ViewTreeObserver.OnPreDrawListener? = null
     private var new = true
@@ -274,7 +276,8 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
     init {
         delegate(
             CacheDrawModifierNode {
-                val layer = obtainGraphicsLayer()
+                val layer =
+                    page ?: requireGraphicsContext().createGraphicsLayer().also { page = it }
                 val above =
                     edge(now.top() - if (now.page == null) 0.dp else inside, now.bars.header)
                 val below = edge(now.bottom(), now.bars.tabs)
@@ -296,7 +299,6 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
                     }
                     drawLayer(layer)
                     if (own) return@onDrawWithContent
-                    page = layer
                     if (shown.value != Offset.Zero && left.value > 0) soften?.invoke(this)
                     edges()
                 }
@@ -385,6 +387,7 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
         shown.end()
         left.end()
         speed = 0f
+        page?.let(requireGraphicsContext()::releaseGraphicsLayer)
         page = null
         requireView().viewTreeObserver.removeOnPreDrawListener(frames)
         new = true

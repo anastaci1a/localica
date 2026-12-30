@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TileMode
@@ -19,7 +20,9 @@ import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 // The source of every value here is in docs/glass_buttons.md.
 
@@ -35,13 +38,13 @@ private val goes = swing<Float>(response = 0.7f)
 private val fades = tween<Float>(durationMillis = 200)
 
 /**
- * Where small [words] start in their [room], which starts with the [bar] and ends before its
- * buttons: in the middle of the bar if they end in the room there, else at its start. They are gone
- * from a room of less than [least].
+ * Where small [words] start in their [room], which lies between the buttons of the [bar] and starts
+ * [after] the bar does: in the middle of the bar if they fit into the room there, else at its
+ * start. They are gone from a room of less than [least].
  */
-internal fun start(words: Int, room: Int, bar: Int, least: Int): Int? {
-    val middle = (bar - words) / 2
-    return if (room < least) null else if (middle + words <= room) middle else 0
+internal fun start(words: Int, room: Int, after: Int, bar: Int, least: Int): Int? {
+    val middle = (bar - words) / 2 - after
+    return if (room < least) null else if (middle in 0..room - words) middle else 0
 }
 
 /**
@@ -92,9 +95,16 @@ internal class TitleNode(first: Title) : Modifier.Node(), LayoutModifierNode {
         val room = constraints.maxWidth
         val words = measurable.measure(constraints.copy(minWidth = 0))
         return layout(room, words.height) {
-            val row = coordinates?.parentLayoutCoordinates?.size?.width ?: return@layout
-            val bar = row - now.margin.roundToPx()
-            val left = if (now.small) start(words.width, room, bar, least.roundToPx()) else 0
+            val own = coordinates ?: return@layout
+            val row = own.parentLayoutCoordinates ?: return@layout
+            val margin = now.margin.roundToPx()
+            val bar = row.size.width - margin
+            val from = row.localPositionOf(own, Offset.Zero).x.roundToInt()
+            val start =
+                if (layoutDirection == LayoutDirection.Ltr) from else row.size.width - from - room
+            val left =
+                if (now.small) start(words.width, room, start - margin, bar, least.roundToPx())
+                else 0
             if (left != null) words.placeRelativeWithLayer(left, 0) { show() }
         }
     }

@@ -22,7 +22,7 @@ class HeaderTest {
     @Test
     fun theLargeTitleKeepsItsStartEdge() {
         val docked = Rect(10f, 4f, 50f, 24f)
-        assertEquals(Rect(10f, 90f, 70f, 120f), large(docked, 1.5f, 90f, right = false))
-        assertEquals(Rect(-10f, 90f, 50f, 120f), large(docked, 1.5f, 90f, right = true))
+        assertEquals(Rect(5f, 90f, 65f, 120f), large(docked, 1.5f, 90f, 5f, right = false))
+        assertEquals(Rect(-5f, 90f, 55f, 120f), large(docked, 1.5f, 90f, 55f, right = true))
     }
 }

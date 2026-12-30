@@ -4,7 +4,7 @@ The skin that looks like a plain Android app, in light and dark. It gives the si
 
 ## Purpose
 
-`PlainSkin` shows the UI system without a look of its own. Its surfaces are flat, its values are Material's, and what opens and the title of the header take the default way.
+`PlainSkin` shows the UI system without a look of its own. Its surfaces are flat, its values are Material's, and what opens, a further page and the title of the header take the default way.
 
 Material has no scroll bar for Android, so the thumb has the sizes of its drag handle, and the bar stays as long as a tooltip. A notice stays as long as a snackbar.
 

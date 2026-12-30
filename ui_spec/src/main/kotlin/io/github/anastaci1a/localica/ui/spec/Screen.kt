@@ -20,8 +20,8 @@ data class Picture(val name: String, val preview: Int? = null) : Image
  * One screen: its name and what each of its areas holds. What [floats] stays in front of the
  * [content] while that scrolls. A screen with a tab bar as its [navigation] shows the screen inside
  * that, and holds only what floats on every tab. Its own title is then not shown. What it [opens]
- * lies over it for as long as it is described (P3.1), and so does the [notice] of the outermost
- * screen, over everything. See docs/ui_spec.md.
+ * lies over it, or takes its place, for as long as it is described (P3.1). The [notice] of the
+ * outermost screen lies over everything. See docs/ui_spec.md.
  */
 class Screen(
     val id: Id,
@@ -47,8 +47,8 @@ class Notice(
 )
 
 /**
- * A screen that lies open over the screen that names it. A tap beside it and Back report
- * [Dismissed] with the id of [shows], and the app decides. See docs/ui_spec.md.
+ * A screen that is open over the screen that names it. Back and a tap beside it report [Dismissed]
+ * with the id of [shows], and the app decides. See docs/ui_spec.md.
  */
 sealed class Presentation(val shows: Screen)
 
@@ -57,6 +57,9 @@ class Sheet(shows: Screen) : Presentation(shows)
 
 /** A small one. */
 class Dialog(shows: Screen) : Presentation(shows)
+
+/** A further page, in the place of the screen that names it. It may open the next. */
+class Further(shows: Screen) : Presentation(shows)
 
 /**
  * Elements that belong together. The case decides how they look (P1.3) and what they can be. See

@@ -494,6 +494,9 @@ object GlassSkin : Skin by Plain {
 
     override val motion =
         object : Motion by PlainSkin.motion {
+            // Compose ends a spring 0.01 from its goal, which is a jump over so long a way.
+            override val passes = swing<Float>(response = 0.3f, rest = 0.001f)
+
             override fun <T> cross(): FiniteAnimationSpec<T> = swing(response = 0.3f)
 
             override fun <T> track(on: Boolean): FiniteAnimationSpec<T> =
@@ -587,6 +590,8 @@ object GlassSkin : Skin by Plain {
                     else -> recipe
                 }
         }
+
+    override fun Modifier.passes(shape: Shape, at: () -> Float) = slide(shape, at)
 
     override val title: Modifier.(Boolean, Dp, ScrollableState, () -> Float) -> Modifier =
         { small, side, scroll, goal ->

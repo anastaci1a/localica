@@ -1,0 +1,161 @@
+package io.github.anastaci1a.localica.ui.renderer
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.Tone
+import io.github.anastaci1a.localica.ui.spec.Screen
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+
+/**
+ * The page of [leaf] in its [chain], with its header and its scroll bar in front of it. The skin
+ * moves it, and only the one in front takes a finger (P6.3), is read and answers Back, which
+ * [closes] what is open, if anything. The [room] says what lies at the bottom, and [tabs] how high
+ * a tab bar there is. The header comes first, for the page reads its height while it is measured:
+ * RendererTest.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun Whole(
+    leaf: Leaf,
+    chain: Chain,
+    room: PaddingValues,
+    tabs: State<Dp>?,
+    closes: (() -> Unit)?,
+) {
+    val shown = leaf.page.shows
+    val stage = leaf.stage
+    val trail = remember { Trail() }
+    val list = rememberLazyGridState(prefetchStrategy = trail)
+    val front = leaf == chain.front
+    if (front) {
+        Back(list, stage.skin, closes)
+        Status(stage.bars.title)
+    }
+    var top by remember { mutableStateOf(0.dp) }
+    val own =
+        remember(room) {
+            object : PaddingValues by room {
+                override fun calculateTopPadding() = top
+            }
+        }
+    val moves =
+        if (chain.leaves.size == 1) Modifier
+        else {
+            val screen = RoundedCornerShape(corner)
+            with(stage.skin) { Modifier.passes(screen, leaf.page::at) }.dead(!front)
+        }
+    val read =
+        if (!front) Modifier.clearAndSetSemantics {}
+        else if (leaf.back == null) Modifier else Modifier.semantics { paneTitle = shown.title }
+    val things =
+        @Composable {
+            ScrollBar(list, trail, stage, own) { fingers ->
+                val paper = fingers.paper(shown, list, stage, own, tabs)
+                val flown = paper.nestedScroll(trail, trail.flight)
+                Page(shown, list, stage, own, flown, trail::passes) {
+                    Large(shown, list, stage, own)
+                }
+                Header(shown, list, stage, leaf.back)
+            }
+        }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides clear(own)) {
+        Layout(things, moves.then(read)) { (page, header, thumb), constraints ->
+            val above = header.measure(constraints.copy(minHeight = 0))
+            top = above.height.toDp()
+            val whole = page.measure(constraints)
+            val over = thumb.measure(constraints)
+            layout(whole.width, whole.height) {
+                whole.place(0, 0)
+                above.place(0, 0)
+                over.place(0, 0)
+            }
+        }
+    }
+}
+
+/**
+ * The one place that answers Back (P3.5): it [closes] the innermost open thing, else scrolls [list]
+ * to the top while it is not there, else leaves Back to the system. See docs/ui_renderer.md.
+ */
+@Composable
+private fun Back(list: LazyGridState, skin: Skin, closes: (() -> Unit)?) {
+    val scope = rememberCoroutineScope()
+    BackHandler(closes != null || list.canScrollBackward) {
+        if (closes != null) closes()
+        else
+            scope.launch {
+                // From further than one page the rest is cut, so the cost does not grow with the
+                // list.
+                val distance = -list.scrollBy(-list.layoutInfo.viewportSize.height.toFloat())
+                list.scrollToItem(0, distance.roundToInt())
+                list.animateScrollBy(-distance, skin.motion.move())
+            }
+    }
+}
+
+/** Gives the system's bar at the top the tone of the [words] below it. */
+@Composable
+private fun Status(words: Tone) {
+    val window = checkNotNull(LocalActivity.current).window
+    LaunchedEffect(words) {
+        val system = WindowCompat.getInsetsController(window, window.decorView)
+        // Android has only the two, and goes from one to the other in 120 ms by itself.
+        snapshotFlow { words.dark.roundToInt() }
+            .collect { system.isAppearanceLightStatusBars = it == 0 }
+    }
+}
+
+/**
+ * The surface of the page [shown], which [list] moves. The skin lets it fade at the header, which
+ * is as high as [room] says at the top, and at a tab bar, which is as high as [tabs] does. It is
+ * recorded, with all that lies on it.
+ */
+private fun Modifier.paper(
+    shown: Screen,
+    list: LazyGridState,
+    stage: Stage,
+    room: PaddingValues,
+    tabs: State<Dp>?,
+): Modifier {
+    val bottom = { tabs?.value ?: 0.dp }
+    val behind = stage.appearance.behind
+    val skin = stage.skin
+    val recipe = skin.recipe(Kind.Page, Context(shown.ground, skin.materials.content))
+    val page =
+        with(stage.bars) {
+            recorded(behind).fade(recipe, room::calculateTopPadding, bottom, list)
+        }
+    return page.surface(recipe, stage.appearance).fillMaxSize()
+}

@@ -8,16 +8,16 @@ A screen is a value (P1.1 of the [principles](principles.md)). It has areas, an 
 
 The preview of a picture is no look: it is a part of what the picture shows, as its pixels are. The skin still decides what is made of it.
 
-| Contract line    | The description                                                                                                                                                                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Job              | Say what is on a screen and what each thing is called                                                                                                                                                                                                  |
-| Given            | Ids, words, icons, names and preview colors of pictures, and values from the app                                                                                                                                                                       |
-| Can be           | A screen with a header, content and what floats over it, or one with a tab bar, what floats on every tab, and the chosen tab's screen inside. The one that shows may open a sheet or a dialog, and the sheet a dialog. The outermost may hold a notice |
-| Reports          | An `Event` when a finger is done, none while it moves (P3.3), and one when a notice is to go                                                                                                                                                           |
-| Always true      | It names no look. A slider's value lies between 0 and 1, and one option of a choice is chosen. A part appears at most once, and only on a kind that has it                                                                                             |
-| Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, a picture that changes gets a new name, and each event is answered                                                                                                |
-| How it is proven | By the types. `Group`, `Element` and `Event` are sealed, parts and areas are named fields, the content, a header, a toolbar and a tab bar take only what belongs there, and the constructors of a slider and a choice refuse other values              |
-| How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else                                                                                           |
+| Contract line    | The description                                                                                                                                                                                                                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say what is on a screen and what each thing is called                                                                                                                                                                                                                                              |
+| Given            | Ids, words, icons, names and preview colors of pictures, and values from the app                                                                                                                                                                                                                   |
+| Can be           | A screen with a header, content and what floats over it, or one with a tab bar, what floats on every tab, and the chosen tab's screen inside. The one that shows may open a further page, which may open the next, or a sheet or a dialog, and the sheet a dialog. The outermost may hold a notice |
+| Reports          | An `Event` when a finger is done, none while it moves (P3.3), and one when a notice is to go                                                                                                                                                                                                       |
+| Always true      | It names no look. A slider's value lies between 0 and 1, and one option of a choice is chosen. A part appears at most once, and only on a kind that has it                                                                                                                                         |
+| Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, a picture that changes gets a new name, and each event is answered                                                                                                                                            |
+| How it is proven | By the types. `Group`, `Element` and `Event` are sealed, parts and areas are named fields, the content, a header, a toolbar and a tab bar take only what belongs there, and the constructors of a slider and a choice refuse other values                                                          |
+| How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else                                                                                                                                       |
 
 A `Section` holds rows that belong together, as in settings. It may have a title above them and a `description` below them, and says no more. An `ElementList` is for the things a person has, such as songs. So each [skin](ui_skin.md#the-default-recipes) can show the two in its own way.
 
@@ -25,20 +25,22 @@ A list may have `columns`: how many of its elements are side by side. At 1 they 
 
 The number is a setting of the person, not a design of the screen, so it names no look (P1.1). How wide a tile is follows from the window. No type prevents a fixed number: it would be a fault of the app, like a look in words.
 
-A group in `floats` stays in front of the content while that scrolls, such as a button that is always at hand. If it is no toolbar, its title and its description are not shown. A screen says with `opens` what lies open over it. How that comes and goes is up to the [renderer](opening.md).
+A group in `floats` stays in front of the content while that scrolls, such as a button that is always at hand. If it is no toolbar, its title and its description are not shown.
+
+A screen says with `opens` what lies open over it or which page comes next. How a [sheet or a dialog](opening.md) and a [further page](ui_renderer.md#further-pages) come and go is up to the renderer.
 
 A screen with a tab bar says in `floats` what is there on every tab, such as a small player. The screen inside says what floats on its own tab alone.
 
-| Contract line    | What a screen opens: `Presentation`                                                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say which screen lies over this one                                                                                                                         |
-| Given            | The screen it `shows`. A toolbar at the end of its content holds the [final actions](opening.md#title-content-and-final-actions), the main one last         |
-| Can be           | A `Sheet` or a `Dialog`. Where each rests is the skin's choice                                                                                              |
-| Reports          | `Dismissed` with the id of the opened screen when it is asked to close: by a tap beside it, by Back or by a screen reader                                   |
-| Always true      | It is open for as long as it is described, and nothing else closes it (P3.1). A screen opens one thing at most, and what a screen opens goes with it (P3.4) |
-| Relies on        | The app: it answers `Dismissed`. If not, the thing stays and Back does nothing else                                                                         |
-| How it is proven | By the types and by the rules of `problems` below                                                                                                           |
-| How it is judged | By reading a screen                                                                                                                                         |
+| Contract line    | What a screen opens: `Presentation`                                                                                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say which screen lies over this one, or takes its place                                                                                                                             |
+| Given            | The screen it `shows`. In a sheet or a dialog a toolbar at the end of its content holds the [final actions](opening.md#title-content-and-final-actions), the main one last          |
+| Can be           | A `Sheet`, a `Dialog` or a `Further` page. Where the first two rest is the skin's choice                                                                                            |
+| Reports          | `Dismissed` with the id of the opened screen when it is asked to close: by a tap beside a sheet or a dialog, by Back, by the button for it on a further page, or by a screen reader |
+| Always true      | It is open for as long as it is described, and nothing else closes it (P3.1). A screen opens one thing at most, and what a screen opens goes with it (P3.4)                         |
+| Relies on        | The app: it answers `Dismissed` by the id, for the same one can come twice. If it does not, the thing stays and Back does nothing else                                              |
+| How it is proven | By the types and by the rules of `problems` below                                                                                                                                   |
+| How it is judged | By reading a screen                                                                                                                                                                 |
 
 The outermost screen says with `notice` that something worked. It is not one of the things a screen `opens`, because it blocks nothing and can be there together with one of them.
 
@@ -102,7 +104,7 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 5. A screen with a tab bar has no header and no content, because they would not be shown.
 6. Only one list of a screen has columns.
 7. A screen with a tab bar opens nothing. The one inside does.
-8. An opened screen holds only content: no header, no tab bar and nothing that floats.
+8. A sheet or a dialog holds only content: no header, no tab bar and nothing that floats. A further page has no tab bar.
 9. A sheet opens only a dialog, and a dialog opens nothing. In both, only the very last element may be primary.
 10. Only the outermost screen holds a notice.
 11. An item of a submenu has no menu, and neither has an action in a dialog or a notice. A dialog holds no choice.
@@ -144,6 +146,14 @@ val question = Screen(Id("question"), "Forget this network?")
 val opens = Dialog(question)
 ```
 
+Further pages are open in the same way, each by the one before it:
+
+```kotlin
+val album = Screen(Id("album"), "An album")
+val artist = Screen(Id("artist"), "An artist", opens = Further(album))
+val opens = Further(artist)
+```
+
 A notice is there while the state says so, and `Dismissed` changes that too:
 
 ```kotlin
@@ -183,6 +193,7 @@ A group's elements may be any `List`. For many thousand things an app gives one 
 | `Presentation` | What a screen opens                                                                                                                                            |
 | `Sheet`        | A large opened screen                                                                                                                                          |
 | `Dialog`       | A small opened screen                                                                                                                                          |
+| `Further`      | A further page, in the place of the screen that opens it                                                                                                       |
 | `Notice`       | Words that something worked and may answer a tap, and perhaps one action                                                                                       |
 | `Group`        | Elements that belong together: one of the four below                                                                                                           |
 | `PageGroup`    | A group that can lie in the content or float over it: a list, a section or a toolbar                                                                           |

@@ -47,6 +47,8 @@ A surface can show [what lies behind it](ui_skin.md#purpose), so the renderer re
 
 A layer keeps commands and no pixels, so the same page can be in several of them. Glass is drawn once more for each other glass that shows it. A submenu also shows its menu. A dialog and a menu, or the menus of two owners, that travel at once do not show each other.
 
+What moves such a page moves its layer and draws nothing anew. So the drawing of a page never holds its place.
+
 ## Title, content and final actions
 
 A sheet and a dialog have three parts:
@@ -240,7 +242,7 @@ The renderer alone holds which menu is open and at which submenu, and the app he
 | Its owner leaves the view while it opens or closes                    | The closed end stays where it was until the travel ends                                                                                                                  |
 | Its owner lies under a bar                                            | It counts as in view. The menu travels over the bar                                                                                                                      |
 | Its owner is not in view when it begins to close                      | It fades where it is, or [closes in its own middle](glass_flight.md#the-rule) if it takes its button along. From a fixed spot it also goes toward the edge it rests near |
-| A sheet or a dialog is described, or another tab                      | It is forgotten and closes                                                                                                                                               |
+| A sheet or a dialog is described, or another tab or page              | It is forgotten and closes                                                                                                                                               |
 | The sheet it was opened in closes                                     | It closes with it                                                                                                                                                        |
 | Its owner is tapped while it closes                                   | It turns round where it is                                                                                                                                               |
 | Another owner is tapped while it closes                               | It goes on closing, and the other menu opens                                                                                                                             |

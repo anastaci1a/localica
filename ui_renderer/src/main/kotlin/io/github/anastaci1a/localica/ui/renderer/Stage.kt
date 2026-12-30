@@ -25,9 +25,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -212,15 +211,18 @@ internal fun Stage.over(scrolls: () -> Boolean = this.scrolls): Stage {
 internal fun Stage.at(tone: Tone = appearance.tone, room: Dp = this.room): Stage =
     remember(this, tone, room) { copy(appearance = appearance.copy(tone = tone), room = room) }
 
-/** Keeps in [layer] all that this draws, and its place in the window. */
+/**
+ * Keeps in [layer] all that this draws, and its place in the window. A layer that moves is not
+ * drawn anew, so what is drawn here does not know the place.
+ */
 internal fun Modifier.recorded(layer: GraphicsLayer): Modifier = onGloballyPositioned {
     layer.topLeft = it.positionInRoot().round()
 }
     .drawWithContent {
         layer.record { this@drawWithContent.drawContent() }
-        val (x, y) = layer.topLeft
-        translate(-x.toFloat(), -y.toFloat()) { drawLayer(layer) }
+        drawContent()
     }
+    .graphicsLayer()
 
 /** What follows from its control now: from the finger's value, or from the described one. */
 internal fun <T> Live<T>.now(live: Map<Id, Float>): T = of(live[source] ?: rest)

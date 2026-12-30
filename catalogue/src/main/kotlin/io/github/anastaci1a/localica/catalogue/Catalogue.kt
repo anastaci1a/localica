@@ -7,12 +7,14 @@ import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
+import io.github.anastaci1a.localica.ui.spec.Further
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
 import io.github.anastaci1a.localica.ui.spec.Notice
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Picture
+import io.github.anastaci1a.localica.ui.spec.Presentation
 import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Slider
@@ -26,7 +28,7 @@ import kotlin.math.roundToInt
 /**
  * Everything the catalogue remembers. Its screens are a function of this (P3.2). The [values] in
  * force belong to the sheets, by the id of their control. That of a switch is 0 or 1. The [deleted]
- * items are in order.
+ * items are in order. The [pages] are the items whose pages are open, the last of them in view.
  */
 data class State(
     val tab: Tab = Tab.Catalog,
@@ -45,6 +47,7 @@ data class State(
             "volume" to 1f,
         ),
     val deleted: List<Int> = emptyList(),
+    val pages: List<Int> = emptyList(),
     val open: Open? = null,
     val note: Note? = null,
 ) : Serializable {
@@ -133,9 +136,28 @@ private fun items(state: State): Screen {
                     ),
                 )
             ),
-        opens = opens(state),
+        opens = state.pages.foldRight(opens(state)) { item, next -> Further(page(item, next)) },
     )
 }
+
+private const val ROWS = 30
+
+/** The page of an [item]. Each of its rows leads on to the page of a later one. */
+private fun page(item: Int, opens: Presentation?) =
+    Screen(
+        id = Id("page.$item"),
+        title = "Item ${item + 1}",
+        content =
+            listOf(
+                ElementList(
+                    Id("page.$item.all"),
+                    (item + 1..item + ROWS).map {
+                        Action(Id("next.$item.$it"), "Item ${it + 1}", picture(it), "Its page")
+                    },
+                )
+            ),
+        opens = opens,
+    )
 
 /** An action without effect: a notice says its [name]. */
 internal fun named(group: String, name: String, icon: Icon? = null) =
@@ -148,6 +170,9 @@ private const val FIVE = 5
 
 private const val PRIME = 29
 private const val ONE_IN = 7
+
+/** One item in so many has a page and no menu. */
+private const val PAGES = 3
 
 /** About one in seven has none. Chosen by squares, they line up with no 1 to 8 columns. */
 private val previews = List(FILES) { mainColor(it).takeIf { _ -> it * it % PRIME % ONE_IN != 1 } }
@@ -168,26 +193,31 @@ private class Items(val deleted: List<Int>) : AbstractList<Element>() {
 
     override fun get(index: Int): Element {
         val item = item(index)
-        val id = idAt(index).value
+        val id = "menu.$item"
+        val leads = item % PAGES == PAGES - 1
         return Action(
-            id = Id(id),
+            id = idAt(index),
             label = "Item ${item + 1}",
             image = picture(item),
-            subtitle = "A second line",
+            subtitle = if (leads) "Its page" else "Its menu",
             menu =
-                listOf(
-                    named(id, "Star", Icon(R.drawable.star)),
-                    named(id, "Repeat", Icon(R.drawable.restart)),
-                    named(id, "Special", Icon(R.drawable.sort))
-                        .copy(menu = listOf("First", "Second").map { named("$id.Special", it) }),
-                    Action(Id("more.$item"), "More", Icon(R.drawable.eye)),
-                    Action(
-                        Id("delete.$item"),
-                        "Delete",
-                        Icon(R.drawable.delete),
-                        role = Role.Destructive,
+                if (leads) emptyList()
+                else
+                    listOf(
+                        named(id, "Star", Icon(R.drawable.star)),
+                        named(id, "Repeat", Icon(R.drawable.restart)),
+                        named(id, "Special", Icon(R.drawable.sort))
+                            .copy(
+                                menu = listOf("First", "Second").map { named("$id.Special", it) }
+                            ),
+                        Action(Id("more.$item"), "More", Icon(R.drawable.eye)),
+                        Action(
+                            Id("delete.$item"),
+                            "Delete",
+                            Icon(R.drawable.delete),
+                            role = Role.Destructive,
+                        ),
                     ),
-                ),
         )
     }
 }
@@ -206,7 +236,9 @@ fun next(state: State, event: Event): State {
             if (id == "look") state.copy(look = Look.entries[event.place])
             else state.copy(appearance = Appearance.entries[event.place])
         is Dismissed ->
-            if (!id.startsWith("notice.")) state.back()
+            if (id.startsWith("page."))
+                state.copy(pages = state.pages.takeWhile { "page.$it" != id })
+            else if (!id.startsWith("notice.")) state.back()
             // The time of a notice that was replaced or undone may still end.
             else state.copy(note = state.note?.takeIf { "notice.${it.words}" != id })
     }
@@ -229,6 +261,12 @@ private fun tapped(state: State, id: String): State {
     val name = id.substringAfterLast('.')
     return when (id.substringBefore('.')) {
         "tab" -> state.copy(tab = Tab.valueOf(name))
+        "item" -> state.copy(pages = listOf(name.toInt()))
+        "next" -> {
+            // After the page that the row is on, also if it is tapped twice.
+            val from = id.split('.')[1].toInt()
+            state.copy(pages = state.pages.takeWhile { it != from } + from + name.toInt())
+        }
         "eye" -> state.copy(open = View(state.values))
         "more" -> state.copy(open = More(name.toInt()))
         "delete" -> state.copy(open = Delete(name.toInt()))

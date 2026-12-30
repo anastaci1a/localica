@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 /**
@@ -127,6 +129,22 @@ internal fun Modifier.carry(way: Way): Modifier = layout { measurable, constrain
             scaleY = now.height / own.height
             translationX = now.left - own.left
             translationY = now.top - own.top
+        }
+    }
+}
+
+// Where a page starts to be seen on its way, and where it is whole.
+private const val SEEN = 0.15f
+private const val WHOLE = 0.85f
+
+/** The default of [Skin.passes], as Android 16 passes from one screen to the next. */
+internal fun Modifier.shift(at: () -> Float): Modifier = layout { measurable, constraints ->
+    val page = measurable.measure(constraints)
+    layout(page.width, page.height) {
+        page.placeWithLayer(0, 0) {
+            val left = if (layoutDirection == LayoutDirection.Ltr) 1 - at() else at() - 1
+            translationX = left * 96.dp.toPx()
+            alpha = ((1 - abs(left) - SEEN) / (WHOLE - SEEN)).coerceIn(0f, 1f)
         }
     }
 }

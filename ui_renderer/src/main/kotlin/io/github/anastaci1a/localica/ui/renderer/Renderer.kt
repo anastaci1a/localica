@@ -1,14 +1,9 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import android.provider.Settings
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,10 +13,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
@@ -30,16 +22,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -52,7 +41,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
-import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Skin
@@ -64,23 +52,22 @@ import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
+import io.github.anastaci1a.localica.ui.spec.Further
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Notice
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Sheet
 import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Shows [screen] in [skin], filling the window, and reports each finished touch through [onEvent].
- * What leads back from a submenu is called [back]. It is the only composable an app calls. All of
- * these may change at any moment. See docs/ui_renderer.md.
+ * What leads back from a submenu and from a further page is called [back]. It is the only
+ * composable an app calls. All of these may change at any moment. See docs/ui_renderer.md.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Renderer(
     screen: Screen,
@@ -92,23 +79,25 @@ fun Renderer(
     // The open menu, which the description does not show (P3.1).
     var menu by remember { mutableStateOf<MenuOpen?>(null) }
     val stage = stage(skin, pictures, onEvent) { on, group, at -> menu = MenuOpen(on, group, at) }
-    val screens = generateSequence(screen) { it.navigation?.inside }.toList()
-    val shown = screens.last()
+    val outer = generateSequence(screen) { it.navigation?.inside }.toList()
+    val pages = generateSequence(outer.last()) { (it.opens as? Further)?.shows }.toList()
+    val shown = pages.last()
+    val screens = outer.dropLast(1) + shown
     val over = stage.over(scrolls = { true })
     val (above, top) = List(2) { stage.over() }
     val page = skin.materials.content
-    val places = rememberSaveableStateHolder()
     val sheet = (shown.opens as? Sheet)?.let { Opened(Kind.Sheet, it.shows, page, skin) }
     val small = (sheet?.shows ?: shown).opens as? Dialog
     val dialog = small?.let { Opened(Kind.Dialog, it.shows, sheet?.surface ?: page, skin) }
     val innermost = dialog ?: sheet
     val open = menu?.under(innermost?.let { listOf(it.shows) } ?: screens, stage.live)
     SideEffect { menu = open }
+    val leaves = (pages.drop(1) + listOfNotNull(sheet?.shows, dialog?.shows)).lastOrNull()
     val closes =
-        if (open != null) ({ menu = menu?.up() })
-        else innermost?.let { { onEvent(Dismissed(it.shows.id)) } }
+        if (open != null) ({ menu = menu?.up() }) else leaves?.let { { onEvent(Dismissed(it.id)) } }
+    val covered = listOfNotNull(open, innermost).any()
     // What something covers is not read.
-    val read = if (closes == null) Modifier else Modifier.clearAndSetSemantics {}
+    val read = if (covered) Modifier.clearAndSetSemantics {} else Modifier
     val tabs = remember { mutableStateOf(0.dp) }
     val hears: (Event) -> Unit = { event ->
         menu?.after(event)?.let { (next, heard) ->
@@ -118,31 +107,16 @@ fun Renderer(
     }
     val margin = skin.spacing.margin(screens)
     val floor = innermost?.surface ?: page
+    val chain = chain(pages, stage, back)
     Box {
         Box(Modifier.recorded(top.appearance.behind)) {
             // It stands still, and so sees each move of a finger. Compose drops one that nothing
             // sees, and a sheet and a notice move with the finger: RendererTest.
             Box(Modifier.recorded(above.appearance.behind).pointerInput(Unit) {}) {
                 Box(read.recorded(over.appearance.behind)) {
-                    Noticed(screen.notice, stage, margin, waits = closes != null) { room ->
-                        // Compose keeps the scroll place of a screen that is not shown:
-                        // RendererTest.
-                        places.SaveableStateProvider(shown.id.value) {
-                            val trail = remember { Trail() }
-                            val list = rememberLazyGridState(prefetchStrategy = trail)
-                            Back(list, skin, closes)
-                            CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
-                                ScrollBar(list, trail, stage, room) { fingers ->
-                                    val paper = fingers.paper(screens, list, stage, room, tabs)
-                                    val flown = paper.nestedScroll(trail, trail.flight)
-                                    Page(shown, list, stage, room, flown, trail::passes) {
-                                        Large(shown, list, stage, room)
-                                    }
-                                    Header(shown, list, stage)
-                                }
-                            }
-                        }
-                        Floats(screens, stage, margin, tabs)
+                    Noticed(screen.notice, stage, margin, waits = covered) { room ->
+                        Pages(chain, room, tabs.takeIf { screens.size > 1 }, closes)
+                        Floats(screens, chain.around, margin, tabs)
                     }
                 }
                 Opening(sheet, over, covered = menu != null || dialog != null, inside = Thing)
@@ -199,29 +173,6 @@ private fun appearance(): Appearance {
         solid = Settings.Global.getInt(phone, "disable_window_blurs", 0) == 1,
         rememberGraphicsLayer(),
     )
-}
-
-/**
- * The surface of the page, which [list] moves. The skin lets it fade at the header, which is as
- * high as [room] says at the top, and at the tab bar, which is as high as [tabs], if [screens] have
- * one. It is recorded, with all that lies on it.
- */
-private fun Modifier.paper(
-    screens: List<Screen>,
-    list: LazyGridState,
-    stage: Stage,
-    room: PaddingValues,
-    tabs: State<Dp>,
-): Modifier {
-    val bottom = { if (screens.size > 1) tabs.value else 0.dp }
-    val behind = stage.appearance.behind
-    val skin = stage.skin
-    val recipe = skin.recipe(Kind.Page, Context(screens.last().ground, skin.materials.content))
-    val page =
-        with(stage.bars) {
-            recorded(behind).fade(recipe, room::calculateTopPadding, bottom, list)
-        }
-    return page.surface(recipe, stage.appearance).fillMaxSize()
 }
 
 /**
@@ -307,9 +258,9 @@ private fun Timed(notice: Notice, stage: Stage, waits: Boolean) {
 }
 
 /**
- * Lays the things in [content] over each other: one that fills the window, one at the top, another
- * that fills the window, and one at the bottom. Those that fill it are given the room to leave for
- * the other two, and for what is [raised]. The height of the last is kept in [bar].
+ * Lays the two things in [content] over each other: one that fills the window, and one at the
+ * bottom. The first is given the room to leave for the other, and for what is [raised]. The height
+ * of the other is kept in [bar].
  */
 @Composable
 private fun Framed(
@@ -320,50 +271,21 @@ private fun Framed(
     content: @Composable (room: PaddingValues) -> Unit,
 ) {
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
-    var top by remember { mutableStateOf(0.dp) }
     val lift by animateDpAsState(raised, motion.move())
     val room =
         remember(sides) {
             object : PaddingValues by sides {
-                override fun calculateTopPadding() = top
-
                 override fun calculateBottomPadding() = maxOf(bar.value, lift)
             }
         }
-    Layout({ content(room) }, modifier.fillMaxSize()) { things, constraints ->
-        val (page, header, front) = things
-        // The page reads the room while it is measured, so the bars come first: RendererTest.
-        val above = header.measure(constraints.copy(minHeight = 0))
-        val below = things.last().measure(constraints.copy(minHeight = 0))
-        top = above.height.toDp()
+    Layout({ content(room) }, modifier.fillMaxSize()) { (page, floats), constraints ->
+        // The page reads the room while it is measured, so the bar comes first: RendererTest.
+        val below = floats.measure(constraints.copy(minHeight = 0))
         bar.value = below.height.toDp()
         val whole = page.measure(constraints)
-        val over = front.measure(constraints)
         layout(whole.width, whole.height) {
             whole.place(0, 0)
-            above.place(0, 0)
-            over.place(0, 0)
             below.place(0, whole.height - below.height)
         }
-    }
-}
-
-/**
- * The one place that answers Back (P3.5): it [closes] the innermost open thing, else scrolls [list]
- * to the top while it is not there, else leaves Back to the system. See docs/ui_renderer.md.
- */
-@Composable
-private fun Back(list: LazyGridState, skin: Skin, closes: (() -> Unit)?) {
-    val scope = rememberCoroutineScope()
-    BackHandler(closes != null || list.canScrollBackward) {
-        if (closes != null) closes()
-        else
-            scope.launch {
-                // From further than one page the rest is cut, so the cost does not grow with the
-                // list.
-                val distance = -list.scrollBy(-list.layoutInfo.viewportSize.height.toFloat())
-                list.scrollToItem(0, distance.roundToInt())
-                list.animateScrollBy(-distance, skin.motion.move())
-            }
     }
 }

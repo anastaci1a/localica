@@ -237,6 +237,21 @@ The program takes every pixel of the copy up to 3 times the radius away, by the 
 
 The result is kept as pixels too. Android runs a program anew for each clip its layer is drawn in, so for each glass above. As pixels it can also be laid in several places, each in a clip of its own, for no other pass.
 
+### A further page
+
+The values are read from iOS 26 and 27, which agree, but for the strength of the shadow, which was chosen here. A width is that of the page.
+
+| What                     | Value                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| The new page             | Comes from its whole width beside its place                                                                   |
+| The covered page         | Goes 0.3 of its width the other way, and is cut where the new one lies                                        |
+| Veil on the covered page | Black, up to 0.1                                                                                              |
+| Shadow of the new page   | 9 wide beside its leading edge, from 0.1 there to nothing, and gone at rest                                   |
+| Corners of both          | Those of the screen, from Android 12 on, and else none                                                        |
+| Movement                 | That of a [switch that crosses](glass_controls.md#under-a-finger), but it ends 0.001 of the way from its goal |
+
+The whole header goes with its page. In iOS the glass of its buttons stays, and changes in place.
+
 ### Where the values come from
 
 Two sources, and the second wins where they differ. "Model" is a row of the [model of the glass](https://github.com/anastaci1a/liquid-glass). "Reading" is what was read from iOS 26 (23G90) after it. A length there is taken as a dp here.
@@ -340,6 +355,8 @@ Each of these has the plainest value until it is known:
 - A label beside the arrow of a menu ends 46 from the edge, where Apple's goes on to 40. So a long one can break a word earlier.
 - An item of a menu with a line of small text is 61 high, where Apple's is 60.
 - Apple ends a label in a menu after three lines, and makes a menu wider at the largest text sizes. Ours does neither.
+- The covered page is cut along the round corners of the new one. In iOS the cut is a straight line.
+- The mark of the Back button is that of the plain skin.
 - The arrow of a menu, 7 wide and 12 high, and the marks of a choice are those of the plain skin. How large Apple's look was not measured.
 - The room for a check mark is the same at every text size. Apple's grows: at 1.5 times the size its words start at 50.67.
 - The title of a submenu scrolls with its items. Apple's stays, with its line.

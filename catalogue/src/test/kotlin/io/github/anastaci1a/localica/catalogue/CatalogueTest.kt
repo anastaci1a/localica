@@ -51,6 +51,7 @@ class CatalogueTest {
     private val view = first.after("eye")
     private val changed = next(view, Changed(Id("columns"), 1f))
     private val deleted = first.after("delete.1").after("gone.1")
+    private val chain = first.after("item.2").after("next.2.3").after("next.3.5")
     private val every =
         listOf(
             State(Tab.Settings),
@@ -60,6 +61,8 @@ class CatalogueTest {
             first.after("more.1"),
             first.after("delete.1"),
             deleted,
+            chain,
+            chain.after("player"),
         )
 
     @Test
@@ -110,6 +113,17 @@ class CatalogueTest {
     }
 
     @Test
+    fun aRowLeadsToThePageAfterItsOwnAndBackClosesEachOnce() {
+        fun pages(state: State) = screens(state).map { it.title }.drop(2)
+        assertEquals(listOf("Item 3", "Item 4", "Item 6"), pages(chain))
+        val tapped = Tapped(Id("next.2.4"))
+        assertEquals(listOf("Item 3", "Item 5"), pages(next(next(chain, tapped), tapped)))
+        val back = Dismissed(Id("page.5"))
+        assertEquals(listOf("Item 3", "Item 4"), pages(next(next(chain, back), back)))
+        assertEquals(first, chain.dismissed().dismissed().dismissed())
+    }
+
+    @Test
     fun undoBringsTheItemBack() {
         assertNull(find(deleted, "item.1"))
         assertEquals(first, deleted.after("undo"))
@@ -120,7 +134,7 @@ class CatalogueTest {
 
     @Test
     fun aNoticeEndsWithItsTimeAndLeavesWhatIsOpen() {
-        val open = deleted.after("item.0.Star").after("eye")
+        val open = deleted.after("menu.0.Star").after("eye")
         // The time of the one it replaced may still end.
         assertEquals(open, next(open, Dismissed(Id("notice.Item 2 is deleted"))))
         assertEquals(open.copy(note = null), open.timeUp())

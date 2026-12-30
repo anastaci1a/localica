@@ -1,6 +1,5 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,11 +21,9 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -48,17 +45,16 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.Way
+import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.PageGroup
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Toolbar
-import kotlin.math.roundToInt
 
 /**
  * How far the header has collapsed, from 0 to 1, when the page starts with its item [first],
@@ -75,43 +71,46 @@ private fun LazyGridState.collapsed(): Float {
 
 /**
  * The large place of the title that is docked at [docked]: [grown] times as large, with its top at
- * [top] and its start edge where the docked one has it, which is the [right] edge where the phone
- * reads from the right.
+ * [top] and its start edge at [start], which is the [right] edge where the phone reads from the
+ * right.
  */
-internal fun large(docked: Rect, grown: Float, top: Float, right: Boolean): Rect {
+internal fun large(docked: Rect, grown: Float, top: Float, start: Float, right: Boolean): Rect {
     val size = docked.size * grown
-    return Rect(Offset(if (right) docked.right - size.width else docked.left, top), size)
+    return Rect(Offset(if (right) start - size.width else start, top), size)
 }
 
 /**
- * The bar at the top, with the one title of [shown]. The title is laid out docked, on one line. The
- * skin carries it to its large place in the room at the top of the page, and back as [list] is
- * scrolled; the surface of the bar, if it has one, comes with it (P2.2).
+ * The bar at the top, with the one title of [shown], and before it what leads [back], if anything.
+ * The title is laid out docked, on one line. The skin carries it to its large place in the room at
+ * the top of the page, and back as [list] is scrolled; the surface of the bar, if it has one, comes
+ * with it (P2.2).
  */
 @Composable
-internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
+internal fun Header(shown: Screen, list: LazyGridState, stage: Stage, back: String?) {
     val skin = stage.skin
     val grown = skin.text.largeTitle.fontSize.value / skin.text.title.fontSize.value
     val bar = remember { Ref<LayoutCoordinates>() }
     val docked = remember { Ref<LayoutCoordinates>() }
-    val above = WindowInsets.safeDrawing.getTop(LocalDensity.current)
-    val right = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val right = direction == LayoutDirection.Rtl
+    val margin = with(density) { stage.room.roundToPx() }
+    val (above, left, end) =
+        WindowInsets.safeDrawing.run {
+            Triple(getTop(density), getLeft(density, direction), getRight(density, direction))
+        }
     // Read by the skin in a layer, so a scroll draws the header again and composes nothing.
     val goal = list::collapsed
     // The large place while the page is at its top. The goal alone carries the title up with it.
     val page = {
-        val room = bar.value.whole()?.let { it.height - above }
-        docked.value.whole()?.let { own -> room?.let { large(own, grown, own.top + it, right) } }
+        bar.value.whole()?.let { bar ->
+            val start = if (right) bar.right - end - margin else bar.left + left + margin
+            docked.value.whole()?.let { own ->
+                large(own, grown, own.top + bar.height - above, start, right)
+            }
+        }
     }
-    val words = stage.bars.title
-    val window = checkNotNull(LocalActivity.current).window
-    LaunchedEffect(words) {
-        val system = WindowCompat.getInsetsController(window, window.decorView)
-        // Android has only the two, and goes from one to the other in 120 ms by itself.
-        snapshotFlow { words.dark.roundToInt() }
-            .collect { system.isAppearanceLightStatusBars = it == 0 }
-    }
-    val edge = with(LocalDensity.current) { skin.spacing.edge.toPx() }
+    val edge = with(density) { skin.spacing.edge.toPx() }
     // Behind the large title and what is above it.
     val behind = {
         page()?.let { title -> bar.value.whole()?.copy(bottom = title.bottom + edge) }
@@ -122,6 +121,8 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
                 .travel(Way(behind, goal))
                 .travel(Way({ null }, goal))
         Bar(WindowInsetsSides.Top, GroupKind.Toolbar, stage, surface) { floor ->
+            val own = stage.at(stage.bars.header)
+            if (back != null) Leaves(back, floor, own) { stage.onEvent(Dismissed(shown.id)) }
             val place = Modifier.weight(1f)
             val small = title?.invoke(place, true, stage.room, list, goal)
             // As wide as its words, and narrow enough to fit the page when it is large.
@@ -134,8 +135,7 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage) {
                     .onPlaced { docked.value = it }
                     .travel(Way(page, goal))
             val cut = if (small == null) TextOverflow.Clip else TextOverflow.Ellipsis
-            Heading(shown, text.title, stage.at(words), small ?: docks, cut)
-            val own = stage.at(stage.bars.header)
+            Heading(shown, text.title, stage.at(stage.bars.title), small ?: docks, cut)
             for (group in shown.header) Pieces(group, floor, spacing.header, own)
         }
     }

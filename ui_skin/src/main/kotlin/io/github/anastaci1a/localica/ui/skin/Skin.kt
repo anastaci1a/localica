@@ -58,6 +58,13 @@ interface Skin {
     fun Modifier.travel(way: Way): Modifier = carry(way)
 
     /**
+     * Moves a page of a chain. [at] says where it is, read while it is drawn: 0 where it comes
+     * from, 1 at rest, 2 covered by the next. The [shape] is that of the screen. See
+     * docs/ui_skin.md.
+     */
+    fun Modifier.passes(shape: Shape, at: () -> Float): Modifier = shift(at)
+
+    /**
      * The large title in its room at the top of the page, or the small one beside the buttons of
      * the bar, with the margin of the page. The goal is how much of that room has passed as the
      * scroll moves the page. Null, as by default, if the skin has one title, which [travel]
@@ -208,7 +215,8 @@ data class Shade(val light: Color, val dark: Color) {
 /**
  * The outline of a control and of its parts, of the bars at the top and bottom, of each thing that
  * opens, of the marks: those that lead into a [submenu] and [back], the [arrows] beside the value
- * of a choice, and the [check] before the chosen item of its menu, and of a [picture].
+ * of a choice, the [check] before the chosen item of its menu, and the one that [leaves] a page,
+ * and of a [picture].
  */
 data class Shapes(
     val control: Shape,
@@ -221,6 +229,7 @@ data class Shapes(
     val arrows: Shape,
     val check: Shape,
     val picture: Shape,
+    val leaves: Shape = back,
 )
 
 /** The text styles, named by what they are for. A style carries no color. */
@@ -367,6 +376,10 @@ interface Motion {
 
     /** How a menu goes behind its submenu when that is [open], and comes back. */
     fun <T> stack(open: Boolean): FiniteAnimationSpec<T> = move()
+
+    /** How a page of a chain goes from one place to the next, by its share of the way. */
+    val passes: FiniteAnimationSpec<Float>
+        get() = move()
 
     /** How a switch goes over to its other side without a finger. */
     fun <T> cross(): FiniteAnimationSpec<T> = move()

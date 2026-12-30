@@ -173,16 +173,12 @@ internal class Opened(
         if (!manner.low) return others
         val density = LocalDensity.current
         val safe = WindowInsets.safeDrawing.asPaddingValues()
-        val insets = LocalView.current.rootWindowInsets
-        val corner =
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) null
-            else insets?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius
         val window =
             Window(
                 LocalWindowInfo.current.containerDpSize,
                 safe.calculateTopPadding(),
                 safe.calculateBottomPadding(),
-                with(density) { (corner ?: 0).toDp() },
+                corner,
             )
         val low = skin.sheet(window)
         val sliding = remember(density, skin) { Sliding(density, low, rests) }
@@ -270,6 +266,16 @@ internal class Opened(
         else Edge(menu.top - from + maxOf(step, row * skin.spacing.menu.behind - step), false)
     }
 }
+
+/** The radius of the corners of the screen, which are alike. */
+internal val corner: Dp
+    @Composable
+    get() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 0.dp
+        val insets = LocalView.current.rootWindowInsets
+        val radius = insets?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius
+        return with(LocalDensity.current) { (radius ?: 0).toDp() }
+    }
 
 /** The closed end of a travel: the [box] of its [source], and whether it still [follows] it. */
 internal data class Origin(val source: Id?, val box: Rect?, val follows: Boolean)
@@ -361,7 +367,10 @@ private fun Modifier.at(
  * that begins where something else is [below] does what that says, if it ends inside too.
  */
 @Composable
-private fun Modifier.dead(deaf: Boolean, below: (Offset) -> (() -> Unit)?): Modifier {
+internal fun Modifier.dead(
+    deaf: Boolean,
+    below: (Offset) -> (() -> Unit)? = { null },
+): Modifier {
     val taps by rememberUpdatedState(below)
     return pointerInput(deaf) {
         awaitPointerEventScope {

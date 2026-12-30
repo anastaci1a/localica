@@ -79,6 +79,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -105,6 +106,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.skin.glass.GlassSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
@@ -129,6 +131,7 @@ import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
+import io.github.anastaci1a.localica.ui.spec.Further
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
@@ -218,6 +221,11 @@ private fun opened(
     val content = listOf(list(texts(100..99 + rows) + slider), ends)
     val shows = Screen(Id(name), name, content = content, opens = opens)
     return if (kind == Kind.Sheet) Sheet(shows) else Dialog(shows)
+}
+
+private fun further(name: String, opens: Presentation? = null): Presentation {
+    val rows = list(actions(0..99))
+    return Further(Screen(Id(name), name, content = listOf(rows), opens = opens))
 }
 
 private fun SemanticsNode.words() = buildList {
@@ -687,6 +695,34 @@ class BarsTest : Shown() {
         waitForBlack(true)
     }
 
+    /**
+     * Compose empties a layer of a drawing cache when what that read changes. Needs what the test
+     * above needs.
+     */
+    @Test
+    @Category(Pixels::class)
+    fun aBrightPageKeepsItsVeilWhilePagesPassAndAreDescribedAnew() {
+        val all = mutableListOf<Bars>()
+        val skin =
+            object : Skin by GlassSkin {
+                override fun bars(appearance: Appearance) =
+                    GlassSkin.bars(appearance).also { all += it }
+            }
+        var count by mutableStateOf(0)
+        show({ skin }) {
+            val opens = if (count / 40 % 2 == 0) null else further("Next")
+            val content = listOf(rows(0..99))
+            tabs("One", Screen(Id("page"), "Page $count", content = content, opens = opens))
+        }
+        scrollTo(50)
+        compose.mainClock.autoAdvance = false
+        repeat(400) {
+            count++
+            nextFrame()
+            assertEquals("$count", 0f, all.maxOf { it.title.dark })
+        }
+    }
+
     /** Needs what the test above needs. */
     @Test
     @Category(Pixels::class)
@@ -848,6 +884,26 @@ class BarsTest : Shown() {
         val bands =
             rows.windowed(6).filter { it.distinct().size == 1 && it[0].size == 1 }.map { it[0][0] }
         assertEquals(emptySet<Color>(), bands.toSet() - Color.White)
+    }
+
+    /** Compose moves a layer without drawing anew what it holds. */
+    @Test
+    @Category(Pixels::class)
+    fun whatIsRecordedGoesAsFarAsWhatHoldsIt() {
+        var way by mutableStateOf(0f)
+        compose.setContent {
+            Box(
+                Modifier.fillMaxSize().background(Color.White).graphicsLayer { translationX = way }
+            ) {
+                val square = Modifier.recorded(rememberGraphicsLayer()).size(20.dp)
+                Box(square.background(Color.Red))
+            }
+        }
+        for (goal in listOf(0, 30)) {
+            way = goal.toFloat()
+            val pixels = compose.onRoot().captureToImage().toPixelMap()
+            assertEquals(goal, (0 until pixels.width).first { pixels[it, 0] == Color.Red })
+        }
     }
 
     /** The colors that the shadow of iOS gives the page 4 and 10 below a lens. */
@@ -1947,6 +2003,46 @@ class OpensTest : Shown() {
         lacks("OK")
         pressBack()
         compose.onNodeWithText("OK").assertExists()
+    }
+
+    /** Compose finds a page where its layer is drawn, and gives no child what its parent took. */
+    @Test
+    fun aPageThatComesAnswersAndNeitherACoveredNorALeavingOneDoes() {
+        showOpen()
+        describe(further("Further"), 2)
+        lacks("Bar")
+        // The covered page is seen beside the one that comes.
+        compose.onRoot().performTouchInput { click(centerLeft + Offset(8.dp.toPx(), 0f)) }
+        heard()
+        touch("Row 3") { click() }
+        heard(Tapped(Id("Row 3")))
+        describe(open, 60)
+        describe(null, 2)
+        lacks("Row 60")
+        compose.onRoot().performTouchInput { click() }
+        heard()
+    }
+
+    /**
+     * Compose keeps the scroll place of a page that is not drawn, until it is told to forget it.
+     */
+    @Test
+    fun aCoveredPageKeepsItsPlaceUntilItIsGone() {
+        showOpen()
+        open = further("First")
+        scrollTo(60)
+        val before = bounds("Row 60")
+        open = further("First", further("Second"))
+        compose.onNodeWithText("Row 0").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        pressBack()
+        heard(Dismissed(Id("Second")), Dismissed(Id("Second")))
+        open = further("First")
+        assertEquals(before, bounds("Row 60"))
+        open = null
+        compose.waitForIdle()
+        open = further("First")
+        compose.onNodeWithText("Row 0").assertExists()
     }
 
     @Test

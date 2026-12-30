@@ -87,6 +87,10 @@ class ProblemsTest {
                 Triple(sheet, Dialog(dialog), 0),
                 Triple(sheet, Sheet(dialog), 1),
                 Triple(::Dialog, Dialog(dialog), 1),
+                Triple(::Further, Further(dialog), 0),
+                Triple(::Further, Sheet(dialog), 0),
+                Triple(sheet, Further(dialog), 1),
+                Triple(::Dialog, Further(dialog), 1),
             )) {
             count(faults, over(Screen(Id("first"), "First", opens = second), first))
         }
@@ -94,6 +98,7 @@ class ProblemsTest {
         count(1, over(Screen(Id("dialog"), "Dialog", navigation = tabs())))
         count(1, over(Screen(Id("dialog"), "Dialog", floats = listOf(toolbar))))
         count(1, over(Screen(Id("outer"), "Outer")))
+        count(1, over(Screen(Id("further"), "Further", navigation = tabs()), ::Further))
         val main = List(2) { Action(Id("$it"), "Main", role = Role.Primary) }
         for ((faults, actions) in
             listOf(main.take(1), main, main.take(1) + toolbar.elements).withIndex()) {

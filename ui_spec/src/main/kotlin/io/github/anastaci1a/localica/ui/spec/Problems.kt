@@ -64,10 +64,11 @@ private fun MutableList<String>.rule(holds: Boolean, problem: String) {
     if (!holds) add(problem)
 }
 
-/** The rules for a screen that lies open over another. */
+/** The rules for a screen that another opens. */
 private fun MutableList<String>.opened(each: Presentation) {
     val shows = each.shows
     val name = shows.id.value
+    if (each is Further) return rule(shows.navigation == null, "The page $name has a tab bar.")
     val next = shows.opens
     val sheet = each is Sheet
     val elements = shows.content.flatMap { it.elements }

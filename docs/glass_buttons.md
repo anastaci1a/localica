@@ -37,7 +37,7 @@ A page has a large title in its own room, which scrolls away with it like a row.
 | What               | Value                                                                                                          | Model            |
 | ------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------- |
 | Large title        | As far from the side as the page, its letters 16 above the end of the room, which lies right below the buttons | 2.14.9, 2.14.9h  |
-| Small title        | In the middle of the bar, or at the start of its room if it would end too near the buttons                     | 2.14.9a, 2.14.9c |
+| Small title        | In the middle of the bar, or at the start of its room if it would come too near the buttons on either side     | 2.14.9a, 2.14.9c |
 | Its room           | From the margin of the page to 12 before the first button                                                      | 2.14.9b          |
 | Too long           | One line, which ends in "…"                                                                                    | 2.14.9g, G88     |
 | Gone               | With a room of less than 75                                                                                    | 2.14.9f          |
@@ -107,6 +107,8 @@ Between two limits all stays as it is, so nothing flickers. The rest is the same
 ### How the page is measured
 
 The recorded page is drawn once more into a picture of 64 by 16 pixels for each bar. The GPU does that after a frame of the window, and another thread takes the mean, so no frame waits for it. The answer comes a frame or two later.
+
+Two pages on their way are measured one after the other. So the record of a page is kept from its first drawing until it is gone, whatever changes meanwhile.
 
 If no picture comes within a second, the bars turn to the veil, and the next measure tries again.
 
