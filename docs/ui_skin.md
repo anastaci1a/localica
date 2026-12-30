@@ -117,6 +117,8 @@ So one section is enough for the ground of settings. A list on that page still l
 
 A `Picture` is asked for in the context of its element, so a skin can give it another corner in a tile or on what floats. The place that [waits](loading.md) for it has the same `shape`, and so has the light in it.
 
+It is `spacing.picture` large in a row, `spacing.floatPicture` in a row that floats, and as wide as its tile in a tile.
+
 Its `fill` is the color of a line in its edge, 1 pixel wide. The line lies over the picture and over the place that waits. A skin that wants no line gives no `fill`, as in the default recipe. The icon of an action is no `Picture`.
 
 ### Two titles

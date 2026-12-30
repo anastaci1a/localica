@@ -5,11 +5,11 @@ import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.draw.CacheDrawModifierNode
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
@@ -97,12 +97,15 @@ internal class Marked(
                     val goal = goal() ?: return@onDrawWithContent drawContent()
                     val lift = moves.lift.value.coerceIn(0f, 1f)
                     val box = moves.stretched(large(goal))
+                    val outline = box.pill()
+                    fun DrawScope.pill(color: Color, mode: BlendMode) =
+                        drawPath(outline, color, blendMode = mode)
                     val dark = (1 - lift) * appearance.tone.dark
                     val bright = 1 - lift - dark
-                    if (dark > 0f) pill(box, light.copy(alpha = dark), BlendMode.Plus)
+                    if (dark > 0f) pill(light.copy(alpha = dark), BlendMode.Plus)
                     if (bright > 0f) {
-                        pill(box, contrast.copy(alpha = bright), BlendMode.Overlay)
-                        pill(box, lerp(Color.White, dim, bright), BlendMode.Modulate)
+                        pill(contrast.copy(alpha = bright), BlendMode.Overlay)
+                        pill(lerp(Color.White, dim, bright), BlendMode.Modulate)
                     }
                     if (lift == 0f) return@onDrawWithContent drawContent()
                     words.record { this@onDrawWithContent.drawContent() }
@@ -110,8 +113,8 @@ internal class Marked(
                         drawLayer(words)
                         val (text, accent) = iosColors.run { text to accent }
                         drawRect(text.at(appearance.tone), blendMode = BlendMode.SrcIn)
-                        pill(box, accent.at(appearance.tone), BlendMode.SrcIn)
-                        pill(box, Color.Black.copy(alpha = overBar.glass(lift)), BlendMode.DstOut)
+                        pill(accent.at(appearance.tone), BlendMode.SrcIn)
+                        pill(Color.Black.copy(alpha = overBar.glass(lift)), BlendMode.DstOut)
                     }
                     drawLayer(two)
                 }
@@ -169,9 +172,39 @@ internal class Marked(
         }
 }
 
-// Skia draws the upper and the lower corners apart. If they had half the height, rounding could let
-// them overlap in a row, which is then blended more than once (`theMarkHasNoSeam`).
-private fun DrawScope.pill(box: Rect, color: Color, mode: BlendMode) {
-    val corner = CornerRadius(box.deflate(delta = 0.1f).minDimension / 2)
-    drawRoundRect(color, box.topLeft, box.size, corner, blendMode = mode)
-}
+// The upper left end of a pill in shares of its radius: a start, and three curves.
+private val end =
+    listOf(
+        Offset(x = 0f, y = 1f),
+        Offset(x = 0f, y = 0.8733f),
+        Offset(x = 0.0241f, y = 0.7477f),
+        Offset(x = 0.071f, y = 0.6299f),
+        Offset(x = 0.1726f, y = 0.3748f),
+        Offset(x = 0.3728f, y = 0.169f),
+        Offset(x = 0.6315f, y = 0.0749f),
+        Offset(x = 0.8684f, y = 0f),
+        Offset(x = 1.0885f, y = 0f),
+        Offset(x = 1.5287f, y = 0f),
+    )
+
+/**
+ * The pill in this box, with the soft ends of iOS. It is one path, because the mark is blended and
+ * must lie nowhere twice (`theMarkHasNoSeam`).
+ */
+private fun Rect.pill() =
+    Path().apply {
+        val radius = minDimension / 2
+        // An end that has no room for its length stops in the middle.
+        val left = end.map { Offset(minOf(it.x * radius, width / 2), it.y * radius) }
+        val upper = left + left.asReversed().map { Offset(width - it.x, it.y) }
+        val lower = upper.map { Offset(width - it.x, height - it.y) }
+        moveTo(0f, radius)
+        for (corner in (upper + lower).chunked(end.size)) {
+            lineTo(corner[0].x, corner[0].y)
+            for (curve in corner.drop(1).chunked(size = 3)) {
+                val (a, b, to) = curve
+                cubicTo(a.x, a.y, b.x, b.y, to.x, to.y)
+            }
+        }
+        translate(topLeft)
+    }

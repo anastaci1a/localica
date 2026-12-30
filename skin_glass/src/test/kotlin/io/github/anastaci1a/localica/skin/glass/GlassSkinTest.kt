@@ -1,13 +1,18 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GlassSkinTest {
@@ -54,9 +59,32 @@ class GlassSkinTest {
         val row = Context(GroupKind.List, GlassSkin.materials.content)
         val floating = GlassSkin.recipe(Kind.Float, row).material!!
         assertEquals(
-            listOf(5.dp, 8.dp, 7.dp).map(::RoundedCornerShape),
+            listOf(5.dp, 8.dp, 5.5.dp).map(::RoundedCornerShape),
             listOf(row, row.copy(tile = true), row.copy(surface = floating)).map {
                 GlassSkin.recipe(Kind.Picture, it).shape
+            },
+        )
+    }
+
+    @Test
+    fun `the tab bar has the soft ends of iOS`() {
+        val bar = GlassSkin.recipe(Kind.Bar, Context(GroupKind.TabBar, GlassSkin.materials.content))
+        assertTrue((bar.material as Glass).soft)
+    }
+
+    @Test
+    fun `a row in a list that floats is that of the small player`() {
+        val row = Context(GroupKind.List, GlassSkin.materials.content)
+        val list = GlassSkin.recipe(Kind.Float, row)
+        val (_, title, second) =
+            GlassSkin.recipe(Kind.Action, row.copy(surface = list.material!!)).parts!!
+        assertEquals(RoundedCornerShape(24.dp), list.shape)
+        assertEquals(30.dp, GlassSkin.spacing.floatPicture)
+        assertEquals(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), title.room)
+        assertEquals(
+            listOf(FontWeight.Medium, FontWeight.Normal).map { Triple(15.sp, it, iosColors.text) },
+            listOf(title, second).map { (style, color) ->
+                Triple(style.fontSize, style.fontWeight, color)
             },
         )
     }

@@ -68,9 +68,9 @@ import io.github.anastaci1a.localica.ui.spec.Text
 /**
  * What everything on the screen is given. [opens] is told the element whose menu a tap asks for,
  * with its group and place. In a menu it is null: there such an action leads into its submenu or
- * back. [room] is what a page, a bar and the words in a list keep to their sides, and [texts] how a
- * text looks in what opened, and the words of a notice. A [button] is as high as that at least, and
- * has its width to both sides.
+ * back. [room] is what a page, a bar and the words in a list keep to their sides, [picture] the
+ * size of one in a line, and [texts] how a text looks in what opened, and the words of a notice. A
+ * [button] is as high as that at least, and has its width to both sides.
  */
 internal data class Stage(
     val skin: Skin,
@@ -85,6 +85,7 @@ internal data class Stage(
     val arrival: Arrival = Arrival(LazyGridState(), { skin }, { false }),
     private val icons: MutableMap<Icon, Painter> = mutableMapOf(),
     val room: Dp = skin.spacing.edge,
+    val picture: Dp = skin.spacing.picture,
     val texts: Layout? = null,
     val button: DpSize = DpSize(skin.spacing.edge, skin.spacing.touch),
     val opens: ((Element, Id, Int) -> Unit)?,

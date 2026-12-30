@@ -76,7 +76,7 @@ internal open class Glass(
     private val pressed: Pressed = glassRow,
     private val goal: () -> Float = { 1f },
     private val from: (() -> Rect?)? = null,
-    private val soft: Boolean = true,
+    val soft: Boolean = true,
     private val ground: Shade = solid,
 ) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
@@ -97,13 +97,10 @@ internal open class Glass(
 }
 
 /** The glass of what floats. A solid one has no light, so what lies on it answers more strongly. */
-internal open class Floats(soft: Boolean) : Glass(::swells, onGlass, soft = soft) {
+internal object Floating : Glass(::swells, onGlass) {
     override fun touch(appearance: Appearance): Indication =
         if (appearance.glassy) super.touch(appearance) else filledButton.touch(appearance)
 }
-
-/** What tabs or icons share, where iOS has parts of a circle. */
-internal object Floating : Floats(soft = false)
 
 /** A block of rows on a sheet. It darkens the glass, and has its fill where that is solid. */
 internal object Sunken : Material by plain {

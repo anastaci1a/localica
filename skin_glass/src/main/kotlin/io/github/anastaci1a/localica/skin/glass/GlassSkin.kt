@@ -134,13 +134,13 @@ private val offFill =
         Color(red = 118, green = 118, blue = 128, alpha = 61),
     )
 
-private val own = Floats(soft = true)
-
-// A list that floats. Its rows answer as those of a sheet.
+// A list that floats, such as a small player. Its rows answer as those of a sheet.
 private val list = Glass(::swells)
+private val listTitle = inter(15.sp, 20.sp, FontWeight.Medium, -0.0156.em)
+private val listRoom = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
 
 private val tilePicture = RoundedCornerShape(8.dp)
-private val floatPicture = RoundedCornerShape(7.dp)
+private val floatPicture = RoundedCornerShape(5.5.dp)
 private val pictureLine = Shade(Color.Black.copy(alpha = 0.1f), Color.White.copy(alpha = 0.1f))
 
 /** A picture, whose corner follows from its place. The source is in docs/skin_glass.md. */
@@ -162,7 +162,7 @@ private fun picture(recipe: Recipe, context: Context) =
 private fun button(recipe: Recipe, context: Context): Recipe {
     val primary = context.role == Role.Primary
     return recipe.copy(
-        material = if (context.icon && !primary) null else if (context.enabled) own else still,
+        material = if (context.icon && !primary) null else if (context.enabled) Floating else still,
         fill = if (!primary) null else if (context.enabled) recipe.fill else offTint,
         parts =
             recipe.parts?.run {
@@ -177,6 +177,16 @@ private fun action(recipe: Recipe, context: Context): Recipe {
     val fill = if (context.enabled) recipe.fill else offFill
     return when {
         context.surface == Hanging -> hanging(recipe, item)
+        context.surface == list ->
+            recipe.copy(
+                parts =
+                    recipe.parts?.run {
+                        copy(
+                            title = title.copy(listTitle, room = listRoom),
+                            quiet = quiet.copy(color = title.color),
+                        )
+                    }
+            )
         context.container != GroupKind.Toolbar -> recipe
         context.surface == Floating -> button(recipe, context)
         context.surface != GlassSkin.materials.content ->
@@ -311,6 +321,7 @@ object GlassSkin : Skin by Plain {
 
     override val spacing =
         PlainSkin.spacing.copy(
+            floatPicture = 30.dp,
             dialog = 320.dp,
             switch = DpSize(63.dp, 28.dp),
             thumb = DpSize(37.dp, 24.dp),

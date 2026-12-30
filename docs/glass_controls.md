@@ -83,7 +83,7 @@ The lens lies above the lights of the bar and has none of its own (2.16.4). It s
 
 The words lie in the same layer, below that picture, because they bend in their own way and never split. At rest there is no lens and no record.
 
-The corner of the gray is a tenth of a pixel smaller than half its height. With exactly half, rounding can let the upper and the lower corners overlap in one row, because Skia draws them apart. The gray is blended, so it lay there more than once and showed a line while the lens shrank.
+The gray is one path with the [soft ends](skin_glass.md#how-glass-is-drawn) of the bar. It is blended, so it may lie nowhere twice. As a rounded rectangle it could: Skia draws the upper and the lower corners apart, and at half the height rounding lets them overlap in one row.
 
 On a phone that draws no glass the flat mark slides, and each word keeps its color until a tab is chosen.
 

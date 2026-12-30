@@ -232,7 +232,10 @@ private fun Beside(groups: List<PageGroup>, stage: Stage) {
     val surface = recipe.material ?: page
     val buttons = skin.spacing.floats
     val gap = Arrangement.spacedBy(buttons.apart)
-    val inside = stage.at(room = skin.spacing.edge)
+    val inside =
+        remember(stage) {
+            skin.spacing.run { stage.copy(room = edge, picture = floatPicture) }
+        }
     FlowRow(Modifier, gap, gap) {
         for (group in groups) {
             key(group.id) {

@@ -227,7 +227,7 @@ private fun Modifier.lined(place: Context, image: Image?, stage: Stage): Modifie
         val before =
             when (image) {
                 is Icon -> spacing.icon + spacing.gap
-                is Picture -> spacing.picture + spacing.gap
+                is Picture -> stage.picture + spacing.gap
                 null -> 0.dp
             }
         val start = (stage.room + before).toPx()
@@ -311,7 +311,7 @@ private fun Parts(
             val (_, shape, line) = skin.recipe(Kind.Picture, context)
             val size =
                 if (layout.flow == Flow.Stack) Modifier.fillMaxWidth().aspectRatio(1f)
-                else Modifier.requiredSize(skin.spacing.picture)
+                else Modifier.requiredSize(stage.picture)
             PictureView(
                 image,
                 remember(image, stage.pictures, stage.arrival) {
