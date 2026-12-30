@@ -155,10 +155,22 @@ private fun stage(
     val appearance = appearance()
     val live = remember { mutableStateMapOf<Id, Float>() }
     val spots = remember { mutableMapOf<Id, LayoutCoordinates>() }
+    val fades = remember { mutableStateMapOf<Id, State<Float>>() }
     val bars = remember(skin, appearance) { skin.bars(appearance) }
     val room = skin.spacing.page(LocalWindowInfo.current.containerDpSize.width)
     return remember(bars, pictures, onEvent, room) {
-        Stage(skin, appearance, bars, pictures, live, spots, onEvent, room = room, opens = opens)
+        Stage(
+            skin,
+            appearance,
+            bars,
+            pictures,
+            live,
+            spots,
+            fades,
+            onEvent,
+            room = room,
+            opens = opens,
+        )
     }
 }
 

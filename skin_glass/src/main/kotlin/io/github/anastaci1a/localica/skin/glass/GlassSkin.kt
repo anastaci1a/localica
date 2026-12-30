@@ -91,6 +91,8 @@ private object Plain : Skin by PlainSkin {
 
 /** The glass of a menu, which a finger stretches from the edge at its button. */
 private object Hanging : Material by Glass(::hangs, menuRow) {
+    override val hidesSource = true
+
     override fun Modifier.appear(
         shape: Shape,
         appearance: Appearance,

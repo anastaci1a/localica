@@ -31,11 +31,11 @@ The tools of Android and Compose stand first. A part whose row names none says w
 
 A part tells one that stands below it through a function it is given, as a tap tells `Renderer` that a menu is wanted.
 
-Renderer makes what parts share, and one part writes each piece: Controls a value under a finger, Elements the places and the icons, Renderer the open menu. The app makes the pictures, each page its own arrival, and Scroll bar says whether the page passes.
+Renderer makes what parts share, and one part writes each piece: Controls a value under a finger, Elements the places and the icons, Opening how a source fades, Renderer the open menu. The app makes the pictures, each page its own arrival, and Scroll bar says whether the page passes.
 
 Nearly every part hands the stage on to Elements or Controls, which read nearly all of it, so it stays one.
 
-In the stage the values, the places and the icons are private, and one function writes each. The compiler does not check which part calls it, or what a part does with a map it made itself.
+In the stage the values, the places, the fades and the icons are private, and one function writes each. The compiler does not check which part calls it, or what a part does with a map it made itself.
 
 ## The glass skin
 

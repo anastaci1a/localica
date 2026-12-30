@@ -129,6 +129,10 @@ interface Material {
     fun Modifier.appear(shape: Shape, appearance: Appearance, motion: Motion, way: Way): Modifier =
         grow(shape, motion, way) { rest(it, null, appearance) }
 
+    /** Whether what something opened from is not drawn while that is there. */
+    val hidesSource: Boolean
+        get() = false
+
     fun touch(appearance: Appearance): Indication
 }
 

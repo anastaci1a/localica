@@ -150,6 +150,8 @@ These are Apple's, read from iOS 26 and 27, which agree. Those marked "text" gro
 | Ends               | 10 free above the first item and below the last (2.14.7)                                                                                   |
 | Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                                                     |
 
+Its [owner is not drawn](opening.md#a-menu) while it is open, because it would show through the glass (popup model 2.4, 9.3).
+
 ### Where the values come from
 
 Two sources, and the second wins where they differ. "Model" is a row of the [model of the glass](https://github.com/anastaci1a/liquid-glass). "Reading" is what was read from iOS 26 (23G90) after it. A length there is taken as a dp here.
@@ -254,6 +256,7 @@ Each of these has the plainest value until it is known:
 - Apple ends a label in a menu after three lines, and makes a menu wider at the largest text sizes. Ours does neither.
 - The arrow of a menu, 7 wide and 12 high, and the marks of a choice are those of the plain skin. How large Apple's look was not measured.
 - The room for a check mark is the same at every text size. Apple's grows: at 1.5 times the size its words start at 50.67.
+- What a menu opens from fades against it. Apple hides it at once, and the menu draws it on the way.
 - The menu of a choice near the middle of the window keeps to a side of its value. Apple centers it within 5% of the middle.
 - Whether iOS puts a gray capsule behind the value on a plain page is not known. Ours has none.
 - Beyond the edge of the window there is nothing to bend, so the last pixel goes on.

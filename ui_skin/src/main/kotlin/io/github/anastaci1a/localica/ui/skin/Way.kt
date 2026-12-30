@@ -78,16 +78,22 @@ internal fun Modifier.grow(
 ): Modifier {
     val cut = Cut(shape)
     return then(Grow(cut, motion, way))
-        .drawWithContent {
-            val alpha = cut.thing.open.value.coerceIn(0f, 1f)
-            if (alpha == 1f) return@drawWithContent drawContent()
-            // Bounds as large as the thing would cut off what a surface draws around itself.
-            val around = size.toRect().inflate(size.maxDimension)
-            val paint = Paint().apply { this.alpha = alpha }
-            drawIntoCanvas { it.withSaveLayer(around, paint) { drawContent() } }
-        }
+        .faded { cut.thing.open.value }
         .rest(cut)
         .layout { measurable, constraints -> with(cut.thing) { fit(measurable, constraints) } }
+}
+
+/**
+ * Draws all of this as one, as strongly as [alpha] says. Unlike the alpha of a layer it does not
+ * take from a screen reader what it hides.
+ */
+fun Modifier.faded(alpha: () -> Float): Modifier = drawWithContent {
+    val now = alpha().coerceIn(0f, 1f)
+    if (now == 1f) return@drawWithContent drawContent()
+    // Bounds as large as the thing would cut off what a surface draws around itself.
+    val around = size.toRect().inflate(size.maxDimension)
+    val paint = Paint().apply { this.alpha = now }
+    drawIntoCanvas { it.withSaveLayer(around, paint) { drawContent() } }
 }
 
 /** The default of [Skin.travel]: moved and scaled by a layer, and faded without another place. */

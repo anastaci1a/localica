@@ -4,6 +4,7 @@ import android.graphics.Paint
 import android.graphics.Rect as Bounds
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -28,6 +30,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
@@ -48,6 +51,7 @@ import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
+import io.github.anastaci1a.localica.ui.skin.faded
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
@@ -75,6 +79,7 @@ internal data class Stage(
     val pictures: Pictures,
     private val held: MutableMap<Id, Float>,
     private val lies: MutableMap<Id, LayoutCoordinates>,
+    private val fades: MutableMap<Id, State<Float>>,
     val onEvent: (Event) -> Unit,
     /** Each page puts its own in the place of this one, with which a bar shows all at once. */
     val arrival: Arrival = Arrival(LazyGridState(), { skin }, { false }),
@@ -104,11 +109,24 @@ internal data class Stage(
             },
         )
 
-    /** Is told where the element [id] lies, and keeps it as long as that is there. */
+    /** Keeps where the element [id] lies as long as that is there, and draws it as it [Fades]. */
     @Composable
-    fun placed(id: Id): (LayoutCoordinates) -> Unit {
+    fun Modifier.placed(id: Id): Modifier {
         DisposableEffect(id) { onDispose { lies -= id } }
-        return { lies[id] = it }
+        return onPlaced { lies[id] = it }.faded { fades[id]?.value ?: 1f }
+    }
+
+    /**
+     * Fades the element [id], if any, out while what comes from it is [open], and else in again.
+     */
+    @Composable
+    fun Fades(id: Id?, open: Boolean) {
+        if (id == null) return
+        val fade = animateFloatAsState(if (open) 0f else 1f, skin.motion.move())
+        DisposableEffect(id) {
+            fades[id] = fade
+            onDispose { fades -= id }
+        }
     }
 
     /** One painter for each icon file, because each keeps the picture it drew, in one size. */

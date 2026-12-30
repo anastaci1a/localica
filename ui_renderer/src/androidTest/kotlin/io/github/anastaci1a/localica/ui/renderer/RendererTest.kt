@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
@@ -1882,6 +1884,67 @@ class OpensTest : Shown() {
         tap { DpOffset(left, bottom + 8.dp) }
         describe(null, 3)
         assertEquals(rest, tops())
+    }
+
+    /** The glass skin, but its menus are not drawn, so what lies below one is seen. */
+    private object Unseen : Skin by GlassSkin {
+        private class Clear(val own: Material) : Material by own {
+            override fun Modifier.appear(
+                shape: Shape,
+                appearance: Appearance,
+                motion: Motion,
+                way: Way,
+            ) = with(own) { drawWithContent {}.appear(shape, appearance, motion, way) }
+        }
+
+        override fun recipe(kind: Kind, context: Context) =
+            GlassSkin.recipe(kind, context).run {
+                if (kind == Kind.Menu) copy(material = Clear(material!!)) else this
+            }
+    }
+
+    private fun place(words: String) =
+        compose.onNodeWithText(words, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+    /** How far the darkest pixel in this box is from the lightest. */
+    private fun Rect.contrast(): Float {
+        val all = compose.onRoot().captureToImage()
+        val box = all.toPixelMap(left.toInt(), top.toInt(), width.toInt(), height.toInt())
+        val tones = box.buffer.map { Color(it).luminance() }
+        return tones.max() - tones.min()
+    }
+
+    @Test
+    fun whatAMenuOfTheGlassSkinOpensFromIsNotDrawnUnderIt() {
+        val content = listOf(toolbar(listOf(owner("Button"))), list(listOf(owner("Row"), choice)))
+        val bars = listOf(Toolbar(Id("Bar"), listOf(owner("In the header"))))
+        show({ Unseen }) { Screen(Id("page"), "Page", bars, content) }
+        for (name in listOf("In the header", "Button", "Row", "Option 15")) {
+            val place = place(name)
+            val before = place.contrast()
+            compose.onNodeWithText(name, useUnmergedTree = true).performTouchInput { click() }
+            assertEquals(name, 0f, place.contrast(), before / 4)
+            pressBack()
+            assertEquals(name, before, place.contrast(), before / 10)
+        }
+    }
+
+    @Test
+    fun aNewValueIsWholeWhenTheMenuOfTheGlassSkinHasClosed() {
+        show({ Unseen }) {
+            page(choice.copy(chosen = (events.lastOrNull() as? Chosen)?.place ?: choice.chosen))
+        }
+        val place = place("Option 15")
+        val before = place.contrast()
+        touch("Choice") { click() }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        touch("Option 14") { click() }
+        nextFrame()
+        assertEquals(0f, place.contrast(), before / 4)
+        compose.mainClock.autoAdvance = true
+        assertEquals(place.width, place("Option 14").width, 2f)
+        assertEquals(before, place.contrast(), before / 10)
     }
 }
 

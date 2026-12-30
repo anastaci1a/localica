@@ -158,9 +158,9 @@ internal fun ElementView(
     val lined = place.container == GroupKind.Section && at < group.elements.lastIndex
     val box =
         modifier
-            .surface(recipe, appearance)
             .run { if (lined) lined(place, (element as? Action)?.image, stage) else this }
             .placed(element, stage)
+            .surface(recipe, appearance)
             .answers(element, touch, place.container, stage.onEvent) {
                 stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
             }

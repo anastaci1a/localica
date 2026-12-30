@@ -297,6 +297,7 @@ internal fun Opening(
     val from = opened.source
     val skin = stage.skin
     val goal = { if (open) 1f else 0f }
+    stage.Fades(from.takeIf { opened.surface.hidesSource }, open)
     val closed = remember { Ref<Origin>() }
     val spot = remember(skin.menu) { Ref<Spot>() }
     val way =
