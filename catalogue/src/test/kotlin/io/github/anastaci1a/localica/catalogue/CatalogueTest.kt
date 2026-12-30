@@ -2,6 +2,8 @@ package io.github.anastaci1a.localica.catalogue
 
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
+import io.github.anastaci1a.localica.ui.spec.Choice
+import io.github.anastaci1a.localica.ui.spec.Chosen
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
@@ -78,16 +80,14 @@ class CatalogueTest {
                 }
                 is Slider ->
                     if (element.enabled) check(Changed(element.id, 1f), element.copy(value = 1f))
+                is Choice ->
+                    for (place in element.options.indices) check(
+                        Chosen(element.id, place),
+                        element.copy(chosen = place),
+                    )
                 else -> Unit
             }
         }
-    }
-
-    @Test
-    fun aChoiceShowsWhatWasChosen() {
-        val settings = State(Tab.Settings)
-        assertEquals("iOS 26", find(settings.after("look.1"), "look")?.detail)
-        assertEquals("Dark", find(settings.after("appearance.2"), "appearance")?.detail)
     }
 
     @Test

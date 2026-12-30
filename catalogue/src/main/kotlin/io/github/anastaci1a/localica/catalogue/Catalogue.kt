@@ -2,6 +2,7 @@ package io.github.anastaci1a.localica.catalogue
 
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
+import io.github.anastaci1a.localica.ui.spec.Chosen
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.ElementList
@@ -194,6 +195,9 @@ fun next(state: State, event: Event): State {
             else state.with(id, if (event.selected) 1f else 0f)
         is Changed ->
             if (id == "pace") state.copy(pace = pace(event.value)) else state.with(id, event.value)
+        is Chosen ->
+            if (id == "look") state.copy(look = Look.entries[event.place])
+            else state.copy(appearance = Appearance.entries[event.place])
         is Dismissed ->
             if (!id.startsWith("notice.")) state.back()
             // The time of a notice that was replaced or undone may still end.
@@ -218,8 +222,6 @@ private fun tapped(state: State, id: String): State {
     val name = id.substringAfterLast('.')
     return when (id.substringBefore('.')) {
         "tab" -> state.copy(tab = Tab.valueOf(name))
-        "look" -> state.copy(look = Look.entries[name.toInt()])
-        "appearance" -> state.copy(appearance = Appearance.entries[name.toInt()])
         "eye" -> state.copy(open = View(state.values))
         "more" -> state.copy(open = More(name.toInt()))
         "delete" -> state.copy(open = Delete(name.toInt()))

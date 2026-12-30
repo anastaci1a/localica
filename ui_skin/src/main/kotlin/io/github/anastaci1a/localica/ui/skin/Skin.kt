@@ -144,7 +144,8 @@ data class Shade(val light: Color, val dark: Color) {
 
 /**
  * The outline of a control and of its parts, of the bars at the top and bottom, of each thing that
- * opens, of the marks that lead into a [submenu] and [back], and of a [picture].
+ * opens, of the marks: those that lead into a [submenu] and [back], the [arrows] beside the value
+ * of a choice, and the [check] before the chosen item of its menu, and of a [picture].
  */
 data class Shapes(
     val control: Shape,
@@ -154,6 +155,8 @@ data class Shapes(
     val dialog: Shape,
     val submenu: Shape,
     val back: Shape,
+    val arrows: Shape,
+    val check: Shape,
     val picture: Shape,
 )
 
@@ -228,14 +231,21 @@ data class Buttons(
 
 /**
  * How a menu lies: as wide as its widest item, but within [width], by whether arrows stand in it.
- * It leaves its [ends] free above and below its items, which are at least [height] high. An icon is
- * [gap] from the words, and so is the column of the arrows into a submenu, which is [arrow] wide.
+ * It leaves its [ends] free above and below its items, which are at least [height] high, and
+ * scrolls if it were higher than [most]. An icon is [gap] from the words, and so are the column of
+ * the arrows into a submenu, which is [arrow] wide, and that of the check mark, which is [check]
+ * wide. In the row of a choice the arrows are [value] from the value, in a column that is [arrows]
+ * wide.
  */
 data class Menu(
     val height: Dp,
     val gap: Dp,
     val arrow: Dp,
     val ends: Dp = 0.dp,
+    val most: Dp = Dp.Infinity,
+    val check: Dp = arrow,
+    val value: Dp = gap,
+    val arrows: Dp = arrow,
     val width: (arrows: Boolean) -> ClosedRange<Dp>,
 )
 

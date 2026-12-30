@@ -1,7 +1,7 @@
 package io.github.anastaci1a.localica.catalogue
 
 import android.content.res.Configuration
-import io.github.anastaci1a.localica.ui.spec.Action
+import io.github.anastaci1a.localica.ui.spec.Choice
 import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
@@ -38,19 +38,10 @@ enum class Pace(val factor: Float, val words: String) {
 /** The pace at the [value] of the slider. */
 internal fun pace(value: Float) = Pace.entries[(value * Pace.entries.lastIndex).roundToInt()]
 
-/** One of several [words]: the row shows the [chosen] one, and its menu has them all. */
-private fun choice(id: String, label: String, words: List<String>, chosen: Int) =
-    Action(
-        id = Id(id),
-        label = label,
-        detail = words[chosen],
-        menu = words.mapIndexed { at, word -> Action(Id("$id.$at"), word) },
-    )
-
 internal fun settings(state: State): Screen {
-    val look = choice("look", "Skin", Look.entries.map { it.words }, state.look.ordinal)
+    val look = Choice(Id("look"), "Skin", Look.entries.map { it.words }, state.look.ordinal)
     val appearances = Appearance.entries.map { it.name }
-    val appearance = choice("appearance", "Appearance", appearances, state.appearance.ordinal)
+    val appearance = Choice(Id("appearance"), "Appearance", appearances, state.appearance.ordinal)
     return Screen(
         id = Id("settings"),
         title = "Settings",

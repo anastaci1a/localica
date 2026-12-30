@@ -101,6 +101,8 @@ import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
+import io.github.anastaci1a.localica.ui.spec.Choice
+import io.github.anastaci1a.localica.ui.spec.Chosen
 import io.github.anastaci1a.localica.ui.spec.Dialog
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
@@ -155,6 +157,8 @@ private fun texts(places: IntRange) = places.map { Text(Id("$it"), "Row $it") }
 private fun rows(places: IntRange) = list(texts(places))
 
 private fun actions(places: IntRange) = places.map { action("Row $it") }
+
+private val choice = Choice(Id("Choice"), "Choice", (0..29).map { "Option $it" }, chosen = 15)
 
 /** An action with a menu and a submenu. */
 private fun owner(name: String): Action {
@@ -759,7 +763,13 @@ class RendererTest : Shown() {
         val content =
             listOf(
                 toolbar(listOf(save, Action(Id("Off"), "Off", enabled = false))),
-                list(listOf(Switch(Id("Wi-Fi"), "Wi-Fi", selected = true), slider.copy(steps = 4))),
+                list(
+                    listOf(
+                        Switch(Id("Wi-Fi"), "Wi-Fi", selected = true),
+                        slider.copy(steps = 4),
+                        choice.copy(enabled = false),
+                    )
+                ),
             )
         show { tabs("One", Screen(Id("page"), "Page", listOf(header), content)) }
         fun tap(words: String, role: Role, state: SemanticsMatcher) =
@@ -773,6 +783,8 @@ class RendererTest : Shown() {
         tap("Reset", Role.Button, isEnabled())
         tap("Save", Role.Button, isEnabled())
         tap("Off", Role.Button, isNotEnabled())
+        // Its value is read with it.
+        tap("Option 15", Role.DropdownList, isNotEnabled())
         // Its row takes no finger, but a screen reader's click.
         tap("Wi-Fi", Role.Switch, isOn()).performSemanticsAction(SemanticsActions.OnClick)
         tap("One", Role.Tab, isSelected())
@@ -1321,7 +1333,8 @@ class RendererTest : Shown() {
     fun largeWordsAreWholeInANarrowWindow() {
         val names = (1..4).map { "Button $it" }
         val text = Text(Id("text"), "Words that need more than one line")
-        val content = listOf(buttons(names), list(listOf(text)))
+        val long = Choice(Id("choice"), text.label, listOf("A value as long as its label"), 0)
+        val content = listOf(buttons(names), list(listOf(text, long)))
         compose.setContent {
             val large = Density(LocalDensity.current.density, fontScale = 2f)
             CompositionLocalProvider(LocalDensity provides large) {
@@ -1695,12 +1708,12 @@ class OpensTest : Shown() {
 
     @Test
     fun aMenuHasTheWidthTheHeightAndTheSidesThatTheSkinGivesIt() {
-        show({ GlassSkin }) { page(owner("Row")) }
-        fun assertLies(name: String, before: Float) {
+        show({ GlassSkin }) { page(owner("Row"), choice) }
+        fun assertLies(name: String, before: Float, wide: Float = 262f) {
             val item = bounds(name)
             val words =
                 compose.onNodeWithText(name, useUnmergedTree = true).getUnclippedBoundsInRoot()
-            assertEquals(262f, item.width.value, 1f)
+            assertEquals(wide, item.width.value, 1f)
             assertEquals(42f, item.height.value, 1f)
             assertEquals(before, (words.left - item.left).value, 1f)
         }
@@ -1710,6 +1723,42 @@ class OpensTest : Shown() {
         touch("More") { click() }
         assertLies("Back", 64f)
         assertLies("Move", 64f)
+        pressBack()
+        pressBack()
+        touch("Choice") { click() }
+        val menu = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
+        assertLies("Option 14", 43f, wide = 250f)
+        assertEquals(520f, menu.getUnclippedBoundsInRoot().height.value, 1f)
+    }
+
+    @Test
+    fun theMenuOfAChoiceCoversItsValueAndStartsAtTheChosenOption() {
+        var options by mutableStateOf(4)
+        fun choice(at: Int) =
+            Choice(Id("Choice $at"), "Choice $at", List(options) { "$at-$it" }, options / 2)
+        show({ skin }) { page(*Array(7, ::choice)) }
+        val (_, _, right) = compose.onRoot().getUnclippedBoundsInRoot()
+        for ((at, side) in LayoutDirection.entries.flatMap { listOf(0 to it, 6 to it) }) {
+            direction = side
+            val value =
+                compose.onNodeWithText("$at-2", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            touch("Choice $at") { click() }
+            val box = thing()
+            val end = if (side == LayoutDirection.Ltr) right - box.right else box.left
+            assertEquals(PlainSkin.spacing.edge.value, end.value, 1f)
+            if (at == 0) assertEquals(value.top.value, box.top.value, 1f)
+            else assertEquals(value.bottom.value, box.bottom.value, 1f)
+            val option = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+            compose.onNode(option and isSelected()).performClick()
+            heard()
+            touch("Choice $at") { click() }
+            touch("$at-0") { click() }
+            heard(Chosen(Id("Choice $at"), 0))
+        }
+        options = 40
+        touch("Choice 0") { click() }
+        val (chosen, box) = bounds("0-20") to thing()
+        assertEquals((box.top + box.bottom).value, (chosen.top + chosen.bottom).value, 2f)
     }
 
     @Test

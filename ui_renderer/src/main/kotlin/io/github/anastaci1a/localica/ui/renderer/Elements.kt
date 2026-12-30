@@ -33,7 +33,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -56,6 +55,7 @@ import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.spec.Action
+import io.github.anastaci1a.localica.ui.spec.Choice
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
@@ -160,8 +160,8 @@ internal fun ElementView(
         modifier
             .surface(recipe, appearance)
             .run { if (lined) lined(place, (element as? Action)?.image, stage) else this }
-            .onPlaced(stage.placed(element.id))
-            .answers(element, touch, stage.onEvent) {
+            .placed(element, stage)
+            .answers(element, touch, place.container, stage.onEvent) {
                 stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))
             }
             .room(element, place.container, stage, parts.title, first = first, last = last)
@@ -170,7 +170,7 @@ internal fun ElementView(
     if (parts.flow == Flow.Stack) {
         Column(box, Arrangement.Center) {
             Parts(group, element, parts, context, stage, words)
-            Control(element, context, stage)
+            End(element, parts.quiet, context, stage)
         }
     } else {
         Row(
@@ -185,14 +185,14 @@ internal fun ElementView(
                 else words.weight(1f, fill = context.container != GroupKind.Toolbar)
             before()
             Parts(group, element, parts, context, stage, rest)
-            Control(element, context, stage)
+            End(element, parts.quiet, context, stage)
             after()
         }
     }
 }
 
 /** What the skin is asked with for this element in [place], or null if it follows a control. */
-private fun Element.asked(place: Context, live: Map<Id, Float>): Pair<Kind, Context>? {
+internal fun Element.asked(place: Context, live: Map<Id, Float>): Pair<Kind, Context>? {
     val element = this
     return when (element) {
         is Action ->
@@ -209,6 +209,7 @@ private fun Element.asked(place: Context, live: Map<Id, Float>): Pair<Kind, Cont
                     selected = Live(element) { it }.now(live),
                 )
         is Pick -> Kind.Pick to place.copy(selected = element.selected)
+        is Choice -> Kind.Choice to place.copy(enabled = element.enabled)
         is Slider -> Kind.Slider to place.copy(enabled = element.enabled, sort = element.sort)
         is Text -> Kind.Text to place
         is Following -> null
@@ -242,13 +243,14 @@ private fun Modifier.lined(place: Context, image: Image?, stage: Stage): Modifie
 
 /**
  * What a finger and a screen reader can do with [element], its control aside. A tap on an action
- * with a menu [opens] it and reports nothing.
+ * with a menu, or on a choice, [opens] it and reports nothing.
  */
 private fun Modifier.answers(
     element: Element,
     touch: Indication,
+    container: GroupKind,
     onEvent: (Event) -> Unit,
-    opens: (Action) -> Unit,
+    opens: (Element) -> Unit,
 ): Modifier =
     when (element) {
         is Action ->
@@ -262,10 +264,12 @@ private fun Modifier.answers(
                 // Only the switch itself takes a finger. The row is for a screen reader and a
                 // keyboard.
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }
-        is Pick ->
-            selectable(element.selected, null, touch, role = Role.Tab) {
-                onEvent(Tapped(element.id))
-            }
+        is Pick -> {
+            val role = if (container == GroupKind.TabBar) Role.Tab else Role.RadioButton
+            selectable(element.selected, null, touch, role = role) { onEvent(Tapped(element.id)) }
+        }
+        is Choice ->
+            clickable(null, touch, element.enabled, role = Role.DropdownList) { opens(element) }
         is Slider ->
             progressSemantics(element.value, steps = maxOf(element.steps - 1, 0)).semantics {
                 if (!element.enabled) disabled()

@@ -24,7 +24,8 @@ fun problems(screen: Screen): List<String> = buildList {
     }
     for ((id, title) in titles) rule(title.isNotBlank(), "The title of ${id.value} is blank.")
     for (element in elements) {
-        rule(element.label.isNotBlank(), "The label of ${element.id.value} is blank.")
+        val words = listOf(element.label) + (element as? Choice)?.options.orEmpty()
+        rule(words.none { it.isBlank() }, "A label of ${element.id.value} is blank.")
     }
     for (group in groups.filterIsInstance<PageGroup>()) {
         rule(group.elements.none { it is Pick }, "The group ${group.id.value} holds a pick.")
@@ -79,8 +80,8 @@ private fun MutableList<String>.opened(each: Presentation) {
         "The opened screen $name opens something, which only a sheet may, and only a dialog.",
     )
     rule(
-        sheet || elements.none { it is Action && it.menu.any() },
-        "An action in the dialog $name has a menu.",
+        sheet || elements.none { it is Choice || it is Action && it.menu.any() },
+        "An element in the dialog $name has a menu.",
     )
     rule(
         elements.dropLast(1).none { it is Action && it.role == Role.Primary },

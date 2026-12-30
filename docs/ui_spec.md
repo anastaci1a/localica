@@ -8,16 +8,16 @@ A screen is a value (P1.1 of the [principles](principles.md)). It has areas, an 
 
 The preview of a picture is no look: it is a part of what the picture shows, as its pixels are. The skin still decides what is made of it.
 
-| Contract line    | The description                                                                                                                                                                                                             |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say what is on a screen and what each thing is called                                                                                                                                                                       |
-| Given            | Ids, words, icons, names and preview colors of pictures, and values from the app                                                                                                                                            |
-| Can be           | A screen with a header, content and what floats over it, or one with a tab bar and the chosen tab's screen inside. The one that shows may open a sheet or a dialog, and the sheet a dialog. The outermost may hold a notice |
-| Reports          | An `Event` when a finger is done, none while it moves (P3.3), and one when a notice is to go                                                                                                                                |
-| Always true      | It names no look. A slider's value lies between 0 and 1. A part appears at most once, and only on a kind that has it                                                                                                        |
-| Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, a picture that changes gets a new name, and each event is answered                                                                     |
-| How it is proven | By the types. `Group`, `Element` and `Event` are sealed, parts and areas are named fields, the content, a header, a toolbar and a tab bar take only what belongs there, and a slider's constructor refuses other values     |
-| How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else                                                                |
+| Contract line    | The description                                                                                                                                                                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say what is on a screen and what each thing is called                                                                                                                                                                                     |
+| Given            | Ids, words, icons, names and preview colors of pictures, and values from the app                                                                                                                                                          |
+| Can be           | A screen with a header, content and what floats over it, or one with a tab bar and the chosen tab's screen inside. The one that shows may open a sheet or a dialog, and the sheet a dialog. The outermost may hold a notice               |
+| Reports          | An `Event` when a finger is done, none while it moves (P3.3), and one when a notice is to go                                                                                                                                              |
+| Always true      | It names no look. A slider's value lies between 0 and 1, and one option of a choice is chosen. A part appears at most once, and only on a kind that has it                                                                                |
+| Relies on        | The app: an id names the same thing every time (P4.1), an icon number is a drawable, a picture that changes gets a new name, and each event is answered                                                                                   |
+| How it is proven | By the types. `Group`, `Element` and `Event` are sealed, parts and areas are named fields, the content, a header, a toolbar and a tab bar take only what belongs there, and the constructors of a slider and a choice refuse other values |
+| How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else                                                                              |
 
 A `Section` holds rows that belong together, as in settings. It may have a title above them and a `description` below them, and says no more. An `ElementList` is for the things a person has, such as songs. So each [skin](ui_skin.md#the-default-recipes) can show the two in its own way.
 
@@ -55,6 +55,10 @@ An `Action` may have a `menu`: a list of actions. A tap on it then opens the men
 
 An item may have a menu of its own, a submenu. The [renderer](opening.md#a-menu) decides where a menu lies and how it changes.
 
+A `Choice` is one value of several, as in settings: its `options`, and the place of the `chosen` one. The app hears `Chosen` with the place of another option, and nothing if the same one is chosen again. How the options are offered is not said, so it names no look (P1.1).
+
+A `Pick` is one thing of a group that is always in view, such as a tab. A `Choice` is one element with one label, and holds its options itself.
+
 A slider has a `Sort`, which says what its value is. How it answers a finger, and that only `Progress` has a thin track, is the same in [every skin](ui_renderer.md#purpose). The [skin](ui_skin.md#purpose) gives both thicknesses and the rest of the look.
 
 | `Sort`     | Its value is                    |
@@ -90,7 +94,7 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 | How it is judged | Not by eye                                                                                                  |
 
 1. An id is used once: by a screen, a group, an element, an item of a menu or a notice.
-2. No label is blank, and no title of a screen or a notice.
+2. No label and no option is blank, and no title of a screen or a notice.
 3. Exactly one pick of a tab bar is selected.
 4. Only a tab bar holds picks.
 5. A screen with a tab bar has no header, no content and nothing that floats, because they would not be shown.
@@ -99,7 +103,7 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 8. An opened screen holds only content: no header, no tab bar and nothing that floats.
 9. A sheet opens only a dialog, and a dialog opens nothing. In both, only the very last element may be primary.
 10. Only the outermost screen holds a notice.
-11. An item of a submenu has no menu, and neither has an action in a dialog or a notice.
+11. An item of a submenu has no menu, and neither has an action in a dialog or a notice. A dialog holds no choice.
 12. In one menu every item has an icon, or none has an image.
 13. The id a group gives for a place is the id of the element there.
 
@@ -151,6 +155,12 @@ val delete = Action(Id("row.delete"), "Delete", role = Role.Destructive)
 val row = Action(Id("row"), "A song", menu = listOf(delete))
 ```
 
+A choice is described with the option that is in force, and `Chosen` brings the place of another:
+
+```kotlin
+val quality = Choice(Id("quality"), "Quality", options = listOf("Low", "High"), chosen = 1)
+```
+
 A test of the app runs `problems` over each of its screens:
 
 ```kotlin
@@ -178,20 +188,22 @@ A group's elements may be any `List`. For many thousand things an app gives one 
 | `Section`      | Any elements but picks, with a title and a description if it needs them                                                                                        |
 | `Toolbar`      | Actions, in the header, in the content or over it                                                                                                              |
 | `TabBar`       | Picks, and the screen of the chosen one inside                                                                                                                 |
-| `Element`      | One thing in a group: one of the six below                                                                                                                     |
+| `Element`      | One thing in a group: one of the seven below                                                                                                                   |
 | `Action`       | Something to tap, perhaps with a menu. Reports `Tapped`                                                                                                        |
 | `Switch`       | On or off by itself. Reports `Switched`                                                                                                                        |
 | `Pick`         | One of its group. Reports `Tapped`                                                                                                                             |
+| `Choice`       | One of several options, with a label. Reports `Chosen`                                                                                                         |
 | `Slider`       | A value from 0 to 1, with a sort and perhaps steps. Reports `Changed`                                                                                          |
 | `Text`         | Words to read. Reports nothing                                                                                                                                 |
 | `Following`    | An element that follows a slider or a switch                                                                                                                   |
 | `Live`         | What follows from a slider or a switch                                                                                                                         |
 | `Sort`         | What the value of a slider is: a plain value, a level or a progress                                                                                            |
 | `Role`         | What an action means: normal, primary or destructive                                                                                                           |
-| `Event`        | What the app hears: one of the four below, with the id of its element, of the opened screen or of the notice                                                   |
+| `Event`        | What the app hears: one of the five below, with the id of its element, of the opened screen or of the notice                                                   |
 | `Tapped`       | An action, an item of a menu or a pick was tapped                                                                                                              |
 | `Switched`     | A switch was set to the other side                                                                                                                             |
 | `Changed`      | A slider was set to another value                                                                                                                              |
+| `Chosen`       | Another option of a choice was chosen                                                                                                                          |
 | `Dismissed`    | An opened screen was asked to close, or a notice is to go                                                                                                      |
 | `problems`     | The rules a screen breaks                                                                                                                                      |
 

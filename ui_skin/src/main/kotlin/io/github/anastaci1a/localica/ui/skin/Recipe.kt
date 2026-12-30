@@ -9,14 +9,15 @@ import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Sort
 
 /**
- * What a recipe is for: the five elements, the parts of a switch, a slider and a scroll bar, the
- * mark of a submenu, a picture, the line between two rows of a section, and the surfaces of the
- * page, of a group on it, of a bar, of a group that floats and of what opens.
+ * What a recipe is for: the six elements, the parts of a switch, a slider and a scroll bar, the
+ * marks of a submenu and of a choice, a picture, the line between two rows of a section, and the
+ * surfaces of the page, of a group on it, of a bar, of a group that floats and of what opens.
  */
 enum class Kind {
     Action,
     Switch,
     Pick,
+    Choice,
     Slider,
     Text,
     SwitchTrack,
@@ -25,6 +26,7 @@ enum class Kind {
     SliderThumb,
     ScrollThumb,
     SubmenuMark,
+    ChoiceMark,
     Picture,
     Line,
     Page,
@@ -138,10 +140,12 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
         Kind.SliderTrack,
         Kind.SliderThumb,
         Kind.ScrollThumb,
-        Kind.SubmenuMark -> partRecipe(skin, kind, context, colors, accentFill)
+        Kind.SubmenuMark,
+        Kind.ChoiceMark -> partRecipe(skin, kind, context, colors, accentFill)
         Kind.Action,
         Kind.Switch,
         Kind.Pick,
+        Kind.Choice,
         Kind.Slider,
         Kind.Text -> elementRecipe(skin, kind, context, colors, accentFill)
     }
@@ -149,7 +153,7 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
 
 private fun <T> Context.either(on: T, off: T) = if (selected) on else off
 
-/** The parts of a control, the thumb of a long list and the mark of an action with a menu. */
+/** The parts of a control, the thumb of a long list and the marks of what has a menu. */
 private fun partRecipe(
     skin: Skin,
     kind: Kind,
@@ -166,6 +170,11 @@ private fun partRecipe(
             Recipe(
                 shape = context.either(skin.shapes.back, skin.shapes.submenu),
                 fill = colors.quiet,
+            )
+        Kind.ChoiceMark ->
+            Recipe(
+                shape = context.either(skin.shapes.check, skin.shapes.arrows),
+                fill = context.either(colors.text, colors.quiet),
             )
         Kind.SliderThumb ->
             if (context.sort == Sort.Value) part(colors.accent, colors.accent) else Recipe()
@@ -195,6 +204,9 @@ private fun openedRecipe(skin: Skin, kind: Kind, surface: Material, colors: Colo
     return Recipe(skin.materials.over(surface), shape, parts = parts)
 }
 
+/** The style of what an element shows beside its label. */
+private fun TextStyles.second(kind: Kind) = if (kind == Kind.Choice) body else caption
+
 /** An element looks as its group does, which holds one kind alone unless it is a list. */
 private fun elementRecipe(
     skin: Skin,
@@ -205,7 +217,7 @@ private fun elementRecipe(
 ): Recipe {
     val color = if (context.role == Role.Destructive) colors.destructive else colors.text
     fun parts(flow: Flow, title: TextStyle, color: Shade) =
-        Layout(flow, Lettering(title, color), Lettering(skin.text.caption, colors.quiet))
+        Layout(flow, Lettering(title, color), Lettering(skin.text.second(kind), colors.quiet))
     return when (context.container) {
         GroupKind.Toolbar -> {
             // In a bar, where an icon needs no pill (P2.10).

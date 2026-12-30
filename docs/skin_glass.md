@@ -143,6 +143,9 @@ These are Apple's, read from iOS 26 and 27, which agree. Those marked "text" gro
 | Words              | 28 from both sides, and 64 from the start where a column of icons is                                                                       |
 | Icon               | Its center is 40 from the edge                                                                                                             |
 | Arrow of a submenu | In the color of the words. Its center is 31 from the edge                                                                                  |
+| Check mark         | In the color of the words. Its center is 27.33 from the edge, and all words then start at 43                                               |
+| Value of a choice  | Gray, at 17. Its two arrows are 4 after it, in the same color                                                                              |
+| Height             | At most 520                                                                                                                                |
 | Width              | 250 whatever the words are, and 262 with arrows. A submenu has 262 too, for its way back is an arrow. A smaller window makes both narrower |
 | Ends               | 10 free above the first item and below the last (2.14.7)                                                                                   |
 | Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                                                     |
@@ -249,7 +252,10 @@ Each of these has the plainest value until it is known:
 - A label beside the arrow of a menu ends 46 from the edge, where Apple's goes on to 40. So a long one can break a word earlier.
 - An item of a menu with a line of small text is 61 high, where Apple's is 60.
 - Apple ends a label in a menu after three lines, and makes a menu wider at the largest text sizes. Ours does neither.
-- The arrow of a menu is 7 wide and 12 high, as in the plain skin. How large Apple's looks was not measured.
+- The arrow of a menu, 7 wide and 12 high, and the marks of a choice are those of the plain skin. How large Apple's look was not measured.
+- The room for a check mark is the same at every text size. Apple's grows: at 1.5 times the size its words start at 50.67.
+- The menu of a choice near the middle of the window keeps to a side of its value. Apple centers it within 5% of the middle.
+- Whether iOS puts a gray capsule behind the value on a plain page is not known. Ours has none.
 - Beyond the edge of the window there is nothing to bend, so the last pixel goes on.
 - A sheet, flat and solid surfaces, and a gray up to the edge of glass have [round corners](#how-glass-is-drawn). In iOS they are soft (2.21.10).
 - A picture has a [round corner](#how-glass-is-drawn) too, soft in iOS. At 8 the two are less than half a pixel apart.
@@ -259,7 +265,7 @@ Each of these has the plainest value until it is known:
 - The bottom margin counts the phone's own bar as Apple's home allowance.
 - From about 1.3 times the text size on, the large title is higher than its room and reaches up beside the buttons.
 - Apple's tab is 10 and medium below an icon, and its button on a page is regular, at 17 or 15. Both have `label` here.
-- A value in a row is 15. Apple's is 17.
+- A value in a row is 15, but for that of a choice. Apple's is always 17.
 - A picture is 8 from the words of its row, and a subtitle has no room above it. Apple's are 16 and 4.
 - On glass, black at 0.06 takes a share of each color. iOS takes 0.06 off each (2.19.18), so ours is up to 5 of 255 lighter, over black.
 - The line above a held row stays, and through the gray on glass the one below it shows. In iOS both go (2.19.1).

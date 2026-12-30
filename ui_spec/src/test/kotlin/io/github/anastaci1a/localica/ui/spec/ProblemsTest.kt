@@ -117,6 +117,18 @@ class ProblemsTest {
     }
 
     @Test
+    fun choices() {
+        val choices =
+            Screen(
+                Id("over"),
+                "Over",
+                content = listOf(list(Choice(Id("choice"), "Choice", listOf("A", " "), 0))),
+            )
+        count(1, choices)
+        count(2, Screen(Id("outer"), "Outer", opens = Dialog(choices)))
+    }
+
+    @Test
     fun imagesInAMenu() {
         val icon = Icon(1)
         fun check(faults: Int, second: Image?) {

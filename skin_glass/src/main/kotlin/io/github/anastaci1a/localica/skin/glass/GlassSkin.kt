@@ -100,8 +100,18 @@ private object Hanging : Material by Glass(::hangs, menuRow) {
         with(Glass(::hangs, menuRow, from = way.other)) { appear(shape, appearance, motion, way) }
 }
 
-private val menuItem =
-    Modifier.padding(horizontal = 28.dp).paddingFromBaseline(top = 27.sp, bottom = 15.sp)
+private val menuItem = Modifier.paddingFromBaseline(top = 27.sp, bottom = 15.sp)
+private val item = Modifier.padding(horizontal = 28.dp).then(menuItem)
+private val option = Modifier.padding(start = 23.67.dp, end = 28.dp).then(menuItem)
+
+/** An item of a menu, which keeps [room] around its words and marks. */
+private fun hanging(recipe: Recipe, room: Modifier) =
+    recipe.copy(
+        parts =
+            recipe.parts?.run {
+                copy(title = title.copy(title.style.copy(lineHeight = 19.sp), room = room))
+            }
+    )
 
 // In iOS a notice stays as it is.
 private val still = Glass(answer = null)
@@ -164,14 +174,7 @@ private fun button(recipe: Recipe, context: Context): Recipe {
 private fun action(recipe: Recipe, context: Context): Recipe {
     val fill = if (context.enabled) recipe.fill else offFill
     return when {
-        context.surface == Hanging ->
-            recipe.copy(
-                parts =
-                    recipe.parts?.run {
-                        val style = title.style.copy(lineHeight = 19.sp)
-                        copy(title = title.copy(style, room = menuItem))
-                    }
-            )
+        context.surface == Hanging -> hanging(recipe, item)
         context.container != GroupKind.Toolbar -> recipe
         context.surface == Floating -> button(recipe, context)
         context.surface != GlassSkin.materials.content ->
@@ -311,7 +314,16 @@ object GlassSkin : Skin by Plain {
             track = 6.dp,
             line = 7.dp,
             menu =
-                Menu(height = 42.dp, gap = 12.dp, arrow = 6.dp, ends = 10.dp) { arrows ->
+                Menu(
+                    height = 42.dp,
+                    gap = 12.dp,
+                    arrow = 6.dp,
+                    ends = 10.dp,
+                    most = 520.dp,
+                    check = 7.33.dp,
+                    value = 4.dp,
+                    arrows = 9.dp, // as wide as they are drawn
+                ) { arrows ->
                     (if (arrows) 262.dp else 250.dp).let { it..it }
                 },
             ends = 0.dp,
@@ -402,7 +414,7 @@ object GlassSkin : Skin by Plain {
         when (context.container) {
             GroupKind.TabBar -> tab(recipe, context)
             GroupKind.Section -> section(recipe, kind, context)
-            else -> recipe
+            else -> if (kind == Kind.Pick) hanging(recipe, option) else recipe
         }
 
     override val title: Modifier.(Boolean, Dp, ScrollableState, () -> Float) -> Modifier =

@@ -38,6 +38,22 @@ data class Switch(
 data class Pick(override val id: Id, override val label: String, val selected: Boolean) : Element
 
 /**
+ * One of several [options], of which the one at the place [chosen] is shown and the others can be
+ * chosen instead. Reports [Chosen].
+ */
+data class Choice(
+    override val id: Id,
+    override val label: String,
+    val options: List<String>,
+    val chosen: Int,
+    val enabled: Boolean = true,
+) : Element {
+    init {
+        require(chosen in options.indices) { "One of the options is chosen." }
+    }
+}
+
+/**
  * A value on a line, from 0 to 1, that a finger can move. [steps] is how many steps lead from 0 to
  * 1, or 0 if it moves freely. Reports [Changed].
  */

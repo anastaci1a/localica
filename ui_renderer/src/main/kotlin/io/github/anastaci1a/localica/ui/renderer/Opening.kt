@@ -86,7 +86,8 @@ internal class Manner(
 
 /**
  * A screen that is open over the surface [under] it, the element it opened from, and its look and
- * manner in [skin]. It keeps them while it closes, when what it lay on may be gone.
+ * manner in [skin]. It keeps them while it closes, when what it lay on may be gone. The menu of a
+ * [choice] lies over its value in every skin.
  */
 internal class Opened(
     kind: Kind,
@@ -94,6 +95,7 @@ internal class Opened(
     under: Material,
     val skin: Skin,
     val source: Id? = null,
+    choice: Boolean = false,
 ) {
     val recipe = skin.recipe(kind, Context(shows.ground, under))
 
@@ -102,7 +104,7 @@ internal class Opened(
 
     val manner =
         when (kind) {
-            Kind.Menu -> Manner(skin.menu)
+            Kind.Menu -> Manner(if (choice) Place.Over else skin.menu)
             Kind.Sheet -> Manner(skin.sheet, skin.spacing.sheet, titled = true, reaches = true)
             Kind.Notice -> Manner(skin.notice, skin.spacing.notice, blocks = false)
             else -> Manner(skin.dialog, skin.spacing.dialog, titled = true, waits = true)
@@ -176,10 +178,11 @@ internal fun List<Edge>.fit(size: Int, room: Int): Edge =
 private class Spot(val x: Edge, val top: Float, val least: IntSize)
 
 /**
- * Rests a menu at its [owner], inside the room it is given: its start edge on the owner's, else its
- * end edge. It lies below the owner, else above, or [over] its whole box. What it keeps to is
- * chosen once and held in [spot], so neither another size nor a page that scrolls makes it jump
- * (P5). Only [down] moves it.
+ * Rests a menu at its [owner], inside the room it is given: below it, else above, with its start
+ * edge on the owner's, else its end edge. One that lies [over] its whole box grows from the edges
+ * that are nearer to those of the room, toward the middle. What it keeps to is chosen once and held
+ * in [spot], so neither another size nor a page that scrolls makes it jump (P5). Only [down] moves
+ * it.
  */
 private fun Modifier.at(spot: Ref<Spot>, over: Boolean, down: () -> Float, owner: () -> Rect?) =
     layout { measurable, constraints ->
@@ -193,9 +196,12 @@ private fun Modifier.at(spot: Ref<Spot>, over: Boolean, down: () -> Float, owner
         fun choose(room: LayoutCoordinates): Spot {
             val by = box.translate(-room.positionInWindow())
             val sides = listOf(Edge(by.left, false), Edge(by.right, true))
-            val across = if (layoutDirection == LayoutDirection.Ltr) sides else sides.reversed()
             val (below, above) = if (over) by.top to by.bottom else by.bottom to by.top
-            val tops = listOf(Edge(below, false), Edge(above, true))
+            val ends = listOf(Edge(below, false), Edge(above, true))
+            val right =
+                if (over) by.center.x > wide / 2f else layoutDirection == LayoutDirection.Rtl
+            val across = if (right) sides.reversed() else sides
+            val tops = if (over && by.center.y > tall / 2f) ends.reversed() else ends
             val top = tops.fit(menu.height, tall).start(menu.height, tall)
             return Spot(across.fit(menu.width, wide), top, least)
         }

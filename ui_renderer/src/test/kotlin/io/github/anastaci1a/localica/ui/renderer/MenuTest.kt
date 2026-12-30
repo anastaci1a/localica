@@ -1,6 +1,8 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import io.github.anastaci1a.localica.ui.spec.Action
+import io.github.anastaci1a.localica.ui.spec.Choice
+import io.github.anastaci1a.localica.ui.spec.Chosen
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.ElementList
@@ -27,6 +29,14 @@ class MenuTest {
         assertEquals(null to rename, inMore.after(rename))
         assertEquals(open to null, inMore.after(Tapped(more.id)))
         assertEquals(null to null, inMore.after(Dismissed(more.id)))
+    }
+
+    @Test
+    fun theAppHearsThePlaceOfAnotherOption() {
+        val choice = open.copy(owner = Choice(Id("choice"), "Choice", listOf("A", "B"), chosen = 1))
+        val (first, second) = choice.screen("Back").content.single().elements
+        assertEquals(null to Chosen(choice.owner.id, 0), choice.after(Tapped(first.id)))
+        assertEquals(null to null, choice.after(Tapped(second.id)))
     }
 
     @Test

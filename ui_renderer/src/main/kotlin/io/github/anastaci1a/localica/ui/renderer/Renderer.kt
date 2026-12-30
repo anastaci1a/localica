@@ -55,6 +55,7 @@ import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Dialog
 import io.github.anastaci1a.localica.ui.spec.Dismissed
+import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Id
@@ -141,7 +142,7 @@ private fun stage(
     skin: Skin,
     pictures: Pictures,
     onEvent: (Event) -> Unit,
-    opens: (Action, Id, Int) -> Unit,
+    opens: (Element, Id, Int) -> Unit,
 ): Stage {
     val appearance = appearance()
     val live = remember { mutableStateMapOf<Id, Float>() }

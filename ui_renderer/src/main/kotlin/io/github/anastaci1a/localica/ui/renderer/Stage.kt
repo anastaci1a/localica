@@ -62,7 +62,7 @@ import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Text
 
 /**
- * What everything on the screen is given. [opens] is told the action whose menu a tap asks for,
+ * What everything on the screen is given. [opens] is told the element whose menu a tap asks for,
  * with its group and place. In a menu it is null: there such an action leads into its submenu or
  * back. [room] is what a page, a bar and the words in a list keep to their sides, and [texts] how a
  * text looks in what opened, and the words of a notice. A [button] is as high as that at least, and
@@ -82,7 +82,7 @@ internal data class Stage(
     val room: Dp = skin.spacing.edge,
     val texts: Layout? = null,
     val button: DpSize = DpSize(skin.spacing.edge, skin.spacing.touch),
-    val opens: ((Action, Id, Int) -> Unit)?,
+    val opens: ((Element, Id, Int) -> Unit)?,
 ) {
     /** The value of each control that a finger has, and only as long as it has it (P3.3). */
     val live: Map<Id, Float> = held

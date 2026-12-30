@@ -17,6 +17,9 @@ data class Switched(override val source: Id, val selected: Boolean) : Event
 /** A slider was let go at [value], which the description does not show. */
 data class Changed(override val source: Id, val value: Float) : Event
 
+/** The option at [place] was chosen, which the description does not show. */
+data class Chosen(override val source: Id, val place: Int) : Event
+
 /**
  * An opened screen was asked to close, by a tap beside it or by Back, or a notice is to go, because
  * its time is up or someone sent it away. It stays until the description no longer holds it (P3.1).

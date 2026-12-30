@@ -8,7 +8,7 @@ The skin that looks like a plain Android app, in light and dark. It gives the si
 
 Material has no scroll bar for Android, so the thumb has the sizes of its drag handle, and the bar stays as long as a tooltip. A notice stays as long as a snackbar.
 
-The arrow that marks a submenu is `KeyboardArrowRight` of Material Icons, under the Apache License 2.0.
+The arrow that marks a submenu is `KeyboardArrowRight` of Material Icons, under the Apache License 2.0. The arrows of a choice are `UnfoldMore`, and its check mark is `Check`.
 
 No surface has an outline: the colors alternate. What opens on the page is one step of Material's container colors above the bars. What opens over a sheet has the color of the page again.
 

@@ -74,15 +74,20 @@ private class Flat(private val own: Shade) : Material {
         ripple(color = onSurface.at(appearance.tone))
 }
 
-// KeyboardArrowRight of Material Icons, Apache License 2.0, around its center.
+// Material Icons, Apache License 2.0, each around its center: KeyboardArrowRight, UnfoldMore,
+// Check.
 private const val ARROW = "M-3.41,4.59L1.17,0 -3.41,-4.59 -2,-6l6,6 -6,6z"
-private const val ARROW_SIZE = 24
+private const val ARROWS =
+    "M0,-6.17L3.17,-3l1.41,-1.41L0,-9l-4.59,4.59L-3.17,-3z" +
+        "M0,6.17L-3.17,3l-1.41,1.41L0,9l4.59,-4.59L3.17,3z"
+private const val CHECK = "M-3,4.17L-7.17,0l-1.42,1.41L-3,7 9,-5l-1.41,-1.41z"
+private const val MARK_SIZE = 24
 
-/** An arrow that points right in the [direction] given, and left in the other. */
-private fun arrow(direction: LayoutDirection) = GenericShape { size, now ->
-    val unit = size.width / ARROW_SIZE
-    addPath(addPathNodes(ARROW).toPath())
-    transform(Matrix().apply { scale(if (now == direction) unit else -unit, unit) })
+/** The mark that [path] draws, which looks the other way in the direction [turned]. */
+private fun mark(path: String, turned: LayoutDirection? = null) = GenericShape { size, now ->
+    val unit = size.width / MARK_SIZE
+    addPath(addPathNodes(path).toPath())
+    transform(Matrix().apply { scale(if (now == turned) -unit else unit, unit) })
     translate(size.center)
 }
 
@@ -161,8 +166,10 @@ object PlainSkin : Skin {
             menu = control,
             sheet = holder,
             dialog = holder,
-            submenu = arrow(LayoutDirection.Ltr),
-            back = arrow(LayoutDirection.Rtl),
+            submenu = mark(ARROW, turned = LayoutDirection.Rtl),
+            back = mark(ARROW, turned = LayoutDirection.Ltr),
+            arrows = mark(ARROWS),
+            check = mark(CHECK),
             picture = ShapeDefaults.Small,
         )
 
