@@ -127,20 +127,20 @@ The title, the header's buttons and the tab bar each have a tone there, by defau
 
 ### What waits
 
-A skin says how a page looks and appears while its pictures are [read](loading.md). The covers are made from `colors.fill` and `shapes.control`.
+A skin says how a page looks and appears while its pictures are [read](loading.md). The covers are made from `colors.fill`.
 
-| Contract line    | `Skin.filter`                                                                | `Motion.wait` and `Motion.turn`                                                                                                             |
-| ---------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say what lies over everything that waits                                     | Say how long a page waits at most, and when each place comes after that                                                                     |
-| Given            | The tone, the size of the page, and the time since the page began to rest    | For `turn` a line and a column in view, and how many there are of each                                                                      |
-| Can be           | Any color, also a clear one                                                  | Any time, and any order                                                                                                                     |
-| Reports          | For the middle of each cover, the color that lies over it                    | Times, from which the renderer waits                                                                                                        |
-| Always true      | One clock and one page serve all covers, so they never differ in step        | The place itself then comes in with `move`                                                                                                  |
-| Relies on        | The renderer: it asks once per frame, and only while something waits at rest | The renderer: it scales a turn with the phone's setting for animations                                                                      |
-| How it is proven | Not by a test                                                                | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt): the order of the plain skin |
-| How it is judged | By eye, in light and dark                                                    | By eye                                                                                                                                      |
+| Contract line    | `Skin.light` and `Motion.light`                                                                                                         | `Motion.wait` and `Motion.turn`                                                                                                             |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say which light runs through everything that waits, and how long it takes                                                               | Say how long a page waits at most, and when each place comes after that                                                                     |
+| Given            | The text's color in the tone of the page                                                                                                | For `turn` a line and a column in view, and how many there are of each                                                                      |
+| Can be           | Any brush as wide as the page, also a clear one                                                                                         | Any time, and any order                                                                                                                     |
+| Reports          | The brush as it is when it is in the middle of the page                                                                                 | Times, from which the renderer waits                                                                                                        |
+| Always true      | One light serves all covers, so they never differ in step. It comes from one page width before the start and goes as far beyond the end | The place itself then comes in with `move`                                                                                                  |
+| Relies on        | The renderer: it moves the light, turns its way in right to left, and draws it only while something waits at rest                       | The renderer: it scales a turn with the phone's setting for animations                                                                      |
+| How it is proven | Not by a test                                                                                                                           | [`PlainSkinTest`](../skin_android/src/test/kotlin/io/github/anastaci1a/localica/skin/android/PlainSkinTest.kt): the order of the plain skin |
+| How it is judged | By eye, in light and dark                                                                                                               | By eye                                                                                                                                      |
 
-A preview color belongs to the picture and is the same in light and dark. The filter lies over it too.
+A preview color belongs to the picture and is the same in light and dark. The light runs through it too.
 
 ### The default recipes
 
@@ -229,7 +229,7 @@ val surface =
 
 | Name            | What it is                                                                                                                                                                                                                                       |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `filter`, `travel`, `title` and `bars`                                                                                                                              |
+| `Skin`          | The six basics, the places `menu`, `sheet`, `dialog` and `notice`, `recipe`, `light`, `travel`, `title` and `bars`                                                                                                                               |
 | `Materials`     | The three surfaces and the veil                                                                                                                                                                                                                  |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`                                                                                                                                            |
 | `Way`           | The way between two places: the `other` one or else the `edge`, the `goal`, a finger's `pull` and `onRest`                                                                                                                                       |
@@ -241,7 +241,7 @@ val surface =
 | `Spacing`       | The sizes and gaps                                                                                                                                                                                                                               |
 | `Buttons`       | How buttons in a header or over a page lie                                                                                                                                                                                                       |
 | `Tabs`          | How tabs lie in their bar, and whether it floats                                                                                                                                                                                                 |
-| `Motion`        | How things travel, how a switch crosses and its track changes, how long a scroll bar and a notice stay, and how long a page waits and in which order it appears                                                                                  |
+| `Motion`        | How things travel, how a switch crosses and its track changes, how long a scroll bar and a notice stay, how long a page waits and in which order it appears, and how long the light in it takes                                                  |
 | `Appearance`    | The tone of a surface, whether the phone asks for solid ones, and what lies behind it                                                                                                                                                            |
 | `Tone`          | Light or dark as the phone is set, or in a bar anything between                                                                                                                                                                                  |
 | `Bars`          | The tones of the title, the header and the tabs, and how the page fades at them                                                                                                                                                                  |

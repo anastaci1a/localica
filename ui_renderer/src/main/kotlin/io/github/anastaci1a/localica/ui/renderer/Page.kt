@@ -98,11 +98,11 @@ internal fun Page(
                     ?.now(stage.live) ?: 1
             }
         }
-    val arrival = arrival(list, skin, stage.appearance, passes)
+    val arrival = arrival(list, skin, stage.appearance, passes, content)
     val own = remember(stage, arrival) { stage.copy(arrival = arrival) }
     LazyVerticalGrid(
         GridCells.Fixed(columns),
-        modifier.filtered(arrival),
+        modifier.lit(arrival),
         list,
         contentPadding = room,
     ) {

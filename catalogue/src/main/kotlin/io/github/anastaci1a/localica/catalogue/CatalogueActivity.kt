@@ -67,6 +67,7 @@ class CatalogueActivity : ComponentActivity() {
                         appearance = appearance(),
                         phone = kept.getBoolean("phone", false),
                         pace = Pace.entries[kept.getInt("pace", Pace.Same.ordinal)],
+                        values = State().values + ("slow" to kept.getFloat("slow", 0f)),
                     )
                 )
             }
@@ -79,6 +80,7 @@ class CatalogueActivity : ComponentActivity() {
                     putInt("appearance", state.appearance.ordinal)
                     putBoolean("phone", state.phone)
                     putInt("pace", state.pace.ordinal)
+                    putFloat("slow", state.values.getValue("slow"))
                 }
                 if (changed) recreate()
             }

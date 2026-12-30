@@ -6,9 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color.Companion.Red
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
-import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.Action
@@ -28,7 +27,6 @@ import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Picture
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Sheet
-import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,6 +49,7 @@ class PicturesTest : Shown() {
     private val files = mutableMapOf<String, CompletableDeferred<ImageBitmap?>>()
     private var skin by mutableStateOf<Skin>(PlainSkin)
     private var page by mutableStateOf("list")
+    private var view by mutableStateOf("rows")
 
     // Two of 1000 by 1000 pixels, 4 bytes each, fit in.
     override val pictures =
@@ -62,7 +61,7 @@ class PicturesTest : Shown() {
     fun showRows() {
         val rows = List(200) { Action(Id("$it"), "Row $it", Picture("$it")) }
         show({ skin }) {
-            val list = Screen(Id(page), "List", content = listOf(ElementList(Id("rows"), rows)))
+            val list = Screen(Id(page), "List", content = listOf(ElementList(Id(view), rows)))
             if (page == "sheet") Screen(Id("below"), "", opens = Sheet(list)) else list
         }
         compose.mainClock.autoAdvance = false
@@ -132,6 +131,22 @@ class PicturesTest : Shown() {
     }
 
     @Test
+    fun anotherViewOfThePageOpensAtItsTopAndOneThatWasShownHidesNoWords() {
+        skin = Quick
+        settle()
+        scrollBy(1000f)
+        view = "sorted"
+        repeat(2) { nextFrame() }
+        assertTrue(whole("0"))
+        assertFalse(reads("0"))
+        settle()
+        assertTrue(reads("0"))
+        view = "rows"
+        repeat(2) { nextFrame() }
+        assertTrue(reads("0"))
+    }
+
+    @Test
     fun aPictureFadesInWithoutMovingAnythingAndIsThereAtOnceWhenItIsKept() {
         // The page no longer waits.
         settle()
@@ -197,7 +212,7 @@ class PicturesTest : Shown() {
     }
 
     @Test
-    fun theFilterEndsWhereItsListDoes() {
+    fun theLightEndsWhereItsListDoes() {
         skin =
             object : Skin by PlainSkin {
                 // Only a sheet at the bottom has room below its list.
@@ -206,10 +221,7 @@ class PicturesTest : Shown() {
                 // Higher than the window, so the list cuts its cover.
                 override val spacing = PlainSkin.spacing.copy(picture = 2000.dp)
 
-                override fun filter(appearance: Appearance, page: Size, time: Duration) =
-                    { _: Offset ->
-                        Red
-                    }
+                override fun light(color: androidx.compose.ui.graphics.Color) = SolidColor(Red)
             }
         page = "sheet"
         settle()

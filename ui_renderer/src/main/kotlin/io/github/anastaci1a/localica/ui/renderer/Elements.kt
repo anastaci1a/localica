@@ -1,6 +1,5 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -40,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -166,7 +166,7 @@ internal fun ElementView(
     val words = Modifier.padding(vertical = more)
     if (parts.flow == Flow.Stack) {
         Column(box, Arrangement.Center) {
-            Parts(element, parts, words, stage)
+            Parts(group, element, parts, words, stage)
             Control(element, context, stage)
         }
     } else {
@@ -181,7 +181,7 @@ internal fun ElementView(
                     Modifier.wrapContentWidth(unbounded = true)
                 else words.weight(1f, fill = context.container != GroupKind.Toolbar)
             before()
-            Parts(element, parts, rest, stage)
+            Parts(group, element, parts, rest, stage)
             Control(element, context, stage)
             after()
         }
@@ -272,10 +272,17 @@ private fun Modifier.answers(
     }
 
 /**
- * What [element] shows inside its surface: its image and its words. [modifier] is for the words.
+ * What [element] of [group] shows inside its surface: its image and its words. [modifier] is for
+ * the words.
  */
 @Composable
-private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: Stage) {
+private fun Parts(
+    group: Group,
+    element: Element,
+    layout: Layout,
+    modifier: Modifier,
+    stage: Stage,
+) {
     val skin = stage.skin
     val appearance = stage.appearance
     val action = element as? Action
@@ -286,7 +293,7 @@ private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: S
     val width = if (layout == stage.texts) Modifier.fillMaxWidth() else Modifier
     @Composable
     fun part(words: String, lettering: Lettering) =
-        Words(words, lettering, appearance, width.barred(element.id, image, stage))
+        Part(words, lettering, group.id, element, stage, modifier = width)
     when (image) {
         is Icon -> {
             val named = Modifier.semantics { if (alone) contentDescription = element.label }
@@ -314,23 +321,33 @@ private fun Parts(element: Element, layout: Layout, modifier: Modifier, stage: S
 }
 
 /**
- * Lays a bar over words of the element [id] until the page lets them in. Only a page that opens
- * hides words, and only beside an [image] that it has to wait for.
+ * [words] of [element], under bars until the page lets them in. Only a [group] that opens hides
+ * words, and only beside a picture that it has to wait for.
  */
 @Composable
-private fun Modifier.barred(id: Id, image: Image?, stage: Stage): Modifier {
+private fun Part(
+    words: String,
+    lettering: Lettering,
+    group: Id,
+    element: Element,
+    stage: Stage,
+    modifier: Modifier = Modifier,
+) {
+    val arrival = stage.arrival
     val cover =
-        remember(stage.arrival) {
-            val waits =
-                stage.arrival.opens && image is Picture && stage.pictures.kept(image) == null
-            if (waits) Cover(stage.arrival, id.value, null) else null
-        } ?: return this
+        remember(arrival, group) {
+            val picture = (element as? Action)?.image as? Picture
+            if (
+                group.value in arrival.opens &&
+                    picture != null &&
+                    stage.pictures.kept(picture) == null
+            )
+                Cover(arrival, element.id.value, null)
+            else null
+        } ?: return Words(words, lettering, stage.appearance, modifier)
     LaunchedEffect(cover) { cover.arrives() }
-    return covered(
-        cover,
-        stage.skin.shapes.control,
-        stage.skin.colors.fill.at(stage.appearance.tone),
-    )
+    val fill = stage.skin.colors.fill.at(stage.appearance.tone)
+    Words(words, lettering, stage.appearance, modifier.covered(cover, fill), cover)
 }
 
 /** An [icon] in the [color] of its tone, which is read only while it is drawn. */
@@ -352,11 +369,18 @@ internal fun Words(
     lettering: Lettering,
     appearance: Appearance,
     modifier: Modifier = Modifier,
+    cover: Cover? = null,
 ) {
     BasicText(
         words,
         modifier,
         lettering.style,
-        color = { lettering.color.at(appearance.tone) },
+        // Compose lays words out in a cheaper way if nobody asks for their lines.
+        cover?.let { { text: TextLayoutResult -> it.shapes = text.bars() } },
+        color = {
+            val color = lettering.color.at(appearance.tone)
+            // The words are higher than their bars, so they have to fade in too.
+            color.copy(alpha = color.alpha * (1 - (cover?.left ?: 0f)))
+        },
     )
 }

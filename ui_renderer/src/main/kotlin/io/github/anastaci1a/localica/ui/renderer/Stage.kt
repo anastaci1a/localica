@@ -77,7 +77,7 @@ internal data class Stage(
     private val lies: MutableMap<Id, LayoutCoordinates>,
     val onEvent: (Event) -> Unit,
     /** Each page puts its own in the place of this one, with which a bar shows all at once. */
-    val arrival: Arrival = Arrival(LazyGridState(), { skin }, { false }, opens = false),
+    val arrival: Arrival = Arrival(LazyGridState(), { skin }, { false }),
     private val icons: MutableMap<Icon, Painter> = mutableMapOf(),
     val room: Dp = skin.spacing.edge,
     val texts: Layout? = null,

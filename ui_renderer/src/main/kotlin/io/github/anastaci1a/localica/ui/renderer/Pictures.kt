@@ -11,14 +11,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toIntSize
+import androidx.compose.ui.unit.toSize
 import io.github.anastaci1a.localica.ui.spec.Picture
 
 /**
@@ -73,8 +75,11 @@ internal fun PictureView(
     }
     Spacer(
         modifier
-            .onSizeChanged { edge = it.width }
-            .covered(cover, RectangleShape, fill)
+            .onSizeChanged {
+                edge = it.width
+                cover.shapes = listOf(RoundRect(it.toSize().toRect(), 0f, 0f))
+            }
+            .covered(cover, fill)
             .drawBehind {
                 cover.image?.let {
                     val side = minOf(it.width, it.height)

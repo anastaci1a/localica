@@ -8,9 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -46,7 +44,6 @@ import io.github.anastaci1a.localica.ui.skin.TextStyles
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.spec.Role
-import kotlin.time.Duration
 
 /** Inter, in the cut for its [size], in the middle of its [line]. See docs/skin_glass.md. */
 @OptIn(ExperimentalTextApi::class)
@@ -370,11 +367,6 @@ object GlassSkin : Skin by Plain {
             GroupKind.Section -> section(recipe, kind, context)
             else -> recipe
         }
-
-    override fun filter(appearance: Appearance, page: Size, time: Duration): (Offset) -> Color {
-        val sheen = PlainSkin.filter(appearance, page, time)
-        return { colors.text.at(appearance.tone).copy(alpha = sheen(it).alpha) }
-    }
 
     override val title: Modifier.(Boolean, Dp, ScrollableState, () -> Float) -> Modifier =
         { small, side, scroll, goal ->
