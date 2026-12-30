@@ -127,6 +127,22 @@ private val own = Floats(soft = true)
 // A list that floats. Its rows answer as those of a sheet.
 private val list = Glass(::swells)
 
+private val tilePicture = RoundedCornerShape(8.dp)
+private val floatPicture = RoundedCornerShape(7.dp)
+private val pictureLine = Shade(Color.Black.copy(alpha = 0.1f), Color.White.copy(alpha = 0.1f))
+
+/** A picture, whose corner follows from its place. The source is in docs/skin_glass.md. */
+private fun picture(recipe: Recipe, context: Context) =
+    recipe.copy(
+        shape =
+            when {
+                context.tile -> tilePicture
+                context.surface == list -> floatPicture
+                else -> recipe.shape
+            },
+        fill = pictureLine,
+    )
+
 /**
  * A button that floats. It has glass of its own if it shows words or is the primary action. Only
  * that action keeps the fill of its default [recipe], as a tint.
@@ -332,7 +348,8 @@ object GlassSkin : Skin by Plain {
                 ),
         )
 
-    override val shapes = PlainSkin.shapes.copy(menu = RoundedCornerShape(32.dp))
+    override val shapes =
+        PlainSkin.shapes.copy(menu = RoundedCornerShape(32.dp), picture = RoundedCornerShape(5.dp))
 
     override val motion =
         object : Motion by PlainSkin.motion {
@@ -363,6 +380,7 @@ object GlassSkin : Skin by Plain {
             Kind.Float -> if (context.container == GroupKind.List) recipe.copy(list) else recipe
             Kind.Menu -> recipe.copy(Hanging)
             Kind.SubmenuMark -> recipe.copy(fill = recipe(Kind.Action, context).parts?.title?.color)
+            Kind.Picture -> picture(recipe, context)
             Kind.Dialog ->
                 recipe.copy(
                     alert,

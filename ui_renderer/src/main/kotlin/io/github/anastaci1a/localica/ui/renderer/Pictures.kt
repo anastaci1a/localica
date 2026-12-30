@@ -10,15 +10,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toIntSize
 import androidx.compose.ui.unit.toSize
 import io.github.anastaci1a.localica.ui.spec.Picture
@@ -46,9 +50,9 @@ class Pictures(
 }
 
 /**
- * The square place of [picture], and in it the middle of the picture. The cover in [fill] over
- * [cover] goes when the picture is let in, unless it was kept. A larger place shows the picture it
- * has until the larger one is there.
+ * The square place of [picture] in [shape], and in it the middle of the picture. The cover over
+ * [cover], in [fill] or the color of the preview, goes when the picture is let in, unless it was
+ * kept. A larger place shows the picture it has until the larger one is there.
  */
 @Composable
 internal fun PictureView(
@@ -56,7 +60,8 @@ internal fun PictureView(
     cover: Cover,
     pictures: Pictures,
     fill: Color,
-    modifier: Modifier,
+    shape: Shape,
+    modifier: Modifier = Modifier,
 ) {
     var edge by remember { mutableIntStateOf(0) }
     // A place that leaves takes its question with it.
@@ -73,13 +78,17 @@ internal fun PictureView(
                 }
             }
     }
+    val density = LocalDensity.current
     Spacer(
         modifier
             .onSizeChanged {
                 edge = it.width
-                cover.shapes = listOf(RoundRect(it.toSize().toRect(), 0f, 0f))
+                val outline = shape.createOutline(it.toSize(), LayoutDirection.Ltr, density)
+                cover.shapes =
+                    listOf((outline as? Outline.Rounded)?.roundRect ?: RoundRect(outline.bounds))
             }
-            .covered(cover, fill)
+            .clip(shape)
+            .covered(cover, picture.preview?.let(::Color) ?: fill)
             .drawBehind {
                 cover.image?.let {
                     val side = minOf(it.width, it.height)

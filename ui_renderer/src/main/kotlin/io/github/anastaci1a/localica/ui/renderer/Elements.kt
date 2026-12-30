@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import androidx.compose.foundation.Indication
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -30,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
@@ -169,7 +169,7 @@ internal fun ElementView(
     val words = Modifier.padding(vertical = more)
     if (parts.flow == Flow.Stack) {
         Column(box, Arrangement.Center) {
-            Parts(group, element, parts, words, stage)
+            Parts(group, element, parts, context, stage, words)
             Control(element, context, stage)
         }
     } else {
@@ -184,7 +184,7 @@ internal fun ElementView(
                     Modifier.wrapContentWidth(unbounded = true)
                 else words.weight(1f, fill = context.container != GroupKind.Toolbar)
             before()
-            Parts(group, element, parts, rest, stage)
+            Parts(group, element, parts, context, stage, rest)
             Control(element, context, stage)
             after()
         }
@@ -275,16 +275,17 @@ private fun Modifier.answers(
     }
 
 /**
- * What [element] of [group] shows inside its surface: its image and its words. [modifier] is for
- * the words.
+ * What [element] of [group] shows inside its surface in this [context]: its image and its words.
+ * [modifier] is for the words.
  */
 @Composable
 private fun Parts(
     group: Group,
     element: Element,
     layout: Layout,
-    modifier: Modifier,
+    context: Context,
     stage: Stage,
+    modifier: Modifier = Modifier,
 ) {
     val skin = stage.skin
     val appearance = stage.appearance
@@ -302,17 +303,23 @@ private fun Parts(
             val named = Modifier.semantics { if (alone) contentDescription = element.label }
             Drawn(image, layout.title.color, stage, named)
         }
-        is Picture ->
+        is Picture -> {
+            val (_, shape, line) = skin.recipe(Kind.Picture, context)
+            val size =
+                if (layout.flow == Flow.Stack) Modifier.fillMaxWidth().aspectRatio(1f)
+                else Modifier.requiredSize(skin.spacing.picture)
             PictureView(
                 image,
                 remember(image, stage.pictures, stage.arrival) {
                     Cover(stage.arrival, element.id.value, stage.pictures.kept(image))
                 },
                 stage.pictures,
-                image.preview?.let(::Color) ?: skin.colors.fill.at(appearance.tone),
-                if (layout.flow == Flow.Stack) Modifier.fillMaxWidth().aspectRatio(1f)
-                else Modifier.requiredSize(skin.spacing.picture),
+                skin.colors.fill.at(appearance.tone),
+                shape,
+                if (line == null) size
+                else size.border(Dp.Hairline, line.at(appearance.tone), shape),
             )
+        }
         null -> Unit
     }
     if (alone) return

@@ -6,7 +6,9 @@ How a page and its pictures come into view, as a part of the [renderer](ui_rende
 
 A place appears when it is ready and its page lets it in. A picture is ready when it is read, and words are from the start. What is kept in memory is there at once and never covered.
 
-Until then a cover lies over the place, in the shape of what will be there. It is in `colors.fill`, or in the [preview](ui_spec.md#interface) color of its picture. Words have a bar for each line, as long as the line. Its ends are round, and the gap to the next bar is half as high as a bar.
+Until then a cover lies over the place, in the shape of what will be there, with the [corners](ui_skin.md#pictures) of a picture. It is in `colors.fill`, or in the [preview](ui_spec.md#interface) color of its picture.
+
+Words have a bar for each line, as long as the line. Its ends are round, and the gap to the next bar is half as high as a bar.
 
 The skin's [`light`](ui_skin.md#what-waits) runs from the start side to the end without a rest, as if behind the page, and the covers are its windows. So one light is in all of them, each at its own place.
 

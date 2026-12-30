@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -162,6 +163,7 @@ object PlainSkin : Skin {
             dialog = holder,
             submenu = arrow(LayoutDirection.Ltr),
             back = arrow(LayoutDirection.Rtl),
+            picture = ShapeDefaults.Small,
         )
 
     override val motion =

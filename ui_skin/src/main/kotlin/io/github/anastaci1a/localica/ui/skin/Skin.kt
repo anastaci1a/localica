@@ -144,7 +144,7 @@ data class Shade(val light: Color, val dark: Color) {
 
 /**
  * The outline of a control and of its parts, of the bars at the top and bottom, of each thing that
- * opens, and of the marks that lead into a [submenu] and [back].
+ * opens, of the marks that lead into a [submenu] and [back], and of a [picture].
  */
 data class Shapes(
     val control: Shape,
@@ -154,6 +154,7 @@ data class Shapes(
     val dialog: Shape,
     val submenu: Shape,
     val back: Shape,
+    val picture: Shape,
 )
 
 /** The text styles, named by what they are for. A style carries no color. */

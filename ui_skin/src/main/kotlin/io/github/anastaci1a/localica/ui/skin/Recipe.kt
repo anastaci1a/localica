@@ -10,8 +10,8 @@ import io.github.anastaci1a.localica.ui.spec.Sort
 
 /**
  * What a recipe is for: the five elements, the parts of a switch, a slider and a scroll bar, the
- * mark of a submenu, the line between two rows of a section, and the surfaces of the page, of a
- * group on it, of a bar, of a group that floats and of what opens.
+ * mark of a submenu, a picture, the line between two rows of a section, and the surfaces of the
+ * page, of a group on it, of a bar, of a group that floats and of what opens.
  */
 enum class Kind {
     Action,
@@ -25,6 +25,7 @@ enum class Kind {
     SliderThumb,
     ScrollThumb,
     SubmenuMark,
+    Picture,
     Line,
     Page,
     Group,
@@ -64,10 +65,11 @@ data class Context(
 
 /**
  * How one kind looks in one context. A null [material] means it lies directly on its surface, and
- * [fill] is then a flat color in [shape]. Null [parts] means it has none, as a track or a thumb.
- * Those of what opens are its title and the texts in it, and a menu has neither. Those of a group
- * are its title and its description. A recipe without any of them draws nothing. No field is for
- * one kind alone: a value that only one kind needs has its name in the basics. See docs/ui_skin.md.
+ * [fill] is then a flat color in [shape], or that of the line in the edge of a picture. Null
+ * [parts] means it has none, as a track or a thumb. Those of what opens are its title and the texts
+ * in it, and a menu has neither. Those of a group are its title and its description. A recipe
+ * without any of them draws nothing. No field is for one kind alone: a value that only one kind
+ * needs has its name in the basics. See docs/ui_skin.md.
  */
 data class Recipe(
     val material: Material? = null,
@@ -113,6 +115,7 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
                 destructive = off,
             ) to skin.colors.fill
     return when (kind) {
+        Kind.Picture -> Recipe(shape = skin.shapes.picture)
         Kind.Line -> Recipe()
         Kind.Page -> Recipe(skin.materials.content)
         Kind.Group ->

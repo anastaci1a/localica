@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.graphics.Color
 import androidx.compose.animation.core.snap
 import androidx.compose.runtime.getValue
@@ -84,11 +85,19 @@ class PicturesTest : Shown() {
     private fun pixels(color: Int) =
         compose.onRoot().captureToImage().toPixelMap().buffer.count { it == color }
 
-    /** Whether the words of [row] show, in the text color of either tone. */
+    /** Whether the first line of pixels in [color] starts farther in than one below it. */
+    private fun round(color: Int): Boolean {
+        val window = compose.onRoot().captureToImage().toPixelMap()
+        val starts = window.buffer.indices.filter { window.buffer[it] == color }
+        return starts.first() % window.width > starts.minOf { it % window.width }
+    }
+
+    /** Whether the words of [row] show. A soft edge can have the text color of the other tone. */
     private fun reads(row: String): Boolean {
-        val color = PlainSkin.colors.text.run { listOf(light.toArgb(), dark.toArgb()) }
+        val night = compose.activity.resources.configuration.uiMode and UI_MODE_NIGHT_YES != 0
+        val color = PlainSkin.colors.text.run { if (night) dark else light }.toArgb()
         val node = compose.onNodeWithText("Row $row")
-        return node.captureToImage().toPixelMap().buffer.any { it in color }
+        return node.captureToImage().toPixelMap().buffer.any { it == color }
     }
 
     /** Whether all of [row] is in the window. One that is built ahead has no place yet. */
@@ -169,6 +178,19 @@ class PicturesTest : Shown() {
         assertEquals(whole, pixels(Color.RED))
         settle()
         assertTrue(files.getValue("0").isCompleted)
+    }
+
+    @Test
+    fun aPictureAndTheLightBeforeItHaveRoundCorners() {
+        skin =
+            object : Skin by PlainSkin {
+                override fun light(color: androidx.compose.ui.graphics.Color) = SolidColor(Red)
+            }
+        settle()
+        assertTrue(round(Color.RED))
+        come("0", Color.BLUE)
+        settle()
+        assertTrue(round(Color.BLUE))
     }
 
     @Test

@@ -69,7 +69,7 @@ class PlainSkinTest {
                 val bare =
                     kind == Kind.Line || kind == Kind.SliderThumb && context.sort != Sort.Value
                 assertEquals(name, bare, recipe == Recipe())
-                if (!bare && kind !in opens + floats + Kind.Page) {
+                if (!bare && kind !in opens + floats + Kind.Page + Kind.Picture) {
                     assertNotEquals(name, recipe.fill, title)
                 }
                 if (!context.enabled) {
