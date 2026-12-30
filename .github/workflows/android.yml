@@ -1,6 +1,8 @@
 name: Android
 
-on: [pull_request, push]
+on:
+  pull_request:
+  push: { branches: ["**"] }
 permissions: { contents: read }
 jobs:
   build:
@@ -11,6 +13,13 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Name the Android jar of Robolectric
+        id: jar
+        run: sed -n 's/^robolectric = "\(.*\)"/version=\1/p; /^sdk=/p' gradle/libs.versions.toml ui_renderer/src/test/resources/robolectric.properties >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ steps.jar.outputs.version }}-sdk-${{ steps.jar.outputs.sdk }}
       - name: Restore the release key
         env:
           KEYSTORE_BASE64: ${{ secrets.LOCALICA_RELEASE_KEYSTORE_BASE64 }}

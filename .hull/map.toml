@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 50574
+budget = 50628
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
