@@ -30,6 +30,7 @@ import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Colors
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Materials
+import io.github.anastaci1a.localica.ui.skin.Menu
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Shade
@@ -128,7 +129,14 @@ object PlainSkin : Skin {
             line = 4.dp, // LinearProgressIndicatorTokens.Height
             scroll = DpSize(4.dp, 48.dp), // DragHandleTokens.Width, Height
             scrollHeld = DpSize(12.dp, 52.dp), // DragHandleTokens.PressedWidth, PressedHeight
-            menu = 280.dp, // DropdownMenuItemDefaultMaxWidth in Menu.kt
+            menu =
+                Menu(
+                    height = 48.dp, // MenuListItemContainerHeight in Menu.kt
+                    gap = ButtonDefaults.IconSpacing,
+                    arrow = 24.dp, // ListTokens.ListItemTrailingIconSize
+                ) {
+                    0.dp..280.dp // DropdownMenuItemDefaultMaxWidth in Menu.kt
+                },
             sheet = 640.dp, // BottomSheetDefaults.SheetMaxWidth
             dialog = 560.dp, // DialogMaxWidth in AlertDialog.kt
             notice = 600.dp, // ContainerMaxWidth in Snackbar.kt

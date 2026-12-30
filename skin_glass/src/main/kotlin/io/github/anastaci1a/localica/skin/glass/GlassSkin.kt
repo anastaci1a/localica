@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
+import io.github.anastaci1a.localica.ui.skin.Menu
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
@@ -98,6 +100,9 @@ private object Hanging : Material by Glass(::hangs, menuRow) {
         with(Glass(::hangs, menuRow, from = way.other)) { appear(shape, appearance, motion, way) }
 }
 
+private val menuItem =
+    Modifier.padding(horizontal = 28.dp).paddingFromBaseline(top = 27.sp, bottom = 15.sp)
+
 // In iOS a notice stays as it is.
 private val still = Glass(answer = null)
 
@@ -143,6 +148,14 @@ private fun button(recipe: Recipe, context: Context): Recipe {
 private fun action(recipe: Recipe, context: Context): Recipe {
     val fill = if (context.enabled) recipe.fill else offFill
     return when {
+        context.surface == Hanging ->
+            recipe.copy(
+                parts =
+                    recipe.parts?.run {
+                        val style = title.style.copy(lineHeight = 19.sp)
+                        copy(title = title.copy(style, room = menuItem))
+                    }
+            )
         context.container != GroupKind.Toolbar -> recipe
         context.surface == Floating -> button(recipe, context)
         context.surface != GlassSkin.materials.content ->
@@ -281,7 +294,10 @@ object GlassSkin : Skin by Plain {
             thumb = DpSize(37.dp, 24.dp),
             track = 6.dp,
             line = 7.dp,
-            menuEnds = 10.dp,
+            menu =
+                Menu(height = 42.dp, gap = 12.dp, arrow = 6.dp, ends = 10.dp) { arrows ->
+                    (if (arrows) 262.dp else 250.dp).let { it..it }
+                },
             ends = 0.dp,
             row = 15.dp,
             blocks = 17.5.dp,
@@ -316,6 +332,8 @@ object GlassSkin : Skin by Plain {
                 ),
         )
 
+    override val shapes = PlainSkin.shapes.copy(menu = RoundedCornerShape(32.dp))
+
     override val motion =
         object : Motion by PlainSkin.motion {
             override fun <T> cross(): FiniteAnimationSpec<T> = swing(response = 0.3f)
@@ -344,6 +362,7 @@ object GlassSkin : Skin by Plain {
             Kind.Bar -> if (tabs) recipe.copy(shape = CircleShape) else recipe.copy(material = null)
             Kind.Float -> if (context.container == GroupKind.List) recipe.copy(list) else recipe
             Kind.Menu -> recipe.copy(Hanging)
+            Kind.SubmenuMark -> recipe.copy(fill = recipe(Kind.Action, context).parts?.title?.color)
             Kind.Dialog ->
                 recipe.copy(
                     alert,

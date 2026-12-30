@@ -6,19 +6,20 @@ The skin of Apple's glass. All that floats or opens over a page is glass. The wo
 
 Glass is one [material](ui_skin.md#purpose) for every size and shape. It shows the page below it, blurred, bent at the edge and in other colors, with a line of light along the edge. All that differs at rest between a small and a large piece follows from its shorter side. Under a finger it [lights up and swells](#under-a-finger).
 
-| Surface                                              | Is                                                                                                                                             |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| The tab bar, which floats as a capsule               | Glass                                                                                                                                          |
-| A list that [floats](ui_spec.md#purpose) over a page | Glass, with corners as large as in the plain skin                                                                                              |
-| A button that floats, or is in the header            | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                                          |
-| The chosen tab                                       | The glass below it in other colors, so no second glass. Under a finger a [lens](glass_controls.md#the-mark-of-the-tab-bar) of clear glass      |
-| A dialog                                             | Glass, which lies and moves as [Apple's alert](glass_alert.md)                                                                                 |
-| A sheet, a menu, a notice                            | Glass, with corners as large as in the plain skin, and its travel, also over a sheet. A menu leaves 10 free above and below its items (2.14.7) |
-| The bar of the header                                | None, so that its buttons and its [title](glass_buttons.md#the-title) lie over the [edge of the page](glass_buttons.md#the-edge-of-the-page)   |
-| A button that scrolls with its page                  | Flat, in the plain skin's shape, until it is [pressed](glass_presses.md)                                                                       |
-| Rows, tiles and the page                             | Never glass, because they are the content                                                                                                      |
-| A [section](#sections)                               | A block with round corners: a color of its own on the page and on a solid sheet, and on glass a shade that darkens it                          |
-| The thumb of a switch or a slider                    | [Clear glass](glass_controls.md#under-a-finger) while it is held                                                                               |
+| Surface                                              | Is                                                                                                                                           |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| The tab bar, which floats as a capsule               | Glass                                                                                                                                        |
+| A list that [floats](ui_spec.md#purpose) over a page | Glass, with corners as large as in the plain skin                                                                                            |
+| A button that floats, or is in the header            | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                                        |
+| The chosen tab                                       | The glass below it in other colors, so no second glass. Under a finger a [lens](glass_controls.md#the-mark-of-the-tab-bar) of clear glass    |
+| A dialog                                             | Glass, which lies and moves as [Apple's alert](glass_alert.md)                                                                               |
+| A sheet, a notice                                    | Glass, with corners as large as in the plain skin, and its travel, also over a sheet                                                         |
+| A menu                                               | The same, with [distances and corners](#a-menu) of its own                                                                                   |
+| The bar of the header                                | None, so that its buttons and its [title](glass_buttons.md#the-title) lie over the [edge of the page](glass_buttons.md#the-edge-of-the-page) |
+| A button that scrolls with its page                  | Flat, in the plain skin's shape, until it is [pressed](glass_presses.md)                                                                     |
+| Rows, tiles and the page                             | Never glass, because they are the content                                                                                                    |
+| A [section](#sections)                               | A block with round corners: a color of its own on the page and on a solid sheet, and on glass a shade that darkens it                        |
+| The thumb of a switch or a slider                    | [Clear glass](glass_controls.md#under-a-finger) while it is held                                                                             |
 
 Its six text styles have the [sizes, line heights and weights of iOS](#the-text-styles), in a [font](#the-font) that is like Apple's.
 
@@ -119,6 +120,20 @@ A page of settings is what iOS calls an inset grouped list. "Blocks" is the read
 
 The [veil at the bars](glass_buttons.md#the-edge-of-the-page) has the color of the page, so it is gray here in light.
 
+### A menu
+
+These are Apple's, read from iOS 26 and 27, which agree. Those marked "text" grow with the size of the text, and the others do not.
+
+| What               | Value                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Item               | 42 high: 27 from its top to the baseline and 15 below the last one, text. More lines are 19 apart, text                                    |
+| Words              | 28 from both sides, and 64 from the start where a column of icons is                                                                       |
+| Icon               | Its center is 40 from the edge                                                                                                             |
+| Arrow of a submenu | In the color of the words. Its center is 31 from the edge                                                                                  |
+| Width              | 250 whatever the words are, and 262 with arrows. A submenu has 262 too, for its way back is an arrow. A smaller window makes both narrower |
+| Ends               | 10 free above the first item and below the last (2.14.7)                                                                                   |
+| Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                                                     |
+
 ### Where the values come from
 
 Two sources, and the second wins where they differ. "Model" is a row of the [model of the glass](https://github.com/anastaci1a/liquid-glass). "Reading" is what was read from iOS 26 (23G90) after it. A length there is taken as a dp here.
@@ -218,8 +233,10 @@ Each of these has the plainest value until it is known:
 - The limit is there for the [gray of a menu](glass_presses.md#what-is-open).
 - It costs a gray up to 17 of 255 in a menu, 12 on other large glass and 3 on a bar. Strong colors lose more.
 - Only glass in a [bar](glass_buttons.md#veil-or-shade) follows what lies below it. All other glass keeps the tone of the phone (G3).
-- The other distances in a menu are the renderer's, not Apple's (2.14.7). An item is 48 high, not 42, and its words are 18 from the sides, not 28.
-- Its baselines are 30 from the top, 22 apart and 18 from the bottom, where Apple's are 27, 19 and 15.
+- A label beside the arrow of a menu ends 46 from the edge, where Apple's goes on to 40. So a long one can break a word earlier.
+- An item of a menu with a line of small text is 61 high, where Apple's is 60.
+- Apple ends a label in a menu after three lines, and makes a menu wider at the largest text sizes. Ours does neither.
+- The arrow of a menu is 7 wide and 12 high, as in the plain skin. How large Apple's looks was not measured.
 - Beyond the edge of the window there is nothing to bend, so the last pixel goes on.
 - A sheet, flat and solid surfaces, and a gray up to the edge of glass have [round corners](#how-glass-is-drawn). In iOS they are soft (2.21.10).
 - The width of a label is that of its words here, not of Apple's button.

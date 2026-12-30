@@ -217,7 +217,7 @@ private class Tagged(val own: Material, val tag: String) : Material by own {
  * Tags a tile, a thumb that is dragged, the track of a switch that is on, a bar, a mark, a notice.
  */
 internal object Marked : Skin by PlainSkin {
-    override val spacing = PlainSkin.spacing.copy(menuEnds = 10.dp)
+    override val spacing = PlainSkin.spacing.run { copy(menu = menu.copy(ends = 10.dp)) }
 
     private class Mark(private val name: String) : Material by PlainSkin.materials.content {
         override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
@@ -1640,7 +1640,10 @@ class OpensTest : Shown() {
                 if (start == (side == LayoutDirection.Ltr)) left else right
             fun assertColumns(marked: String, other: String, start: Boolean) {
                 fun words(name: String) =
-                    compose.onNodeWithText(name, true).getUnclippedBoundsInRoot().at(start = true)
+                    compose
+                        .onNodeWithText(name, useUnmergedTree = true)
+                        .getUnclippedBoundsInRoot()
+                        .at(start = true)
                 val mark =
                     compose.onNodeWithTag("${Kind.SubmenuMark}", true).getUnclippedBoundsInRoot()
                 assertEquals(icon.value, mark.width.value, 1f)
@@ -1678,15 +1681,35 @@ class OpensTest : Shown() {
             page(action("Row").copy(menu = listOf(action("A"), leads)))
         }
         touch("Row") { click() }
-        assertTrue(bounds("A").width < PlainSkin.spacing.menu)
+        val most = PlainSkin.spacing.menu.width(true).endInclusive
+        assertTrue(bounds("A").width < most)
         assertEquals(bounds("A").height.value, bounds(label).height.value, 1f)
         label = List(20) { label }.joinToString()
-        assertEquals(PlainSkin.spacing.menu.value, bounds("A").width.value, 1f)
+        assertEquals(most.value, bounds("A").width.value, 1f)
         val item = bounds(label)
         assertTrue(item.height > bounds("A").height)
         touch(label) { click() }
         assertEquals(item.width.value, bounds("Back").width.value, 1f)
         assertEquals(item.height.value, bounds("Back").height.value, 1f)
+    }
+
+    @Test
+    fun aMenuHasTheWidthTheHeightAndTheSidesThatTheSkinGivesIt() {
+        show({ GlassSkin }) { page(owner("Row")) }
+        fun assertLies(name: String, before: Float) {
+            val item = bounds(name)
+            val words =
+                compose.onNodeWithText(name, useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertEquals(262f, item.width.value, 1f)
+            assertEquals(42f, item.height.value, 1f)
+            assertEquals(before, (words.left - item.left).value, 1f)
+        }
+        touch("Row") { click() }
+        assertLies("Copy", 28f)
+        assertLies("More", 28f)
+        touch("More") { click() }
+        assertLies("Back", 64f)
+        assertLies("Move", 64f)
     }
 
     @Test

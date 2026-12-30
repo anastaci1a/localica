@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
@@ -136,16 +138,25 @@ private fun Rows(menu: Opened, stage: Stage, lead: Lead, modifier: Modifier) {
     val leads = items.any { it.menu.isNotEmpty() }
     val (wide, tall) = with(LocalDensity.current) { lead.item.size.toDpSize() }
     val still = modifier.offset { IntOffset(0, (lead.item.top - lead.down.value).roundToInt()) }
-    val rows = still.width(IntrinsicSize.Max).verticalScroll(lead.scroll)
-    Column(rows.padding(vertical = stage.skin.spacing.menuEnds)) {
+    val icon = stage.skin.spacing.icon
+    val lies = stage.skin.spacing.menu
+    val room = lies.width(leads || back)
+    val rows =
+        still
+            .widthIn(room.start, room.endInclusive)
+            .width(IntrinsicSize.Max)
+            .verticalScroll(lead.scroll)
+    // What is left free at the ends takes the place of the room there.
+    val flush = lies.ends == 0.dp
+    Column(rows.padding(vertical = lies.ends)) {
         for ((at, item) in items.withIndex()) {
             @Composable
-            fun Cell(marked: Boolean) {
+            fun Cell(marked: Boolean, column: Dp) {
                 val context =
                     place.copy(role = item.role, enabled = item.enabled, selected = back && at == 0)
                 val mark = stage.skin.recipe(Kind.SubmenuMark, context)
                 val drawn = if (marked) Modifier.surface(mark, stage.appearance) else Modifier
-                Box(drawn.size(stage.skin.spacing.icon))
+                Box(Modifier.width(column).requiredSize(icon).then(drawn))
             }
             val says = Modifier.semantics {
                 if (item.menu.isNotEmpty())
@@ -161,10 +172,11 @@ private fun Rows(menu: Opened, stage: Stage, lead: Lead, modifier: Modifier) {
                     place,
                     stage,
                     if (at == 0) says.sizeIn(wide, tall) else says,
-                    first = at == 0,
-                    last = at == items.lastIndex,
-                    before = { if (back && item.image == null) Cell(marked = at == 0) },
-                    after = { if (leads) Cell(marked = item.menu.isNotEmpty()) },
+                    first = flush && at == 0,
+                    last = flush && at == items.lastIndex,
+                    gap = lies.gap,
+                    before = { if (back && item.image == null) Cell(marked = at == 0, icon) },
+                    after = { if (leads) Cell(item.menu.isNotEmpty(), lies.arrow) },
                 )
             }
         }
@@ -184,7 +196,11 @@ internal fun Stage.Menus(
     floor: State<Dp>,
     onEvent: (Event) -> Unit,
 ) {
-    val rows = remember(this, onEvent) { copy(onEvent = onEvent, opens = null) }
+    val rows =
+        remember(this, onEvent) {
+            val item = button.copy(height = skin.spacing.menu.height)
+            copy(onEvent = onEvent, opens = null, button = item)
+        }
     var kept by remember { mutableStateOf(emptyList<MenuOpen>()) }
     // The open one is the last, so it lies over the others.
     val shown = kept.filter { it.owner.id != menu?.owner?.id } + listOfNotNull(menu)

@@ -77,7 +77,7 @@ import kotlinx.coroutines.launch
  */
 internal class Manner(
     val place: Place,
-    val width: Dp,
+    val width: Dp = Dp.Infinity,
     val titled: Boolean = false,
     val blocks: Boolean = true,
     val waits: Boolean = false,
@@ -102,7 +102,7 @@ internal class Opened(
 
     val manner =
         when (kind) {
-            Kind.Menu -> Manner(skin.menu, skin.spacing.menu)
+            Kind.Menu -> Manner(skin.menu)
             Kind.Sheet -> Manner(skin.sheet, skin.spacing.sheet, titled = true, reaches = true)
             Kind.Notice -> Manner(skin.notice, skin.spacing.notice, blocks = false)
             else -> Manner(skin.dialog, skin.spacing.dialog, titled = true, waits = true)

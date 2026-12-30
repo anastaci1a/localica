@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -129,8 +130,9 @@ internal fun Pieces(group: Toolbar, floor: Material, buttons: Buttons, stage: St
 
 /**
  * The element [at] a place of [group] as its recipe in [place] says: its surface, what it answers,
- * its parts and its control. In a line [before] and [after] stand at its ends. The [first] and the
- * [last] of a thing that opened keep the stage's room above and below their letters.
+ * its parts and its control. In a line [before] and [after] stand at its ends, and all are [gap]
+ * apart. The [first] and the [last] of a thing that opened keep the stage's room above and below
+ * their letters.
  */
 @Composable
 internal fun ElementView(
@@ -141,6 +143,7 @@ internal fun ElementView(
     modifier: Modifier = Modifier,
     first: Boolean = false,
     last: Boolean = false,
+    gap: Dp = stage.skin.spacing.gap,
     before: @Composable () -> Unit = {},
     after: @Composable () -> Unit = {},
 ) {
@@ -172,7 +175,7 @@ internal fun ElementView(
     } else {
         Row(
             box,
-            Arrangement.spacedBy(skin.spacing.gap, Alignment.CenterHorizontally),
+            Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
             Alignment.CenterVertically,
         ) {
             // The words of a tab stay on one line, over its edges if they are long.

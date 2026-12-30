@@ -27,7 +27,7 @@ A sheet rests in the middle, and a notice at the bottom. A dialog is at the bott
 
 All else stays a `spacing.edge` inside the safe area, but what lies over its source only inside the safe area.
 
-A menu is as wide as its widest item, up to what the skin says, and all else as wide as the skin says. Each is as tall as its content, but at least as large as a source it lies over, where the window allows it.
+A menu is as wide as its widest item, between the two widths that the skin gives, and all else as wide as the skin says. Each is as tall as its content, but at least as large as a source it lies over, where the window allows it.
 
 A dialog or a menu can lie over a sheet. Behind a sheet and a dialog lies a veil that dims. A menu and a notice dim nothing.
 
@@ -77,8 +77,8 @@ $$
 - A button follows the corner itself (P2.9), so it stays an edge from the sides and the bottom.
 - A switch or a picture in the last row ends below the words beside it, so there the room lies below it.
 - A very large line can need more room above its letters than this. They then lie lower, and nothing is cut.
-- A skin can leave `spacing.menuEnds` free above and below the rows of a menu. It scrolls with them.
-- A row that can be tapped is at least `spacing.touch` high. If it is the only one, its words lie in the middle of that.
+- A skin can leave `spacing.menu.ends` free above and below the rows of a menu. That scrolls with them, and takes the place of this room there.
+- A row that can be tapped is at least `spacing.touch` high, or `spacing.menu.height` in a menu. If it is alone, its words lie in the middle.
 - A text lies one `spacing.gap` below a title or another text, for they belong together. The room down to the final actions is larger.
 
 ## A notice
@@ -131,7 +131,9 @@ Beside its owner it rests below it if there is room, else above. Over its owner 
 
 In both, its start edge is on the owner's, else its end edge. If neither fits, it is as near as the safe area allows. What it keeps to is chosen once, when it opens: that edge, and its top.
 
-Its rows share three columns: icons, words, and the arrows of the items that have a menu of their own. The two outer ones are `spacing.icon` wide and lie [the room](#the-room-inside) from the edge. One that no row needs takes no room.
+Its rows share three columns: icons, words, and the arrows of the items that have a menu of their own. They are `spacing.menu.gap` apart, and lie [the room](#the-room-inside) from the edge. The first is `spacing.icon` wide and the last `spacing.menu.arrow`, over which a larger arrow reaches evenly. One that no row needs takes no room.
+
+The items touch each other, so a finger between two of them always finds one, however low they are.
 
 A menu is short, so all its rows are built at once, and the widest is known. A long menu is as tall as the window allows and scrolls inside. A label too long for the width goes on in the next line.
 

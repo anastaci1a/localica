@@ -181,10 +181,10 @@ data class Colors(
  * Every size and gap a skin has. No recipe and no screen holds another one. All of a page keeps
  * [page] to the sides of a window of that width. What is so high at its [bottom] keeps that to the
  * sides and from below, and what lies above a tab bar has the sides of the bar. A [sheet], [dialog]
- * and [notice] are that wide where the window allows, a [menu] at most, with [menuEnds] free above
- * and below its rows. The track of a slider leaves its [ends] free, by default as far as the middle
- * of the [thumb] goes. The words in a row of a section keep [row] above and below them. A section
- * keeps [blocks] above it if it has no title, and below it if it has no description.
+ * and [notice] are that wide where the window allows. The track of a slider leaves its [ends] free,
+ * by default as far as the middle of the [thumb] goes. The words in a row of a section keep [row]
+ * above and below them. A section keeps [blocks] above it if it has no title, and below it if it
+ * has no description.
  */
 data class Spacing(
     val edge: Dp,
@@ -198,11 +198,10 @@ data class Spacing(
     val line: Dp,
     val scroll: DpSize,
     val scrollHeld: DpSize,
-    val menu: Dp,
+    val menu: Menu,
     val sheet: Dp,
     val dialog: Dp,
     val notice: Dp,
-    val menuEnds: Dp = 0.dp,
     val ends: Dp = thumb.width / 2,
     val row: Dp = gap,
     val blocks: Dp = 0.dp,
@@ -224,6 +223,19 @@ data class Buttons(
     val side: Dp,
     val gap: Dp,
     val apart: Dp,
+)
+
+/**
+ * How a menu lies: as wide as its widest item, but within [width], by whether arrows stand in it.
+ * It leaves its [ends] free above and below its items, which are at least [height] high. An icon is
+ * [gap] from the words, and so is the column of the arrows into a submenu, which is [arrow] wide.
+ */
+data class Menu(
+    val height: Dp,
+    val gap: Dp,
+    val arrow: Dp,
+    val ends: Dp = 0.dp,
+    val width: (arrows: Boolean) -> ClosedRange<Dp>,
 )
 
 /**
