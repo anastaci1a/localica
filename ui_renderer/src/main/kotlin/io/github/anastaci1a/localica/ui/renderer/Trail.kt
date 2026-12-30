@@ -1,10 +1,13 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateDecay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridPrefetchScope
 import androidx.compose.foundation.lazy.grid.LazyGridPrefetchStrategy
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyLayoutScrollScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,6 +18,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.node.Ref
+import io.github.anastaci1a.localica.ui.skin.Motion
+import kotlin.math.abs
 import kotlinx.coroutines.flow.first
 
 /**
@@ -33,6 +38,22 @@ private fun LazyGridLayoutInfo.ahead(index: Int): List<Int> {
     val columns = visibleItemsInfo.maxOf { it.column } + 1
     fun line(of: Int) = last.row + (of - last.index + last.column).floorDiv(columns)
     return ahead(line(index), line(totalItemsCount - 1), visibleItemsInfo.first().row..last.row)
+}
+
+/** The share of the elements that is in view. */
+private fun LazyGridLayoutInfo.share(): Float =
+    hidden().let { (above, below) -> 1 - (above + below) / totalItemsCount }
+
+/**
+ * Goes [step] pixels on by [jump], as if all elements were as high as those in view. Says whether
+ * the page ends there.
+ */
+private fun LazyGridLayoutInfo.leap(step: Float, jump: (Int, Int) -> Unit): Boolean {
+    val (above, below) = hidden()
+    val seen = (totalItemsCount - above - below) / (viewportEndOffset - afterContentPadding)
+    val goal = place(above, below) + step * seen / (above + below)
+    aim(goal, step)?.let { (index, offset) -> jump(index, offset) }
+    return goal !in 0f..1f
 }
 
 /**
@@ -71,9 +92,13 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
     val lead: Float
         get() = finger.coerceIn(0f, 1f) - page.coerceIn(0f, 1f)
 
+    /** How fast the finger let go of the thumb, in pixels a second. */
+    var speed = 0f
+
     /** A finger takes the thumb where it is, with the page at [place] and perhaps still behind. */
     fun hold(place: Float) {
         held = true
+        speed = 0f
         finger = place + lead
         page = place
     }
@@ -86,6 +111,31 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
     override fun LazyGridPrefetchScope.onVisibleItemsUpdated(layoutInfo: LazyGridLayoutInfo) {
         builder = this
         with(own) { onVisibleItemsUpdated(layoutInfo) }
+    }
+
+    /** Lets [list] fly on when the finger is gone and the page is where it was. */
+    suspend fun fly(list: LazyGridState, motion: Motion, density: Float) {
+        val lift = motion.lift(speed / density) * density
+        if (lift == 0f) return
+        snapshotFlow { finger == page }.first { it }
+        list.scroll {
+            val jumps = LazyLayoutScrollScope(list, this)
+            var gone = 0f
+            try {
+                AnimationState(0f, lift / list.layoutInfo.share()).animateDecay(motion.flight) {
+                    val step = value - gone
+                    gone = value
+                    passes = abs(step) > list.layoutInfo.viewportSize.height
+                    // Compose lays out all that it scrolls past, but nothing that it jumps over.
+                    val ends =
+                        if (passes) list.layoutInfo.leap(step, jumps::snapToItem)
+                        else scrollBy(step) != step
+                    if (ends) cancelAnimation()
+                }
+            } finally {
+                passes = false
+            }
+        }
     }
 
     /** Takes [list] to the places of the finger, always to the newest. */

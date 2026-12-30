@@ -311,6 +311,15 @@ interface Pixels : Phone
 /** Compose builds no line ahead of the page in Robolectric. */
 interface LinesAhead : Phone
 
+/** The glass skin, with the thumb of its scroll bar tagged. */
+private object Glassy : Skin by GlassSkin {
+    override fun recipe(kind: Kind, context: Context) =
+        GlassSkin.recipe(kind, context).let {
+            if (kind == Kind.ScrollThumb) it.copy(material = Marked.recipe(kind, context).material)
+            else it
+        }
+}
+
 /** A renderer on the screen, what it reported, and the ways to look at it and touch it. */
 @RunWith(AndroidJUnit4::class)
 abstract class Shown {
@@ -349,7 +358,7 @@ abstract class Shown {
     protected fun scrollBy(way: Float) =
         front.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, way) }
 
-    /** The thumb of the scroll bar, where the skin is [Marked]. */
+    /** The thumb of the scroll bar, where the skin is [Marked] or [Glassy]. */
     protected val bar = compose.onNodeWithTag("${Kind.ScrollThumb}", true)
 
     protected fun barAt() = bar.getUnclippedBoundsInRoot().run { top + bottom }.value / 2
@@ -1576,6 +1585,82 @@ class RendererTest : Shown() {
             val layout = node.words()
             assertFalse("${layout.layoutInput.text}", layout.didOverflowHeight)
         }
+    }
+}
+
+class GlassScrollBarTest : Shown() {
+    @Test
+    fun theScrollBarIsThereInTheFirstFrameOfADragAndGoesAfterItsTime() {
+        var last by mutableStateOf(0)
+        show({ Glassy }) { Screen(Id("page"), "Page", content = listOf(rows(0..last))) }
+        bar.assertDoesNotExist()
+        last = 99
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        front.performTouchInput {
+            down(center)
+            move(0, -60)
+        }
+        nextFrame()
+        bar.assertExists()
+        front.performTouchInput {
+            advanceEventTime(200)
+            up()
+        }
+        compose.mainClock.advanceTimeBy(900)
+        bar.assertExists()
+        compose.mainClock.advanceTimeBy(600)
+        bar.assertDoesNotExist()
+    }
+
+    @Test
+    @Category(LinesAhead::class)
+    fun theScrollThumbIsHeldAfterARestAndLetsThePageFlyOn() {
+        val rows = list(actions(0..9999))
+        show({ Glassy }) { Screen(Id("page"), "Page", content = listOf(rows)) }
+        scrollTo(100)
+        scrollBy(1f)
+        val before = barAt()
+        fun TouchInjectionScope.beside() = center - Offset(36.dp.toPx(), 0f)
+        bar.performTouchInput { click(beside()) }
+        assertEquals(1, events.size)
+        // A finger that moves at once has the page, which hardly moves its thumb.
+        bar.performTouchInput {
+            down(beside())
+            move(0, 60)
+            advanceEventTime(200)
+            up()
+        }
+        assertEquals(before, barAt(), 1f)
+        bar.performTouchInput {
+            down(beside())
+            advanceEventTime(200)
+            move(0, 40)
+        }
+        assertEquals(8f, bar.getUnclippedBoundsInRoot().width.value, 1f)
+        assertEquals(before + 40, barAt(), 1f)
+        bar.performTouchInput { move(0, 5000) }
+        waitFor("Row 9999")
+        bar.performTouchInput { move(0, -10000) }
+        waitFor("Row 0")
+        bar.performTouchInput {
+            advanceEventTime(200)
+            up()
+        }
+        assertEquals(1, events.size)
+        val start = barAt()
+        bar.performTouchInput {
+            down(center)
+            advanceEventTime(200)
+            move(0, 16)
+        }
+        // The lift in one go with the moves, or the clock runs on and the finger has rested.
+        bar.performTouchInput {
+            repeat(4) { move(0, 16) }
+            up()
+        }
+        // The page flies only when it has come after its thumb.
+        compose.waitUntil(10_000) { barAt() > start + 180 }
     }
 }
 

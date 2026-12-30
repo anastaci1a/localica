@@ -1,6 +1,10 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.padding
@@ -62,6 +66,9 @@ import io.github.anastaci1a.localica.ui.skin.Window
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.skin.faded
 import io.github.anastaci1a.localica.ui.spec.Role
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** Inter, in the cut for its [size], in the middle of its [line]. See docs/skin_glass.md. */
 @OptIn(ExperimentalTextApi::class)
@@ -279,6 +286,12 @@ private fun tab(recipe: Recipe, context: Context): Recipe =
             },
     )
 
+// How much of a finger's speed a page keeps from the thumb of its scroll bar: none of one that is
+// slow, and no more of one that is faster than FAST.
+private const val SHARE = 0.66f
+private const val SLOW = 250f
+private const val FAST = 3000f
+
 // So many tabs have less room at both ends.
 private const val MANY = 5
 
@@ -296,6 +309,7 @@ private val switchOn =
 private val sliderTrack = Shade(Color.Black.copy(alpha = 0.1f), Color.White.copy(alpha = 0.1f))
 private val switchThumb = Shade(Color.White, Color.White.copy(alpha = 0.85f))
 private val sliderThumb = Shade(Color.White, Color.White)
+private val scrollThumb = Shade(Color.Black.copy(alpha = 0.35f), Color.White.copy(alpha = 0.5f))
 
 private val content = PlainSkin.materials.content
 
@@ -431,9 +445,12 @@ object GlassSkin : Skin by Plain {
                 ) { arrows ->
                     (if (arrows) 262.dp else 250.dp).let { it..it }
                 },
+            scroll = DpSize(3.dp, 36.dp),
+            scrollHeld = DpSize(8.dp, 36.dp),
             ends = 0.dp,
             row = 15.dp,
             blocks = 17.5.dp,
+            bar = 3.dp,
             page = { if (it > 402.dp) 20.dp else 16.dp },
             tiles = {
                 DpSize(if (it < 375.dp) 10.dp else if (it < 727.dp) 12.dp else 20.dp, 20.dp)
@@ -487,6 +504,23 @@ object GlassSkin : Skin by Plain {
 
             override fun <T> slide(fast: Boolean): FiniteAnimationSpec<T> =
                 swing(damping = if (fast) 0.8f else 1f, response = 0.344f)
+
+            override val stay = 1.seconds
+
+            override fun <T> bar(on: Boolean): FiniteAnimationSpec<T>? =
+                if (on) null else tween(durationMillis = 250, easing = EaseInOut)
+
+            override fun <T> grip(held: Boolean): FiniteAnimationSpec<T> =
+                spring(stiffness = if (held) 2131.4f else 947.3f)
+
+            override val hold = 100.milliseconds
+
+            override fun lift(speed: Float) =
+                if (abs(speed) < SLOW) 0f else SHARE * speed.coerceIn(-FAST, FAST)
+
+            // 0.998 of the speed is left after each millisecond. At 1 less than a pixel is to come.
+            override val flight =
+                exponentialDecay<Float>(frictionMultiplier = 0.4767f, absVelocityThreshold = 1f)
         }
 
     // Not beside the skin: the file is ready before the text styles are.
@@ -546,7 +580,12 @@ object GlassSkin : Skin by Plain {
         when (context.container) {
             GroupKind.TabBar -> tab(recipe, context)
             GroupKind.Section -> section(recipe, kind, context)
-            else -> if (kind == Kind.Pick) hanging(recipe, option) else recipe
+            else ->
+                when (kind) {
+                    Kind.Pick -> hanging(recipe, option)
+                    Kind.ScrollThumb -> recipe.copy(fill = scrollThumb)
+                    else -> recipe
+                }
         }
 
     override val title: Modifier.(Boolean, Dp, ScrollableState, () -> Float) -> Modifier =

@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -20,16 +21,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.lerp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.spec.Id
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -47,7 +54,7 @@ internal fun above(edge: Int, first: Int, spans: List<IntRange>): Float =
     }
 
 /** Elements that are out of view above the window, and below it. */
-private fun LazyGridLayoutInfo.hidden(): Pair<Float, Float> {
+internal fun LazyGridLayoutInfo.hidden(): Pair<Float, Float> {
     val spans = visibleItemsInfo.map { it.offset.y..it.offset.y + it.size.height }
     val first = visibleItemsInfo.firstOrNull()?.index ?: 0
     // The page ends where the room below it begins, not at the edge of the window.
@@ -101,13 +108,37 @@ internal fun LazyGridLayoutInfo.aim(place: Float, step: Float): Pair<Int, Int>? 
 }
 
 /**
+ * Whether the bar has the finger that came [down] before it goes along the bar, or null if it never
+ * gets it.
+ */
+private suspend fun AwaitPointerEventScope.takes(
+    down: PointerInputChange,
+    list: LazyGridState,
+    motion: Motion,
+    live: Map<Id, Float>,
+): Boolean? {
+    // A page that moves takes the press itself, and nothing in it can use it.
+    val time = motion.hold ?: return !down.isConsumed || list.isScrollInProgress
+    val moved =
+        withTimeoutOrNull(time.inWholeMilliseconds) {
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.first { it.id == down.id }
+                val way = (change.position - down.position).getDistance()
+            } while (change.pressed && way < viewConfiguration.touchSlop)
+        }
+    return if (moved == null && live.isEmpty()) true else null
+}
+
+/**
  * Takes a finger that lands in the box of the thumb of [trail]. A press that something below can
- * use stays there until the finger goes along the bar, and for good once a control is [live]. See
- * docs/ui_renderer.md.
+ * use stays there until the finger goes along the bar, or has rested as long as the [motion] says,
+ * and for good once a control is [live]. See docs/ui_renderer.md.
  */
 private suspend fun PointerInputScope.grip(
     trail: Trail,
     list: LazyGridState,
+    motion: Motion,
     live: Map<Id, Float>,
 ) = awaitEachGesture {
     // After what lies below, so a press that it can use is taken by now.
@@ -117,15 +148,16 @@ private suspend fun PointerInputScope.grip(
         val (above, below) = list.layoutInfo.hidden()
         trail.hold(place(above, below))
     }
-    // A page that moves takes the press itself, and nothing in it can use it.
-    if (!down.isConsumed || list.isScrollInProgress) hold()
+    if (takes(down, list, motion, live) ?: return@awaitEachGesture) hold()
     val slop = viewConfiguration.touchSlop
+    val tracker = VelocityTracker()
     try {
         do {
             // Before what lies below, so a drag along the bar never gets there.
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val change = event.changes.find { it.id == down.id } ?: down
             val (x, y) = change.position - down.position
+            tracker.addPointerInputChange(change)
             if (trail.held) trail.pull(change.positionChange().y)
             // At the slop itself too, or the page would start there first.
             else if (maxOf(abs(x), abs(y)) >= slop) {
@@ -136,6 +168,7 @@ private suspend fun PointerInputScope.grip(
             // Those of every finger, or the page would jump to one that stays.
             if (trail.held) event.changes.forEach { it.consume() }
         } while (event.changes.any { it.pressed })
+        trail.speed = tracker.calculateVelocity().y
     } finally {
         trail.held = false
     }
@@ -157,10 +190,12 @@ internal fun ScrollBar(
     val motion = stage.skin.motion
     var visible by remember { mutableStateOf(false) }
     var touched by remember { mutableStateOf(false) }
-    val shown by animateFloatAsState(if (visible) 1f else 0f, motion.move())
+    val comes by animateFloatAsState(if (visible) 1f else 0f, motion.bar(visible) ?: snap())
     val tall = stage.scrolls(list)
     // The finger first, or each arrival of the page under it would compose the bar again.
-    val active = tall && (touched && shown > 0f || list.isScrollInProgress)
+    val active = tall && (touched && comes > 0f || list.isScrollInProgress)
+    // The animation is a frame late even when it takes no time.
+    val shown = if (active && motion.bar<Float>(on = true) == null) 1f else comes
     LaunchedEffect(active) {
         if (!active) delay(motion.stay)
         visible = active
@@ -174,7 +209,9 @@ internal fun ScrollBar(
             }
         }
     LaunchedEffect(trail) { trail.follow(list) }
-    page(watch.pointerInput(trail) { grip(trail, list, stage.live) })
+    val density = LocalDensity.current.density
+    LaunchedEffect(trail.held) { if (!trail.held) trail.fly(list, motion, density) }
+    page(watch.pointerInput(trail, motion) { grip(trail, list, motion, stage.live) })
     Box(contentAlignment = Alignment.TopEnd) {
         // A thumb that cannot be seen is not there, so it takes no finger either.
         if (shown > 0f) {
@@ -187,10 +224,12 @@ internal fun ScrollBar(
 @Composable
 private fun ScrollThumb(list: LazyGridState, trail: Trail, stage: Stage, modifier: Modifier) {
     val spacing = stage.skin.spacing
-    val grown by animateFloatAsState(if (trail.held) 1f else 0f, stage.skin.motion.move())
+    val motion = stage.skin.motion
+    val grown by animateFloatAsState(if (trail.held) 1f else 0f, motion.grip(trail.held))
+    val bar = spacing.bar
     Box(
         modifier
-            .padding(vertical = spacing.gap)
+            .padding(vertical = bar ?: spacing.gap)
             .layout { thumb, space ->
                 val (above, below) = list.layoutInfo.hidden()
                 val length =
@@ -210,7 +249,7 @@ private fun ScrollThumb(list: LazyGridState, trail: Trail, stage: Stage, modifie
             .onPlaced { trail.thumb.value = it }
             .width(spacing.touch)
             .wrapContentWidth(Alignment.End)
-            .width(spacing.edge),
+            .then(if (bar == null) Modifier.width(spacing.edge) else Modifier.padding(end = bar)),
         Alignment.Center,
     ) {
         // A spring may go past its goal, but the thumb has no room for more.

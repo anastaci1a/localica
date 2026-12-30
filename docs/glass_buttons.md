@@ -120,7 +120,7 @@ It relies on Android, and only a phone can show it: `registerFrameCommitCallback
 - The title comes as fast after a slow scroll as after a quick one. In iOS a quick one shortens the spring and lets it bounce (2.14.11).
 - The large title does not grow when the page is pulled past its top (2.14.12).
 - The room of the large title is as high as the bar, so 54 where iOS has 52 (2.14.9). That is our own choice.
-- A page moved by the thumb of its scroll bar counts as moved by code, which is our own choice.
+- A page moved by the thumb of its scroll bar counts as moved by code until it flies on, which is our own choice.
 - While the small title has no room, a scrolled page shows no title.
 - The band also springs when the page changes without a scroll. In iOS it is then there at once (2.18.18).
 - The band at the top comes with the first pixel, not once the page has moved by 10 (2.18.13).

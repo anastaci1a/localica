@@ -55,6 +55,27 @@ class ScrollBarTest {
     }
 
     @Test
+    fun theThumbHasTheLengthAndThePlacesOfIos() {
+        /** The [length] of the thumb, and where it starts [halfway] and at the [end]. */
+        fun check(window: Int, page: Int, length: Float, halfway: Float, end: Float) {
+            val room = window - 6
+            val hidden = (page - window).toFloat()
+            val own = length(hidden, page, room, least = 36)
+            assertEquals(length, own.toFloat(), 1f)
+            assertEquals(halfway, 3 + place(hidden / 2, hidden / 2) * (room - own), 1f)
+            assertEquals(end, 3 + place(hidden, 0f) * (room - own), 1f)
+            // Under a finger the page goes as much farther as it is longer than the thumb's room.
+            val way = way(1f / (room - own), 1f, 0f, hidden)!!
+            if (own > 36) assertEquals(page / room.toFloat(), way, 0.1f)
+        }
+        check(874, 1200, 632.3f, 120.7f, 238.7f)
+        check(874, 20000, 38f, 418f, 833f)
+        check(402, 800, 199f, 101.7f, 200f)
+        check(402, 2000, 79.7f, 161f, 319.3f)
+        check(402, 20000, 36f, 183f, 363f)
+    }
+
+    @Test
     fun aDragNeverRunsBack() {
         // The finger is past the end, and elements came there.
         assertEquals(null, way(1.1f, -0.1f, 90f, 900f))

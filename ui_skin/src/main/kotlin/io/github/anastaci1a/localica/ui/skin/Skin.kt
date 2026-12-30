@@ -1,6 +1,8 @@
 package io.github.anastaci1a.localica.ui.skin
 
+import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.runtime.Stable
@@ -250,7 +252,8 @@ data class Colors(
  * the window allows. In a list that floats a picture is [floatPicture] large. The track of a slider
  * leaves its [ends] free, by default as far as the middle of the [thumb] goes. The words in a row
  * of a section keep [row] above and below them. A section keeps [blocks] above it if it has no
- * title, and below it if it has no description.
+ * title, and below it if it has no description. The thumb of a scroll bar keeps [bar] to the side
+ * and to the ends of its way. Without one it lies in the middle of [edge], and keeps [gap] there.
  */
 data class Spacing(
     val edge: Dp,
@@ -272,6 +275,7 @@ data class Spacing(
     val ends: Dp = thumb.width / 2,
     val row: Dp = gap,
     val blocks: Dp = 0.dp,
+    val bar: Dp? = null,
     val page: (window: Dp) -> Dp = { edge },
     val tiles: (window: Dp) -> DpSize = { DpSize(page(it), page(it)) },
     val bottom: (height: Dp) -> Dp = { edge },
@@ -369,6 +373,26 @@ interface Motion {
 
     /** How the track of a switch gets its color when it goes [on] or off. */
     fun <T> track(on: Boolean): FiniteAnimationSpec<T> = cross()
+
+    /** How a scroll bar comes when it is [on], and goes. Null is at once. */
+    fun <T> bar(on: Boolean): FiniteAnimationSpec<T>? = move()
+
+    /** How the thumb of a scroll bar grows when it is [held], and back. */
+    fun <T> grip(held: Boolean): FiniteAnimationSpec<T> = move()
+
+    /** How long a finger rests on that thumb to have it. Null if it goes along the bar instead. */
+    val hold: Duration?
+        get() = null
+
+    /**
+     * How fast a page flies on for each window that it is long, when a finger lets go of that thumb
+     * at this [speed]. Both are in dp a second. By default the page stops.
+     */
+    fun lift(speed: Float): Float = 0f
+
+    /** How such a flight gets slower, in pixels. */
+    val flight: DecayAnimationSpec<Float>
+        get() = exponentialDecay()
 }
 
 /**

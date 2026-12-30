@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
@@ -21,7 +22,7 @@ import org.junit.Test
 
 class GlassSkinTest {
     @Test
-    fun `the page, a block, a picture, a slider and a switch have the colors of iOS`() {
+    fun `the page, a block, a picture, a slider, a switch and a scroll bar have the colors of iOS`() {
         fun track(kind: Kind, on: Boolean) =
             GlassSkin.recipe(
                     kind,
@@ -41,6 +42,7 @@ class GlassSkinTest {
                 track(Kind.SliderTrack, on = true),
                 track(Kind.SwitchTrack, on = true),
                 track(Kind.SwitchTrack, on = false),
+                track(Kind.ScrollThumb, on = false),
             )
         assertEquals(
             listOf(
@@ -53,9 +55,22 @@ class GlassSkinTest {
                 "ff0088ff ff0091ff",
                 "ff34c759 ff30d158",
                 "4d3c3c43 4debebf5",
+                "59000000 80ffffff",
             ),
             shades.map { "%08x %08x".format(it.light.toArgb(), it.dark.toArgb()) },
         )
+    }
+
+    @Test
+    fun `a page flies on from the thumb of its scroll bar as in iOS`() {
+        // A page of 3000 with 199 for its bars, in a window of 874.
+        val speeds = listOf(240f, 1000f, 3000f, -5000f).map { GlassSkin.motion.lift(it) }
+        assertArrayEquals(
+            floatArrayOf(0f, 2415.7f, 7247.2f, -7247.2f),
+            speeds.map { it * 3199 / 874 }.toFloatArray(),
+            1f,
+        )
+        assertEquals(1000f, GlassSkin.motion.flight.calculateTargetValue(0f, 2002f), 1f)
     }
 
     @Test
