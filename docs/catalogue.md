@@ -32,7 +32,7 @@ A few buttons float over the list, and a made-up mini player over both tabs, for
 
 "Slow pictures" in that sheet makes the app wait before it reads one. The first 150 files then come within the time that the plain skin waits, and the others later. Pictures that are in memory do not come again, so scroll on to see it.
 
-Settings holds what is real. All of it and "Slow pictures" are kept when the app is closed. The skin is the plain one at first, called "Default". "Appearance" follows the phone at first, or is always light or always dark. The window that Android shows while the app starts follows the phone all the same.
+Settings holds what is real. All of it and "Slow pictures" are kept when the app is closed. The skin is the plain one at first, called "Default". "Theme" follows the phone at first, or is always light or always dark. The window that Android shows while the app starts follows the phone all the same.
 
 "Use the phone's animation speed" is off at first. The slider below it, at 1x at first, then sets how long animations take, from half to five times the time that the skin gives them. The phone's setting has no say, also when it turns animations off.
 

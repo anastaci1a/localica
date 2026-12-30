@@ -282,7 +282,8 @@ private fun section(recipe: Recipe, kind: Kind, context: Context): Recipe {
                 Shade(Color.White, if (onPage) deep else Color(red = 44, green = 44, blue = 46)),
                 recipe.parts?.run {
                     copy(
-                        title = title.copy(room = blockTitle),
+                        title =
+                            title.copy(title.style.copy(lineHeight = 20.3.sp), room = blockTitle),
                         quiet = quiet.copy(description, room = descriptionRoom),
                     )
                 },

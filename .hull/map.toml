@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 43234
+budget = 43253
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -23,9 +23,9 @@ config = []
 deps = ["skin_android", "skin_glass", "ui_renderer", "ui_spec"]
 public = []
 uses = ["name:PlainSkin", "name:GlassSkin", "name:Pictures", "name:Renderer", "name:Action", "name:Changed", "name:Choice", "name:Chosen", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Icon", "name:Id", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Presentation", "name:Role", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar", "name:problems"]
-budget = 3647
+budget = 3649
 page = "docs/catalogue.md"
-stamp = "066a46db5ef551f4c9b7b010f780478cee6603ec0b1b6513e809ee66c6854fc8"
+stamp = "a309029668e3f1a53c87d6a15d18c83728249f2d05fc72f2796022dd9741f176"
 
 [components.ui_spec]
 role = "ui-spec"
@@ -84,9 +84,9 @@ names = ["GlassSkin"]
 deps = ["skin_android", "ui_skin", "ui_spec"]
 public = ["name:GlassSkin"]
 uses = ["name:PlainSkin", "name:Appearance", "name:Bars", "name:Buttons", "name:Colors", "name:Context", "name:GroupKind", "name:Kind", "name:Material", "name:Motion", "name:Recipe", "name:Shade", "name:Skin", "name:Tabs", "name:TextStyles", "name:Tone", "name:defaultRecipe", "name:Role"]
-budget = 12302
+budget = 12308
 page = "docs/skin_glass.md"
-stamp = "73380b0bfadf83358f7bc2ffacd5fb2c58f8adc242ecb32ede3ef9d2156710c0"
+stamp = "9b779966f3cf1303dadcd8922439a085dc3e58300e416e4470e337fe0d31cf47"
 
 [components.ui_renderer]
 role = "ui-renderer"

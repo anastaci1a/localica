@@ -41,11 +41,15 @@ internal fun pace(value: Float) = Pace.entries[(value * Pace.entries.lastIndex).
 internal fun settings(state: State): Screen {
     val look = Choice(Id("look"), "Skin", Look.entries.map { it.words }, state.look.ordinal)
     val appearances = Appearance.entries.map { it.name }
-    val appearance = Choice(Id("appearance"), "Appearance", appearances, state.appearance.ordinal)
+    val appearance = Choice(Id("appearance"), "Theme", appearances, state.appearance.ordinal)
     return Screen(
         id = Id("settings"),
         title = "Settings",
-        content = listOf(Section(Id("looks"), listOf(look, appearance)), speed(state)),
+        content =
+            listOf(
+                Section(Id("looks"), listOf(look, appearance), title = "Appearance"),
+                speed(state),
+            ),
         opens = opens(state),
     )
 }

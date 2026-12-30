@@ -99,7 +99,7 @@ L is the longer side of the glass and M the shorter. A spring is given by its da
 
 ### Sections
 
-A page of settings is what iOS calls an inset grouped list. "Blocks" is the reading of iOS 26.6.2 and 27.2.1 for them, and where the two differ the value is that of 26.
+A page of settings is what iOS calls an inset grouped list. "Blocks" is the reading of iOS 26.6.2 and 27.2.1 for them, and where the two differ the value is that of 26. "Gap" is that of the space below a large title in both.
 
 | What                                                 | Value                                                                         | Source                     |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------- |
@@ -107,7 +107,7 @@ A page of settings is what iOS calls an inset grouped list. "Blocks" is the read
 | Corner                                               | 26, round. A row in the middle has none                                       | 2.21.10, 2.14.16           |
 | Between two blocks without words                     | 17.5 + 17.5                                                                   | Blocks: 2                  |
 | From the large title, or that of a sheet, to a block | 0                                                                             | Blocks: 2                  |
-| Title                                                | `heading` in `quiet`, 10 above and 10 below it                                | Blocks: 3, 2.14.15         |
+| Title                                                | `heading` in `quiet`, its line 20.3 high, with 10 above and 10 below it       | Blocks: 3, 2.14.15, Gap: 2 |
 | Description                                          | 13, line 16, weight 400, spacing −0.0062, in `quiet`, 8 above and 6 below it  | Blocks: 3, 2.14.2, 2.14.15 |
 | A row                                                | At least 52: 15 above and below a line of 22                                  | Blocks: 4, 2.14.14         |
 | Line between two rows                                | 1 pixel, from the words to the margin at the end. None at the ends of a block | Blocks: 4                  |
