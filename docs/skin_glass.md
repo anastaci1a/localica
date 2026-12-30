@@ -37,7 +37,7 @@ Its six text styles have the [sizes, line heights and weights of iOS](#the-text-
 The renderer records [what lies behind](opening.md#what-lies-behind) each surface. The material draws from that:
 
 1. The shadow, in light only. A small program works it out from the outline and lays it below the glass.
-2. A blurred copy of the page below the glass and as far around it as that bends and blurs. It has half the size, in a lens all.
+2. A blurred copy of the page below the glass and as far around it as that bends and blurs. It has half the size. A lens has none.
 3. The glass itself, by one program at full size. It bends the copy, colors it, lays the tint and the edge light on it and cuts the outline.
 
 While something opens, or a finger slides a notice, the glass is drawn anew in every frame, in the outline and at the place of the moment. So it never lags behind them.

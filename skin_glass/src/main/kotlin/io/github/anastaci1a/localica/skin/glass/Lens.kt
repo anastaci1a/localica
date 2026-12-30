@@ -10,7 +10,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -45,21 +44,15 @@ import kotlinx.coroutines.launch
 
 // The source of every value here is in docs/glass_controls.md.
 
-/** How [large] a thumb is as a lens, and its glass when its shorter side is [least] at a lift. */
-internal class Thumb(val large: DpSize, val clear: (least: Float, lift: Float) -> Clear)
+/** How [large] a thumb is as a lens, and its glass. */
+internal class Thumb(val large: DpSize, val clear: Clear)
 
 internal val ofSwitch =
-    Thumb(DpSize(58.dp, 38.33.dp)) { least, lift ->
-        Clear(
-            high = 36 / least,
-            far = lerp(start = 50f, stop = 9f, lift) / least,
-            blur = lerp(start = 6f, stop = 0f, lift) / SOFTENS,
-        )
-    }
+    Thumb(DpSize(58.dp, 38.33.dp), overPage.copy(page = { lerp(start = 50f, stop = 9f, it) }))
 
-internal val ofSlider = Thumb(DpSize(57.35.dp, 37.2.dp)) { _, _ -> overPage }
+internal val ofSlider = Thumb(DpSize(57.35.dp, 37.2.dp), overPage)
 
-/** Makes a [thumb] a lens of clear glass while it is dragged or pressed, where the phone can. */
+/** Makes a [thumb] a lens of clear glass while a finger holds it, where the phone can. */
 internal data class Lens(private val thumb: Thumb, private val appearance: Appearance) :
     IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode =
@@ -138,8 +131,7 @@ private class Lifted(
                     val large = lerp(size, thumb.large.toSize(), grown)
                     val box = moves.stretched(Rect(center - large.center, large), size.width)
                     lens.run {
-                        val clear = thumb.clear(large.minDimension / density, lift)
-                        lens(large.pill(), box, clear, lift) {
+                        lens(large.pill(), box, thumb.clear, lift) {
                             drawRect(systemBackground.at(appearance.tone))
                             behind(appearance, lies.positionInRoot() + it.topLeft)
                         }
@@ -160,8 +152,8 @@ private class Lifted(
         coroutineScope.launch {
             var shortest: Job? = null
             source.interactions.collectLatest {
-                if (it is DragInteraction) moves.led = it is DragInteraction.Start
-                if (moves.led || it is PressInteraction.Press) {
+                moves.led = it is DragInteraction.Start
+                if (moves.led) {
                     // Unlike a delay it keeps the pace that the phone gives animations.
                     if (!up.value)
                         shortest = coroutineScope.launch {

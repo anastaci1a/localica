@@ -1251,8 +1251,9 @@ class RendererTest : Shown() {
                 val end = row.width / 4
                 row.toPixelMap(row.width - end, width = end).buffer.minOf { Color(it).green }
             }
-        // The edge light over the track is the darkest, with 0.5.
-        assertTrue("$darkest", darkest.all { it > 0.45f })
+        // By computation the edge light over the track is the darkest, with 0.4. A picture that
+        // Android cuts at the lens gives 0.22.
+        assertTrue("$darkest", darkest.all { it > 0.35f })
         val switch = list(listOf(Switch(Id("On glass"), "On glass", false)))
         val sheet = Sheet(Screen(Id("sheet"), "Sheet", content = listOf(switch)))
         shown = Screen(Id("page"), "Page", opens = sheet)

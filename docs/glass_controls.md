@@ -89,31 +89,31 @@ On a phone that draws no glass the flat mark slides, and each word keeps its col
 
 It is the [one glass](skin_glass.md#how-glass-is-drawn) with these numbers of its own:
 
-| What                        | Value                                                                                                           | Model          |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------- |
-| Blur                        | None in the mark. In a slider a ring inside the outline, see below. In a switch all of it, 6 to 0 with the lift | 2.3.26, 2.3.29 |
-| Inner bend, over the bar    | 0.1 M high, 0.25 M far                                                                                          | 2.3.3          |
-| Inner bend, over a slider   | 0.18 M high, 0.5 M far                                                                                          | 2.3.3          |
-| Outward bend, over a switch | 36 high, and 50 to 9 far with the lift. It has no other                                                         | 2.3.29         |
-| Bend of the words           | 0.16 M high, 0.25 M far, growing with the lift                                                                  | 2.3.27         |
-| Outer bend                  | None                                                                                                            | 2.3.5          |
-| Face                        | The color and 0.1 · (1 − its luma) in both tones over a track, and the color alone over the bar                 | 2.3.7          |
-| Shadow                      | None around it while it is lifted                                                                               | 2.16.3         |
-| Shadow inside               | Black at 0.12, 7 down, a Gaussian of 3, all growing with the lift                                               | 2.3.28         |
-| Edge light, top left        | The gray of what is there 0.3 times and 0.2 more, its color 1.2 times                                           | 2.3.10         |
-| Edge light, bottom right    | Half as strong as on other glass. White in light. In dark the gray 0.5 times and 0.75 more, its color 1.5 times | 2.3.10         |
+| What                            | Value                                                                                                           | Model  |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------ |
+| Blur                            | None in the mark. In a thumb a ring inside the outline, see below                                               | 2.3.26 |
+| Inner bend, over the bar        | 0.1 M high, 0.25 M far                                                                                          | 2.3.3  |
+| Inner bend, over a track        | 0.18 M high, 0.5 M far                                                                                          | 2.3.3  |
+| Bend of the page below a switch | Outward, 36 high, and 50 to 9 far with the lift                                                                 | 2.3.29 |
+| Bend of the words               | 0.16 M high, 0.25 M far, growing with the lift                                                                  | 2.3.27 |
+| Outer bend                      | None                                                                                                            | 2.3.5  |
+| Face                            | The color and 0.1 · (1 − its luma) in both tones over a track, and the color alone over the bar                 | 2.3.7  |
+| Shadow                          | None around it while it is lifted                                                                               | 2.16.3 |
+| Shadow inside                   | Black at 0.12, 7 down, a Gaussian of 3, all growing with the lift                                               | 2.3.28 |
+| Edge light, top left            | The gray of what is there 0.3 times and 0.2 more, its color 1.2 times                                           | 2.3.10 |
+| Edge light, bottom right        | Half as strong as on other glass. White in light. In dark the gray 0.5 times and 0.75 more, its color 1.5 times | 2.3.10 |
 
-The lens of a switch fetches what it shows from further out, so the track looks lower in it and its edge is seen. How it is lit is open in the model (G99). It has the face, the edge light and the shadow of a slider, by our own choice.
+A switch has the glass of a slider, each number by its own M. That is a reading of iOS 26.6.2, which ran its own builder of the glass. The model still says that the lens of a switch bends only outward and splits no colors (2.3.21, 2.3.22, 2.3.26, G99), and is wrong there.
 
-What it shows is recorded as far around it as it bends, also where it is stretched, and is blurred in a layer of its own. A blur chained to the program ends at the clip, and what the bend took from beyond that was black.
+What differs is the page below that glass, which bends first. The glass then takes it from where its own bend lands. So a held switch looks 18.1 further in at its outline, 2.3 further out at 4 inside, and 1.1 further out near its middle.
 
-That layer costs one blur in a frame, and only while the lens grows or shrinks, because at its full size it has none. `RendererTest` holds that the lens is never darker than its edge light.
+What it shows is recorded as far around it as the page bends, also where it is stretched, and the program reads nothing beyond that. If Android cut the picture at the clip, it would be black from there on. So `RendererTest` holds that the lens is never darker than its edge light.
 
-The outline of a slider's thumb is sharp, and so is its middle. Between them, most of all 3 inside, each pixel is the mean of four places around it. They are 1 - d / 10 away, where d is the depth and the length of the bend there together.
+The outline of a thumb is sharp, and so is its middle. Between them, most of all 4.5 inside, each pixel is the mean of four places around it. They are 1 - d / 10 away, where d is the depth and the length of the inner bend there together.
 
 The four places are our own choice. A softened copy comes a little closer to Apple's blur, but takes another layer in every frame.
 
-At its edge the colors come apart, but not in a switch (2.3.22). The lens as it is by then, with the plain page around it, is read seven more times along a shift. Red comes from the one end, green from the middle and blue from the other end.
+At its edge the colors come apart (2.3.22). The lens as it is by then, with the plain page around it, is read seven more times along a shift. Red comes from the one end, green from the middle and blue from the other end.
 
 | What                 | Value                                                                                        | Model  |
 | -------------------- | -------------------------------------------------------------------------------------------- | ------ |
@@ -145,6 +145,10 @@ These depart from iOS. The first three hold in every skin, by decision of the ow
 - A slider does not stretch past its ends, is not thrown, and does not cling to its steps (2.16.11 to 2.16.13).
 - Nothing here is felt as a tick (2.16.9, 2.16.14).
 - A track without a thumb does not grow while it is held (2.15.8).
+- The page below a switch is not blurred while the lens grows. Apple's blur goes from 6 to 0 (2.3.29), which would take a layer and a pass.
+- The glass of a switch was read from the code of iOS, not seen on a phone. How Apple draws the inner end of the ring is open.
+- The colors of the edge light of a switch in dark were not read.
+- A thumb has the split, the ring and the bend of iOS 26. iOS 27 has neither of the first two, and bends 0.3 M far.
 - The edge light at the bottom right is as wide as the other. Apple's is 200° and not 90° (2.3.10).
 - Both edge lights fade to 0.3 over their depth as on other glass, not to nothing (2.3.10).
 - The accent does not color the edge light (2.3.10).
