@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -81,7 +83,8 @@ internal class Manner(
 /**
  * A screen that is open over the surface [under] it, the element it opened from, and its look and
  * manner in [skin]. It keeps them while it closes, when what it lay on may be gone. The menu of a
- * [choice] lies over its value in every skin. One that rests at a spot keeps [sides] beside it.
+ * [choice] lies over its value in every skin, and a submenu [over] its menu. One that rests at a
+ * spot keeps [sides] beside it.
  */
 internal class Opened(
     kind: Kind,
@@ -90,9 +93,13 @@ internal class Opened(
     val skin: Skin,
     val source: Id? = null,
     choice: Boolean = false,
+    val over: Opened? = null,
     val sides: Dp = skin.spacing.edge,
 ) {
     val recipe = skin.recipe(kind, Context(shows.ground, under))
+
+    /** Where it lies is kept under this id, for that of its screen may be that of its source. */
+    val box = Id("${shows.id.value}.box")
 
     /** What lies on it lies on this. */
     val surface = recipe.material ?: under
@@ -134,6 +141,36 @@ internal class Opened(
         val across = if (LocalLayoutDirection.current == LayoutDirection.Ltr) x else -x
         return Offset(across, down) * with(LocalDensity.current) { skin.spacing.edge.toPx() }
     }
+
+    /**
+     * The closed end of its travel on [stage] in this frame, which [last] keeps. For a submenu it
+     * is as much higher than its item as lets the title lie on that.
+     */
+    fun end(stage: Stage, last: Ref<Origin>, density: Density): Rect? {
+        val end = origin(last.value, source, stage.seen(source))
+        last.value = end
+        val title = over?.let { stage.places[shows.content.first().elements.first().id] }
+        if (title == null) return end.box
+        val ends = with(density) { skin.spacing.menu.ends.toPx() }
+        return end.box?.run {
+            val more = ends + (title.size.height - height) / 2
+            Rect(left, top - more, right, bottom + more)
+        }
+    }
+
+    /**
+     * Where a submenu starts on [stage] in a room that starts at [from]: a step from the end at
+     * which its menu opened, or as much above its item, once the menu lies behind. It has none when
+     * the menu is gone.
+     */
+    fun start(stage: Stage, density: Density, from: Float): Edge? = over?.let {
+        val step = with(density) { skin.spacing.menu.step.toPx() }
+        val menu = stage.seen(it.box) ?: return@let null
+        val button = stage.seen(it.source) ?: menu
+        val row = (stage.seen(source) ?: menu).top - menu.top
+        if (button.center.y > menu.center.y) Edge(menu.bottom - from - step, true)
+        else Edge(menu.top - from + maxOf(step, row * skin.spacing.menu.behind - step), false)
+    }
 }
 
 /** The closed end of a travel: the [box] of its [source], and whether it still [follows] it. */
@@ -157,6 +194,14 @@ private fun Stage.seen(id: Id?): Rect? =
     places[id]?.takeIf { it.isAttached && !it.boundsInWindow().isEmpty }.whole()
 
 /**
+ * Dismisses [opened], and the menu under a submenu too unless a finger taps on that, [at] a place.
+ */
+private fun Stage.dismiss(opened: Opened, at: Offset?) {
+    val menu = opened.over?.takeIf { at != null && seen(it.box)?.contains(at) != true }
+    onEvent(Dismissed((menu ?: opened).shows.id))
+}
+
+/**
  * What a menu keeps to along one axis: its start edge or, if it [ends] there, its end edge at [at].
  */
 internal data class Edge(val at: Float, val ends: Boolean) {
@@ -175,39 +220,42 @@ private class Spot(val x: Edge, val top: Float, val least: IntSize)
 /**
  * Rests a menu at its [owner], inside the room it is given: below it, else above, with its start
  * edge on the owner's, else its end edge. One that lies [over] its whole box grows from the edges
- * that are nearer to those of the room, toward the middle. What it keeps to is chosen once and held
- * in [spot], so neither another size nor a page that scrolls makes it jump (P5). Only [down] moves
- * it.
+ * that are nearer to those of the room, toward the middle, or a submenu from what it [starts] at.
+ * What it keeps to is chosen once and held in [spot], so neither another size nor a page that
+ * scrolls makes it jump (P5).
  */
-private fun Modifier.at(spot: Ref<Spot>, over: Boolean, down: () -> Float, owner: () -> Rect?) =
-    layout { measurable, constraints ->
-        val box = owner() ?: Rect.Zero
-        val free = constraints.copy(minWidth = 0, minHeight = 0)
-        val least =
-            spot.value?.least
-                ?: if (over) free.constrain(box.roundToIntRect().size) else IntSize.Zero
-        val menu = measurable.measure(free.copy(minWidth = least.width, minHeight = least.height))
-        val (wide, tall) = constraints.run { maxWidth to maxHeight }
-        fun choose(room: LayoutCoordinates): Spot {
-            val by = box.translate(-room.positionInWindow())
-            val sides = listOf(Edge(by.left, false), Edge(by.right, true))
-            val (below, above) = if (over) by.top to by.bottom else by.bottom to by.top
-            val ends = listOf(Edge(below, false), Edge(above, true))
-            val right =
-                if (over) by.center.x > wide / 2f else layoutDirection == LayoutDirection.Rtl
-            val across = if (right) sides.reversed() else sides
-            val tops = if (over && by.center.y > tall / 2f) ends.reversed() else ends
-            val top = tops.fit(menu.height, tall).start(menu.height, tall)
-            return Spot(across.fit(menu.width, wide), top, least)
-        }
-        layout(wide, tall) {
-            val at = spot.value ?: coordinates?.let(::choose) ?: return@layout
-            spot.value = at
-            val left = at.x.start(menu.width, wide)
-            val top = Edge(at.top + down(), false).start(menu.height, tall)
-            menu.place(left.roundToInt(), top.roundToInt())
-        }
+private fun Modifier.at(
+    spot: Ref<Spot>,
+    over: Boolean,
+    starts: (Float) -> Edge?,
+    owner: () -> Rect?,
+) = layout { measurable, constraints ->
+    val box = owner() ?: Rect.Zero
+    val free = constraints.copy(minWidth = 0, minHeight = 0)
+    val least =
+        spot.value?.least ?: if (over) free.constrain(box.roundToIntRect().size) else IntSize.Zero
+    val menu = measurable.measure(free.copy(minWidth = least.width, minHeight = least.height))
+    val (wide, tall) = constraints.run { maxWidth to maxHeight }
+    fun choose(room: LayoutCoordinates): Spot {
+        val from = room.positionInWindow()
+        val by = box.translate(-from)
+        val sides = listOf(Edge(by.left, false), Edge(by.right, true))
+        val (below, above) = if (over) by.top to by.bottom else by.bottom to by.top
+        val ends = listOf(Edge(below, false), Edge(above, true))
+        val right = if (over) by.center.x > wide / 2f else layoutDirection == LayoutDirection.Rtl
+        val across = if (right) sides.reversed() else sides
+        val tops = if (over && by.center.y > tall / 2f) ends.reversed() else ends
+        val end = starts(from.y) ?: tops.fit(menu.height, tall)
+        return Spot(across.fit(menu.width, wide), end.start(menu.height, tall), least)
     }
+    layout(wide, tall) {
+        val at = spot.value ?: coordinates?.let(::choose) ?: return@layout
+        spot.value = at
+        val left = at.x.start(menu.width, wide)
+        val top = Edge(at.top, false).start(menu.height, tall)
+        menu.place(left.roundToInt(), top.roundToInt())
+    }
+}
 
 /** Takes every touch inside a thing, and lets none do anything while it is [deaf] (P6.3, P6.8). */
 private fun Modifier.dead(deaf: Boolean): Modifier =
@@ -221,38 +269,37 @@ private fun Modifier.dead(deaf: Boolean): Modifier =
     }
 
 /**
- * What a screen reader is told of [opened]: a pane, or words that it says by itself. It can dismiss
- * either as a tap [beside] it does. Without [beside] it is told nothing.
+ * What a screen reader is told of [opened]: a pane, or words that it says by itself. It can
+ * [dismiss] either alone. Without that it is told nothing.
  */
-private fun Modifier.read(opened: Opened, beside: (() -> Unit)?): Modifier =
-    if (beside == null) clearAndSetSemantics {}
+private fun Modifier.read(opened: Opened, dismiss: ((Offset?) -> Unit)?): Modifier =
+    if (dismiss == null) clearAndSetSemantics {}
     else
         semantics {
             if (opened.manner.blocks) paneTitle = opened.shows.title
             else liveRegion = LiveRegionMode.Polite
             dismiss {
-                beside()
+                dismiss(null)
                 true
             }
         }
 
 /**
  * Lays [opened] where it rests. It keeps away from the edges of the safe area, but not from its
- * source when it lies over that. [owner] is the box of its source.
+ * source when it lies over that.
  */
 @Composable
-private fun Modifier.rests(
-    opened: Opened,
-    spot: Ref<Spot>,
-    down: () -> Float,
-    owner: () -> Rect?,
-): Modifier {
+private fun Modifier.rests(opened: Opened, spot: Ref<Spot>, stage: Stage): Modifier {
     val spacing = opened.skin.spacing
+    val density = LocalDensity.current
+    val owner = { stage.seen(opened.source) }
+    val starts = { from: Float -> opened.start(stage, density, from) }
     val safe = safeDrawingPadding()
     val rests =
         when (val place = opened.manner.place) {
-            Place.Beside -> safe.padding(spacing.edge).at(spot, over = false, down, owner)
-            Place.Over -> safe.at(spot, over = true, down, owner)
+            Place.Beside ->
+                safe.padding(spacing.edge).at(spot, over = opened.over != null, starts, owner)
+            Place.Over -> safe.at(spot, over = true, starts, owner)
             is Place.Fixed -> {
                 val low = opened.manner.reaches && place.spot.verticalBias == 1f
                 val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
@@ -269,8 +316,7 @@ private fun Modifier.rests(
  * its source or, without one, from the edge it rests near, and keeps showing it while it closes,
  * until [onClosed]. It looks and rests as the skin says for its kind. It lies above the [floor].
  * What is [covered] is not read. [modifier] is laid inside its box, which a finger may [pull] from
- * its place, and [inside] lays out what lies in it. Beside its source or over it, it lies lower by
- * [down]. See docs/opening.md.
+ * its place, and [inside] lays out what lies in it. See docs/opening.md.
  */
 @Composable
 internal fun Opening(
@@ -280,7 +326,6 @@ internal fun Opening(
     modifier: Modifier = Modifier,
     floor: PaddingValues = PaddingValues(),
     pull: () -> Offset = { Offset.Zero },
-    down: () -> Float = { 0f },
     onClosed: () -> Unit = {},
     inside: @Composable (Opened, Stage, Modifier) -> Unit,
 ) {
@@ -300,12 +345,15 @@ internal fun Opening(
     stage.Fades(from.takeIf { opened.surface.hidesSource }, open)
     val closed = remember { Ref<Origin>() }
     val spot = remember(skin.menu) { Ref<Spot>() }
+    val density = LocalDensity.current
+    val behind = animateFloatAsState(if (covered) 1f else 0f, skin.motion.stack(covered))
     val way =
         Way(
-            other = { origin(closed.value, from, stage.seen(from)).also { closed.value = it }.box },
+            other = { opened.end(stage, closed, density) },
             goal = goal,
             edge = opened.edge(),
             pull = pull,
+            covered = { behind.value },
             onRest = {
                 closed.value = null
                 stands = it == 1f
@@ -315,23 +363,23 @@ internal fun Opening(
                 }
             },
         )
-    val beside = wanted?.let { { stage.onEvent(Dismissed(opened.shows.id)) } }
+    val dismiss = wanted?.let { { at: Offset? -> stage.dismiss(it, at) } }
     val over = stage.over()
-    Veil(opened.title != null, stage, over, goal, beside.takeIf { opened.manner.blocks })
+    Veil(opened.title != null, stage, over, goal, dismiss.takeIf { opened.manner.blocks })
     val box =
         with(opened.surface) {
             Modifier.fillMaxSize()
                 .padding(floor)
                 .consumeWindowInsets(floor)
-                .rests(opened, spot, down) { stage.seen(from) }
+                .rests(opened, spot, stage)
                 .appear(opened.recipe.shape, over.appearance, skin.motion, way)
         }
     inside(
         opened,
         stage.copy(room = opened.room(), texts = opened.texts),
-        box.then(modifier)
+        with(stage) { box.then(modifier).placed(opened.box) }
             .dead(wanted == null || opened.manner.waits && !stands)
-            .read(opened, beside.takeUnless { covered })
+            .read(opened, dismiss.takeUnless { covered })
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
     )
 }
@@ -346,7 +394,7 @@ private fun Veil(
     stage: Stage,
     over: Stage,
     goal: () -> Float,
-    onTap: (() -> Unit)?,
+    onTap: ((Offset) -> Unit)?,
 ) {
     val tap by rememberUpdatedState(onTap)
     val way = Way({ null }, goal)
@@ -368,7 +416,7 @@ private fun Veil(
     Box(
         if (onTap == null) dim
         else
-            dim.pointerInput(Unit) { detectTapGestures { tap?.invoke() } }
+            dim.pointerInput(Unit) { detectTapGestures { tap?.invoke(it) } }
                 // Takes a drag, which would count as a tap where it ends: RendererTest.
                 .pointerInput(Unit) { detectDragGestures { _, _ -> } }
     )

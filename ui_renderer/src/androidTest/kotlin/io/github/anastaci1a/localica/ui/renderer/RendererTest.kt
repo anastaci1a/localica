@@ -72,6 +72,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -140,6 +141,7 @@ import kotlin.math.withSign
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -230,7 +232,8 @@ private class Tagged(val own: Material, val tag: String) : Material by own {
  * Tags a tile, a thumb that is dragged, the track of a switch that is on, a bar, a mark, a notice.
  */
 internal object Marked : Skin by PlainSkin {
-    override val spacing = PlainSkin.spacing.run { copy(menu = menu.copy(ends = 10.dp)) }
+    override val spacing =
+        PlainSkin.spacing.run { copy(menu = menu.copy(ends = 10.dp, step = 10.dp)) }
 
     private class Mark(private val name: String) : Material by PlainSkin.materials.content {
         override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
@@ -1742,38 +1745,77 @@ class OpensTest : Shown() {
     }
 
     @Test
-    fun aMenuStandsInColumnsAndTheWayBackLiesWhereTheItemWas() {
+    fun aSubmenuIsASecondThingOverItsMenu() {
+        showOpen()
+        val read = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
+        fun menu() = compose.onNodeWithTag("thing").fetchSemanticsNode().id
+        touch("Row 2") { click() }
+        val first = menu()
+        assertEquals(first, read.fetchSemanticsNode().id)
+        touch("More") { click() }
+        assertEquals(first, menu())
+        assertNotEquals(first, read.fetchSemanticsNode().id)
+    }
+
+    @Test
+    fun theTitleOfASubmenuAndTheMenuLeadBackAndATapBesideBothClosesThem() {
+        showOpen()
+        touch("Row 2") { click() }
+        val onTitle = { touch("More") { click() } }
+        val onMenu = { tap { DpOffset(left + 8.dp, top + 8.dp) } }
+        for (back in listOf(onTitle, onMenu)) {
+            touch("More") { click() }
+            lacks("Copy")
+            val title = compose.onNodeWithText("More").fetchSemanticsNode()
+            assertEquals("Back", title.config[SemanticsActions.OnClick].label)
+            back()
+            compose.onNodeWithText("Copy").assertExists()
+        }
+        touch("More") { click() }
+        tap { DpOffset(left, top - 8.dp) }
+        compose.onNodeWithText("Row 2").assertExists()
+        heard()
+    }
+
+    @Test
+    fun aMenuStandsInColumnsAndTheTitleOfASubmenuLiesWhereItsItemWas() {
         show({ Marked }) { page(owner("Row")) }
         val icon = PlainSkin.spacing.icon
         for (side in LayoutDirection.entries) {
             direction = side
             fun DpRect.at(start: Boolean) =
                 if (start == (side == LayoutDirection.Ltr)) left else right
-            fun assertColumns(marked: String, other: String, start: Boolean) {
+            fun assertColumns(marked: String, other: String) {
                 fun words(name: String) =
                     compose
-                        .onNodeWithText(name, useUnmergedTree = true)
+                        .onAllNodesWithText(name, useUnmergedTree = true)
+                        .onLast()
                         .getUnclippedBoundsInRoot()
                         .at(start = true)
                 val mark =
-                    compose.onNodeWithTag("${Kind.SubmenuMark}", true).getUnclippedBoundsInRoot()
+                    compose
+                        .onAllNodesWithTag("${Kind.SubmenuMark}", true)
+                        .onLast()
+                        .getUnclippedBoundsInRoot()
                 assertEquals(icon.value, mark.width.value, 1f)
-                val gap = (bounds(marked).at(start) - mark.at(start)).value
+                val gap = (bounds(marked).at(start = false) - mark.at(start = false)).value
                 // The room in a corner of 24 dp.
                 assertEquals(18.3f, abs(gap), 1f)
                 assertEquals(words(other), words(marked))
             }
             touch("Row") { click() }
             val item = bounds("More")
-            assertColumns("More", "Copy", start = false)
+            assertColumns("More", "Copy")
             compose.mainClock.autoAdvance = false
             compose.onNodeWithText("More").performSemanticsAction(SemanticsActions.Expand)
+            // The first frame measures the title.
+            nextFrame()
             repeat(60) {
                 nextFrame()
-                assertEquals(item.top.value, bounds("Back").top.value, 1f)
+                assertEquals(item.top.value, bounds("More").top.value, 1f)
             }
             compose.mainClock.autoAdvance = true
-            assertColumns("Back", "Move", start = true)
+            assertColumns("More", "Move")
             compose.onRoot().performTouchInput {
                 click(
                     Offset((item.left + item.width / 2).toPx(), (item.top + item.height / 2).toPx())
@@ -1785,7 +1827,7 @@ class OpensTest : Shown() {
     }
 
     @Test
-    fun aMenuIsAsWideAsItsWidestItemUntilTheSkinsMostAndTheWayBackCoversItsItem() {
+    fun aMenuIsAsWideAsItsWidestItemUntilTheSkinsMostAndTheTitleOfASubmenuCoversItsItem() {
         var label by mutableStateOf("A longer label")
         show {
             val leads = action(label).copy(menu = listOf(action("B")))
@@ -1800,27 +1842,30 @@ class OpensTest : Shown() {
         val item = bounds(label)
         assertTrue(item.height > bounds("A").height)
         touch(label) { click() }
-        assertEquals(item.width.value, bounds("Back").width.value, 1f)
-        assertEquals(item.height.value, bounds("Back").height.value, 1f)
+        assertEquals(item.width.value, bounds(label).width.value, 1f)
+        assertEquals(item.height.value, bounds(label).height.value, 1f)
     }
 
     @Test
     fun aMenuHasTheWidthTheHeightAndTheSidesThatTheSkinGivesIt() {
         show({ GlassSkin }) { page(owner("Row"), choice) }
-        fun assertLies(name: String, before: Float, wide: Float = 262f) {
+        fun assertLies(name: String, before: Float, wide: Float = 262f, high: Float = 42f) {
             val item = bounds(name)
             val words =
-                compose.onNodeWithText(name, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                compose
+                    .onAllNodesWithText(name, useUnmergedTree = true)
+                    .onLast()
+                    .getUnclippedBoundsInRoot()
             assertEquals(wide, item.width.value, 1f)
-            assertEquals(42f, item.height.value, 1f)
+            assertEquals(high, item.height.value, 1f)
             assertEquals(before, (words.left - item.left).value, 1f)
         }
         touch("Row") { click() }
         assertLies("Copy", 28f)
         assertLies("More", 28f)
         touch("More") { click() }
-        assertLies("Back", 64f)
-        assertLies("Move", 64f)
+        assertLies("More", 28f, high = 62f)
+        assertLies("Move", 28f)
         pressBack()
         pressBack()
         touch("Choice") { click() }
@@ -1933,9 +1978,8 @@ class OpensTest : Shown() {
         touch("Row 2") { click() }
         val rest = tops()
         compose.onRoot().performTouchInput { repeat(9) { move(0, -5, finger = 1) } }
-        // Its size changes, so it is placed anew.
-        touch("More") { click() }
-        touch("Back") { click() }
+        // Another skin lays it out anew.
+        skin = Found(Place.Beside)
         assertEquals(rest, tops())
         compose.mainClock.autoAdvance = false
         // On its row, which does not get the tap.
@@ -1959,8 +2003,8 @@ class OpensTest : Shown() {
         touch("Row 2") { click() }
         val wide = thing().right
         compose.onRoot().performTouchInput { repeat(60) { move(0, -8, finger = 1) } }
-        // A submenu is measured anew.
-        touch("More") { click() }
+        // Another skin lays it out anew.
+        skin = Found(Place.Over)
         assertEquals(wide, thing().right)
         // Its row is out of view, so it fades where it is.
         val rest = tops()

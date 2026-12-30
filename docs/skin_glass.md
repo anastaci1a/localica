@@ -162,20 +162,31 @@ Large text or a longer label makes the list higher, and so do more rows. It then
 
 These are Apple's, read from iOS 26 and 27, which agree. Those marked "text" grow with the size of the text, and the others do not.
 
-| What               | Value                                                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Item               | 42 high: 27 from its top to the baseline and 15 below the last one, text. More lines are 19 apart, text                                    |
-| Words              | 28 from both sides, and 64 from the start where a column of icons is                                                                       |
-| Icon               | Its center is 40 from the edge                                                                                                             |
-| Arrow of a submenu | In the color of the words. Its center is 31 from the edge                                                                                  |
-| Check mark         | In the color of the words. Its center is 27.33 from the edge, and all words then start at 43                                               |
-| Value of a choice  | Gray, at 17. Its two arrows are 4 after it, in the same color                                                                              |
-| Height             | At most 520                                                                                                                                |
-| Width              | 250 whatever the words are, and 262 with arrows. A submenu has 262 too, for its way back is an arrow. A smaller window makes both narrower |
-| Ends               | 10 free above the first item and below the last (2.14.7)                                                                                   |
-| Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                                                     |
+| What               | Value                                                                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Item               | 42 high: 27 from its top to the baseline and 15 below the last one, text. More lines are 19 apart, text                                  |
+| Words              | 28 from both sides, and 64 from the start where a column of icons is                                                                     |
+| Icon               | Its center is 40 from the edge                                                                                                           |
+| Arrow of a submenu | In the color of the words. Its center is 31 from the edge                                                                                |
+| Check mark         | In the color of the words. Its center is 27.33 from the edge, and all words then start at 43                                             |
+| Value of a choice  | Gray, at 17. Its two arrows are 4 after it, in the same color                                                                            |
+| Height             | At most 520                                                                                                                              |
+| Width              | 250 whatever the words are, and 262 with arrows. A submenu has 262 too, for its title has an arrow. A smaller window makes both narrower |
+| Ends               | 10 free above the first item and below the last (2.14.7)                                                                                 |
+| Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                                                   |
 
-Its [owner is not drawn](opening.md#a-menu) while it is open, because it would show through the glass (popup model 2.4, 9.3).
+A [submenu](opening.md#a-menu) is a second glass over the menu. A spring is given as damping and response in seconds:
+
+| What            | Value                                                                              |
+| --------------- | ---------------------------------------------------------------------------------- |
+| Place           | 12 above its item, but at least 12 from the end at which the menu opened           |
+| Title           | The item in semibold, with 10 more above and below and its arrow turned down       |
+| Line below it   | 1 high, 24 from both sides                                                         |
+| The menu behind | 0.97 of its size, shrunk toward the edge at its button, and what lies on it at 0.5 |
+| It comes        | Its box and the menu behind on 0.85 and 0.4, its strength on 1 and 0.2             |
+| It goes         | Its box and the menu behind on 1 and 0.4, its strength on 1 and 0.5                |
+
+The owner of a menu is not drawn while it is open, because it would show through the glass (popup model 2.4, 9.3).
 
 ### Where the values come from
 
@@ -282,6 +293,9 @@ Each of these has the plainest value until it is known:
 - Apple ends a label in a menu after three lines, and makes a menu wider at the largest text sizes. Ours does neither.
 - The arrow of a menu, 7 wide and 12 high, and the marks of a choice are those of the plain skin. How large Apple's look was not measured.
 - The room for a check mark is the same at every text size. Apple's grows: at 1.5 times the size its words start at 50.67.
+- The title of a submenu scrolls with its items. Apple's stays, with its line.
+- A submenu fades in and out as a whole. Apple's glass and title are whole from the start, and only the shadow and the other items fade.
+- The menu behind a submenu keeps its shadow. Apple's has half of it.
 - What a menu opens from fades against it. Apple hides it at once, and the menu draws it on the way.
 - The menu of a choice near the middle of the window keeps to a side of its value. Apple centers it within 5% of the middle.
 - Whether iOS puts a gray capsule behind the value on a plain page is not known. Ours has none.

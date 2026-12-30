@@ -12,7 +12,7 @@ sealed interface Element {
 /**
  * Something to tap: a button in a toolbar, a row in a list, an item in a menu. Reports [Tapped].
  * With a [menu], a tap opens the menu and reports nothing: the app hears only the item that was
- * chosen (P3.1). An item with a menu of its own shows it in the same place, one level deep.
+ * chosen (P3.1). An item with a menu of its own opens it over this one, one level deep.
  */
 data class Action(
     override val id: Id,

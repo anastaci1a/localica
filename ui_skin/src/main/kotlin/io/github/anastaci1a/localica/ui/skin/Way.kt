@@ -41,14 +41,16 @@ import kotlinx.coroutines.launch
  * other place in the window, read every frame, or null when there is none. It then comes from
  * [edge], the short way to the edge of the window that it rests near, or zero to only fade. [goal]
  * is where it should be: 0 at the other place, 1 at its own. It is first shown at its first goal.
- * [pull] is how far a finger has it from there, read every frame. [onRest] hears each goal it came
- * to rest at. See docs/ui_skin.md.
+ * [pull] is how far a finger has it from there, read every frame. [covered] is how far something
+ * that opened from it lies over it, from 0 to 1. [onRest] hears each goal it came to rest at. See
+ * docs/ui_skin.md.
  */
 class Way(
     val other: () -> Rect?,
     val goal: () -> Float,
     val edge: Offset = Offset.Zero,
     val pull: () -> Offset = { Offset.Zero },
+    val covered: () -> Float = { 0f },
     val onRest: (Float) -> Unit = {},
 )
 
@@ -78,7 +80,7 @@ internal fun Modifier.grow(
 ): Modifier {
     val cut = Cut(shape)
     return then(Grow(cut, motion, way))
-        .faded { cut.thing.open.value }
+        .faded { cut.thing.seen.value }
         .rest(cut)
         .layout { measurable, constraints -> with(cut.thing) { fit(measurable, constraints) } }
 }
@@ -149,6 +151,7 @@ private data class Grow(val cut: Cut, val motion: Motion, val way: Way) :
 private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
     var now by mutableStateOf(first)
     val open = Animatable(first.way.goal())
+    val seen = Animatable(first.way.goal())
 
     // What its content alone has changed of its size since it was first laid out. The rest is
     // [given].
@@ -162,7 +165,9 @@ private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
                 .collect { goal ->
                     // Started beside the old travel, which it ends: ended first, its speed is lost.
                     launch {
+                        val fades = launch { seen.animateTo(goal, now.motion.fade()) }
                         open.animateTo(goal, now.motion.move())
+                        fades.join()
                         now.way.onRest(goal)
                     }
                 }

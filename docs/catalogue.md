@@ -19,7 +19,7 @@ A few buttons float over the list, and a made-up mini player over both tabs, for
 | "Apply"                                               | It is off while nothing differs from what is in force. It closes the sheet, and the page changes                                |
 | "Cancel", a tap beside the sheet, Back                | The sheet closes. With changes a dialog asks first, and Back there returns to the sheet                                         |
 | An item                                               | A menu opens beside it, always inside the window                                                                                |
-| "Special" in it                                       | The items change in the same box, and "Back" leads out again                                                                    |
+| "Special" in it                                       | A submenu opens over the menu, and its title leads back                                                                         |
 | "Star" or "Repeat"                                    | A notice says the name. It leaves after four seconds, or later if the phone is set to give more time                            |
 | "More"                                                | A sheet with made-up details of the item                                                                                        |
 | "Delete"                                              | A dialog asks. Then the item is gone until the app is closed, and a notice offers "Undo"                                        |

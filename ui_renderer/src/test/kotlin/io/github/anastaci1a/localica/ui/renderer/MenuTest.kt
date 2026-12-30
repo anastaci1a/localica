@@ -27,22 +27,23 @@ class MenuTest {
         val rename = Tapped(Id("rename"))
         assertEquals(inMore to null, open.after(Tapped(more.id)))
         assertEquals(null to rename, inMore.after(rename))
-        assertEquals(open to null, inMore.after(Tapped(more.id)))
-        assertEquals(null to null, inMore.after(Dismissed(more.id)))
+        assertEquals(open to null, inMore.after(Tapped(Id("more.back"))))
+        assertEquals(open to null, inMore.after(Dismissed(more.id)))
+        assertEquals(null to null, inMore.after(Dismissed(owner.id)))
     }
 
     @Test
     fun theAppHearsThePlaceOfAnotherOption() {
         val choice = open.copy(owner = Choice(Id("choice"), "Choice", listOf("A", "B"), chosen = 1))
-        val (first, second) = choice.screen("Back").content.single().elements
+        val (first, second) = choice.screen().content.single().elements
         assertEquals(null to Chosen(choice.owner.id, 0), choice.after(Tapped(first.id)))
         assertEquals(null to null, choice.after(Tapped(second.id)))
     }
 
     @Test
-    fun aSubmenuStartsWithTheWayBackAndBackGoesThere() {
-        val rows = inMore.screen("Back").content.single().elements
-        assertEquals(listOf(Action(more.id, "Back"), item("rename"), item("move")), rows)
+    fun aSubmenuStartsWithItsItemAndBackGoesThere() {
+        val rows = inMore.screen().content.single().elements
+        assertEquals(listOf(Action(Id("more.back"), "more"), item("rename"), item("move")), rows)
         assertEquals(open, inMore.up())
         assertNull(open.up())
     }

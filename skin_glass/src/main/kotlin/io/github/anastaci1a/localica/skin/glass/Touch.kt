@@ -255,8 +255,9 @@ internal data class Finger(
     val answer: (Size) -> Answer,
     val goal: () -> Float,
     val from: (() -> Rect?)?,
+    val less: () -> Float,
 ) : ModifierNodeElement<Press>() {
-    override fun create() = Press(answer, goal, from).also { press.value = it }
+    override fun create() = Press(answer, goal, from, less).also { press.value = it }
 
     override fun update(node: Press) {
         node.answer = answer
@@ -279,12 +280,14 @@ internal open class Surface : DelegatingNode(), TraversableNode {
  * What a finger has done to the glass: how far each edge of its [box] is from rest, in pixels, the
  * strength of the [broad] light, and the [lights] around this finger and the ones before it. It
  * also [arrives] once at its size at rest, when its [goal] is first 1, and never goes back. Glass
- * that comes [from] a button hangs there. The node holds it, so the skin holds nothing (P2.3).
+ * that comes [from] a button hangs there, and is [less] of its size smaller toward it. The node
+ * holds it, so the skin holds nothing (P2.3).
  */
 internal class Press(
     var answer: (Size) -> Answer,
     var goal: () -> Float,
     private val from: (() -> Rect?)?,
+    private val less: () -> Float,
 ) : Surface() {
     val box = Animatable(Rect.Zero, Rect.VectorConverter)
     val broad = Animatable(0f)
@@ -304,11 +307,22 @@ internal class Press(
         }
     }
 
-    /** How far each edge of glass of [size] is from rest by both. */
+    /** How far each edge of glass of [size] is from rest by all of these. */
     fun moved(size: Size): Rect {
         val wide = LARGER / 2 * (1 - arrives.value) * size.width
         val tall = LARGER / 2 * (1 - arrives.value) * size.height
-        return box.value.run { Rect(left - wide, top - tall, right + wide, bottom + tall) }
+        val moved = box.value.run { Rect(left - wide, top - tall, right + wide, bottom + tall) }
+        val less = less()
+        if (less == 0f) return moved
+        val (x, y) = hung().pivot
+        return moved.run {
+            Rect(
+                left + less * x,
+                top + less * y,
+                right - less * (size.width - x),
+                bottom - less * (size.height - y),
+            )
+        }
     }
 
     init {

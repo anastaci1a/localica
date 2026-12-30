@@ -1,13 +1,10 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -15,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -23,17 +19,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
+import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Choice
 import io.github.anastaci1a.localica.ui.spec.Chosen
@@ -57,7 +53,10 @@ internal data class MenuOpen(
     val group: Id,
     val place: Int,
     val submenu: Id? = null,
-)
+) {
+    /** What it comes from. */
+    val source = submenu ?: owner.id
+}
 
 /** As far as Compose looks for a row by its id. One that moves further leaves the view too. */
 private const val NEAR = 200
@@ -95,14 +94,19 @@ internal fun MenuOpen.under(screens: List<Screen>, live: Map<Id, Float>): MenuOp
 /** The menu after Back: up from a submenu, else closed. */
 internal fun MenuOpen.up(): MenuOpen? = if (submenu == null) null else copy(submenu = null)
 
+/** The id of the row that leads back from the submenu of this item. */
+private val Id.back
+    get() = Id("$value.back")
+
 /**
- * The screen an open menu is (P7.1): the owner's items, or the items of the submenu after a first
- * row called [back], which has the id of the item that led there.
+ * The screen an open menu is (P7.1): the owner's items, or those of the submenu after its title,
+ * which is the item that led there.
  */
-internal fun MenuOpen.screen(back: String): Screen {
-    val leads = owner.leads(submenu)
+internal fun MenuOpen.screen(): Screen {
+    val leads = owner.leads(submenu) as Action?
     val shown = leads ?: owner
-    val rows = listOfNotNull(leads?.let { Action(it.id, back) }) + shown.items
+    val title = leads?.run { copy(id = id.back, menu = emptyList()) }
+    val rows = listOfNotNull(title) + shown.items
     return Screen(
         shown.id,
         shown.label,
@@ -110,44 +114,31 @@ internal fun MenuOpen.screen(back: String): Screen {
     )
 }
 
+/** This menu as it opens over [under], or over its own menu if it is a submenu. */
+private fun MenuOpen.opened(under: Material, skin: Skin): Opened {
+    val menu = up()?.opened(under, skin)
+    val over = menu?.surface ?: under
+    return Opened(Kind.Menu, screen(), over, skin, source, owner is Choice, menu)
+}
+
 /**
  * What [event] from the open menu does: the menu after it, and what the app hears. A chosen item
  * closes the menu and is heard, as a place if the owner is a choice, which says nothing if that is
- * chosen already. A tap beside it closes it. An item with a menu shows it, and the first row of a
- * submenu leads back.
+ * chosen already. A tap beside it closes it. An item with a menu shows it. The title of a submenu
+ * leads back, and so does what dismisses the submenu alone.
  */
 internal fun MenuOpen.after(event: Event): Pair<MenuOpen?, Event?> {
     val leads = owner.leads(event.source)
     return when {
-        event is Dismissed -> null to null
+        event is Dismissed -> up().takeIf { event.source == submenu } to null
+        event.source == submenu?.back -> up() to null
         owner is Choice -> {
             val place = owner.items.indexOfFirst { it.id == event.source }
             null to Chosen(owner.id, place).takeIf { place != owner.chosen }
         }
         leads == null -> null to event
-        else -> copy(submenu = leads.id.takeIf { submenu == null }) to null
+        else -> copy(submenu = leads.id) to null
     }
-}
-
-/**
- * How far a menu has moved [down], so that the row that leads back lies where the item was that led
- * there. [item] is the box in the menu of that item, and [scroll] is that of its rows.
- */
-private class Lead(val scroll: ScrollState, val item: Rect, val down: State<Float>)
-
-/** The [Lead] of a menu that shows the submenu of the item [inside], or none if that is null. */
-@Composable
-private fun lead(inside: Id?, stage: Stage): Lead {
-    val own = rememberScrollState()
-    val scroll = if (inside != null) rememberScrollState() else own
-    // Until the submenu is laid out, what has this id is still the item.
-    val item =
-        if (inside != null)
-            remember {
-                stage.places.getValue(inside).boundsInParent().translate(0f, -own.value.toFloat())
-            }
-        else Rect.Zero
-    return Lead(scroll, item, animateFloatAsState(item.top, stage.skin.motion.move()))
 }
 
 /** The chosen one of [items], if any, which starts in the middle as far as they [scroll]. */
@@ -166,39 +157,38 @@ private fun chosen(items: List<Element>, scroll: ScrollState, stage: Stage): Ele
 
 /**
  * The rows of [menu]. All are built at once, so that the widest is known. The mark of the chosen
- * one, and an icon or the arrow of a first row that leads back, come before the words, and the
- * arrow of an item that leads into a submenu after them. Each has a column in every row if one row
- * needs it. While the box moves by its [lead], the rows stand still in the window.
+ * one comes before the words, and the arrow of an item that leads into a submenu, or [back] from
+ * it, after them. Each has a column in every row if one row needs it.
  */
 @Composable
-private fun Rows(menu: Opened, stage: Stage, lead: Lead, modifier: Modifier) {
+private fun Rows(menu: Opened, back: String, stage: Stage, modifier: Modifier) {
     val group = menu.shows.content.single()
-    val place = Context(GroupKind.List, menu.surface)
+    val list = Context(GroupKind.List, menu.surface)
     val items = group.elements
-    val back = items.first().id == group.id
-    val leads = items.any { it.items.isNotEmpty() }
-    val chosen = chosen(items, lead.scroll, stage)
-    val (wide, tall) = with(LocalDensity.current) { lead.item.size.toDpSize() }
-    val still = modifier.offset { IntOffset(0, (lead.item.top - lead.down.value).roundToInt()) }
-    val icon = stage.skin.spacing.icon
+    val arrows = menu.over != null || items.any { it.items.isNotEmpty() }
+    val scroll = rememberScrollState()
+    val chosen = chosen(items, scroll, stage)
     val lies = stage.skin.spacing.menu
-    val room = lies.width(leads || back)
+    val room = lies.width(arrows)
     val rows =
-        still
+        modifier
             .widthIn(room.start, room.endInclusive)
             .width(IntrinsicSize.Max)
             .heightIn(max = lies.most)
-            .verticalScroll(lead.scroll)
+            .verticalScroll(scroll)
     // What is left free at the ends takes the place of the room there.
     val flush = lies.ends == 0.dp
     Column(rows.padding(vertical = lies.ends)) {
         for ((at, item) in items.withIndex()) {
+            val title = menu.over != null && at == 0
+            val leads = item.items.isNotEmpty()
+            val place = list.copy(selected = title)
             val context = item.asked(place, stage.live)?.second ?: place
-            val leading = Kind.SubmenuMark.takeIf { at == 0 }
             val marked = Kind.ChoiceMark.takeIf { item == chosen }
-            val more = Kind.SubmenuMark.takeIf { item.items.isNotEmpty() }
+            val more = Kind.SubmenuMark.takeIf { title || leads }
             val says = Modifier.semantics {
-                if (more != null)
+                if (title) onClick(back, action = null)
+                if (leads)
                     expand {
                         stage.onEvent(Tapped(item.id))
                         true
@@ -210,16 +200,12 @@ private fun Rows(menu: Opened, stage: Stage, lead: Lead, modifier: Modifier) {
                     at,
                     place,
                     stage,
-                    if (at == 0) says.sizeIn(wide, tall) else says,
+                    says,
                     first = flush && at == 0,
                     last = flush && at == items.lastIndex,
                     gap = lies.gap,
-                    before = {
-                        if (chosen != null) Mark(marked, context, lies.check, stage)
-                        if (back && (item as? Action)?.image == null)
-                            Mark(leading, context.copy(selected = true), icon, stage)
-                    },
-                    after = { if (leads) Mark(more, context, lies.arrow, stage) },
+                    before = { if (chosen != null) Mark(marked, context, lies.check, stage) },
+                    after = { if (arrows) Mark(more, context, lies.arrow, stage) },
                 )
             }
         }
@@ -227,37 +213,34 @@ private fun Rows(menu: Opened, stage: Stage, lead: Lead, modifier: Modifier) {
 }
 
 /**
- * The open [menu], and those that still close. Each owner has its own [Opening], so the menu of one
- * never goes over to another. It lies on [under], and [onEvent] is told what its rows report. The
- * row that leads back from a submenu is called [back].
+ * The open [menu], and those that still close. Each has its own [Opening], so the menu of one owner
+ * never goes over to another. It lies on [under], or [covered] by its submenu, and [onEvent] is
+ * told what its rows report. What leads back from a submenu is called [back].
  */
 @Composable
 internal fun Stage.Menus(
     menu: MenuOpen?,
     back: String,
     under: Material,
+    covered: Boolean = false,
     onEvent: (Event) -> Unit,
 ) {
     val rows = remember(this, onEvent) { copy(onEvent = onEvent, opens = null) }
     var kept by remember { mutableStateOf(emptyList<MenuOpen>()) }
     // The open one is the last, so it lies over the others.
-    val shown = kept.filter { it.owner.id != menu?.owner?.id } + listOfNotNull(menu)
+    val shown = kept.filter { it.source != menu?.source } + listOfNotNull(menu)
     SideEffect { kept = shown }
     for (each in shown) {
-        key(each.owner.id) {
-            val screen = each.screen(back)
-            val lead = lead(each.submenu, this)
-            val opened = Opened(Kind.Menu, screen, under, skin, each.owner.id, each.owner is Choice)
+        key(each.source) {
             Opening(
-                opened.takeIf { each == menu },
+                each.opened(under, skin).takeIf { each == menu },
                 rows,
-                covered = false,
-                down = { lead.down.value },
+                covered,
                 onClosed = { kept -= each },
             ) { thing, own, box ->
                 // One that closes keeps its rows too when their skin was chosen in it.
                 val item = own.button.copy(height = thing.skin.spacing.menu.height)
-                Rows(thing, own.copy(skin = thing.skin, button = item), lead, box)
+                Rows(thing, back, own.copy(skin = thing.skin, button = item), box)
             }
         }
     }

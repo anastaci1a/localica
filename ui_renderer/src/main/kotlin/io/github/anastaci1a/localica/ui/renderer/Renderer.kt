@@ -75,8 +75,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Shows [screen] in [skin], filling the window, and reports each finished touch through [onEvent].
- * The row that leads back from a submenu is called [back]. It is the only composable an app calls.
- * All of these may change at any moment. See docs/ui_renderer.md.
+ * What leads back from a submenu is called [back]. It is the only composable an app calls. All of
+ * these may change at any moment. See docs/ui_renderer.md.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -94,6 +94,7 @@ fun Renderer(
     val screens = generateSequence(screen) { it.navigation?.inside }.toList()
     val shown = screens.last()
     val over = stage.over()
+    val (above, top) = List(2) { stage.over() }
     val page = skin.materials.content
     val places = rememberSaveableStateHolder()
     val sheet = (shown.opens as? Sheet)?.let { Opened(Kind.Sheet, it.shows, page, skin) }
@@ -108,38 +109,43 @@ fun Renderer(
     // What something covers is not read.
     val read = if (closes == null) Modifier else Modifier.clearAndSetSemantics {}
     val tabs = remember { mutableStateOf(0.dp) }
-    val above = stage.over()
+    val hears: (Event) -> Unit = { event ->
+        menu?.after(event)?.let { (next, heard) ->
+            menu = next
+            heard?.let(onEvent)
+        }
+    }
     val margin = skin.spacing.margin(screens)
+    val floor = innermost?.surface ?: page
     Box {
-        Box(Modifier.recorded(above.appearance.behind)) {
-            Box(read.recorded(over.appearance.behind)) {
-                Noticed(screen.notice, stage, margin, waits = closes != null) { room ->
-                    // Compose keeps the scroll place of a screen that is not shown: RendererTest.
-                    places.SaveableStateProvider(shown.id.value) {
-                        val trail = remember { Trail() }
-                        val list = rememberLazyGridState(prefetchStrategy = trail)
-                        Back(list, skin, closes)
-                        CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
-                            ScrollBar(list, trail, stage, room) { fingers ->
-                                val paper = fingers.paper(screens, list, stage, room, tabs)
-                                Page(shown, list, stage, room, paper, trail::passes) {
-                                    Large(shown, list, stage, room)
+        Box(Modifier.recorded(top.appearance.behind)) {
+            Box(Modifier.recorded(above.appearance.behind)) {
+                Box(read.recorded(over.appearance.behind)) {
+                    Noticed(screen.notice, stage, margin, waits = closes != null) { room ->
+                        // Compose keeps the scroll place of a screen that is not shown:
+                        // RendererTest.
+                        places.SaveableStateProvider(shown.id.value) {
+                            val trail = remember { Trail() }
+                            val list = rememberLazyGridState(prefetchStrategy = trail)
+                            Back(list, skin, closes)
+                            CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
+                                ScrollBar(list, trail, stage, room) { fingers ->
+                                    val paper = fingers.paper(screens, list, stage, room, tabs)
+                                    Page(shown, list, stage, room, paper, trail::passes) {
+                                        Large(shown, list, stage, room)
+                                    }
+                                    Header(shown, list, stage)
                                 }
-                                Header(shown, list, stage)
                             }
                         }
+                        Floats(screens, stage, margin, tabs)
                     }
-                    Floats(screens, stage, margin, tabs)
                 }
+                Opening(sheet, over, covered = menu != null || dialog != null, inside = Thing)
             }
-            Opening(sheet, over, covered = menu != null || dialog != null, inside = Thing)
+            above.Menus(open?.copy(submenu = null), back, floor, open?.submenu != null, hears)
         }
-        above.Menus(open, back, innermost?.surface ?: page) { event ->
-            menu?.after(event)?.let { (next, heard) ->
-                menu = next
-                heard?.let(onEvent)
-            }
-        }
+        top.Menus(open?.takeIf { it.submenu != null }, back, floor, onEvent = hears)
         Opening(dialog, above, covered = menu != null, inside = Thing)
     }
 }

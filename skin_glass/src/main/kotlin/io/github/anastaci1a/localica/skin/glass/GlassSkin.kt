@@ -6,12 +6,19 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -21,9 +28,11 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -45,6 +54,7 @@ import io.github.anastaci1a.localica.ui.skin.Tabs
 import io.github.anastaci1a.localica.ui.skin.TextStyles
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
+import io.github.anastaci1a.localica.ui.skin.faded
 import io.github.anastaci1a.localica.ui.spec.Role
 
 /** Inter, in the cut for its [size], in the middle of its [line]. See docs/skin_glass.md. */
@@ -89,8 +99,19 @@ private object Plain : Skin by PlainSkin {
         )
 }
 
-/** The glass of a menu, which a finger stretches from the edge at its button. */
-private object Hanging : Material by Glass(::hangs, menuRow) {
+/** How a submenu grows out of its item and goes back, by its [goal]. */
+private class Stacks(private val goal: () -> Float) : Motion by GlassSkin.motion {
+    override fun <T> move(): FiniteAnimationSpec<T> = stack(open = goal() == 1f)
+
+    override fun <T> fade(): FiniteAnimationSpec<T> =
+        swing(response = if (goal() == 1f) 0.2f else 0.5f)
+}
+
+/**
+ * The glass of a menu, which a finger stretches from the edge at its button. That of a submenu is
+ * [stacked] on it, and what lies on the one behind is half as strong.
+ */
+private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs, menuRow) {
     override val hidesSource = true
 
     override fun Modifier.appear(
@@ -98,22 +119,52 @@ private object Hanging : Material by Glass(::hangs, menuRow) {
         appearance: Appearance,
         motion: Motion,
         way: Way,
-    ): Modifier =
-        with(Glass(::hangs, menuRow, from = way.other)) { appear(shape, appearance, motion, way) }
+    ): Modifier {
+        val less = { (1 - GlassSkin.spacing.menu.behind) * way.covered() }
+        return with(Glass(::hangs, menuRow, from = way.other, less = less)) {
+            appear(shape, appearance, if (stacked) Stacks(way.goal) else motion, way).faded {
+                1 - way.covered() / 2
+            }
+        }
+    }
+}
+
+private val first = Hanging(stacked = false)
+private val second = Hanging(stacked = true)
+
+private fun hanging(over: Material) = if (over is Hanging) second else first
+
+/** The title of a submenu, which has a line below it. */
+private object Titled : Material by second {
+    override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
+        drawBehind {
+            val line = Size(size.width - 48.dp.toPx(), 1.dp.toPx())
+            val from = Offset(24.dp.toPx(), size.height - line.height)
+            drawRect(separator.at(appearance.tone), from, line)
+        }
 }
 
 private val menuItem = Modifier.paddingFromBaseline(top = 27.sp, bottom = 15.sp)
 private val item = Modifier.padding(horizontal = 28.dp).then(menuItem)
+private val titled = Modifier.padding(vertical = 10.dp).then(item)
 private val option = Modifier.padding(start = 23.67.dp, end = 28.dp).then(menuItem)
 
-/** An item of a menu, which keeps [room] around its words and marks. */
-private fun hanging(recipe: Recipe, room: Modifier) =
+/** An item of a menu in this [style], which keeps [room] around its words and marks. */
+private fun hanging(recipe: Recipe, room: Modifier, style: TextStyle = Plain.text.body) =
     recipe.copy(
         parts =
             recipe.parts?.run {
-                copy(title = title.copy(title.style.copy(lineHeight = 19.sp), room = room))
+                copy(title = title.copy(style.copy(lineHeight = 19.sp), room = room))
             }
     )
+
+/** The arrow of an item, turned to point down in both directions of reading. */
+private val down = GenericShape { size, _ ->
+    addOutline(PlainSkin.shapes.submenu.createOutline(size, LayoutDirection.Ltr, Density(1f)))
+    translate(-size.center)
+    transform(Matrix().apply { rotateZ(degrees = 90f) })
+    translate(size.center)
+}
 
 // In iOS a notice stays as it is.
 private val still = Glass(answer = null)
@@ -176,7 +227,9 @@ private fun button(recipe: Recipe, context: Context): Recipe {
 private fun action(recipe: Recipe, context: Context): Recipe {
     val fill = if (context.enabled) recipe.fill else offFill
     return when {
-        context.surface == Hanging -> hanging(recipe, item)
+        context.surface is Hanging ->
+            if (context.selected) hanging(recipe.copy(Titled), titled, Plain.text.heading)
+            else hanging(recipe, item)
         context.surface == list ->
             recipe.copy(
                 parts =
@@ -343,6 +396,8 @@ object GlassSkin : Skin by Plain {
                     check = 7.33.dp,
                     value = 4.dp,
                     arrows = 9.dp, // as wide as they are drawn
+                    step = 12.dp,
+                    behind = 0.97f,
                 ) { arrows ->
                     (if (arrows) 262.dp else 250.dp).let { it..it }
                 },
@@ -381,7 +436,11 @@ object GlassSkin : Skin by Plain {
         )
 
     override val shapes =
-        PlainSkin.shapes.copy(menu = RoundedCornerShape(32.dp), picture = RoundedCornerShape(5.dp))
+        PlainSkin.shapes.copy(
+            menu = RoundedCornerShape(32.dp),
+            back = down,
+            picture = RoundedCornerShape(5.dp),
+        )
 
     override val motion =
         object : Motion by PlainSkin.motion {
@@ -389,6 +448,9 @@ object GlassSkin : Skin by Plain {
 
             override fun <T> track(on: Boolean): FiniteAnimationSpec<T> =
                 swing(response = if (on) 0.68f else 0.4f)
+
+            override fun <T> stack(open: Boolean): FiniteAnimationSpec<T> =
+                swing(damping = if (open) 0.85f else 1f, response = 0.4f)
         }
 
     // Not beside the skin: the file is ready before the text styles are.
@@ -410,7 +472,7 @@ object GlassSkin : Skin by Plain {
             // The buttons of the header are glass, which shows only what lies behind the bar.
             Kind.Bar -> if (tabs) recipe.copy(shape = CircleShape) else recipe.copy(material = null)
             Kind.Float -> if (context.container == GroupKind.List) recipe.copy(list) else recipe
-            Kind.Menu -> recipe.copy(Hanging)
+            Kind.Menu -> recipe.copy(hanging(context.surface))
             Kind.SubmenuMark -> recipe.copy(fill = recipe(Kind.Action, context).parts?.title?.color)
             Kind.Picture -> picture(recipe, context)
             Kind.Dialog ->
