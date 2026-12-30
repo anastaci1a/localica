@@ -137,6 +137,9 @@ private const val LARGEST = 160f
 private const val BENDS = 0.2f
 private const val BLURS = 4f
 
+// How many pixels Android adds to every blur.
+private const val ADDS = 0.5f
+
 // The radius of the light around a finger, as a share of the shorter side and at most in dp.
 private const val SPREAD = 0.75f
 private const val WIDEST = 80f
@@ -220,7 +223,7 @@ private fun Modifier.glass(
 /**
  * The glass alone, over what lies behind it. That goes first into a copy of half the size that is
  * blurred, and then into a layer of full size, over which the program runs. Both hold only what the
- * glass can show. A lens has the second alone.
+ * glass can show. A lens has the second alone, but for a page that is blurred while it grows.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class Pane(
@@ -283,25 +286,49 @@ internal class Pane(
 
     /**
      * Draws a lens of [clear] glass and its shadow at its [lift] over [content], which is told what
-     * it fills. The words of the lens lie right below that.
+     * it fills. The words of the lens lie right below that, and its [pill] over it. A page that is
+     * blurred bends in the copy, before its blur, and else in the glass program.
      */
     fun DrawScope.lens(
         glass: Rim,
         box: Rect,
         clear: Clear,
         lift: Float,
+        pill: DrawScope.() -> Unit = {},
         content: DrawScope.(seen: Rect) -> Unit,
     ) {
-        val page = clear.page(lift)
-        val reach = glass.size.grows(box).run { page * density * maxOf(x, y) }
-        val seen = box.inflate(reach).roundToIntRect().toRect()
-        whole.alpha = clear.glass(lift)
+        if (lift <= 0f) return
+        val seen = box.roundToIntRect().toRect()
         val shade = clear.shadow
-        shadow(glass, box, shade, shade.alpha * whole.alpha, low = 7f, wide = 8f)
-        clear.run { Programs.glass.setFloatUniform("clear", high, far, lift, words) }
-        Programs.glass.setFloatUniform("page", page)
-        shown(glass, box, seen, rows = if (clear.words > 0) 2 else 1) { content(seen) }()
+        shadow(glass, box, shade, shade.alpha * lift, low = 7 * lift, wide = 8 * lift)
+        val blur = clear.blur(lift) * density
+        val page = clear.page(lift)
+        Programs.glass.setFloatUniform("page", if (blur > 0f) 0f else page)
+        if (blur > 0f) {
+            Programs.page.setFloatUniform("page", page)
+            val bent = effect(Programs.page, glass, box, seen)
+            val (x, y) = glass.size.grows(box) * blur
+            copy.renderEffect = BlurEffect(bent, radius(x), radius(y), TileMode.Decal)
+            copy.record(seen.size.roundToIntSize()) { content(seen) }
+        }
+        Programs.glass.setFloatUniform("clear", clear.at(lift))
+        shown(glass, box, seen, rows = if (clear.words > 0) 2 else 1) {
+            content(seen)
+            if (blur > 0f) drawLayer(copy)
+            translate(-seen.left, -seen.top, pill)
+        }()
     }
+
+    /** Android's radius, above 0, for a Gaussian that is so [wide], both in pixels. */
+    private fun radius(wide: Float) = (wide - ADDS).coerceAtLeast(minimumValue = 0.01f) / SOFTENS
+
+    /** The [program] over a layer that holds [seen], in which the [glass] lies in its [box]. */
+    private fun DrawScope.effect(program: RuntimeShader, glass: Rim, box: Rect, seen: Rect) =
+        program.run {
+            outline(glass, box.center - seen.topLeft, density, glass.grows(box))
+            setFloatUniform("seen", seen.width, seen.height)
+            RenderEffect.createRuntimeShaderEffect(this, "blurred").asComposeRenderEffect()
+        }
 
     /** The glass over [content], which fills the first of its [rows] of the size of [seen]. */
     private fun DrawScope.shown(
@@ -311,15 +338,10 @@ internal class Pane(
         rows: Int = 1,
         content: DrawScope.() -> Unit,
     ): DrawScope.() -> Unit {
-        val grows = glass.grows(box)
         val tone = appearance().tone
-        Programs.glass.outline(glass, box.center - seen.topLeft, density, grows)
-        Programs.glass.setFloatUniform("seen", seen.width, seen.height)
         Programs.glass.colors(fill, tone)
         Programs.glass.setFloatUniform("dark", tone.dark)
-        whole.renderEffect =
-            RenderEffect.createRuntimeShaderEffect(Programs.glass, "blurred")
-                .asComposeRenderEffect()
+        whole.renderEffect = effect(Programs.glass, glass, box, seen)
         whole.record(Size(seen.width, seen.height * rows).roundToIntSize(), content)
         return {
             // Android runs the program only as far as the clip.
@@ -333,24 +355,22 @@ internal class Pane(
 /**
  * The numbers of a lens of clear glass. It bends what lies behind it so [high] and so [far], and
  * its [words], if it has any, so high. These are shares of its shorter side. Before that all below
- * it bends outward, by [page] in dp at a lift. Its [shadow] lies around it.
+ * it bends outward, by [page] in dp at a lift, and gets a [blur]. Its [shadow] lies around it.
  */
 internal data class Clear(
     val high: Float,
     val far: Float,
     val words: Float = 0f,
     val page: (lift: Float) -> Float = { 0f },
+    val blur: (lift: Float) -> Float = { 0f },
     val shadow: Color = Color.Black.copy(alpha = 0.1f),
 ) {
-    /** How strong the glass is at this [lift]. */
-    fun glass(lift: Float) = (SOONER * lift).coerceIn(0f, 1f)
+    /** What the glass program is told of it at this [lift]. */
+    fun at(lift: Float) = floatArrayOf(high * lift, far * lift, lift, words)
 }
 
 internal val overPage = Clear(high = 0.18f, far = -0.5f)
 internal val overBar = Clear(high = 0.1f, far = -0.25f, words = 0.16f, page = { 9 * it })
-
-// How much sooner a lens is all glass.
-private const val SOONER = 4
 
 /** The shadow of regular glass [now], if it is not quite [dark]. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -416,7 +436,8 @@ private fun Press.lit(rest: Rim, now: Frame, corner: Offset, tone: Tone, density
 /** Every surface sets the values of its own before it draws, and Android then copies them. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private object Programs {
-    val glass = program(EDGE + MELTS + GLASS)
+    val glass = program(EDGE + MELTS + BEHIND + GLASS)
+    val page = program(EDGE + BEHIND + PAGE)
     val shadow = program(EDGE + MELTS + SHADOW)
     val light = program(EDGE + LIGHT)
 }
@@ -615,19 +636,49 @@ private const val SHADOW =
     }
     """
 
+/** What lies behind the glass, and how it bends. */
+private const val BEHIND =
+    """
+    uniform shader blurred;
+    uniform float2 seen;
+    uniform float page; // how far the page below clear glass bends outward
+
+    // Beyond the window there is nothing, so its last pixel goes on.
+    float3 behind(float2 pixel) {
+        return blurred.eval(clamp(pixel, float2(0.5), seen - 0.5)).rgb;
+    }
+
+    float bend(float depth, float high, float far) {
+        float t = clamp(depth / high, 0, 1);
+        return far * (1 - sqrt(t * (2 - t)));
+    }
+
+    float3 below(float2 pixel) {
+        if (page == 0) return behind(pixel);
+        float3 near = edge((pixel - middle) / dp);
+        return behind(pixel + bend(near.z, 36, page) * near.xy * dp);
+    }
+    """
+
+/** The page as it bends below clear glass, cut to its outline. */
+private const val PAGE =
+    """
+    half4 drawn(float2 pixel) {
+        float inside = clamp(edge((pixel - middle) / dp).z * dp.y + 0.5, 0, 1);
+        return half4(half3(below(pixel)), 1) * inside;
+    }
+    """
+
 /**
  * The glass. In this order: the two bends, the face with its fill, the tint, and the edge light,
  * which reads the color that is ready here. Clear glass has one bend, below which the page may bend
  * first, and its two lights differ. It splits the colors at its edge. It has its words and a shadow
- * over the light.
+ * over the light. All of this grows with its lift.
  */
 private const val GLASS =
     """
-    uniform shader blurred;
-    uniform float2 seen;
     uniform float dark;
-    uniform float4 clear; // how high, how far, the lift, and how high the words
-    uniform float page; // how far the page below clear glass bends outward
+    uniform float4 clear; // how high and how far by now, the lift, and how high the words
     uniform float4 tint;
 
     // The tones of the tint: the brighter the glass is without it, the brighter they are.
@@ -645,30 +696,20 @@ private const val GLASS =
             mix(other, tint.rgb, (y - 0.15) / 0.85), mix(tint.rgb, other, (y - 0.15) / 0.6), dark);
     }
 
-    // Beyond the window there is nothing, so its last pixel goes on.
-    float3 behind(float2 pixel) {
-        return blurred.eval(clamp(pixel, float2(0.5), seen - 0.5)).rgb;
-    }
-
-    float bend(float depth, float high, float far) {
-        float t = clamp(depth / high, 0, 1);
-        return far * (1 - sqrt(t * (2 - t)));
-    }
-
     // The page bends by its depth where the glass takes it from. The colors split last. So each of
     // their samples bends at its own place, and not outside.
     float3 lens(float2 pixel) {
         float3 near = edge((pixel - middle) / dp);
-        float2 bent = pixel + bend(near.z, clear.x * least, clear.y * least) * near.xy * dp;
-        float3 below = edge((bent - middle) / dp);
-        bent += bend(below.z, 36, page) * below.xy * dp;
-        float2 ring = max(1 - below.z / 10, 0) * dp;
-        float2 a = ring * float2(1, 0.333333);
-        float2 b = ring * float2(-0.333333, 1);
-        float3 color = clear.w > 0
-            ? behind(bent)
-            : 0.25 * (behind(bent + a) + behind(bent - a) + behind(bent + b) + behind(bent - b));
-        if (clear.w == 0) color += 0.1 - 0.1 * luma(color);
+        float2 from = pixel + bend(near.z, clear.x * least, clear.y * least) * near.xy * dp;
+        float3 color;
+        if (clear.w > 0) color = below(from);
+        else {
+            float2 ring = max(1 - edge((from - middle) / dp).z / 10, 0) * clear.z * dp;
+            float2 a = ring * float2(1, 0.333333);
+            float2 b = ring * float2(-0.333333, 1);
+            color = 0.25 * (below(from + a) + below(from - a) + below(from + b) + below(from - b));
+            color = (color + 0.1 * clear.z * (1 - luma(color))) * (1 - 0.03 * clear.z);
+        }
         return mix(behind(pixel), color, clamp(near.z * dp.y + 0.5, 0, 1));
     }
 
@@ -685,13 +726,13 @@ private const val GLASS =
         float3 color;
         if (clear.x > 0) {
             color = lens(pixel);
-            float split = 1 - depth / (0.2 * least);
+            float split = clear.z * (1 - depth / (0.2 * least));
             if (split > 0) {
                 // Mostly along the edge, and longer along the longer side.
                 float2 wide = size + 2 * least / 19;
                 float2 turned = float2(
                     dot(way, float2(-0.258819, 0.965926)), dot(way, float2(0.965926, 0.258819)));
-                float2 shift = least / 19 * turned * wide / wide.yx * dp;
+                float2 shift = mix(-5, least / 19, clear.z) * turned * wide / wide.yx * dp;
                 float3 apart = float3(0);
                 for (int i = -3; i <= 3; i++) {
                     float s = float(i) / 3;
@@ -715,21 +756,25 @@ private const val GLASS =
         float3 lit = mix(
             0.9 + 0.1 * y + 1.5 * (color - y), 2.5 * (0.06 + 0.54 * y + 1.2 * (color - y)), dark);
         float line = depth < 1
-            ? inside * clamp((1 - depth) / one + 0.5, 0, 1) * (1 - 0.7 * clamp(depth, 0, 1))
+            ? inside * clamp((1 - depth) / one + 0.5, 0, 1)
+                * (1 - mix(0.7, 1, clear.z) * clamp(depth, 0, 1))
             : 0;
         // Two lights across from each other, each wider on larger glass.
         float wide = cos(mix(1.5707963, 2.7925268, grown(166, 201.3)));
         float along = dot(way, float2(0.7071));
-        float light = (max(along - wide, 0) + max(-along - wide, 0)) / (1 - wide);
-        if (clear.x > 0 && along < 0) lit = 0.2 + 0.3 * y + 1.2 * (color - y);
-        else if (clear.x > 0) {
-            lit = mix(float3(1), 0.75 + 0.5 * y + 1.5 * (color - y), dark);
-            light /= 2;
+        float light = line * (max(along - wide, 0) + max(-along - wide, 0)) / (1 - wide);
+        if (clear.x > 0) {
+            if (along < 0) lit = 0.2 + 0.3 * y + 1.2 * (color - y);
+            else {
+                lit = mix(float3(1), 0.75 + 0.5 * y + 1.5 * (color - y), dark);
+                light /= 1 + (1 - light) * (1 / mix(0.5, 0.25, clear.z) - 2);
+            }
+            light *= clear.z;
         }
         lit = clamp(lit, 0, 1);
-        color = mix(color, lit, line * light);
+        color = mix(color, lit, light);
         if (clear.w > 0) {
-            float2 bent = pixel + bend(depth, clear.w * least, clear.y * clear.z * least) * outward;
+            float2 bent = pixel + bend(depth, clear.w * least, clear.y * least) * outward;
             float4 words = blurred.eval(bent + float2(0, seen.y));
             color = words.rgb + (1 - words.a) * color;
         }

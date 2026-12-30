@@ -108,7 +108,7 @@ internal class Marked(
                         val (text, accent) = iosColors.run { text to accent }
                         drawRect(text.at(appearance.tone), blendMode = BlendMode.SrcIn)
                         pill(accent.at(appearance.tone), BlendMode.SrcIn)
-                        pill(Color.Black.copy(alpha = overBar.glass(lift)), BlendMode.DstOut)
+                        pill(Color.Black, BlendMode.DstOut)
                     }
                     drawLayer(two)
                 }

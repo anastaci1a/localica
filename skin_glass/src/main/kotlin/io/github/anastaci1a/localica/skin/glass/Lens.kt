@@ -64,7 +64,10 @@ import kotlinx.coroutines.launch
 internal class Thumb(val large: DpSize, val clear: Clear)
 
 internal val ofSwitch =
-    Thumb(DpSize(58.dp, 38.33.dp), overPage.copy(page = { lerp(start = 50f, stop = 9f, it) }))
+    Thumb(
+        DpSize(58.dp, 38.33.dp),
+        overPage.copy(page = { lerp(start = 50f, stop = 9f, it) }, blur = { 6 * (1 - it) }),
+    )
 
 internal val ofSlider = Thumb(DpSize(57.35.dp, 37.2.dp), overPage)
 
@@ -217,16 +220,21 @@ private class Lifted(
         val lift = moves.lift.value
         val size = requireLayoutCoordinates().size.toSize()
         val grown = if (moves.pace().scaleFactor > 0f) lift else 0f
-        val large = lerp(size, thumb.large.toSize(), grown)
+        val full = thumb.large.toSize()
+        val large = lerp(size, full, grown)
         val box = moves.stretched(Rect(size.center - large.center, large), size.width)
         var clear = thumb.clear
         traverseDescendants(Tinted) {
             clear = clear.copy(shadow = (it as Tinted).tint.at(appearance.tone).shadow())
             CancelTraversal
         }
-        pane.run { lens(large.pill(), box, clear, lift, below) }
         inside.alpha = (1 - lift).coerceIn(0f, 1f)
-        placed(box.topLeft, size.grows(box)) { drawLayer(inside) }
+        val pill: DrawScope.() -> Unit = {
+            placed(box.topLeft, size.grows(box)) { drawLayer(inside) }
+        }
+        // Its shadow lies beyond the glass.
+        pill()
+        pane.run { lens(large.pill(full), box, clear, lift, pill, below) }
     }
 
     override fun onAttach() {
@@ -261,8 +269,8 @@ internal suspend fun Animatable<Float, *>.turn(held: Boolean, feel: Feel) {
     animateTo(goal, spring, velocity + push * spring.stiffness * (goal - targetValue))
 }
 
-/** The outline of a lens of this size. */
-internal fun Size.pill() = Rim(this, minDimension / 2)
+/** The outline of a lens of this size, whose glass looks [like] one of that size. */
+internal fun Size.pill(like: Size = this) = Rim(this, minDimension / 2, like = like)
 
 /**
  * The time that a lens moves in. While it is [held] that is the time of the clock, because a finger

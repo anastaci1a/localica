@@ -22,6 +22,26 @@ class LensTest {
         for (held in listOf(true, false)) assertEquals(0f, Pace(held, phone = 0f).scaleFactor)
     }
 
+    // As iOS 26.6.2 has them: the lift, the bend of the page and its blur, and how high and how far
+    // the glass bends.
+    @Test
+    fun `the numbers of a switch grow evenly with its lift`() {
+        val rows =
+            listOf(
+                floatArrayOf(0.1f, 45.9f, 5.4f, 0.69f, -1.92f),
+                floatArrayOf(0.25f, 39.75f, 4.5f, 1.73f, -4.79f),
+                floatArrayOf(0.5f, 29.5f, 3f, 3.45f, -9.58f),
+                floatArrayOf(1f, 9f, 0f, 6.9f, -19.17f),
+            )
+        val least = ofSwitch.large.height.value
+        for (row in rows) {
+            val up = row[0]
+            val (high, far, lift) = ofSwitch.clear.at(up)
+            val (bend, blur) = ofSwitch.clear.run { page(up) to blur(up) }
+            assertArrayEquals(row, floatArrayOf(lift, bend, blur, least * high, least * far), 0.01f)
+        }
+    }
+
     // The table of "A quick tap on a switch" in the model: the milliseconds, then the size, the way
     // in percent, the bend of the page and the pill. The finger lifts after 70 ms.
     @Test

@@ -35,7 +35,7 @@ A spring is given by its damping and its response in seconds. M is the shorter s
 | ------------------ | --------------------------------------------------------------------------------------------------------- | ------ |
 | Growth of a switch | To 58 by 38.33, around the middle of the thumb, with the glass                                            | 2.16.2 |
 | Growth of a slider | 1.55 times, in the same way                                                                               | 2.16.2 |
-| It becomes glass   | On 0.625 and 0.27, and all of it is there after a quarter of the way                                      | 2.16.3 |
+| It becomes glass   | On 0.625 and 0.27, [each number evenly](#the-way-to-glass)                                                | 2.16.3 |
 | It becomes a pill  | On 0.7 and 0.5, and 0.22 s after it began to be glass at the soonest                                      | 2.16.3 |
 | A turn on its way  | Adds to its speed what the new spring does in 0.032 s up, or in 0.016 s down                              | 2.16.3 |
 | Stretch            | Wider by 0.15 and lower by 0.25 for each 2000 per second and second to the right, the reverse to the left | 2.16.5 |
@@ -91,21 +91,21 @@ On a phone that draws no glass the flat mark slides, and each word keeps its col
 
 It is the [one glass](skin_glass.md#how-glass-is-drawn) with these numbers of its own:
 
-| What                            | Value                                                                                                           | Model  |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------ |
-| Blur                            | None in the mark. In a thumb a ring inside the outline, see below                                               | 2.3.26 |
-| Inner bend, over the bar        | 0.1 M high, 0.25 M far                                                                                          | 2.3.3  |
-| Inner bend, over a track        | 0.18 M high, 0.5 M far                                                                                          | 2.3.3  |
-| Bend of all below, before those | Outward, 36 high, and with the lift 50 to 9 far below a switch, 0 to 9 below the mark                           | 2.3.29 |
-| Bend of the words               | 0.16 M high, 0.25 M far, growing with the lift                                                                  | 2.3.27 |
-| Outer bend                      | None                                                                                                            | 2.3.5  |
-| Face                            | The color and 0.1 · (1 − its luma) in both tones over a track, and the color alone over the bar                 | 2.3.7  |
-| Shadow                          | 7 down, soft over 8. Around a thumb 0.18 of the color below, around the mark black at 0.1                       | iOS 26 |
-| Shadow inside                   | Black at 0.12, 7 down, a Gaussian of 3, all growing with the lift                                               | 2.3.28 |
-| Edge light, top left            | The gray of what is there 0.3 times and 0.2 more, its color 1.2 times                                           | 2.3.10 |
-| Edge light, bottom right        | Half as strong as on other glass. White in light. In dark the gray 0.5 times and 0.75 more, its color 1.5 times | 2.3.10 |
+| What                            | Value                                                                                                                      | Model  |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------ |
+| Blur                            | None in the mark. In a thumb a ring inside the outline, and [on the way](#the-way-to-glass) in a switch the page           | 2.3.26 |
+| Inner bend, over the bar        | 0.1 M high, 0.25 M far                                                                                                     | 2.3.3  |
+| Inner bend, over a track        | 0.18 M high, 0.5 M far                                                                                                     | 2.3.3  |
+| Bend of all below, before those | Outward, 36 high, and with the lift 50 to 9 far below a switch, 0 to 9 below the mark                                      | 2.3.29 |
+| Bend of the words               | 0.16 M high, 0.25 M far                                                                                                    | 2.3.27 |
+| Outer bend                      | None                                                                                                                       | 2.3.5  |
+| Face                            | The color and 0.1 · (1 − its luma) in both tones, and 0.97 of that, over a track. The color alone over the bar             | 2.3.7  |
+| Shadow                          | 7 down, soft over 8. Around a thumb 0.18 of the color below, around the mark black at 0.1                                  | iOS 26 |
+| Shadow inside                   | Black at 0.12, 7 down, a Gaussian of 3                                                                                     | 2.3.28 |
+| Edge light, top left            | The gray of what is there 0.3 times and 0.2 more, its color 1.2 times                                                      | 2.3.10 |
+| Edge light, bottom right        | Of a strength k on other glass k / (3 - 2k). White in light. In dark the gray 0.5 times and 0.75 more, its color 1.5 times | 2.3.10 |
 
-The shadow is that of iOS 26.6.2, where the model has none (2.16.3). It is the same in light and dark, and comes with the glass. Around a thumb it has the hue of the tint, a quarter of its HSL saturation, and a lightness of 0.45. So it darkens a light page and lightens a dark one.
+The shadow is that of iOS 26.6.2, where the model has none (2.16.3). It is the same in light and dark. Around a thumb it has the hue of the tint, a quarter of its HSL saturation, and a lightness of 0.45. So it darkens a light page and lightens a dark one.
 
 The tint is the accent for a slider, and for a switch the color of its track, on or off. How opaque it is does not count. `BarsTest` holds the colors below a held switch.
 
@@ -115,7 +115,7 @@ What differs is the page below that glass, which bends first. The glass then tak
 
 Below the mark the bar bends along with the page, before the glass does. So the edge of the bar, which lies 4 inside the held lens, shows at 1.8 and at 7.5 inside. By the glass alone it would show nowhere.
 
-What a lens shows is recorded as far around it as the page bends, also where it is stretched, and the program reads nothing beyond that. Beyond the window it shows white, and in dark black.
+What a lens shows is recorded as far as its box, and beyond that the last pixel goes on, as in iOS. Beyond the window it shows white, and in dark black.
 
 If Android cut the picture at the clip, it would be black from there on. So `RendererTest` holds that the lens is never darker than its edge light, on the page and on a sheet.
 
@@ -136,9 +136,32 @@ At its edge the colors come apart (2.3.22). The lens as it is by then, with the 
 
 Red and blue so lie 4.5 apart at the top of a thumb and 8.4 at that of the mark. A stretch draws all of this along as a scale, so nothing jumps. That is our own choice too (G86).
 
+#### The way to glass
+
+A lens does not fade in. Its glass covers all below it from the first frame, and each of its numbers goes evenly with the lift p, from nothing to the value above. These do not start at nothing:
+
+| What                                         | At rest | Lifted |
+| -------------------------------------------- | ------- | ------ |
+| Bend of the page below a switch              | 50      | 9      |
+| Blur of that page, a Gaussian of 6 · (1 - p) | 6       | 0      |
+| Pill of the thumb                            | 1       | 0      |
+| Shift of the split                           | -5      | M / 19 |
+| How much the edge light fades inward         | 0.7     | 1      |
+| Its amount at the bottom right               | 0.5     | 0.25   |
+
+In a switch the page is bent first, then cut to the outline, and then blurred. So the blur thins out at the outline, and the plain page shows through there. The white pill lies over that, and the glass over both.
+
+The numbers are those of iOS 26.6.2. An amount a makes k / (1 + (1 - k) · (1 / a - 2)) of a strength k. Past a lift of 1 there is no blur, and all else goes on.
+
+M is that of the lifted thumb all the way. For the mark it is that of the moment, which is our own choice.
+
+The bend and the blur take a layer of their own, only on the way. `LensTest` holds the bends and the blur to these numbers, and `BarsTest` that no hard edge is in the lens on its way.
+
+#### Where it is drawn
+
 The surface on which a control lies draws its lens, last of all. So the lens shows the finished surface: its glass, its lights, the row and the track. No glass sees itself, and neither the row nor the surface cuts the lens or its shadow, which falls on what lies around it too.
 
-For that the surface is drawn once more, only as far as the lens and as commands, not as a picture. It leaves the thumb out, which fades above the lens. Nothing is drawn twice at rest.
+For that the surface is drawn once more, only as far as the lens and as commands, not as a picture. It leaves the thumb out, which fades below the glass. Nothing is drawn twice at rest.
 
 ## What is open
 
@@ -157,16 +180,15 @@ These depart from iOS. The first three hold in every skin, by decision of the ow
 - A slider does not stretch past its ends, is not thrown, and does not cling to its steps (2.16.11 to 2.16.13).
 - Nothing here is felt as a tick (2.16.9, 2.16.14).
 - A track without a thumb does not grow while it is held (2.15.8).
-- The page below a switch is not blurred while the lens grows. Apple's blur goes from 6 to 0 (2.3.29), which would take a layer and a pass.
 - The glass of a switch was read from the code of iOS, not seen on a phone. How Apple draws the inner end of the ring is open.
 - The colors of the edge light of a switch in dark were not read.
 - A thumb has the split, the ring and the bend of iOS 26. iOS 27 has neither of the first two, and bends 0.3 M far.
 - The shadow of a lens is that of iOS 26. iOS 27 has another one, always black.
 - The edge light at the bottom right is as wide as the other. Apple's is 200° and not 90° (2.3.10).
-- Both edge lights fade to 0.3 over their depth as on other glass, not to nothing (2.3.10).
 - The accent does not color the edge light (2.3.10).
 - The colors come apart also where the phone asks for less motion (2.3.31).
-- How the shadow of a lens comes and goes in iOS was not seen.
+- How iOS mixes the page into a lens in the last pixel of its outline was not read, nor what it does past a lift of 1.
+- In dark the pill below the glass is that of the thumb, white at 0.85. In iOS it is white.
 - The lens of the tab bar bends the bar along with the page. That follows from the order of Apple's layers, and was not seen on a phone (2.3.29).
 - It has the edge light of a thumb, not one of its own (2.3.10).
 - It has no shortest time of 0.22 s, so after a very quick tap it may land before it is all glass (2.10.3).

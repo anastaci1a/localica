@@ -800,6 +800,41 @@ class BarsTest : Shown() {
         }
     }
 
+    @Test
+    fun aSwitchHasNoHardEdgeInItsLensOnTheWayAndLeavesNothingBehind() {
+        compose.setContent {
+            val light = Configuration(LocalConfiguration.current)
+            light.uiMode = Configuration.UI_MODE_NIGHT_NO
+            CompositionLocalProvider(LocalConfiguration provides light) {
+                val page = page(Switch(Id("Switch"), "Switch", true))
+                Renderer(page, GlassSkin, pictures, "Back") {}
+            }
+        }
+        fun row() = compose.onNodeWithText("Switch").captureToImage()
+        val rest = row().toPixelMap().buffer
+        compose.mainClock.autoAdvance = false
+        touch("Switch") { down(centerRight - Offset(40.dp.toPx(), 0f)) }
+        nextFrame()
+        compose.mainClock.advanceTimeBy(1000)
+        touch("Switch") { cancel() }
+        nextFrame()
+        // By then its spring has let the lift fall to about a quarter.
+        compose.mainClock.advanceTimeBy(160)
+        val row = row()
+        val (wide, high) = with(compose.density) { 26.dp.roundToPx() to 8.dp.roundToPx() }
+        val end = with(compose.density) { 24.dp.roundToPx() }
+        val lens = row.toPixelMap(row.width - end - wide, (row.height - high) / 2, wide, high)
+        val step =
+            (0 until high).maxOf { y ->
+                (1 until wide).maxOf { abs(lens[it, y].red - lens[it - 1, y].red) }
+            }
+        // By computation it is 0.02, and 0.16 or more without the blur.
+        assertTrue("$step", step < 0.1f)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertArrayEquals(rest, row().toPixelMap().buffer)
+    }
+
     /** Its surface is drawn anew before the layer in which it lies. */
     @Test
     fun aLensThatIsHeldBeforeItWasDrawnIsDrawn() {
@@ -1479,8 +1514,8 @@ class RendererTest : Shown() {
                     val end = row.width / 4
                     row.toPixelMap(row.width - end, width = end).buffer.minOf { Color(it).green }
                 }
-            // By computation the edge light over the track is the darkest, with 0.4. A picture that
-            // Android cuts at the lens gives 0.22, and the track without a lens 0.7.
+            // By computation the edge light over the track is the darkest, with 0.49. A picture
+            // that Android cuts at the lens gives 0.22, and the track without a lens 0.7.
             assertTrue("$name $darkest", darkest.all { it > 0.35f })
             assertTrue("$name $darkest", darkest.any { it < 0.65f })
             compose.mainClock.autoAdvance = true
