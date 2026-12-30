@@ -15,6 +15,7 @@ dependencies {
     api(project(":ui_skin"))
     implementation(libs.androidx.activity)
     implementation(libs.compose.foundation)
+    testImplementation(project(":skin_android"))
     testImplementation(project(":skin_glass"))
     testImplementation(libs.archunit)
     testImplementation(libs.junit)

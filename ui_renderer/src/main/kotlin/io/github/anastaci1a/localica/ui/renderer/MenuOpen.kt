@@ -115,7 +115,7 @@ internal fun MenuOpen.screen(): Screen {
 }
 
 /** This menu as it opens over [under], or over its own menu if it is a submenu. */
-private fun MenuOpen.opened(under: Material, skin: Skin): Opened {
+internal fun MenuOpen.opened(under: Material, skin: Skin): Opened {
     val menu = up()?.opened(under, skin)
     val over = menu?.surface ?: under
     return Opened(Kind.Menu, screen(), over, skin, source, owner is Choice, menu)

@@ -159,7 +159,7 @@ internal fun ElementView(
     val box =
         modifier
             .run { if (lined) lined(place, (element as? Action)?.image, stage) else this }
-            .placed(element, stage)
+            .placed(element, place.container, stage)
             .surface(recipe, appearance)
             .answers(element, touch, place.container, stage.onEvent) {
                 stage.opens?.invoke(it, group.id, at) ?: stage.onEvent(Tapped(it.id))

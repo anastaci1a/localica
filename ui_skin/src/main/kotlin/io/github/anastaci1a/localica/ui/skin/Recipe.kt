@@ -134,7 +134,7 @@ fun defaultRecipe(skin: Skin, kind: Kind, context: Context): Recipe {
         Kind.Menu,
         Kind.Sheet,
         Kind.Dialog,
-        Kind.Notice -> openedRecipe(skin, kind, context.surface, colors)
+        Kind.Notice -> openedRecipe(skin, kind, context, colors)
         Kind.SwitchTrack,
         Kind.SwitchThumb,
         Kind.SliderTrack,
@@ -182,13 +182,16 @@ private fun partRecipe(
     }
 }
 
-/** What opens over [surface], so that the two differ. */
-private fun Materials.over(surface: Material) = if (surface == content) opened else content
+/** What opens in [context], so that it differs from all it lies over. */
+private fun Materials.over(context: Context) =
+    when {
+        context.selected -> nested
+        context.surface == content -> opened
+        else -> content
+    }
 
-/**
- * What opens over [surface]. Its parts are its title and the texts in it, and a menu has neither.
- */
-private fun openedRecipe(skin: Skin, kind: Kind, surface: Material, colors: Colors): Recipe {
+/** What opens in [context]. Its parts are its title and the texts in it, and a menu has neither. */
+private fun openedRecipe(skin: Skin, kind: Kind, context: Context, colors: Colors): Recipe {
     val body = Lettering(skin.text.body, colors.text)
     val middle = body.copy(skin.text.body.copy(textAlign = TextAlign.Center))
     val (shape, parts) =
@@ -201,7 +204,7 @@ private fun openedRecipe(skin: Skin, kind: Kind, surface: Material, colors: Colo
                 skin.shapes.dialog to Layout(Flow.Stack, middle, middle.copy(color = colors.quiet))
             else -> skin.shapes.dialog to Layout(Flow.Stack, middle, middle)
         }
-    return Recipe(skin.materials.over(surface), shape, parts = parts)
+    return Recipe(skin.materials.over(context), shape, parts = parts)
 }
 
 /** The style of what an element shows beside its label. */

@@ -160,7 +160,9 @@ It reads a choice as a list to open, with its label and its value, and says whic
 
 Each owner's menu is a thing of its own. One can therefore close into its row while the menu of another row opens. It closes in the skin it opened in, also when another skin was chosen in it.
 
-The surface of a menu says whether its owner is drawn meanwhile (`hidesSource`). By default it is. Else the owner fades out while the menu comes, and in while it closes or turns round, with the skin's `motion`. It is whole when the menu is gone, with its new value after a choice.
+The surface of a menu says whether what it grows out of is drawn meanwhile (`hidesSource`). By default it is. Else that fades out while the menu comes, and in while it closes or turns round, with the skin's `motion`. It is whole when the menu is gone, with its new value after a choice.
+
+A menu grows out of a button or the value of a choice, and a submenu out of its item. The menu of any other row lies beside that, so the row stays as it is.
 
 Only the drawing goes, with the glass or the fill that is the owner's own. A surface it shares with others, its block and the line below it stay. It keeps its place, its size, its touches and what a screen reader finds.
 

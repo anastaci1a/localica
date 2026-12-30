@@ -10,9 +10,9 @@ Material has no scroll bar for Android, so the thumb has the sizes of its drag h
 
 The arrow that marks a submenu is `KeyboardArrowRight` of Material Icons, under the Apache License 2.0. The arrows of a choice are `UnfoldMore`, and its check mark is `Check`.
 
-No surface has an outline: the colors alternate. What opens on the page is one step of Material's container colors above the bars. What opens over a sheet has the color of the page again.
+No surface has an outline: the colors alternate. What opens on the page is one step of Material's container colors above the bars. What opens over a sheet has the color of the page again. A submenu lies over two surfaces, so it has a color that nothing else has, one step further.
 
-Material's steps are small, so an edge can be faint. A menu differs little from a bar in light. In dark, so does what opens over a sheet from what is dimmed: a dialog from the sheet and the page, and the part of a menu beside the sheet from the page.
+Material's steps are small, so an edge can be faint. In light a menu differs little from a bar, and a submenu from its menu. In dark, so does what opens over a sheet from what is dimmed: a dialog from the sheet and the page, and the part of a menu beside the sheet from the page.
 
 Through what waits runs a sine wave of the text's color, from none to 10 % of it. It is 1.2 widths of the page long and goes over a spot in 0.6 s, from the start side. The maker of the app chose this by eye.
 

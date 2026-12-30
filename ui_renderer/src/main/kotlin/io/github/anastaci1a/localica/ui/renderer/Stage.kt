@@ -110,11 +110,14 @@ internal data class Stage(
             },
         )
 
-    /** Keeps where the element [id] lies as long as that is there, and draws it as it [Fades]. */
+    /**
+     * Keeps where the element [id] lies as long as that is there. Unless it [stays], it is drawn as
+     * it [Fades].
+     */
     @Composable
-    fun Modifier.placed(id: Id): Modifier {
+    fun Modifier.placed(id: Id, stays: Boolean = false): Modifier {
         DisposableEffect(id) { onDispose { lies -= id } }
-        return onPlaced { lies[id] = it }.faded { fades[id]?.value ?: 1f }
+        return onPlaced { lies[id] = it }.faded { if (stays) 1f else fades[id]?.value ?: 1f }
     }
 
     /**

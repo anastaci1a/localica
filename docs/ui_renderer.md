@@ -212,7 +212,7 @@ The [contributor instructions](../AGENTS.md#before-you-hand-in) say how to run t
 
 - [`ui_spec`](ui_spec.md), for the screens it shows and the events it reports.
 - [`ui_skin`](ui_skin.md), for the look.
-- [`skin_android`](skin_android.md) and [`skin_glass`](skin_glass.md), only for the device tests, which need a skin to draw with.
+- [`skin_android`](skin_android.md) and [`skin_glass`](skin_glass.md), only for the tests, which need a skin to draw with.
 
 ## Outputs
 

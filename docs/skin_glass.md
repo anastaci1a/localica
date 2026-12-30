@@ -186,7 +186,7 @@ A [submenu](opening.md#a-menu) is a second glass over the menu. A spring is give
 | It comes        | Its box and the menu behind on 0.85 and 0.4, its strength on 1 and 0.2             |
 | It goes         | Its box and the menu behind on 1 and 0.4, its strength on 1 and 0.5                |
 
-The owner of a menu is not drawn while it is open, because it would show through the glass (popup model 2.4, 9.3).
+[What a menu grows out of](opening.md#a-menu) is not drawn while it is open, because it would show through the glass (popup model 2.4, 9.3).
 
 ### Where the values come from
 

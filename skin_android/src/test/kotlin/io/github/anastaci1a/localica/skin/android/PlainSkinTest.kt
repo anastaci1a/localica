@@ -82,8 +82,9 @@ class PlainSkinTest {
                 if (!onPage && kind !in floats) {
                     assertNotEquals(name, materials.floating, recipe.material)
                 }
-                assertEquals(name, kind in opens && onPage, recipe.material == materials.opened)
-                val asThePage = kind == Kind.Page || kind in opens && !onPage
+                val first = kind in opens && !context.selected
+                assertEquals(name, first && onPage, recipe.material == materials.opened)
+                val asThePage = kind == Kind.Page || first && !onPage
                 assertEquals(name, asThePage, recipe.material == materials.content)
             }
         }

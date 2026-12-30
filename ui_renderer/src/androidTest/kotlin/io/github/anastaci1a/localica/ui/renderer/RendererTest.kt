@@ -2043,7 +2043,7 @@ class OpensTest : Shown() {
     }
 
     @Test
-    fun whatAMenuOfTheGlassSkinOpensFromIsNotDrawnUnderIt() {
+    fun aMenuOfTheGlassSkinHidesWhatItGrowsOutOfButNoRow() {
         val content = listOf(toolbar(listOf(owner("Button"))), list(listOf(owner("Row"), choice)))
         val bars = listOf(Toolbar(Id("Bar"), listOf(owner("In the header"))))
         show({ Unseen }) { Screen(Id("page"), "Page", bars, content) }
@@ -2051,7 +2051,8 @@ class OpensTest : Shown() {
             val place = place(name)
             val before = place.contrast()
             compose.onNodeWithText(name, useUnmergedTree = true).performTouchInput { click() }
-            assertEquals(name, 0f, place.contrast(), before / 4)
+            val left = if (name == "Row") before else 0f
+            assertEquals(name, left, place.contrast(), before / 4)
             pressBack()
             assertEquals(name, before, place.contrast(), before / 10)
         }

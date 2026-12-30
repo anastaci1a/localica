@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Choice
 import io.github.anastaci1a.localica.ui.spec.Chosen
@@ -46,6 +47,14 @@ class MenuTest {
         assertEquals(listOf(Action(Id("more.back"), "more"), item("rename"), item("move")), rows)
         assertEquals(open, inMore.up())
         assertNull(open.up())
+    }
+
+    @Test
+    fun aSubmenuLooksLikeNothingItLiesOver() {
+        for (under in PlainSkin.materials.run { listOf(content, opened) }) {
+            val (menu, submenu) = listOf(open, inMore).map { it.opened(under, PlainSkin).surface }
+            assertEquals(3, setOf(under, menu, submenu).size)
+        }
     }
 
     @Test

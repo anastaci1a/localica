@@ -104,13 +104,14 @@ open class Bars(tone: Tone) {
 }
 
 /**
- * The surfaces: the page, what floats over it, what has [opened] over it, and the [veil] that dims
- * what a sheet or a dialog covers.
+ * The surfaces: the page, what floats over it, what has [opened] over it, a submenu, which is
+ * [nested] over two, and the [veil] that dims what a sheet or a dialog covers.
  */
 data class Materials(
     val content: Material,
     val floating: Material,
     val opened: Material,
+    val nested: Material,
     val veil: Material,
 )
 
@@ -129,7 +130,7 @@ interface Material {
     fun Modifier.appear(shape: Shape, appearance: Appearance, motion: Motion, way: Way): Modifier =
         grow(shape, motion, way) { rest(it, null, appearance) }
 
-    /** Whether what something opened from is not drawn while that is there. */
+    /** Whether what something grows out of is not drawn while that is there. */
     val hidesSource: Boolean
         get() = false
 

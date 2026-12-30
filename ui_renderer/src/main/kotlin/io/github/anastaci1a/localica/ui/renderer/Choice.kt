@@ -11,15 +11,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Lettering
 import io.github.anastaci1a.localica.ui.spec.Choice
 import io.github.anastaci1a.localica.ui.spec.Element
 
-/** Tells [stage] where [element] lies. The menu of a choice comes from its value, not its row. */
+/**
+ * Tells [stage] where [element] of a [container] lies. The menu of a choice comes from its value,
+ * not its row. That of another row covers it only if the row is itself in a menu.
+ */
 @Composable
-internal fun Modifier.placed(element: Element, stage: Stage) =
-    if (element is Choice) this else with(stage) { placed(element.id) }
+internal fun Modifier.placed(element: Element, container: GroupKind, stage: Stage) =
+    if (element is Choice) this
+    else
+        with(stage) {
+            placed(element.id, stays = container != GroupKind.Toolbar && opens != null)
+        }
 
 /** The value of a choice in its [lettering], or the control of another element. */
 @Composable

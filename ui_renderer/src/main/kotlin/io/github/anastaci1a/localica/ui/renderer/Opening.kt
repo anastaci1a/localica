@@ -96,7 +96,7 @@ internal class Opened(
     val over: Opened? = null,
     val sides: Dp = skin.spacing.edge,
 ) {
-    val recipe = skin.recipe(kind, Context(shows.ground, under))
+    val recipe = skin.recipe(kind, Context(shows.ground, under, selected = over != null))
 
     /** Where it lies is kept under this id, for that of its screen may be that of its source. */
     val box = Id("${shows.id.value}.box")

@@ -103,6 +103,7 @@ object PlainSkin : Skin {
             content = Flat(page),
             floating = Flat(shade { it.surfaceContainer }),
             opened = Flat(shade { it.surfaceContainerHigh }), // DialogTokens.ContainerColor
+            nested = Flat(shade { it.surfaceContainerHighest }),
             // ScrimTokens.ContainerColor, ContainerOpacity
             veil = Flat(shade { it.scrim.copy(alpha = 0.32f) }),
         )
