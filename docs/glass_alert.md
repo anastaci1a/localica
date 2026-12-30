@@ -1,6 +1,6 @@
-# Glass alert
+# Glass alerts and sheets
 
-How a dialog lies, comes and goes, as a part of the [glass skin](skin_glass.md). It is Apple's alert: the title is bold and the message gray, both begin at the start, and it stands in the middle of the window. When it is open is [the renderer's](opening.md).
+How a dialog and a [sheet](#a-sheet) lie, come and go, as a part of the [glass skin](skin_glass.md). A dialog is Apple's alert: the title is bold and the message gray, both begin at the start, and it stands in the middle of the window. When it is open is [the renderer's](opening.md).
 
 ## The rule
 
@@ -9,6 +9,8 @@ The skin gives the words their [room](ui_skin.md#interface), measured to baselin
 An alert comes a fifth larger and shrinks to its size while it fades in. Its glass is whole from the first frame, and glass, edge, words and buttons are one picture. It goes by fading alone. Both can be turned round at any moment, and go on from where they are.
 
 The black below it comes and goes on the same spring. Over a sheet the alert is glass too and shows the sheet, and the two blacks add up.
+
+A message too long for the window is cut in a straight line above the buttons. A black strip lies there, 2 high and as wide as the glass. It is clear at its top and 0.045 at its lower edge. Over the last 6 of the scrolling it fades out.
 
 A phone that draws no glass has the same places and the same fade, without the scale.
 
@@ -32,6 +34,25 @@ The last column is a row in the [model of the glass](https://github.com/anastaci
 | Black                                  | 0.2 in light and 0.48 in dark, on that spring        | 2.17.6, 2.17.19  |
 | Over a sheet                           | The sheet stays as it is                             | 2.17.32, 2.17.36 |
 
+## A sheet
+
+W and C are the width and the height of the window. T is the safe area at the top and 10 more, where a sheet of the whole height begins. B is the safe area at the bottom. H is the height of the sheet before the scale s.
+
+| What                                 | Value                                                                            | Source           |
+| ------------------------------------ | -------------------------------------------------------------------------------- | ---------------- |
+| Gap                                  | 8 to the sides and the bottom                                                    | 2.17.12          |
+| Scale s                              | 1 − 16 / W, for the height and the corners                                       | 2.17.12, 2.17.13 |
+| H at most                            | 0.56 (C − T − B) + B, and 0.63 in place of 0.56 where C − T − B is at most 568   | 2.17.15a         |
+| Corners at the top                   | 38 s                                                                             | Reading          |
+| Corners at the bottom                | s · max(X − 14 u, 20). X is the corner of the screen, and u is 1 − H / (C − T)   | Reading          |
+| Spring                               | 1 and 0.344, after a throw 0.8 and 0.344                                         | 2.17.16, reading |
+| Gives upward                         | At most 100, at first 0.55 of the finger's way                                   | Reading          |
+| Content at the title and the buttons | Weaker by 0.85, on the [edge of the page](glass_buttons.md#the-edge-of-the-page) | Reading          |
+
+The content takes the whole of B inside the sheet. A notice has the same edge, at its button.
+
+The edge is taken out of the content, in one layer of its size. That layer is there only while an edge shows.
+
 ## What is open
 
 These are our own choices, and differ from iOS on purpose:
@@ -39,7 +60,6 @@ These are our own choices, and differ from iOS on purpose:
 - A dialog answers only once it stands (P6.8), and a tap beside it dismisses it. An alert takes touches while it comes (2.17.4), and none beside it (2.17.39).
 - A title without a message stays bold and at the start. Apple's is regular, and centered on one line (2.14.6a).
 - One turned round while it goes fades in again at its size. One turned round while it comes goes on shrinking.
-- A sheet's black is on the spring of an alert, not on one of 1 and 0.344 (2.17.16), for a skin has one veil.
 
 These are simpler than in iOS:
 
@@ -50,3 +70,9 @@ These are simpler than in iOS:
 - Without buttons there are 21 below the last baseline, not 26 (2.17.1e).
 - The preferred button is medium, not semibold (2.9.4).
 - What has a tint keeps it below the black (2.17.35).
+
+These are still missing from a sheet:
+
+- What lies on it keeps its size, where Apple scales it by s as well.
+- Its edge is always the veil, and never the [shade](glass_buttons.md#veil-or-shade).
+- Its gap stays 8 below a height of 100 too, where Apple's grows up to 28 (2.17.13).

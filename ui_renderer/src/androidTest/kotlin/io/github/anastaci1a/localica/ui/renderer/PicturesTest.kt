@@ -1,6 +1,5 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.graphics.Color
 import androidx.compose.animation.core.snap
 import androidx.compose.runtime.getValue
@@ -23,11 +22,11 @@ import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.Action
+import io.github.anastaci1a.localica.ui.spec.Dialog
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Picture
 import io.github.anastaci1a.localica.ui.spec.Screen
-import io.github.anastaci1a.localica.ui.spec.Sheet
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,7 +62,7 @@ class PicturesTest : Shown() {
         val rows = List(200) { Action(Id("$it"), "Row $it", Picture("$it")) }
         show({ skin }) {
             val list = Screen(Id(page), "List", content = listOf(ElementList(Id(view), rows)))
-            if (page == "sheet") Screen(Id("below"), "", opens = Sheet(list)) else list
+            if (page == "dialog") Screen(Id("below"), "", opens = Dialog(list)) else list
         }
         compose.mainClock.autoAdvance = false
     }
@@ -94,8 +93,7 @@ class PicturesTest : Shown() {
 
     /** Whether the words of [row] show. A soft edge can have the text color of the other tone. */
     private fun reads(row: String): Boolean {
-        val night = compose.activity.resources.configuration.uiMode and UI_MODE_NIGHT_YES != 0
-        val color = PlainSkin.colors.text.run { if (night) dark else light }.toArgb()
+        val color = PlainSkin.colors.text.light.toArgb()
         val node = compose.onNodeWithText("Row $row")
         return node.captureToImage().toPixelMap().buffer.any { it == color }
     }
@@ -237,15 +235,12 @@ class PicturesTest : Shown() {
     fun theLightEndsWhereItsListDoes() {
         skin =
             object : Skin by PlainSkin {
-                // Only a sheet at the bottom has room below its list.
-                override val sheet = PlainSkin.dialog
-
                 // Higher than the window, so the list cuts its cover.
                 override val spacing = PlainSkin.spacing.copy(picture = 2000.dp)
 
                 override fun light(color: androidx.compose.ui.graphics.Color) = SolidColor(Red)
             }
-        page = "sheet"
+        page = "dialog"
         settle()
         val end = compose.onNodeWithText("Row 0").fetchSemanticsNode().boundsInRoot.bottom
         val window = compose.onRoot().captureToImage().toPixelMap()

@@ -63,14 +63,14 @@ internal val Appearance.glassy
     get() = !solid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 /**
- * Glass of any size and any shape with four equal corners. It is solid where the phone asks for
- * that or is too old. What floats and what opens have one each, because a recipe tells the two
+ * Glass of any size and any shape with equal corners at an end. It is solid where the phone asks
+ * for that or is too old. What floats and what opens have one each, because a recipe tells the two
  * apart. Under a finger it does what [answer] says for its size in dp, or nothing, and what lies on
  * it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu comes [from] the
  * box of its button, and is [less] of its size smaller under its submenu. A fill is its tint, and
- * [ground] its color where it is solid. Its edge has the [soft] corners of iOS, while its shape
- * cuts what lies on it round: Android cuts to a path only with a mask, anew in every frame. A menu
- * may be [flying].
+ * [ground] its color where it is solid. Its edge has the soft corners of iOS, while its shape cuts
+ * what lies on it round: Android cuts to a path only with a mask, anew in every frame. A menu may
+ * be [flying].
  */
 internal open class Glass(
     private val answer: ((Size) -> Answer)?,
@@ -78,7 +78,6 @@ internal open class Glass(
     private val goal: () -> Float = { 1f },
     private val from: (() -> Rect?)? = null,
     private val less: () -> Float = { 0f },
-    val soft: Boolean = true,
     private val ground: Shade = solid,
     val flying: Ref<Flying>? = null,
 ) : Material {
@@ -92,7 +91,7 @@ internal open class Glass(
             val press = Ref<Press>()
             // Inside the clip, so that it takes no finger beside the glass.
             glass(this@Glass, shape, fill, appearance, press)
-                .clip(shape)
+                .cut(shape)
                 .then(if (answer == null) Modifier else Finger(press, answer, goal, from, less))
         }
 
@@ -173,8 +172,9 @@ private fun Modifier.glass(
                 val outline = shape.createOutline(size, layoutDirection, this)
                 // Without a size it has no corners.
                 if (outline !is Outline.Rounded) return@onDrawWithContent drawContent()
-                val round = outline.roundRect.topLeftCornerRadius.x
-                val rest = Rim(outline.bounds.size, round, of.soft)
+                val round = outline.roundRect
+                val lower = round.bottomLeftCornerRadius.x
+                val rest = Rim(outline.bounds.size, round.topLeftCornerRadius.x, lower = lower)
                 val finger = press.value
                 val moved = finger?.moved(rest.size) ?: Rect.Zero
                 val now =
@@ -436,8 +436,8 @@ private fun RuntimeShader.outline(
     setFloatUniform("middle", middle.x + glass.away.x, middle.y + glass.away.y)
     val (width, height) = glass.size
     setFloatUniform("size", width / density, height / density)
-    setFloatUniform("corner", glass.corner / density, glass.begins / density)
-    setFloatUniform("circle", glass.round(width), glass.round(height))
+    setFloatUniform("upper", glass.bends(glass.corner, density))
+    setFloatUniform("lower", glass.bends(glass.lower, density))
     setFloatUniform("least", glass.like.minDimension / density)
     setFloatUniform("melt", glass.melt / density)
     val other = glass.other
@@ -445,13 +445,7 @@ private fun RuntimeShader.outline(
     val (x, y) = (other.away - glass.away) / density
     val (wide, tall) = other.size
     setFloatUniform("other", x, y, wide / density, tall / density)
-    setFloatUniform(
-        "bends",
-        other.corner / density,
-        other.begins / density,
-        other.round(wide),
-        other.round(tall),
-    )
+    setFloatUniform("bends", other.bends(other.corner, density))
 }
 
 /** Tells a program the tint of the glass, which is its [fill], in its [tone]. */
@@ -493,19 +487,23 @@ private const val EDGE =
     uniform float2 dp;
     uniform float2 middle;
     uniform float2 size;
-    uniform float2 corner; // its radius, and how far along a side a soft one begins
-    uniform float2 circle; // how much of a circle it is along the width and the height
+    // The corners at the top: their radius, how far along a side they begin, and how much of a circle
+    // they are along the width and the height. And those at the bottom.
+    uniform float4 upper;
+    uniform float4 lower;
     uniform float least; // the shorter side of the glass that this looks like
     uniform float melt; // how far two pieces of glass run into each other
     uniform float4 other; // the middle of the second piece and its size, which is 0 without one
-    uniform float4 bends; // the corner and the circle of that
+    uniform float4 bends; // the corners of that
 
     float luma(float3 color) {
         return dot(color, float3(0.2126, 0.7152, 0.0722));
     }
 
     // The way out over the nearest edge of one piece, and the depth below it.
-    float3 edge(float2 at, float2 size, float2 corner, float2 circle) {
+    float3 edge(float2 at, float2 size, float4 bends) {
+        float2 corner = bends.xy;
+        float2 circle = bends.zw;
         float2 side = abs(at) - size / 2;
         float2 past = side + mix(corner.y, corner.x, max(circle.x, circle.y));
         // In the middle the way is that over the nearer side.
@@ -515,9 +513,9 @@ private const val EDGE =
             float2 v = max(side / corner.y + 1, 0);
             float far = length(v);
             float t = min(v.x, v.y) / max(max(v.x, v.y), 0.0001);
-            float bends = (((3.15600991 - 0.926054 * t) * t - 3.64122009) * t + 1.26803005) * t
+            float bend = (((3.15600991 - 0.926054 * t) * t - 3.64122009) * t + 1.26803005) * t
                 + 0.26853099;
-            float soft = corner.y * (1 / (1 - t * t * min(far, 1) * bends) - far);
+            float soft = corner.y * (1 / (1 - t * t * min(far, 1) * bend) - far);
             float across = clamp(v.x > v.y ? 1.5 - t : t - 0.5, 0, 1);
             depth = mix(soft, depth, mix(circle.x, circle.y, across));
         }
@@ -525,7 +523,7 @@ private const val EDGE =
     }
 
     float3 edge(float2 at) {
-        return edge(at, size, corner, circle);
+        return edge(at, size, at.y < 0 ? upper : lower);
     }
 
     // How far the shorter side is from one length to another.
@@ -560,7 +558,7 @@ private val MELTS =
     float3 row(float2 at, float wide, float high, float up, float counts) {
         float2 y = float2(at.y + up * wide);
         float2 middles = float2(0, other.y);
-        float2 round = float2(corner.x, bends.x);
+        float2 round = float2(upper.x, bends.x);
         float2 tall = float2(size.y, other.w) / 2;
         float2 from = max(y - high * wide / 2, middles - tall);
         float2 to = min(y + high * wide / 2, middles + tall);
@@ -588,7 +586,7 @@ private val MELTS =
     float3 outline(float2 at) {
         float3 near = edge(at);
         if (other.z == 0) return near;
-        float3 second = edge(at - other.xy, other.zw, bends.xy, bends.zw);
+        float3 second = edge(at - other.xy, other.zw, bends);
         if (second.z > near.z) near = second;
         if (melt == 0 || abs(near.z) > $REACH * melt) return near;
         float wide = melt;

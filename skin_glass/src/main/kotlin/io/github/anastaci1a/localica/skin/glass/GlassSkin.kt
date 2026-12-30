@@ -6,8 +6,10 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
@@ -45,15 +47,18 @@ import io.github.anastaci1a.localica.ui.skin.Buttons
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Low
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Menu
 import io.github.anastaci1a.localica.ui.skin.Motion
+import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tabs
 import io.github.anastaci1a.localica.ui.skin.TextStyles
 import io.github.anastaci1a.localica.ui.skin.Way
+import io.github.anastaci1a.localica.ui.skin.Window
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.skin.faded
 import io.github.anastaci1a.localica.ui.spec.Role
@@ -347,6 +352,25 @@ private val blockTitle = Modifier.padding(vertical = 10.dp)
 private val description = inter(13.sp, 16.sp, FontWeight.Normal, -0.0062.em)
 private val descriptionRoom = Modifier.padding(top = 8.dp, bottom = 6.dp)
 
+// So far below the safe area a sheet of the whole height ends. A low one has a share of that
+// height, and a larger one in a low window.
+private val LOWER = 10.dp
+private const val HALF = 0.56f
+private const val MORE = 0.63f
+
+/**
+ * A lower corner of a sheet in a [window], in which it is drawn at this [scale]. The higher the
+ * sheet, the nearer is the corner to that of the screen. The source is in docs/skin_glass.md.
+ */
+private data class Below(private val window: Window, private val scale: Float) : CornerSize {
+    override fun toPx(shapeSize: Size, density: Density): Float =
+        with(density) {
+            val most = window.size.height - window.top - LOWER
+            val less = (1 - shapeSize.height.toDp() / scale / most).coerceIn(0f, 1f)
+            (maxOf(window.corner - 14.dp * less, 20.dp) * scale).toPx()
+        }
+}
+
 /** What a screen with sections looks like, and a section on it. */
 private fun section(recipe: Recipe, kind: Kind, context: Context): Recipe {
     val onPage = context.surface == Paper
@@ -380,8 +404,7 @@ object GlassSkin : Skin by Plain {
         PlainSkin.materials.copy(
             content = Paper,
             floating = Floating,
-            // On so much glass a soft edge makes frames late. See docs/skin_glass.md.
-            opened = Glass(::swells, soft = false),
+            opened = Glass(::swells),
             veil = Alert { Dark },
         )
 
@@ -461,14 +484,31 @@ object GlassSkin : Skin by Plain {
 
             override fun <T> stack(open: Boolean): FiniteAnimationSpec<T> =
                 swing(damping = if (open) 0.85f else 1f, response = 0.4f)
+
+            override fun <T> slide(fast: Boolean): FiniteAnimationSpec<T> =
+                swing(damping = if (fast) 0.8f else 1f, response = 0.344f)
         }
 
     // Not beside the skin: the file is ready before the text styles are.
     private val alertTitle = Modifier.words(text.title, above = 18.dp)
     private val alertText = Modifier.words(text.caption, above = 0.dp)
 
-    // An alert lies in the middle, as the sheet of the plain skin does.
-    override val dialog = sheet
+    override val dialog = Place.Fixed(BiasAlignment(0f, 0f))
+
+    override fun sheet(window: Window): Low {
+        val gap = 8.dp
+        val scale = 1 - gap * 2 / window.size.width
+        val free = window.size.height - window.top - LOWER - window.bottom
+        val half = free * if (free > 568.dp) HALF else MORE
+        val upper = CornerSize(38.dp * scale)
+        val lower = Below(window, scale)
+        return Low(
+            RoundedCornerShape(upper, upper, lower, lower),
+            gap,
+            most = (half + window.bottom) * scale,
+            gives = 100.dp,
+        )
+    }
 
     override fun recipe(kind: Kind, context: Context): Recipe {
         val recipe = defaultRecipe(this, kind, context)

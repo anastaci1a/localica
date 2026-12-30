@@ -1,12 +1,20 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import io.github.anastaci1a.localica.ui.skin.Shade
 
 // How far along a side a soft corner begins, in its radii. The source is in docs/skin_glass.md.
@@ -14,25 +22,33 @@ private const val BEGINS = 1.528665f
 
 /**
  * What the programs of the glass are told of a piece of this [size] with the same [corner] four
- * times. A [soft] one begins farther along the sides than a part of a circle does, and bends ever
- * more. In a flight it lies [away] from the middle of the box around it and the [other] piece, the
- * two [melt] into each other, and the glass looks [like] one of that size. All is in pixels.
+ * times, or with [lower] ones at the bottom. Each is soft: it begins farther along the sides than a
+ * part of a circle does, and bends ever more. In a flight it lies [away] from the middle of the box
+ * around it and the [other] piece, the two [melt] into each other, and the glass looks [like] one
+ * of that size. All is in pixels.
  */
 internal class Rim(
     val size: Size,
     val corner: Float,
-    private val soft: Boolean = true,
     val away: Offset = Offset.Zero,
     val other: Rim? = null,
     val melt: Float = 0f,
     val like: Size = size,
+    val lower: Float = corner,
 ) {
-    /** How far along a side a soft corner begins that has the room. */
-    val begins = BEGINS * corner
-
-    /** How much of a circle the corner is along a side: 1 if half of that is no longer than it. */
-    fun round(side: Float) =
-        if (soft) ((begins - side / 2) / (begins - corner)).coerceIn(0f, 1f) else 1f
+    /**
+     * What a program is told of a [corner] of this: its radius, how far along a side it begins if
+     * it has the room, and how much of a circle it is along the width and the height.
+     */
+    fun bends(corner: Float, density: Float): FloatArray {
+        val begins = BEGINS * corner
+        return floatArrayOf(
+            corner / density,
+            begins / density,
+            round(corner, size.width),
+            round(corner, size.height),
+        )
+    }
 
     /** How much larger than at rest it is drawn in [box]. In a flight it has its size already. */
     fun grows(box: Rect) = if (other == null) size.grows(box) else Offset(1f, 1f)
@@ -55,6 +71,12 @@ internal class Frame(
     val button: (DrawScope.() -> Unit)? = null,
 )
 
+/** How much of a circle a [corner] is along a [side]: 1 if half of that is no longer than it. */
+private fun round(corner: Float, side: Float): Float {
+    val begins = BEGINS * corner
+    return ((begins - side / 2) / (begins - corner)).coerceIn(0f, 1f)
+}
+
 /** This box with each edge so far from its place. */
 internal fun Rect.moved(by: Rect) = Rect(topLeft + by.topLeft, bottomRight + by.bottomRight)
 
@@ -64,3 +86,28 @@ internal inline fun DrawScope.placed(at: Offset, grows: Offset, what: DrawScope.
 
 /** How much wider and how much taller [box] is than this. */
 internal fun Size.grows(box: Rect) = Offset(box.width / width, box.height / height)
+
+/**
+ * The [first] end of a [shape], or its last. It goes on beyond the other and has the same corner
+ * four times, because Android cuts to such a one without a mask.
+ */
+private data class End(private val shape: Shape, private val first: Boolean) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val whole = shape.createOutline(size, layoutDirection, density) as Outline.Rounded
+        val end =
+            whole.roundRect.run {
+                if (first) RoundRect(left, top, right, bottom + height, topLeftCornerRadius)
+                else RoundRect(left, top - height, right, bottom, bottomLeftCornerRadius)
+            }
+        return Outline.Rounded(end)
+    }
+}
+
+/** Cuts to a [shape], which may have other corners at the bottom than at the top. */
+internal fun Modifier.cut(shape: Shape): Modifier =
+    if (shape !is CornerBasedShape || shape.topStart == shape.bottomStart) clip(shape)
+    else clip(End(shape, first = true)).clip(End(shape, first = false))

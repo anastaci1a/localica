@@ -5,7 +5,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ScatterTest {
-    /** The light of a page that is loading is never still, so its steps do not show. */
+    /**
+     * The light of a page that is loading is never still, and in the plain skin letters end in a
+     * gradient, so their steps do not show.
+     */
     @Test
     fun `every other gradient and program goes through the scatter`() {
         val past = Regex("""(?<!scattered\()\b(RuntimeShader|\w*Gradient\w*)\(""")
@@ -18,7 +21,11 @@ class ScatterTest {
                     past.findAll(file.readText()).map { file.name to it.groupValues[1] }
                 }
         assertEquals(
-            setOf("PlainSkin.kt" to "horizontalGradient", "Scatter.kt" to "RuntimeShader"),
+            setOf(
+                "PlainSkin.kt" to "horizontalGradient",
+                "Scatter.kt" to "RuntimeShader",
+                "Skin.kt" to "verticalGradient",
+            ),
             found.toSet(),
         )
     }

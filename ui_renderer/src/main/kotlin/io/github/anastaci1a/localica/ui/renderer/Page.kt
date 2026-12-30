@@ -1,5 +1,7 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,6 +23,7 @@ import androidx.compose.ui.geometry.translate
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
@@ -134,6 +137,25 @@ internal fun Page(
                     )
                 description()
             }
+        }
+    }
+}
+
+/**
+ * Compose brings a focused row into the whole window. This keeps it clear of the bars in [room].
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun clear(room: PaddingValues): BringIntoViewSpec {
+    val density = LocalDensity.current
+    return remember(room, density) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) =
+                with(density) {
+                    val top = room.calculateTopPadding().toPx()
+                    val free = containerSize - top - room.calculateBottomPadding().toPx()
+                    super.calculateScrollDistance(offset - top, size, free)
+                }
         }
     }
 }

@@ -3,16 +3,20 @@ package io.github.anastaci1a.localica.skin.glass
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
+import io.github.anastaci1a.localica.ui.skin.Window
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GlassSkinTest {
@@ -67,9 +71,29 @@ class GlassSkinTest {
     }
 
     @Test
-    fun `the tab bar has the soft ends of iOS`() {
-        val bar = GlassSkin.recipe(Kind.Bar, Context(GroupKind.TabBar, GlassSkin.materials.content))
-        assertTrue((bar.material as Glass).soft)
+    fun `a sheet has the height and the corners of iOS`() {
+        fun seen(wide: Int, high: Int, top: Int, corner: Int, vararg sheets: Int): List<Float> {
+            val low = GlassSkin.sheet(Window(DpSize(wide.dp, high.dp), top.dp, 34.dp, corner.dp))
+            val scale = 1 - 16f / wide
+            return listOf(low.most.value / scale) +
+                sheets.map {
+                    val size = Size(wide - 16f, it * scale)
+                    (low.shape as RoundedCornerShape).run {
+                        assertEquals(36.5f, topStart.toPx(size, Density(1f)), 0.1f)
+                        bottomStart.toPx(size, Density(1f))
+                    }
+                }
+        }
+        val rows =
+            listOf(
+                seen(393, 852, 59, 55, 453, 300, 100) to listOf(453f, 47.1f, 44.5f, 41.1f),
+                seen(402, 874, 62, 62, 464, 300, 100) to listOf(464f, 53.9f, 51.1f, 47.8f),
+            )
+        for ((seen, model) in rows) assertArrayEquals(
+            model.toFloatArray(),
+            seen.toFloatArray(),
+            0.6f,
+        )
     }
 
     @Test

@@ -15,13 +15,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawModifierNode
 import androidx.compose.ui.draw.CacheDrawScope
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
@@ -42,7 +45,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Bars
-import io.github.anastaci1a.localica.ui.skin.Shade
+import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Tone
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
@@ -111,20 +114,31 @@ internal class GlassBars(val appearance: Appearance) : Bars(appearance.tone) {
     override val title = header.words
 
     override fun Modifier.fade(
-        fill: Shade?,
+        page: Recipe?,
         top: () -> Dp,
         bottom: () -> Dp,
         scroll: ScrollableState,
     ) =
         then(
             Edges(
-                (fill ?: systemBackground).at(appearance.tone),
+                page?.run { (fill ?: systemBackground).at(appearance.tone) },
                 top,
                 bottom,
                 scroll,
                 this@GlassBars,
             )
         )
+
+    override fun Modifier.cut(left: () -> Dp) = drawWithContent {
+        drawContent()
+        val high = 2.dp.toPx()
+        val from = Offset(0f, size.height - high)
+        val to = Offset(0f, size.height)
+        val colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.045f))
+        val strip = scattered(LinearGradientShader(from, to, colors))
+        val share = (left() / 6.dp).coerceIn(0f, 1f)
+        drawRect(strip, from, Size(size.width, high), alpha = share)
+    }
 }
 
 /** The page below one bar in an app of the tone [app]. It is the tone of the glass there. */
@@ -194,10 +208,11 @@ internal class Ground(private val app: Tone) : Tone {
 /**
  * The edges under which a [page] goes out of sight at its bars, which are as high as [top] and
  * [bottom] say. One is there while [scroll] has more of the page on that side. The [bars] are told
- * how bright the page is there.
+ * how bright the page is there. What scrolls on glass has no color of a page. It gets weaker
+ * itself, so that nothing but the glass covers it.
  */
 internal data class Edges(
-    val page: Color,
+    val page: Color?,
     val top: () -> Dp,
     val bottom: () -> Dp,
     val scroll: ScrollableState,
@@ -231,15 +246,27 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
         delegate(
             CacheDrawModifierNode {
                 val layer = obtainGraphicsLayer()
-                val above = edge(now.top() - inside, now.bars.header)
+                val above =
+                    edge(now.top() - if (now.page == null) 0.dp else inside, now.bars.header)
                 val below = edge(now.bottom(), now.bars.tabs)
                 onDrawWithContent {
-                    layer.record { this@onDrawWithContent.drawContent() }
-                    drawLayer(layer)
-                    page = layer
                     val (top, bottom) = shown.value
-                    above(top)
-                    rotate(degrees = 180f) { below(bottom) }
+                    val edges: DrawScope.() -> Unit = {
+                        above(top)
+                        rotate(degrees = 180f) { below(bottom) }
+                    }
+                    val own = now.page == null
+                    layer.compositingStrategy =
+                        if (own && shown.value != Offset.Zero) CompositingStrategy.Offscreen
+                        else CompositingStrategy.Auto
+                    layer.record {
+                        this@onDrawWithContent.drawContent()
+                        if (own) edges()
+                    }
+                    drawLayer(layer)
+                    if (own) return@onDrawWithContent
+                    page = layer
+                    edges()
                 }
             }
         )
@@ -261,7 +288,7 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
     }
 
     override fun onAttach() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || now.page == null) return
         now.bars.header.clear()
         now.bars.tabs.clear()
         val view = requireView()
@@ -271,6 +298,7 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun measure(rests: Boolean) {
         val page = page ?: return
+        val color = now.page ?: return
         // At once, while the page is as it was drawn.
         coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
             val time = SystemClock.uptimeMillis()
@@ -287,8 +315,8 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
                     Rect(0f, 0f, size.width, above).takeIf { top == 1f },
                     Rect(0f, size.height - below, size.width, size.height).takeIf { bottom == 1f },
                 )
-            bars.header.run { hears(now.page, header, rests, slow, if (new) snap() else turns) }
-            bars.tabs.run { hears(now.page, tabs, rests, slow, turns) }
+            bars.header.run { hears(color, header, rests, slow, if (new) snap() else turns) }
+            bars.tabs.run { hears(color, tabs, rests, slow, turns) }
             new = false
         }
     }
@@ -315,7 +343,7 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
     private fun goal(): Offset {
         val scroll = now.scroll
         return Offset(
-            if (scroll.canScrollBackward) 1f else 0f,
+            if (scroll.canScrollBackward && now.top() > 0.dp) 1f else 0f,
             if (scroll.canScrollForward && now.bottom() > 0.dp) 1f else 0f,
         )
     }
@@ -325,10 +353,12 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
         val from = Offset(0f, (line - reach).toPx())
         val to = Offset(0f, (line + reach).toPx())
         return {
-            val color = ground.cover(now.page)
+            val page = now.page
+            val color = if (page == null) Color.Black.copy(alpha = VEIL) else ground.cover(page)
             val colors = mask.map { part -> color.copy(alpha = color.alpha * part) }
             val fade = scattered(LinearGradientShader(from, to, colors))
-            drawRect(fade, size = Size(size.width, to.y), alpha = it)
+            val blend = if (page == null) BlendMode.DstOut else BlendMode.SrcOver
+            drawRect(fade, size = Size(size.width, to.y), alpha = it, blendMode = blend)
         }
     }
 

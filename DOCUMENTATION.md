@@ -10,7 +10,7 @@ This page settles where documentation lives and how it is written. The structure
 | `docs/principles.md`     | The principles and the rules that follow from them                                      |
 | `docs/<owner>.md`        | One page per owner: its contracts and what it offers                                    |
 | `docs/opening.md`        | What opens over a page, as a part of the renderer                                       |
-| `docs/glass_alert.md`    | How a dialog lies, comes and goes, as a part of the glass skin                          |
+| `docs/glass_alert.md`    | How a dialog and a sheet lie, come and go, as a part of the glass skin                  |
 | `docs/glass_buttons.md`  | Title, buttons in the header and over a page, and its edge, as a part of the glass skin |
 | `docs/glass_controls.md` | How a switch and a slider look, as a part of the glass skin                             |
 | `docs/glass_flight.md`   | How a menu comes out of its button, as a part of the glass skin                         |

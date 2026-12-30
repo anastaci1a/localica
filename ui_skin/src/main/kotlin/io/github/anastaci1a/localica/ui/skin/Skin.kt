@@ -5,10 +5,16 @@ import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
@@ -19,9 +25,9 @@ import kotlin.time.Duration
 
 /**
  * How everything looks and moves. A skin gives six basics, and a recipe for every kind follows from
- * them (P2.1). It also says once for the whole app where a [menu], a [sheet], a [dialog] and a
- * [notice] rest, the notice at the bottom. It holds no state and has no composable function (P2.3).
- * See docs/ui_skin.md.
+ * them (P2.1). It also says once for the whole app where a [menu], a [dialog] and a [notice] rest,
+ * the notice at the bottom. It holds no state and has no composable function (P2.3). See
+ * docs/ui_skin.md.
  */
 interface Skin {
     val materials: Materials
@@ -31,7 +37,6 @@ interface Skin {
     val spacing: Spacing
     val motion: Motion
     val menu: Place
-    val sheet: Place.Fixed
     val dialog: Place.Fixed
     val notice: Place.Fixed
 
@@ -65,6 +70,9 @@ interface Skin {
         ) -> Modifier)?
         get() = null
 
+    /** How a sheet lies at the bottom of the [window]. */
+    fun sheet(window: Window): Low = Low(shapes.sheet)
+
     /** What the page and its bars make of each other, for as long as [appearance] stays. */
     fun bars(appearance: Appearance): Bars = Bars(appearance.tone)
 
@@ -93,15 +101,62 @@ open class Bars(tone: Tone) {
     /**
      * Lets the page, which this draws, go out of sight at its bars while it is moved by [scroll].
      * The header reaches as far as [top] says, and the tab bar as [bottom] does, which is zero
-     * without one. The recipe of the page has this [fill]. By default the page stays as it is.
+     * without one. A [page] has this recipe, and by default stays as it is. Without one this is
+     * what scrolls in a thing that opened, below its title and its final actions. That has no
+     * color, so it gets weaker itself.
      */
     open fun Modifier.fade(
-        fill: Shade?,
+        page: Recipe?,
         top: () -> Dp,
         bottom: () -> Dp,
         scroll: ScrollableState,
-    ): Modifier = this
+    ): Modifier =
+        if (page != null) this
+        else
+            graphicsLayer {
+                if (scroll.canScrollBackward || scroll.canScrollForward)
+                    compositingStrategy = CompositingStrategy.Offscreen
+            }
+                .drawWithContent {
+                    drawContent()
+                    if (scroll.canScrollBackward) weaker(top())
+                    if (scroll.canScrollForward) rotate(degrees = 180f) { weaker(bottom()) }
+                }
+
+    /**
+     * Marks where a dialog cuts what this draws, of which so much is [left] below. By default
+     * nothing does.
+     */
+    open fun Modifier.cut(left: () -> Dp): Modifier = this
 }
+
+/** Up to this share of its height a bar weakens what lies below it alike. */
+private const val ALIKE = 0.75f
+
+/** Takes from what is drawn as far as a bar at the top is [high], and less where it ends. */
+private fun DrawScope.weaker(high: Dp) {
+    val end = high.toPx()
+    val much = Color.Black.copy(alpha = 0.9f)
+    val less = Brush.verticalGradient(ALIKE to much, 1f to Color.Transparent, endY = end)
+    drawRect(less, size = size.copy(height = end), blendMode = BlendMode.DstOut)
+}
+
+/**
+ * What a sheet lies in: a window of this [size], the parts of it that the phone needs at its [top]
+ * and its [bottom], and the radius of its round [corner], which is 0 without one.
+ */
+data class Window(val size: DpSize, val top: Dp, val bottom: Dp, val corner: Dp)
+
+/**
+ * How a sheet lies: in this [shape], with a [gap] to the edges of the window, and [most] high. It
+ * [gives] ever less to a finger that pulls it up, and never more than that.
+ */
+class Low(
+    val shape: Shape,
+    val gap: Dp = 0.dp,
+    val most: Dp = Dp.Infinity,
+    val gives: Dp = 0.dp,
+)
 
 /**
  * The surfaces: the page, what floats over it, what has [opened] over it, a submenu, which is
@@ -302,6 +357,9 @@ interface Motion {
 
     /** How something that opens and closes gets and loses its strength on its way. */
     fun <T> fade(): FiniteAnimationSpec<T> = move()
+
+    /** How a sheet goes on by itself. A finger may have let it go [fast]. */
+    fun <T> slide(fast: Boolean): FiniteAnimationSpec<T> = move()
 
     /** How a menu goes behind its submenu when that is [open], and comes back. */
     fun <T> stack(open: Boolean): FiniteAnimationSpec<T> = move()

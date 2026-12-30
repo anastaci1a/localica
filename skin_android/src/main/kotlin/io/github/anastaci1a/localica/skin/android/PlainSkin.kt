@@ -165,7 +165,7 @@ object PlainSkin : Skin {
             control,
             bar = RectangleShape,
             menu = control,
-            sheet = holder,
+            sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), // CornerExtraLargeTop
             dialog = holder,
             submenu = mark(ARROW, turned = LayoutDirection.Rtl),
             back = mark(ARROW, turned = LayoutDirection.Ltr),
@@ -200,7 +200,6 @@ object PlainSkin : Skin {
         )
 
     override val menu = Place.Beside
-    override val sheet = Place.Fixed(BiasAlignment(0f, 0f))
     override val dialog = Place.Fixed(BiasAlignment(0f, 1f))
     override val notice = dialog
 }

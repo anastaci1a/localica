@@ -6,7 +6,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
@@ -38,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -94,7 +94,7 @@ fun Renderer(
         stage(skin, pictures, onEvent) { owner, group, at -> menu = MenuOpen(owner, group, at) }
     val screens = generateSequence(screen) { it.navigation?.inside }.toList()
     val shown = screens.last()
-    val over = stage.over()
+    val over = stage.over(scrolls = { true })
     val (above, top) = List(2) { stage.over() }
     val page = skin.materials.content
     val places = rememberSaveableStateHolder()
@@ -120,7 +120,9 @@ fun Renderer(
     val floor = innermost?.surface ?: page
     Box {
         Box(Modifier.recorded(top.appearance.behind)) {
-            Box(Modifier.recorded(above.appearance.behind)) {
+            // It stands still, and so sees each move of a finger. Compose drops one that nothing
+            // sees, and a sheet and a notice move with the finger: RendererTest.
+            Box(Modifier.recorded(above.appearance.behind).pointerInput(Unit) {}) {
                 Box(read.recorded(over.appearance.behind)) {
                     Noticed(screen.notice, stage, margin, waits = closes != null) { room ->
                         // Compose keeps the scroll place of a screen that is not shown:
@@ -216,7 +218,7 @@ private fun Modifier.paper(
     val recipe = skin.recipe(Kind.Page, Context(screens.last().ground, skin.materials.content))
     val page =
         with(stage.bars) {
-            recorded(behind).fade(recipe.fill, room::calculateTopPadding, bottom, list)
+            recorded(behind).fade(recipe, room::calculateTopPadding, bottom, list)
         }
     return page.surface(recipe, stage.appearance).fillMaxSize()
 }
@@ -260,18 +262,17 @@ private fun Noticed(
     val measured = Modifier.onSizeChanged { tall = with(density) { it.height.toDp() } }
     val slide = remember { Slide() }
     LaunchedEffect(slide.touched, notice == null) {
-        if (!slide.touched) slide.goOn(leaves = notice == null, skin.motion.move())
+        if (slide.touched) return@LaunchedEffect
+        slide.goOn(if (notice == null) slide.away else Offset.Zero, skin.motion.move())
+        slide.by = Offset.Zero
+        slide.away = Offset.Zero
     }
     val sent by rememberUpdatedState { notice?.let { stage.onEvent(Dismissed(it.id)) } }
     val held =
         if (notice == null) measured else measured.slides(slide, skin.spacing.touch) { sent() }
     val over = stage.over(scrolls = { true })
-    // It stands still, and so sees each move of a finger. Compose drops one that nothing sees, and
-    // the notice moves with the finger: RendererTest.
-    Box(Modifier.pointerInput(Unit) {}) {
-        Framed(Modifier.recorded(over.appearance.behind), bar, raised, skin.motion, content)
-        Opening(shown, over, covered = false, held, floor, pull = { slide.by }, inside = Thing)
-    }
+    Framed(Modifier.recorded(over.appearance.behind), bar, raised, skin.motion, content)
+    Opening(shown, over, covered = false, held, floor, pull = { slide.by }, inside = Thing)
     // One that a finger was on has its whole time again.
     if (notice != null && !slide.touched) Timed(notice, stage, waits)
 }
@@ -301,25 +302,6 @@ private fun Timed(notice: Notice, stage: Stage, waits: Boolean) {
             left -= withFrameMillis { it } - from
         }
         hears(Dismissed(notice.id))
-    }
-}
-
-/**
- * Compose brings a focused row into the whole window. This keeps it clear of the bars in [room].
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun clear(room: PaddingValues): BringIntoViewSpec {
-    val density = LocalDensity.current
-    return remember(room, density) {
-        object : BringIntoViewSpec {
-            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) =
-                with(density) {
-                    val top = room.calculateTopPadding().toPx()
-                    val free = containerSize - top - room.calculateBottomPadding().toPx()
-                    super.calculateScrollDistance(offset - top, size, free)
-                }
-        }
     }
 }
 

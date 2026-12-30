@@ -64,7 +64,7 @@ Both bars have one rule, and the band at the bottom is the one at the top turned
 | It is there        | While the page goes on past the bar, so not at its very top or its very end                  | 2.18.17                    |
 | It comes and goes  | On a spring of 0.35 s without a bounce, of 0.2 s under a finger. A new page has it at once   | 2.18.18                    |
 
-The band is two rectangles in the drawing of the page, so it needs no pass. The page is recorded in a layer of its own below them, so that it can be measured without them.
+The band is two rectangles in the drawing of the page, so it needs no pass. In [a sheet](glass_alert.md#a-sheet) it is taken out of the content instead, and its upper line is the lower edge of the title. The page is recorded in a layer of its own below them, so that it can be measured without them.
 
 ### Veil or shade
 

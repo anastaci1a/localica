@@ -162,7 +162,7 @@ These rare faults are known and left:
 
 The color of a slider ends under the middle of its thumb. Over the last 2 percent at each end it goes on to the end of the track. Without a thumb it fills its share.
 
-When a thing answers depends on what could take the finger now: a page, a menu or final actions that are too tall for their room, or a notice, which slides. `Stage.scrolls` says so, and Compose is told the same:
+When a thing answers depends on what could take the finger now: a page, a menu or final actions that are too tall for their room, or a sheet or a notice, which slide. `Stage.scrolls` says so, and Compose is told the same:
 
 | The finger              | Where all fits                                             | Where something can take it                                                                                                                 |
 | ----------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -193,7 +193,7 @@ Every element looks as the [recipe](ui_skin.md#purpose) of its kind says for its
 | Thing                                        | Drawn with                                                                                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | The title in the header                      | `text.title` in `colors.text`, scaled to the size of `text.largeTitle` in its large place. A large title of its own is in `text.largeTitle` |
-| What dims the page under a sheet or a dialog | `materials.veil`                                                                                                                            |
+| What dims the page under a sheet or a dialog | `materials.veil`, below a sheet as strong as that has come                                                                                  |
 
 ## Usage
 

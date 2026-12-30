@@ -18,7 +18,7 @@ Through what waits runs a sine wave of the text's color, from none to 10 % of it
 
 A page waits 0.8 s at most. It then appears from the top at the start side along the diagonals, within 0.3 s.
 
-A sheet, a dialog and a notice hold their buttons `spacing.edge` from the side, and their corners are rounder by as much (P2.9). A menu has a control's corner, for its rows reach its edge. A bar is square.
+A sheet, a dialog and a notice hold their buttons `spacing.edge` from the side, and their corners are rounder by as much (P2.9). A sheet lies at the edges of the window, so only its corners at the top are round. A menu has a control's corner, for its rows reach its edge. A bar is square.
 
 A picture has 8 everywhere, which is `ShapeDefaults.Small`, and no line. In a tile and on what floats, the gap around it is not the same on both sides, so it keeps its own corner there (P2.9). Material 1.4.0 has a square picture in its lists, and 1.5 adds this corner as the expressive one.
 

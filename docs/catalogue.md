@@ -12,24 +12,25 @@ Each item has a picture of its own. They come from 300 files that take turns, an
 
 A few buttons float over the list, and a made-up mini player over both tabs, for judging the [floating surface](skin_glass.md) by eye. One column puts rows below them, and more put pictures there. The plain skin shows its own surface in the same places.
 
-| Try                                                   | What to see                                                                                                                     |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| "Star", the round button over the list                | Its menu flows out of it as one piece of glass, and back into it. A second tap turns it round. The items do nothing             |
-| The eye in the header                                 | The sheet "View" slides up. It holds every plain control but those of the player, and scrolls under its two buttons             |
-| Its controls                                          | A text follows a slider also while it is dragged. Sync is available only while Wi-Fi is on. The page behind stays as it is      |
-| "Apply"                                               | It is off while nothing differs from what is in force. It closes the sheet, and the page changes                                |
-| "Cancel", a tap beside the sheet, Back                | The sheet closes. With changes a dialog asks first, and Back there returns to the sheet                                         |
-| An item                                               | A menu opens beside it, always inside the window                                                                                |
-| "Special" in it                                       | A submenu opens over the menu, and its title leads back                                                                         |
-| "Star" or "Repeat"                                    | A notice says the name. It leaves after four seconds, or later if the phone is set to give more time                            |
-| "More"                                                | A sheet with made-up details of the item                                                                                        |
-| "Delete"                                              | A dialog asks. Then the item is gone until the app is closed, and a notice offers "Undo"                                        |
-| Slide that notice down or to a side, also from "Undo" | It follows the finger, leaves that way, and the item stays gone. After a short slow slide, or up, it is back                    |
-| Rest a finger on it                                   | It waits, and its time starts anew when the finger is gone                                                                      |
-| The page, a tab or a menu while a notice waits        | They answer. The menu lies over the notice, whose time stands still                                                             |
-| The mini player                                       | The sheet "Now playing" opens, with a playback bar and the volume. Nothing plays                                                |
-| A tap beside a sheet while it comes                   | It turns round where it is, with its speed                                                                                      |
-| The largest text in a short window                    | The title and the last buttons stay, and what is between them scrolls. Two buttons lie one on the other if their words are long |
+| Try                                                           | What to see                                                                                                                                                     |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Star", the round button over the list                        | Its menu flows out of it as one piece of glass, and back into it. A second tap turns it round. The items do nothing                                             |
+| The eye in the header                                         | The sheet "View" slides up. It holds every plain control but those of the player, and scrolls under its two buttons                                             |
+| Its controls                                                  | A text follows a slider also while it is dragged. Sync is available only while Wi-Fi is on. The page behind stays as it is                                      |
+| "Apply"                                                       | It is off while nothing differs from what is in force. It closes the sheet, and the page changes                                                                |
+| "Cancel", a tap beside the sheet, Back                        | The sheet closes. With changes a dialog asks first, and Back there returns to the sheet                                                                         |
+| An item                                                       | A menu opens beside it, always inside the window                                                                                                                |
+| "Special" in it                                               | A submenu opens over the menu, and its title leads back                                                                                                         |
+| "Star" or "Repeat"                                            | A notice says the name. It leaves after four seconds, or later if the phone is set to give more time                                                            |
+| "More"                                                        | A sheet with made-up details of the item                                                                                                                        |
+| "Delete"                                                      | A dialog asks. Then the item is gone until the app is closed, and a notice offers "Undo"                                                                        |
+| Slide that notice down or to a side, also from "Undo"         | It follows the finger, leaves that way, and the item stays gone. After a short slow slide, or up, it is back                                                    |
+| Rest a finger on it                                           | It waits, and its time starts anew when the finger is gone                                                                                                      |
+| The page, a tab or a menu while a notice waits                | They answer. The menu lies over the notice, whose time stands still                                                                                             |
+| The mini player                                               | The sheet "Now playing" opens, with a playback bar and the volume. Nothing plays                                                                                |
+| A tap beside a sheet while it comes                           | It turns round where it is, with its speed                                                                                                                      |
+| Slide a sheet down by its title, or by its content at the top | It follows the finger. Let go fast or past half of its height, it closes, else it returns                                                                       |
+| The largest text in a short window                            | The title and the last buttons stay, and what is between them scrolls. In a sheet it fades below them. Two buttons lie one on the other if their words are long |
 
 "Slow pictures" in that sheet makes the app wait before it reads one. The first 150 files then come within the time that the plain skin waits, and the others later. Pictures that are in memory do not come again, so scroll on to see it.
 

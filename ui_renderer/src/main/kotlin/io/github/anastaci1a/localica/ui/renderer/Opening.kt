@@ -1,5 +1,7 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import android.os.Build
+import android.view.RoundedCorner
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -7,8 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -24,12 +28,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
@@ -43,6 +51,8 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.dismiss
@@ -58,11 +68,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Low
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Source
 import io.github.anastaci1a.localica.ui.skin.Way
+import io.github.anastaci1a.localica.ui.skin.Window
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
@@ -72,8 +84,9 @@ import kotlin.math.sqrt
 /**
  * What sets one kind that opens apart: where in the window it rests, and how wide it is at most. If
  * [titled], it shows its title and dims what lies behind. If it [blocks], a tap beside it dismisses
- * it, and it is read as a pane. One that [waits] answers only once it stands. One that [reaches]
- * goes to the edge of the window when it rests at the bottom.
+ * it, and it is read as a pane. One that [waits] answers only once it stands. One that is [low]
+ * slides in as a sheet. What scrolls in one that [cuts] ends at its title and its final actions,
+ * and else goes on below them.
  */
 internal class Manner(
     val place: Place,
@@ -81,7 +94,24 @@ internal class Manner(
     val titled: Boolean = false,
     val blocks: Boolean = true,
     val waits: Boolean = false,
-    val reaches: Boolean = false,
+    val low: Boolean = false,
+    val cuts: Boolean = false,
+)
+
+private val bottom = Place.Fixed(BiasAlignment(0f, 1f))
+
+/**
+ * How a thing lies in its window: in this [shape], as far on its way as [goal] says, [pull]ed from
+ * its place, with what is laid inside its [box], and with the layer of what [dims] the page. For a
+ * sheet it says how [low].
+ */
+internal class Lies(
+    val shape: Shape,
+    val goal: () -> Float,
+    val pull: () -> Offset,
+    val box: Modifier,
+    val dims: Modifier = Modifier,
+    val low: Low? = null,
 )
 
 /**
@@ -117,9 +147,10 @@ internal class Opened(
     val manner =
         when (kind) {
             Kind.Menu -> Manner(if (choice || flies) Place.Over else skin.menu)
-            Kind.Sheet -> Manner(skin.sheet, skin.spacing.sheet, titled = true, reaches = true)
+            Kind.Sheet -> Manner(bottom, skin.spacing.sheet, titled = true, low = true)
             Kind.Notice -> Manner(skin.notice, skin.spacing.notice, blocks = false)
-            else -> Manner(skin.dialog, skin.spacing.dialog, titled = true, waits = true)
+            else ->
+                Manner(skin.dialog, skin.spacing.dialog, titled = true, waits = true, cuts = true)
         }
 
     /** How its title looks, or null for a menu and a notice, which show none. */
@@ -129,12 +160,50 @@ internal class Opened(
     val texts = recipe.parts?.run { copy(title = quiet) }
 
     /**
-     * The room its words keep on every side: the corner of the words is a `spacing.edge` from the
-     * round one, as a button is. Without one radius at the top it is that edge.
+     * How it lies, which for all but a sheet is as [others] do. A sheet that [rests] is there from
+     * the start. A finger can [dismiss] it, and without that it leaves and is [gone].
      */
     @Composable
-    fun room(): Dp {
-        val corner = (recipe.shape as? CornerBasedShape)?.run { topStart.takeIf { it == topEnd } }
+    fun lies(
+        others: Lies,
+        rests: Boolean,
+        dismiss: ((Offset?) -> Unit)?,
+        gone: () -> Unit,
+    ): Lies {
+        if (!manner.low) return others
+        val density = LocalDensity.current
+        val safe = WindowInsets.safeDrawing.asPaddingValues()
+        val insets = LocalView.current.rootWindowInsets
+        val corner =
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) null
+            else insets?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius
+        val window =
+            Window(
+                LocalWindowInfo.current.containerDpSize,
+                safe.calculateTopPadding(),
+                safe.calculateBottomPadding(),
+                with(density) { (corner ?: 0).toDp() },
+            )
+        val low = skin.sheet(window)
+        val sliding = remember(density, skin) { Sliding(density, low, rests) }
+        sliding.Goes(leaves = dismiss == null, skin.motion, gone)
+        val sent by rememberUpdatedState { dismiss?.invoke(null) }
+        val box = with(sliding) { Modifier.led(dismiss != null) { sent() } }
+        val dims = Modifier.graphicsLayer {
+            alpha = sliding.come()
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
+        // It stands at its place from the start, and its slide alone moves it.
+        return Lies(low.shape, { 1f }, sliding::at, box, dims, low)
+    }
+
+    /**
+     * The room its words keep on every side: the corner of the words is a `spacing.edge` from the
+     * round one of its [shape], as a button is. Without one radius at the top it is that edge.
+     */
+    @Composable
+    fun room(shape: Shape): Dp {
+        val corner = (shape as? CornerBasedShape)?.run { topStart.takeIf { it == topEnd } }
         val radius = with(LocalDensity.current) { corner?.toPx(Size.Zero, this)?.toDp() ?: 0.dp }
         val edge = skin.spacing.edge
         return edge + (radius - edge).coerceAtLeast(0.dp) * (1 - 1 / sqrt(2f))
@@ -326,16 +395,23 @@ private fun Modifier.read(opened: Opened, dismiss: ((Offset?) -> Unit)?): Modifi
         }
 
 /**
- * Lays [opened] where it rests. It keeps away from the edges of the safe area, but not from its
- * source when it lies over that.
+ * Lays [opened] where it rests, above the [floor]. It keeps away from the edges of the safe area,
+ * but not from its source when it lies over that. A [low] sheet goes on below that area.
  */
 @Composable
-private fun Modifier.rests(opened: Opened, spot: Ref<Spot>, stage: Stage): Modifier {
+private fun Modifier.rests(
+    opened: Opened,
+    low: Low?,
+    floor: PaddingValues,
+    spot: Ref<Spot>,
+    stage: Stage,
+): Modifier {
     val spacing = opened.skin.spacing
     val density = LocalDensity.current
     val owner = { stage.seen(opened.source) }
     val starts = { from: Float -> opened.start(stage, density, from) }
-    val safe = safeDrawingPadding()
+    val above = fillMaxSize().padding(floor).consumeWindowInsets(floor)
+    val safe = above.safeDrawingPadding()
     val rests =
         when (val place = opened.manner.place) {
             Place.Beside -> {
@@ -344,11 +420,11 @@ private fun Modifier.rests(opened: Opened, spot: Ref<Spot>, stage: Stage): Modif
             }
             Place.Over -> safe.at(spot, over = true, covers = !opened.flies, starts, owner)
             is Place.Fixed -> {
-                val low = opened.manner.reaches && place.spot.verticalBias == 1f
                 val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-                val edge = windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
-                val free = if (low) edge else safe.padding(opened.sides, spacing.edge)
-                free.wrapContentSize(place.spot)
+                val edge = above.windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
+                if (low == null)
+                    safe.padding(opened.sides, spacing.edge).wrapContentSize(place.spot)
+                else edge.wrapContentSize(place.spot).padding(low.gap).heightIn(max = low.most)
             }
         }
     return rests.widthIn(max = opened.manner.width)
@@ -384,69 +460,66 @@ internal fun Opening(
         open = wanted != null
     }
     val opened = wanted ?: kept ?: return
-    val from = opened.source
+    val dismiss = wanted?.let { { at: Offset? -> stage.dismiss(it, at) } }
     val skin = stage.skin
-    val goal = { if (open) 1f else 0f }
-    stage.Fades(from.takeIf { opened.surface.hidesSource }, open)
-    val source = stage.source(from.takeIf { opened.flies })
+    val gone = {
+        kept = null
+        onClosed()
+    }
+    stage.Fades(opened.source.takeIf { opened.surface.hidesSource }, open)
+    val source = stage.source(opened.source.takeIf { opened.flies })
     val closed = remember { Ref<Origin>() }
     val spot = remember(skin.menu) { Ref<Spot>() }
     val density = LocalDensity.current
     val behind = animateFloatAsState(if (covered) 1f else 0f, skin.motion.stack(covered))
+    val others = Lies(opened.recipe.shape, { if (open) 1f else 0f }, pull, modifier)
+    val lies = opened.lies(others, rests = open, dismiss, gone)
     val way =
         Way(
             other = { opened.end(stage, closed, density) },
-            goal = goal,
+            goal = lies.goal,
             edge = opened.edge(),
-            pull = pull,
+            pull = lies.pull,
             covered = { behind.value },
             onRest = {
                 closed.value = null
                 stands = it == 1f
-                if (it == 0f && wanted == null) {
-                    kept = null
-                    onClosed()
-                }
+                if (it == 0f && wanted == null) gone()
             },
             source = source,
         )
-    val dismiss = wanted?.let { { at: Offset? -> stage.dismiss(it, at) } }
     val over = stage.over()
-    Veil(opened.title != null, stage, over, goal, dismiss.takeIf { opened.manner.blocks })
+    Veil(opened.title != null, stage, over, lies, dismiss.takeIf { opened.manner.blocks })
     val box =
         with(opened.surface) {
-            Modifier.fillMaxSize()
-                .padding(floor)
-                .consumeWindowInsets(floor)
-                .rests(opened, spot, stage)
-                .appear(opened.recipe.shape, over.appearance, skin.motion, way)
+            Modifier.rests(opened, lies.low, floor, spot, stage)
+                .appear(lies.shape, over.appearance, skin.motion, way)
         }
     inside(
         opened,
-        stage.copy(room = opened.room(), texts = opened.texts),
-        with(stage) { box.then(modifier).placed(opened.box) }
+        stage.copy(room = opened.room(lies.shape), texts = opened.texts),
+        with(stage) { box.then(lies.box).placed(opened.box) }
             .dead(wanted == null || opened.manner.waits && !stands) {
                 opened.below(stage, source, onAgain, dismiss, at = it)
             }
-            .read(opened, dismiss.takeUnless { covered })
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+            .read(opened, dismiss.takeUnless { covered }),
     )
 }
 
 /**
- * Takes the touches beside a thing: [onTap], or none without that. It [dims] what lies behind, and
- * records the two for what lies [over] them.
+ * Takes the touches beside a thing: [onTap], or none without that. It [dims] what lies behind, as
+ * the thing [lies], and records the two for what lies [over] them.
  */
 @Composable
 private fun Veil(
     dims: Boolean,
     stage: Stage,
     over: Stage,
-    goal: () -> Float,
+    lies: Lies,
     onTap: ((Offset) -> Unit)?,
 ) {
     val tap by rememberUpdatedState(onTap)
-    val way = Way({ null }, goal)
+    val way = Way({ null }, lies.goal)
     val clear =
         Modifier.fillMaxSize().drawWithContent {
             over.appearance.behind.record {
@@ -459,7 +532,9 @@ private fun Veil(
         if (!dims) clear
         else
             with(stage.skin.materials.veil) {
-                clear.appear(RectangleShape, stage.appearance, stage.skin.motion, way)
+                clear
+                    .then(lies.dims)
+                    .appear(RectangleShape, stage.appearance, stage.skin.motion, way)
             }
     // One box for both, so that the veil turns round where it is.
     Box(

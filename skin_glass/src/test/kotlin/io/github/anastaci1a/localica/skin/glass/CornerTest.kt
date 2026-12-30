@@ -20,7 +20,7 @@ class CornerTest {
         for (row in rows) {
             val (width, height, corner) = row
             val rim = Rim(Size(width, height), corner)
-            val seen = floatArrayOf(rim.round(width), rim.round(height))
+            val seen = rim.bends(corner, 1f).drop(2).toFloatArray()
             assertArrayEquals(row.drop(3).toFloatArray(), seen, 0.005f)
         }
     }

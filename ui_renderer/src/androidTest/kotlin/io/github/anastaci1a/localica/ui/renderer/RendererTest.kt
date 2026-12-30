@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
@@ -86,6 +87,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -104,6 +106,7 @@ import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Low
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Place
@@ -112,6 +115,7 @@ import io.github.anastaci1a.localica.ui.skin.Shapes
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.Way
+import io.github.anastaci1a.localica.ui.skin.Window
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Changed
@@ -143,6 +147,7 @@ import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlin.math.withSign
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertArrayEquals
@@ -256,6 +261,9 @@ private class Tagged(val own: Material, val tag: String) : Material by own {
         motion: Motion,
         way: Way,
     ) = with(own) { this@appear.appear(shape, appearance, motion, way) }.testTag(tag)
+
+    override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
+        with(own) { this@rest.rest(shape, fill, appearance) }.testTag(tag)
 }
 
 /**
@@ -300,9 +308,18 @@ open class Shown {
 
     protected var direction by mutableStateOf(LayoutDirection.Ltr)
 
+    /** Also the day is set here, or what a test sees would depend on the phone. */
+    protected var night by mutableStateOf(false)
+
     protected fun show(skin: () -> Skin = { PlainSkin }, screen: () -> Screen) =
         compose.setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+            val phone = Configuration(LocalConfiguration.current)
+            phone.uiMode =
+                if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            CompositionLocalProvider(
+                LocalConfiguration provides phone,
+                LocalLayoutDirection provides direction,
+            ) {
                 Renderer(screen(), skin(), pictures, "Back") { events += it }
             }
         }
@@ -747,19 +764,7 @@ class BarsTest : Shown() {
     /** The colors that the shadow of iOS gives the page 4 and 10 below a lens. */
     @Test
     fun theShadowOfAHeldSwitchHasItsHueAndFollowsIt() {
-        var night by mutableStateOf(Configuration.UI_MODE_NIGHT_NO)
-        compose.setContent {
-            val phone = Configuration(LocalConfiguration.current)
-            phone.uiMode = night
-            CompositionLocalProvider(LocalConfiguration provides phone) {
-                Renderer(
-                    page(Switch(Id("Switch"), "Switch", false)),
-                    GlassSkin,
-                    pictures,
-                    "Back",
-                ) {}
-            }
-        }
+        show({ GlassSkin }) { page(Switch(Id("Switch"), "Switch", false)) }
         val row = compose.onNodeWithText("Switch").fetchSemanticsNode().boundsInRoot
         fun below(): List<Color> {
             nextFrame()
@@ -784,7 +789,7 @@ class BarsTest : Shown() {
                 touch("Switch") { up() }
                 compose.mainClock.autoAdvance = true
                 compose.waitForIdle()
-                night = Configuration.UI_MODE_NIGHT_YES
+                night = true
                 compose.onRoot().captureToImage()
                 all
             }
@@ -1460,13 +1465,8 @@ class RendererTest : Shown() {
         fun list(name: String) = listOf(list(listOf(Switch(Id(name), name, false))))
         val sheet = Sheet(Screen(Id("Sheet"), "Sheet", content = list("On glass")))
         var opens by mutableStateOf<Presentation?>(null)
-        compose.setContent {
-            val light = Configuration(LocalConfiguration.current)
-            light.uiMode = Configuration.UI_MODE_NIGHT_NO
-            CompositionLocalProvider(LocalConfiguration provides light) {
-                val page = Screen(Id("page"), "Page", content = list("On the page"), opens = opens)
-                Renderer(page, GlassSkin, pictures, "Back") {}
-            }
+        show({ GlassSkin }) {
+            Screen(Id("page"), "Page", content = list("On the page"), opens = opens)
         }
         for (name in listOf("On the page", "On glass")) {
             compose.mainClock.autoAdvance = false
@@ -1566,9 +1566,7 @@ class OpensTest : Shown() {
                 copy(opened = Tagged(opened, "thing"), veil = Tagged(veil, "veil"))
             }
 
-        // The other way round, for only a sheet at the bottom reaches the edge of the window.
-        override val sheet = PlainSkin.dialog
-        override val dialog = PlainSkin.sheet
+        override fun sheet(window: Window) = Low(shapes.sheet)
 
         // That of the plain skin reads its own materials, not these.
         override fun recipe(kind: Kind, context: Context) = defaultRecipe(this, kind, context)
@@ -1630,7 +1628,6 @@ class OpensTest : Shown() {
     @Test
     fun withoutASourceAThingComesWholeFromBelow() {
         showOpen()
-        // The sheet rests at the bottom here, and the dialog in the middle.
         for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
             describe(opened(kind))
             val seen =
@@ -1639,7 +1636,8 @@ class OpensTest : Shown() {
                     thing() to bounds("OK")
                 }
             val (rest, ok) = seen.last()
-            assertEquals(skin.spacing.edge.value, (seen.first().first.top - rest.top).value, 3f)
+            val way = if (kind == Kind.Sheet) rest.height else skin.spacing.edge
+            assertEquals(way.value, (seen.first().first.top - rest.top).value, 3f)
             for ((box, words) in seen) {
                 assertEquals((ok.top - rest.top).value, (words.top - box.top).value, 0.1f)
             }
@@ -1759,11 +1757,13 @@ class OpensTest : Shown() {
         var screen by mutableStateOf(Screen(Id("none"), "None"))
         show({ skin }) { screen }
         val square = PlainSkin.shapes.copy(sheet = RectangleShape, dialog = RectangleShape)
-        for ((shapes, room) in listOf(PlainSkin.shapes to 23f, square to 16f)) {
+        for ((shapes, widest) in listOf(PlainSkin.shapes to 23f, square to 16f)) {
             skin = Found(Place.Beside, shapes)
             for ((kind, answers) in
                 listOf(Kind.Sheet, Kind.Dialog, Kind.Notice).map { it to false } +
                     (Kind.Notice to true)) {
+                // The corner of a sheet is 28, and that of the others 40.
+                val room = if (kind == Kind.Sheet) minOf(widest, 19.5f) else widest
                 val name = "H $kind $room $answers".uppercase()
                 val text = ElementList(Id("Text"), texts(0..0))
                 val content = listOf(text, rows(1..2), buttons(listOf("OK")))
@@ -2106,6 +2106,208 @@ class OpensTest : Shown() {
     }
 }
 
+class SheetTest : Shown() {
+    private var open by mutableStateOf<Presentation?>(opened(rows = 40))
+
+    private var skin by mutableStateOf<Skin>(PlainSkin)
+
+    private fun showSheet() {
+        show({ skin }) { Screen(Id("page"), "Page", opens = open) }
+        compose.mainClock.autoAdvance = false
+    }
+
+    private val pane = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
+
+    private fun top() = pane.getUnclippedBoundsInRoot().top.value
+
+    private fun settle() = repeat(90) { nextFrame() }
+
+    /**
+     * Slides a finger on [words] past the slop and then by each of [steps], in dp. The lift is in
+     * the same touch: while a finger holds a list past its end, Android draws its stretch anew in
+     * every frame, and a test that waits for the last one waits forever.
+     */
+    private fun drag(words: String, vararg steps: Int, up: Boolean = false) {
+        val start = slop.roundToInt() * steps.first().sign
+        touch(words) {
+            down(center)
+            for (step in listOf(start) + steps.asList()) move(0, step)
+            if (up) lift()
+        }
+        nextFrame()
+    }
+
+    /** After a stop, so nothing is thrown. */
+    private fun TouchInjectionScope.lift() {
+        advanceEventTime(200)
+        up()
+    }
+
+    /** A finger that has gone moves nothing on. */
+    private fun assertMoves(expected: Int, words: String, vararg steps: Int) {
+        val rest = top()
+        drag(words, *steps, up = true)
+        // The spring starts only with the next frame.
+        assertEquals(words, expected.toFloat(), top() - rest, 2f)
+        settle()
+        assertEquals(rest, top())
+    }
+
+    @Test
+    fun aFingerLeadsTheSheetFromItsEndsAndFromAListAtItsTop() {
+        showSheet()
+        val row = bounds("Row 100").top
+        for (words in listOf("Sheet", "OK", "Row 100")) assertMoves(60, words, 60)
+        // Up again, the list scrolls by what is left when the sheet is back.
+        assertMoves(0, "Row 100", 60, -100)
+        assertEquals(-40f, (bounds("Row 100").top - row).value, 3f)
+        assertMoves(0, "Row 103", 100)
+        assertEquals(row, bounds("Row 100").top)
+        // Too soon after the list has moved it still means the list.
+        drag("Row 103", -60, up = true)
+        drag("Row 103", 90, up = true)
+        assertMoves(0, "Row 103", 60)
+        compose.mainClock.advanceTimeBy(400)
+        assertMoves(60, "Row 103", 60)
+        scrollTo(20)
+        assertMoves(60, "Sheet", 60)
+    }
+
+    @Test
+    fun aShortSheetFollowsAndASliderHasOnlyWhatGoesSideways() {
+        open = opened()
+        showSheet()
+        assertMoves(60, "Slider", 60)
+        val rest = top()
+        touch("Slider") {
+            land()
+            pull(-18)
+            move(0, 60)
+        }
+        nextFrame()
+        assertEquals(rest, top())
+        touch("Slider") { up() }
+        // The first finger leads until it is lifted.
+        drag("Sheet", 40)
+        compose.onRoot().performTouchInput {
+            down(1, center)
+            move(0, 50, finger = 1)
+        }
+        nextFrame()
+        assertEquals(rest + 40, top(), 2f)
+    }
+
+    @Test
+    fun aSheetClosesPastItsHalfAndComesBackIfItIsStillDescribed() {
+        showSheet()
+        val (rest, row) = top() to bounds("Row 101").top
+        val half = (pane.getUnclippedBoundsInRoot().height.value / 2).roundToInt()
+        drag("Sheet", half - 9, up = true)
+        assertEquals(emptyList<Event>(), events.toList())
+        settle()
+        drag("Sheet", half + 9, up = true)
+        assertEquals(listOf(Dismissed(Id("Sheet"))), events.toList())
+        settle()
+        assertEquals(rest, top())
+        touch("Sheet") { swipeDown(centerY, centerY + 90.dp.toPx(), 50) }
+        assertEquals(2, events.size)
+        // A list that is held in a sheet that comes back does not go on.
+        touch("Row 101") { swipeUp(centerY, centerY - 30.dp.toPx(), 40) }
+        settle()
+        assertEquals(rest, top())
+        assertEquals(row, bounds("Row 101").top)
+        // Another in its place is dismissed under its own id.
+        open = opened(rows = 40, name = "Next")
+        settle()
+        drag("Next", half + 9, up = true)
+        assertEquals(Dismissed(Id("Next")), events.last())
+        open = null
+        settle()
+        pane.assertDoesNotExist()
+    }
+
+    @Test
+    fun aSheetIsAtRestFromTheStartOrComesAndIsCaught() {
+        val first = open
+        showSheet()
+        val rest = top()
+        settle()
+        assertEquals(rest, top())
+        open = null
+        settle()
+        open = first
+        repeat(9) { nextFrame() }
+        val before = top()
+        assertTrue(before > rest)
+        touch("Sheet") { down(center) }
+        nextFrame()
+        val held = top()
+        repeat(9) { nextFrame() }
+        assertEquals(held, top())
+        touch("Sheet") { lift() }
+        settle()
+        assertEquals(rest, top())
+    }
+
+    /**
+     * How far from the ink, black or at [night] white, the pixel is that is nearest to it, around
+     * [x] of the window from [top] to [bottom].
+     */
+    private fun PixelMap.pale(top: Dp, bottom: Dp, x: Float): Float {
+        val middle = (width * x).toInt()
+        val ink = if (night) 1f else 0f
+        val high = with(compose.density) { top.roundToPx() until bottom.roundToPx() }
+        return high.minOf { y ->
+            (middle - 4..middle + 4).minOf { abs(this[it, y].luminance() - ink) }
+        }
+    }
+
+    @Test
+    fun whatScrollsFadesBelowTheEndsOfASheetAndIsCutInADialog() {
+        val ink = "\u2588".repeat(4000)
+        val solid = Text(Id("solid"), ink)
+        val content = listOf(ElementList(Id("List"), listOf(solid)), buttons(listOf("No", "Yes")))
+        val shows = Screen(Id("S"), "S", content = content)
+        showSheet()
+        val each = listOf(PlainSkin, GlassSkin).flatMap { listOf(it to false, it to true) }
+        for ((own, dark) in each) for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
+            skin = own
+            night = dark
+            open = if (kind == Kind.Sheet) Sheet(shows) else Dialog(shows)
+            settle()
+            fun seen(x: Float): List<Float> {
+                val title = bounds("S")
+                val (button, box) = bounds("Yes") to pane.getUnclippedBoundsInRoot()
+                val middle = (title.bottom + button.top) / 2
+                val all = compose.onRoot().captureToImage().toPixelMap()
+                return listOf(
+                    all.pale(box.top + 8.dp, title.bottom - 8.dp, x),
+                    all.pale(middle - 9.dp, middle + 9.dp, x),
+                    all.pale(button.top + 8.dp, button.bottom, x),
+                    all.pale(button.top - 60.dp, button.top - 24.dp, x),
+                )
+            }
+            val name = "$own $kind, night: $night"
+            val still = seen(0.5f)
+            // A gap is between the two buttons, and beside the words lies nothing.
+            val beside = seen(0.03f)
+            scrollBy(1000f)
+            settle()
+            val (above, middle, below) = seen(0.5f)
+            if (kind == Kind.Sheet) {
+                assertTrue(name, middle < above && above < still[0])
+                assertTrue(name, middle < below && below < beside[2])
+                assertEquals(name, beside, seen(0.03f))
+            } else assertEquals(name, listOf(still[0], still[2]), listOf(above, below))
+            scrollBy(100_000f)
+            settle()
+            // The last line is clear of the buttons, and as strong as any.
+            val gap = if (kind == Kind.Sheet) beside[2] else still[2]
+            assertEquals(name, listOf(gap, middle), seen(0.5f).drop(2))
+        }
+    }
+}
+
 class GlassMenuTest : Shown() {
     /** The glass skin, but its menus are not [drawn], or are [solid], or grow [alone]. */
     private class Menus(
@@ -2176,26 +2378,14 @@ class GlassMenuTest : Shown() {
     fun aButtonIsBackWhateverChangesWhileItsMenuFlies() {
         var skin by mutableStateOf<Skin>(unseen)
         var screen by mutableStateOf(button)
-        var night by mutableStateOf(Configuration.UI_MODE_NIGHT_NO)
-        compose.setContent {
-            val phone = Configuration(LocalConfiguration.current)
-            phone.uiMode = night
-            CompositionLocalProvider(LocalConfiguration provides phone) {
-                Renderer(screen, skin, pictures, "Back") {}
-            }
-        }
+        show({ skin }) { screen }
         val place = place("Button")
         val before = place.contrast()
         val changes =
             listOf(
                 { screen = Screen(Id("Next"), "Next") } to { screen = button },
                 { skin = PlainSkin } to { skin = unseen },
-                {
-                    night = Configuration.UI_MODE_NIGHT_YES
-                } to
-                    {
-                        night = Configuration.UI_MODE_NIGHT_NO
-                    },
+                { night = true } to { night = false },
                 { touch("More") { click() } } to {},
             )
         for ((at, change) in changes.withIndex()) {
