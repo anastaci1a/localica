@@ -17,7 +17,7 @@ Glass is one [material](ui_skin.md#purpose) for every size and shape. It shows t
 | The bar of the header                                | None, so that its buttons and its [title](glass_buttons.md#the-title) lie over the [edge of the page](glass_buttons.md#the-edge-of-the-page)   |
 | A button that scrolls with its page                  | Flat, in the plain skin's shape, until it is [pressed](glass_presses.md)                                                                       |
 | Rows, tiles and the page                             | Never glass, because they are the content                                                                                                      |
-| The thumb of a switch or a slider on the page        | [Clear glass](glass_controls.md#under-a-finger) while it is held                                                                               |
+| The thumb of a switch or a slider                    | [Clear glass](glass_controls.md#under-a-finger) while it is held                                                                               |
 
 Its six text styles have the [sizes, line heights and weights of iOS](#the-text-styles), in a [font](#the-font) that is like Apple's.
 

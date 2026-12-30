@@ -10,6 +10,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -19,17 +22,22 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
-import androidx.compose.ui.node.LayoutAwareModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.findNearestAncestor
 import androidx.compose.ui.node.requireDensity
+import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import kotlin.math.pow
@@ -106,49 +114,85 @@ private const val ROOMS = 3
 
 private val even = Offset(1f, 1f)
 
+/** What has a lens while it is lifted. The [surface] on which it lies draws that. */
+internal abstract class Lifts : DelegatingNode(), GlobalPositionAwareModifierNode {
+    abstract val appearance: Appearance
+    protected abstract val moves: Held
+    protected var surface: Surface? = null
+    private var at by mutableStateOf(Offset.Zero)
+    private val lens: DrawScope.(DrawScope.() -> Unit) -> Unit = { below ->
+        if (appearance.glassy && moves.lift.value != 0f)
+            translate(at.x, at.y) {
+                draws { translate(-at.x - it.left, -at.y - it.top, below) }
+            }
+    }
+
+    /** Draws the lens over all that lies [below] it. */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    protected abstract fun DrawScope.draws(below: DrawScope.(seen: Rect) -> Unit)
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        surface?.run { at = requireLayoutCoordinates().localPositionOf(coordinates) }
+    }
+
+    override fun onAttach() = join()
+
+    override fun onDetach() {
+        surface?.marks -= lens
+    }
+
+    fun join() {
+        surface = findNearestAncestor(Surface) as Surface?
+        surface?.marks += lens
+    }
+}
+
 /** At rest it draws the thumb and nothing else. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private class Lifted(
     private val source: InteractionSource,
-    thumb: Thumb,
-    appearance: Appearance,
-) : DelegatingNode(), LayoutAwareModifierNode {
-    private val moves = Held(this, thumbFeel) { lies.positionInParent().x }
+    private val thumb: Thumb,
+    override val appearance: Appearance,
+) : Lifts() {
+    override val moves = Held(this, thumbFeel) { requireLayoutCoordinates().positionInParent().x }
     private val up = MutableStateFlow(false)
-    private lateinit var lies: LayoutCoordinates
+    private lateinit var pane: Pane
+    private lateinit var pill: GraphicsLayer
 
     init {
         delegate(
             CacheDrawModifierNode {
-                val lens = Pane(this) { appearance }
-                val pill = obtainGraphicsLayer()
+                pane = Pane(this) { appearance }
+                pill = obtainGraphicsLayer()
                 // So that a layer that fades does not cut the shadow.
                 pill.compositingStrategy = CompositingStrategy.ModulateAlpha
                 onDrawWithContent {
-                    val lift = moves.lift.value
-                    if (lift == 0f) return@onDrawWithContent drawContent()
-                    val grown = if (moves.pace().scaleFactor > 0f) lift else 0f
-                    val large = lerp(size, thumb.large.toSize(), grown)
-                    val box = moves.stretched(Rect(center - large.center, large), size.width)
-                    lens.run {
-                        lens(large.pill(), box, thumb.clear, lift) {
-                            drawRect(systemBackground.at(appearance.tone))
-                            behind(appearance, lies.positionInRoot() + it.topLeft)
-                        }
-                    }
-                    pill.alpha = (1 - lift).coerceIn(0f, 1f)
-                    pill.record { this@onDrawWithContent.drawContent() }
-                    placed(box.topLeft, size.grows(box)) { drawLayer(pill) }
+                    if (moves.lift.value == 0f) drawContent()
+                    else pill.record { this@onDrawWithContent.drawContent() }
                 }
             }
         )
     }
 
-    override fun onPlaced(coordinates: LayoutCoordinates) {
-        lies = coordinates
+    override fun DrawScope.draws(below: DrawScope.(seen: Rect) -> Unit) {
+        val lift = moves.lift.value
+        val size = requireLayoutCoordinates().size.toSize()
+        val grown = if (moves.pace().scaleFactor > 0f) lift else 0f
+        val large = lerp(size, thumb.large.toSize(), grown)
+        val box = moves.stretched(Rect(size.center - large.center, large), size.width)
+        pane.run {
+            lens(large.pill(), box, thumb.clear, lift) {
+                // Beyond the window there is nothing, which would be black.
+                drawRect(systemBackground.at(appearance.tone))
+                below(it)
+            }
+        }
+        pill.alpha = (1 - lift).coerceIn(0f, 1f)
+        placed(box.topLeft, size.grows(box)) { drawLayer(pill) }
     }
 
     override fun onAttach() {
+        super.onAttach()
         coroutineScope.launch {
             var shortest: Job? = null
             source.interactions.collectLatest {

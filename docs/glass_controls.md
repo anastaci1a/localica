@@ -10,7 +10,7 @@ Under a finger the pill grows and turns into a lens of clear glass. The lens ben
 
 A tap on a switch does the same: the thumb crosses as glass and lands as a pill. A switch that anything but a finger changes only slides.
 
-In a sheet, a dialog or a menu the thumb stays a white pill (P2.5, 1.4.14). So it does on a phone that draws no glass, or asks for solid surfaces.
+All of this is the same on every surface, also on the glass of a sheet or a dialog. On a phone that draws no glass, or asks for solid surfaces, the pill stays a pill.
 
 ## The values
 
@@ -107,13 +107,15 @@ A switch has the glass of a slider, each number by its own M. That is a reading 
 
 What differs is the page below that glass, which bends first. The glass then takes it from where its own bend lands. So a held switch looks 18.1 further in at its outline, 2.3 further out at 4 inside, and 1.1 further out near its middle.
 
-What it shows is recorded as far around it as the page bends, also where it is stretched, and the program reads nothing beyond that. If Android cut the picture at the clip, it would be black from there on. So `RendererTest` holds that the lens is never darker than its edge light.
+What it shows is recorded as far around it as the page bends, also where it is stretched, and the program reads nothing beyond that.
+
+If Android cut the picture at the clip, it would be black from there on. So `RendererTest` holds that the lens is never darker than its edge light, on the page and on a sheet.
 
 The outline of a thumb is sharp, and so is its middle. Between them, most of all 4.5 inside, each pixel is the mean of four places around it. They are 1 - d / 10 away, where d is the depth and the length of the inner bend there together.
 
 The four places are our own choice. A softened copy comes a little closer to Apple's blur, but takes another layer in every frame.
 
-At its edge the colors come apart (2.3.22). The lens as it is by then, with the plain page around it, is read seven more times along a shift. Red comes from the one end, green from the middle and blue from the other end.
+At its edge the colors come apart (2.3.22). The lens as it is by then, with the surface around it, is read seven more times along a shift. Red comes from the one end, green from the middle and blue from the other end.
 
 | What                 | Value                                                                                        | Model  |
 | -------------------- | -------------------------------------------------------------------------------------------- | ------ |
@@ -126,7 +128,9 @@ At its edge the colors come apart (2.3.22). The lens as it is by then, with the 
 
 Red and blue so lie 4.5 apart at the top of a thumb and 8.4 at that of the mark. A stretch draws all of this along as a scale, so nothing jumps. That is our own choice too (G86).
 
-The renderer records the track alone in a layer, as commands and not as a picture. The lens of a thumb sees that layer on the plain color of the page. So the page is recorded once as before, and no glass sees itself. At rest the lens draws nothing.
+The surface on which a control lies draws its lens, last of all. So the lens shows the finished surface: its glass, its lights, the row and the track. No glass sees itself, and neither the row nor the surface cuts the lens.
+
+For that the surface is drawn once more, only as far as the lens and as commands, not as a picture. It leaves the thumb out, which fades above the lens. Nothing is drawn twice at rest.
 
 ## What is open
 
@@ -162,4 +166,3 @@ These depart from iOS. The first three hold in every skin, by decision of the ow
 - The stretch is measured without the lens's own shift, which would change it by less than 0.01 (2.10.6).
 - Compose counts a spring in whole milliseconds. So after a tap at three times the time the mark gets 0.94 wide, not 0.92.
 - A finger that lifts at the edge of the window chooses a tab, where Apple's may be on its way home (2.10.10).
-- The lens of a thumb sees neither the words of the row nor the color of a row that is pressed.

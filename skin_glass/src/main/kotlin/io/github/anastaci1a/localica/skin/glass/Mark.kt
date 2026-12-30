@@ -17,11 +17,8 @@ import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.findNearestAncestor
 import androidx.compose.ui.node.requireDensity
-import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import kotlin.math.abs
@@ -77,16 +74,12 @@ internal data class Mark(
 internal class Marked(
     var goal: () -> Rect?,
     var held: () -> Boolean,
-    var appearance: Appearance,
-) : DelegatingNode() {
-    private var bar: Press? = null
+    override var appearance: Appearance,
+) : Lifts() {
     private val place by lazy { Animatable(goal()?.left ?: 0f) }
-    private val moves = Held(this, feel) { place.value }
+    override val moves = Held(this, feel) { place.value }
     private lateinit var words: GraphicsLayer
     private lateinit var pane: Pane
-    private val lens: DrawScope.(DrawScope.() -> Unit) -> Unit = {
-        if (appearance.glassy) draws(it)
-    }
 
     init {
         delegate(
@@ -125,40 +118,32 @@ internal class Marked(
     private fun DrawScope.large(goal: Rect) =
         Rect(Offset(place.value, goal.top), goal.size).inflate(wider.toPx() * moves.lift.value)
 
-    /** Draws the lens over the [bar], which [below] draws, with the words of the tabs in it. */
+    /** The words of the tabs lie in the lens. */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun DrawScope.draws(below: DrawScope.() -> Unit) {
+    override fun DrawScope.draws(below: DrawScope.(seen: Rect) -> Unit) {
         val lift = moves.lift.value
-        val goal = goal()
-        val bar = bar
-        if (lift == 0f || goal == null || bar == null) return
-        val large = large(goal)
+        val large = large(goal() ?: return)
         val box = moves.stretched(large)
         val grows = moves.stretch.value * (1 + WORDS * lift)
-        val (x, y) = bar.requireLayoutCoordinates().localPositionOf(requireLayoutCoordinates())
-        translate(x, y) {
-            pane.run {
-                lens(large.size.pill(), box, overBar, lift) { seen ->
-                    placed(box.center - seen.topLeft + Offset(0f, seen.height), grows) {
-                        translate(-large.center.x, -large.center.y) { drawLayer(words) }
-                    }
-                    drawRect(
-                        iosColors.accent.at(appearance.tone),
-                        blendMode = BlendMode.SrcIn,
-                    )
-                    clipRect(bottom = seen.height) {
-                        translate(-x - seen.left, -y - seen.top, below)
-                    }
+        pane.run {
+            lens(large.size.pill(), box, overBar, lift) { seen ->
+                placed(box.center - seen.topLeft + Offset(0f, seen.height), grows) {
+                    translate(-large.center.x, -large.center.y) { drawLayer(words) }
                 }
+                drawRect(
+                    iosColors.accent.at(appearance.tone),
+                    blendMode = BlendMode.SrcIn,
+                )
+                clipRect(bottom = seen.height) { below(seen) }
             }
         }
     }
 
     override fun onAttach() {
-        join()
+        super.onAttach()
         coroutineScope.launch {
             // Only a finger lifts it, and it stays so until it is near its tab.
-            snapshotFlow { (held() || moves.lift.targetValue == 1f && isFar()) && bar != null }
+            snapshotFlow { (held() || moves.lift.targetValue == 1f && isFar()) && surface != null }
                 .collectLatest(moves::hold)
         }
         coroutineScope.launch {
@@ -176,16 +161,6 @@ internal class Marked(
         goal().let {
             it != null && abs(place.value - it.left) >= near.value * requireDensity().density
         }
-
-    override fun onDetach() {
-        bar?.marks -= lens
-    }
-
-    /** Lets the glass below it draw the lens. */
-    fun join() {
-        bar = findNearestAncestor(Press) as Press?
-        bar?.marks += lens
-    }
 }
 
 // Skia draws the upper and the lower corners apart. If they had half the height, rounding could let

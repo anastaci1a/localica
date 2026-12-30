@@ -125,17 +125,12 @@ internal fun Stage.over(): Stage {
 internal fun Stage.at(tone: Tone): Stage =
     remember(this, tone) { copy(appearance = appearance.copy(tone = tone)) }
 
-/**
- * Keeps in [layer] all that this draws, and its place in the window. What lies [inside] a list is
- * moved without being drawn again, so it is drawn beside the layer, which has a place of its own.
- */
-internal fun Modifier.recorded(layer: GraphicsLayer, inside: Boolean = false): Modifier =
-    onGloballyPositioned {
-        layer.topLeft = it.positionInRoot().round()
-    }
+/** Keeps in [layer] all that this draws, and its place in the window. */
+internal fun Modifier.recorded(layer: GraphicsLayer): Modifier = onGloballyPositioned {
+    layer.topLeft = it.positionInRoot().round()
+}
     .drawWithContent {
         layer.record { this@drawWithContent.drawContent() }
-        if (inside) return@drawWithContent drawContent()
         val (x, y) = layer.topLeft
         translate(-x.toFloat(), -y.toFloat()) { drawLayer(layer) }
     }

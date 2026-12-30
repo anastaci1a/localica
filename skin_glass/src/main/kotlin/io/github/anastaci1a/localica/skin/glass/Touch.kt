@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -194,18 +195,23 @@ internal data class Finger(
     }
 }
 
+/** What draws the [marks] of what lies on it above all of that. */
+internal open class Surface : DelegatingNode(), TraversableNode {
+    override val traverseKey = Surface
+
+    /** Each is given what draws the surface below it. */
+    val marks = mutableStateSetOf<DrawScope.(DrawScope.() -> Unit) -> Unit>()
+
+    companion object
+}
+
 /**
  * What a finger has done to the glass: how far each edge of its [box] is from rest, in pixels, the
  * strength of the [broad] light, and the [lights] around this finger and the ones before it. It
  * also [arrives] once at its size at rest, when its [goal] is first 1, and never goes back. The
  * node holds it, so the skin holds nothing (P2.3).
  */
-internal class Press(var answer: (Size) -> Answer, var goal: () -> Float) :
-    DelegatingNode(), TraversableNode {
-    override val traverseKey = Press
-
-    /** What the glass draws above its lights. Each is given what draws the glass below it. */
-    val marks = mutableSetOf<DrawScope.(DrawScope.() -> Unit) -> Unit>()
+internal class Press(var answer: (Size) -> Answer, var goal: () -> Float) : Surface() {
     val box = Animatable(Rect.Zero, Rect.VectorConverter)
     val broad = Animatable(0f)
     val lights = mutableStateListOf<Light>()
@@ -266,8 +272,6 @@ internal class Press(var answer: (Size) -> Answer, var goal: () -> Float) :
         launch { light.strength.animateTo(strength, leaves) }
         launch { light.scale.animateTo(scale, leaves) }
     }
-
-    companion object
 }
 
 /**

@@ -1230,50 +1230,38 @@ class RendererTest : Shown() {
 
     /** What a lens takes from outside its picture is black. */
     @Test
-    fun theLensOfASwitchShowsNoEdgeAndItsRowOnGlassKeepsItsColor() {
-        var shown by mutableStateOf(page(Switch(Id("Switch"), "Switch", false)))
+    fun aSwitchIsALensWithoutAnEdgeOfItsPictureOnThePageAndOnGlass() {
+        fun list(name: String) = listOf(list(listOf(Switch(Id(name), name, false))))
+        val sheet = Sheet(Screen(Id("Sheet"), "Sheet", content = list("On glass")))
+        var opens by mutableStateOf<Presentation?>(null)
         compose.setContent {
             val light = Configuration(LocalConfiguration.current)
             light.uiMode = Configuration.UI_MODE_NIGHT_NO
             CompositionLocalProvider(LocalConfiguration provides light) {
-                Renderer(shown, GlassSkin, pictures, "Back") {}
+                val page = Screen(Id("page"), "Page", content = list("On the page"), opens = opens)
+                Renderer(page, GlassSkin, pictures, "Back") {}
             }
         }
-        compose.mainClock.autoAdvance = false
-        touch("Switch") {
-            land()
-            up()
-        }
-        val darkest =
-            List(40) {
-                nextFrame()
-                val row = compose.onNodeWithText("Switch").captureToImage()
-                val end = row.width / 4
-                row.toPixelMap(row.width - end, width = end).buffer.minOf { Color(it).green }
-            }
-        // By computation the edge light over the track is the darkest, with 0.4. A picture that
-        // Android cuts at the lens gives 0.22.
-        assertTrue("$darkest", darkest.all { it > 0.35f })
-        val switch = list(listOf(Switch(Id("On glass"), "On glass", false)))
-        val sheet = Sheet(Screen(Id("sheet"), "Sheet", content = listOf(switch)))
-        shown = Screen(Id("page"), "Page", opens = sheet)
-        fun beside(act: TouchInjectionScope.() -> Unit): Float {
+        for (name in listOf("On the page", "On glass")) {
+            compose.mainClock.autoAdvance = false
+            touch(name) { down(centerRight - Offset(40.dp.toPx(), 0f)) }
+            val darkest =
+                List(40) {
+                    if (it == 20) touch(name) { up() }
+                    nextFrame()
+                    val row = compose.onNodeWithText(name).captureToImage()
+                    val end = row.width / 4
+                    row.toPixelMap(row.width - end, width = end).buffer.minOf { Color(it).green }
+                }
+            // By computation the edge light over the track is the darkest, with 0.4. A picture that
+            // Android cuts at the lens gives 0.22, and the track without a lens 0.7.
+            assertTrue("$name $darkest", darkest.all { it > 0.35f })
+            assertTrue("$name $darkest", darkest.any { it < 0.65f })
+            compose.mainClock.autoAdvance = true
+            opens = sheet
+            // Without a finger the lens comes to rest.
             compose.waitForIdle()
-            compose.mainClock.advanceTimeBy(1_000)
-            touch("On glass", act)
-            compose.waitForIdle()
-            compose.mainClock.advanceTimeBy(1_000)
-            val row = compose.onNodeWithText("On glass").captureToImage()
-            return row.toPixelMap()[row.width * 2 / 3, row.height / 2].green
         }
-        val rest = beside {}
-        val held = beside { down(centerRight - Offset(56.dp.toPx(), 0f)) }
-        val words = beside {
-            up()
-            down(center)
-        }
-        // The light of the glass may add to it.
-        assertTrue("$rest $held $words", minOf(held, words) > rest - 0.01f)
     }
 
     @Test

@@ -117,18 +117,14 @@ private fun Parts(
     val skin = stage.skin
     val spacing = skin.spacing
     val thumb = skin.recipe(if (slides) Kind.SliderThumb else Kind.SwitchThumb, context)
-    // It may become glass, but only on the page (P2.5).
-    val lens = thumb.material.takeIf { context.surface == skin.materials.content }
-    val over = stage.over().appearance
-    val below = if (lens == null) Modifier else Modifier.recorded(over.behind, inside = true)
-    if (slides) Line(place, context, stage, below)
+    if (slides) Line(place, context, stage)
     else {
         val track =
             skin.recipe(Kind.SwitchTrack, context).eased(stage, skin.motion.track(context.selected))
-        Box(Modifier.requiredSize(spacing.switch).then(below).surface(track, stage.appearance))
+        Box(Modifier.requiredSize(spacing.switch).surface(track, stage.appearance))
     }
     Box(
-        Modifier.indication(source, lens?.touch(over))
+        Modifier.indication(source, thumb.material?.touch(stage.appearance))
             .surface(thumb.eased(stage), stage.appearance)
             .size(spacing.thumb)
     )
@@ -136,7 +132,7 @@ private fun Parts(
 
 /** The track of a slider. It crops the piece that is filled up to [place]. */
 @Composable
-private fun Line(place: Float, context: Context, stage: Stage, modifier: Modifier) {
+private fun Line(place: Float, context: Context, stage: Stage) {
     val spacing = stage.skin.spacing
     val track = stage.skin.recipe(Kind.SliderTrack, context)
     val filled = stage.skin.recipe(Kind.SliderTrack, context.copy(selected = true))
@@ -145,7 +141,6 @@ private fun Line(place: Float, context: Context, stage: Stage, modifier: Modifie
     Box(
         Modifier.padding(horizontal = spacing.ends)
             .height(if (context.sort == Sort.Progress) spacing.line else spacing.track)
-            .then(modifier)
             .surface(track, stage.appearance)
             .fillMaxWidth()
     ) {

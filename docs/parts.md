@@ -53,4 +53,4 @@ In the stage the values, the places and the icons are private, and one function 
 | Alert   | `Alert.kt`     | Says how an alert lies, comes and goes, and what dims the page below it                  | Touch                                                         |
 | Skin    | `GlassSkin.kt` | Says which piece is where, and how far it goes                                           | Alert, Corner, Edge, Glass, Lens, Mark, Presses, Title, Touch |
 
-What a part below draws on the glass it adds to `Press.marks` as a function.
+What a part below draws on a surface, above all that lies on it, it adds to `Surface.marks` as a function.

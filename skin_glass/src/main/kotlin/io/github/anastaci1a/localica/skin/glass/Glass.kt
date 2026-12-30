@@ -138,8 +138,7 @@ private fun blur(density: Float, grown: Float): Float {
  * [Pane].
  *
  * The glass and what lies on it are drawn as large as the [press] has made them. Only while that
- * has lights, both go into one more layer, which a second program lights. The lens of a [Mark] lies
- * above them.
+ * has lights, both go into one more layer, which a second program lights. Its marks lie above them.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun Modifier.glass(

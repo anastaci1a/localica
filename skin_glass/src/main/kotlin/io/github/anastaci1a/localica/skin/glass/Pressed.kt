@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -86,12 +87,33 @@ internal val menuRow =
     )
 internal val onGlass = Pressed(goes = tween(durationMillis = 470), light = 0.75f)
 
-/** The surface of the page, on which a thing answers as [pressed] says. */
+/** A flat surface, on which a thing answers as [pressed] says. */
 internal open class Flat(private val pressed: Pressed) : Material by PlainSkin.materials.content {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         with(PlainSkin.materials.content) { rest(shape, fill ?: systemBackground, appearance) }
 
     override fun touch(appearance: Appearance): Indication = Presses(pressed, appearance.tone)
+}
+
+/** The surface of the page. */
+internal object Paper : Flat(row) {
+    override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
+        with(PlainSkin.materials.content) {
+            then(Marks).rest(shape, fill ?: systemBackground, appearance)
+        }
+}
+
+private data object Marks : ModifierNodeElement<MarksNode>() {
+    override fun create() = MarksNode()
+
+    override fun update(node: MarksNode) = Unit
+}
+
+private class MarksNode : Surface(), DrawModifierNode {
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        for (mark in marks) mark { this@draw.drawContent() }
+    }
 }
 
 // A fill of which the page shows a quarter, or that is mixed with white.

@@ -223,7 +223,7 @@ private fun control(kind: Kind, context: Context): Recipe {
 object GlassSkin : Skin by Plain {
     override val materials =
         PlainSkin.materials.copy(
-            content = Flat(row),
+            content = Paper,
             floating = Floating,
             opened = Glass(::swells),
             veil = Alert { Dark },
