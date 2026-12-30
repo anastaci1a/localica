@@ -97,7 +97,7 @@ private fun MutableList<String>.areas(each: Screen) {
         "The screen $name has columns in more than a single list.",
     )
     rule(
-        each.navigation == null || (each.header + each.content + each.floats).isEmpty(),
-        "The screen $name has a header, content or what floats beside the screen inside it.",
+        each.navigation == null || (each.header + each.content).isEmpty(),
+        "The screen $name has a header or content beside the screen inside it.",
     )
 }

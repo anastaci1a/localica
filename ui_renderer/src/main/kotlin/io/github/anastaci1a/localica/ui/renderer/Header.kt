@@ -55,6 +55,7 @@ import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.Way
+import io.github.anastaci1a.localica.ui.spec.PageGroup
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 import kotlin.math.roundToInt
@@ -222,38 +223,49 @@ internal fun Spacing.margin(screens: List<Screen>): Dp {
     return bottom(if (alone) floats.height else tabs.least.height + tabs.inset * 2)
 }
 
-/**
- * What rests at the bottom of the last of [screens], with this [margin]: the groups that float over
- * its page, and below them the tab bar around it, which gets its height first and tells it to
- * [tabs]. A list shows no title.
- */
+/** The [groups] of one screen that float, side by side. A list shows no title. */
 @Composable
-internal fun Floats(screens: List<Screen>, stage: Stage, margin: Dp, tabs: MutableState<Dp>) {
+private fun Beside(groups: List<PageGroup>, stage: Stage) {
     val skin = stage.skin
     val page = skin.materials.content
     val recipe = skin.recipe(Kind.Float, Context(GroupKind.List, page))
     val surface = recipe.material ?: page
-    val floats = screens.last().floats
     val buttons = skin.spacing.floats
-    val bar = skin.spacing.tabs
-    val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     val gap = Arrangement.spacedBy(buttons.apart)
     val inside = stage.at(room = skin.spacing.edge)
-    Column {
-        val room = Modifier.weight(1f, fill = false).windowInsetsPadding(sides)
-        FlowRow(room.padding(horizontal = margin), gap, gap) {
-            for (group in floats) {
-                key(group.id) {
-                    if (group is Toolbar) Pieces(group, page, buttons, stage)
-                    else {
-                        // The page gets no touch through it (P6.5).
-                        Column(Modifier.surface(recipe, stage.appearance).pointerInput(Unit) {}) {
-                            for (at in group.elements.indices) {
-                                ElementView(group, at, Context(GroupKind.List, surface), inside)
-                            }
+    FlowRow(Modifier, gap, gap) {
+        for (group in groups) {
+            key(group.id) {
+                if (group is Toolbar) Pieces(group, page, buttons, stage)
+                else {
+                    // The page gets no touch through it (P6.5).
+                    Column(Modifier.surface(recipe, stage.appearance).pointerInput(Unit) {}) {
+                        for (at in group.elements.indices) {
+                            ElementView(group, at, Context(GroupKind.List, surface), inside)
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * What rests at the bottom of [screens], with this [margin]: what floats, that of the outermost
+ * lowest, and below it the tab bar, which gets its height first and tells it to [tabs].
+ */
+@Composable
+internal fun Floats(screens: List<Screen>, stage: Stage, margin: Dp, tabs: MutableState<Dp>) {
+    val skin = stage.skin
+    val bar = skin.spacing.tabs
+    val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+    Column {
+        val room = Modifier.weight(1f, fill = false).windowInsetsPadding(sides)
+        val gap = Arrangement.spacedBy(skin.spacing.floats.apart)
+        Column(room.padding(horizontal = margin), gap) {
+            // On lines of its own, what floats on every tab keeps its place.
+            for (screen in screens.asReversed()) {
+                if (screen.floats.isNotEmpty()) Beside(screen.floats, stage)
             }
         }
         val below =
@@ -262,7 +274,7 @@ internal fun Floats(screens: List<Screen>, stage: Stage, margin: Dp, tabs: Mutab
                 screens.size == 1 -> 0.dp
                 else -> skin.spacing.gap
             }
-        if (floats.isNotEmpty()) Spacer(Modifier.height(below))
+        if (screens.any { it.floats.isNotEmpty() }) Spacer(Modifier.height(below))
         val density = LocalDensity.current
         val measured = Modifier.onSizeChanged { tabs.value = with(density) { it.height.toDp() } }
         Box(measured.fillMaxWidth(), propagateMinConstraints = true) {
@@ -270,7 +282,12 @@ internal fun Floats(screens: List<Screen>, stage: Stage, margin: Dp, tabs: Mutab
             Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, own, Modifier) { floor ->
                 // Without the text size of the phone.
                 CompositionLocalProvider(LocalDensity provides Density(density.density)) {
-                    Column { screens.forEach { it.navigation?.let { Strip(it, floor, own) } } }
+                    Column {
+                        for (screen in screens) {
+                            val attached = screen.floats.any { it !is Toolbar }
+                            screen.navigation?.let { Strip(it, floor, own, attached) }
+                        }
+                    }
                 }
             }
         }

@@ -48,17 +48,18 @@ class MenuTest {
     }
 
     @Test
-    fun aMenuIsKeptOnlyWhileItsOwnerIsOnTheInnermostScreen() {
+    fun aMenuIsKeptOnlyWhileNothingCoversItsOwner() {
         fun MenuOpen.on(vararg rows: Element): MenuOpen? {
             val list = ElementList(group, rows.asList())
-            return under(Screen(Id("page"), "Page", content = listOf(list)), emptyMap())
+            val tabs = Screen(Id("tabs"), "Tabs", floats = listOf(list))
+            return under(listOf(tabs, Screen(Id("page"), "Page")), emptyMap())
         }
         val changed = owner.copy(menu = listOf(item("copy")))
         assertEquals(inMore, inMore.on(owner))
         assertEquals(open.copy(owner = changed), inMore.on(changed))
         assertEquals(open.copy(place = 2), open.on(item("one"), item("two"), owner))
         // The owner is on the page, and a dialog is described over it.
-        assertNull(open.under(Screen(Id("dialog"), "Dialog"), emptyMap()))
+        assertNull(open.under(listOf(Screen(Id("dialog"), "Dialog")), emptyMap()))
         for (other in listOf(item("one", item("copy")), item("owner"), Text(owner.id, "Owner"))) {
             assertNull(open.on(other))
         }

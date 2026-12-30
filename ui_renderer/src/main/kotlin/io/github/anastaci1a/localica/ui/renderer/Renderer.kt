@@ -95,7 +95,7 @@ fun Renderer(
     val small = (sheet?.shows ?: shown).opens as? Dialog
     val dialog = small?.let { Opened(Kind.Dialog, it.shows, sheet?.surface ?: page, skin) }
     val innermost = dialog ?: sheet
-    val open = menu?.under(innermost?.shows ?: shown, stage.live)
+    val open = menu?.under(innermost?.let { listOf(it.shows) } ?: screens, stage.live)
     SideEffect { menu = open }
     val closes =
         if (open != null) ({ menu = menu?.up() })

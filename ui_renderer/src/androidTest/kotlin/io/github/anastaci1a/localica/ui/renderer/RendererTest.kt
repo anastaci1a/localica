@@ -170,9 +170,11 @@ private fun tabs(
     chosen: String,
     inside: Screen,
     names: List<String> = listOf("One", "The second tab"),
+    floats: List<PageGroup> = emptyList(),
 ): Screen {
     val picks = names.map { Pick(Id(it), it, it == chosen) }
-    return Screen(Id("tabs"), "Tabs", navigation = TabBar(Id("TabBar"), picks, inside))
+    val bar = TabBar(Id("TabBar"), picks, inside)
+    return Screen(Id("tabs"), "Tabs", navigation = bar, floats = floats)
 }
 
 private val slider = Slider(Id("Slider"), "Slider", 0.5f, Sort.Level)
@@ -305,22 +307,30 @@ open class Shown {
 
 class BarsTest : Shown() {
     @Test
-    fun aTabKeepsItsPlaceAndEndsAboveWhatFloatsAsWideAsTheBar() {
+    fun aTabKeepsItsPlaceAndEndsAboveWhatFloatsOnEachAsWideAsTheBar() {
         var skin by mutableStateOf<Skin>(PlainSkin)
         val names = listOf("One", "The second tab", "Three", "Four")
         show({ skin }) {
             val chosen = events.lastOrNull()?.source?.value ?: "One"
             val floats = listOf(ElementList(Id("Floats"), listOf(action("A row that floats"))))
+            val loose = if (chosen == "One") listOf(buttons(listOf("Loose"))) else emptyList()
             val page = listOf(rows(0..99))
-            val inside = Screen(Id("in $chosen"), "In $chosen", content = page, floats = floats)
-            tabs(chosen, inside, names)
+            val inside = Screen(Id("in $chosen"), "In $chosen", content = page, floats = loose)
+            tabs(chosen, inside, names, floats)
         }
+        fun player() =
+            compose.onNodeWithText("A row that floats").run {
+                fetchSemanticsNode().id to getUnclippedBoundsInRoot()
+            }
         scrollTo(60)
-        val before = bounds("Row 60")
+        val before = bounds("Row 60") to player()
         compose.onNodeWithText("The second tab").performClick()
         compose.onAllNodesWithText("In The second tab").assertCountEquals(1)
+        assertEquals(before.second, player())
+        scrollTo(101)
+        assertTrue(bounds("Row 99").bottom <= bounds("A row that floats").top)
         compose.onNodeWithText("One").performClick()
-        assertEquals(before, bounds("Row 60"))
+        assertEquals(before, bounds("Row 60") to player())
         for (own in listOf(PlainSkin, GlassSkin)) {
             skin =
                 object : Skin by own {
@@ -332,7 +342,8 @@ class BarsTest : Shown() {
             val inset = own.spacing.tabs.inset
             val window = compose.onRoot().getUnclippedBoundsInRoot()
             assertEquals(window.width.value / 10, row.left.value, 1f)
-            assertTrue(row.bottom <= floats.top)
+            val loose = bounds("Loose")
+            assertTrue(row.bottom <= loose.top && loose.bottom <= floats.top)
             assertTrue(floats.bottom <= first.top)
             assertEquals((first.left - inset).value, floats.left.value, 1f)
             assertEquals((last.right + inset).value, floats.right.value, 1f)
@@ -352,9 +363,10 @@ class BarsTest : Shown() {
         var count by mutableStateOf(3)
         var floats by mutableStateOf(emptyList<PageGroup>())
         compose.setContent {
-            val inside = Screen(Id("page"), "Page", content = listOf(rows(0..99)), floats = floats)
+            val own = listOf(ElementList(Id("Own"), listOf(action("Only on this tab"))))
+            val inside = Screen(Id("page"), "Page", content = listOf(rows(0..99)), floats = own)
             Box(Modifier.requiredWidth(402.dp)) {
-                val shown = tabs("Tab 0", inside, List(count) { "Tab $it" })
+                val shown = tabs("Tab 0", inside, List(count) { "Tab $it" }, floats)
                 Renderer(shown, skin, pictures, "Back") {}
             }
         }

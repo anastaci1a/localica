@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 43163
+budget = 43273
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -23,9 +23,9 @@ config = []
 deps = ["skin_android", "skin_glass", "ui_renderer", "ui_spec"]
 public = []
 uses = ["name:PlainSkin", "name:GlassSkin", "name:Pictures", "name:Renderer", "name:Action", "name:Changed", "name:Choice", "name:Chosen", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Icon", "name:Id", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Presentation", "name:Role", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar", "name:problems"]
-budget = 3653
+budget = 3660
 page = "docs/catalogue.md"
-stamp = "1527601c04374d9330adc98797489ff3c63a5ca6b8c4d0674278662812fc62a1"
+stamp = "06570a3c49a5670dd6ce16e86ccd504d6ef09676b33da66739338cddeda1acf9"
 
 [components.ui_spec]
 role = "ui-spec"
@@ -40,7 +40,7 @@ public = ["name:Action", "name:Changed", "name:Choice", "name:Chosen", "name:Dia
 uses = []
 budget = 2071
 page = "docs/ui_spec.md"
-stamp = "911c5a2ea2f1d064f9c429d9756b67c53003c154a8c73c463dc6ed7ae340ef26"
+stamp = "fbc217569059405248ecec215b5d1200e9d57bd4f855045bcb01067792682d2b"
 
 [components.ui_skin]
 role = "ui-skin"
@@ -55,7 +55,7 @@ public = ["name:Appearance", "name:Bars", "name:Buttons", "name:Colors", "name:C
 uses = ["name:Role", "name:Sort"]
 budget = 2667
 page = "docs/ui_skin.md"
-stamp = "bbfaf6bdf4c8cf892f080c3800046a855bc351b62dc8bae2dd9a4502eb2e0a67"
+stamp = "bb093c6a63cd2e9e906ce2b29712dcc3578a8039b6bbd9add2254964fb81c8e7"
 
 [components.skin_android]
 role = "skin-android"
@@ -99,7 +99,7 @@ names = ["Pictures", "Renderer"]
 deps = ["skin_android", "skin_glass", "ui_skin", "ui_spec"]
 public = ["name:Pictures", "name:Renderer"]
 uses = ["name:PlainSkin", "name:GlassSkin", "name:Appearance", "name:Bars", "name:Buttons", "name:Context", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Material", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Skin", "name:Tone", "name:Way", "name:defaultRecipe", "name:Action", "name:Changed", "name:Choice", "name:Chosen", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Group", "name:Icon", "name:Id", "name:Image", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Presentation", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar"]
-budget = 24227
+budget = 24360
 testexcess = 274
 page = "docs/ui_renderer.md"
-stamp = "6a513bd9db68a2941cabb28429429a47e45ab300815fa8ae2340c496290893c1"
+stamp = "d9bb072b427914e4f9597dcc0c2cb344e79dc64e1ba35374f6b7d32b5f84cdef"

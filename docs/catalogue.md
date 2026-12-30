@@ -6,11 +6,11 @@ The demo app, shown on the phone as Localica Catalogue. It installs beside the o
 
 The catalogue is where the UI system is held and judged. Its screens are described in `Catalogue.kt`, `Opens.kt` and `Settings.kt` with the types of [`ui_spec`](ui_spec.md). The application holds the pictures. The activity keeps the state and lets the [renderer](ui_renderer.md) show them in the [plain skin](skin_android.md) or the [glass skin](skin_glass.md).
 
-It has two tabs. Catalog is one list of 50,000 items in one to four columns, to feel the scrolling and to measure it. Everything that opens starts from there, and most of it is made up.
+It has two tabs. Catalog is one list of 50,000 items in one to four columns, to feel the scrolling and to measure it. Everything that opens starts from there, but for the mini player, and most of it is made up.
 
 Each item has a picture of its own. They come from 300 files that take turns, and the app makes a file when it is first asked for. The cells of a picture vary around one main color, which is its preview. About one in seven has no preview, and these do not line up in columns.
 
-A few buttons and a made-up mini player float over the list, for judging the [floating surface](skin_glass.md) by eye. One column puts rows below them, and more put pictures there. The plain skin shows its own surface in the same places.
+A few buttons float over the list, and a made-up mini player over both tabs, for judging the [floating surface](skin_glass.md) by eye. One column puts rows below them, and more put pictures there. The plain skin shows its own surface in the same places.
 
 | Try                                                   | What to see                                                                                                                     |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |

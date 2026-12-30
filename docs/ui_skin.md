@@ -36,7 +36,7 @@ The surface of a tab bar reaches the edges of the window, and its tabs keep the 
 
 If `spacing.tabs` says that it `floats`, the bar keeps the margin itself, in the middle. It has its tabs on one line, and lies a `spacing.gap` below what floats over it.
 
-Such a bar is as wide as its tabs need, or fills its room, as `fills` says from their number and whether rows float above it. It goes from one to the other as `motion.move` says.
+Such a bar is as wide as its tabs need, or fills its room, as `fills` says from their number and whether rows float on every tab. It goes from one to the other as `motion.move` says.
 
 What marks the chosen tab is up to the skin, which gets its place in `mark`. The renderer gives the box of that tab there, or where a finger takes the mark. A skin that does not use it marks the tab by its recipe, as the plain one does.
 

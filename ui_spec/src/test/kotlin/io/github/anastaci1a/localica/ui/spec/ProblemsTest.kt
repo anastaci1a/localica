@@ -73,7 +73,7 @@ class ProblemsTest {
         val inside = Screen(Id("inner"), "Inner")
         count(1, outer(header = toolbar, navigation = tabs(inside)))
         count(1, outer(content = list, navigation = tabs(inside)))
-        count(1, Screen(Id("outer"), "Outer", navigation = tabs(inside), floats = listOf(list)))
+        count(0, Screen(Id("outer"), "Outer", navigation = tabs(inside), floats = listOf(list)))
     }
 
     @Test

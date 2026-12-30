@@ -171,15 +171,15 @@ Two sources, and the second wins where they differ. "Model" is a row of the [mod
 
 The tab bar has these of its own, all from the reading:
 
-| What               | Value                                                                                                                               |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Height, corners    | 62, a capsule                                                                                                                       |
-| Margin             | At least 21 at the sides and the bottom, in the middle: 52 less half the height                                                     |
-| Width              | As its tabs need. The whole room between the margins from 4 tabs on, or with a list above it. Loose buttons change nothing          |
-| A tab              | 54 high, 4 from the edge, w + 40 wide for the widest label w, at least 54, and 8 over the next                                      |
-| One of n that fill | (r + e(n − 2)) / n wide, at least 54 + 2e, evenly over the room r inside the 4. e is 20, or 11 from 5 on. A single one has all of r |
-| The same, tight    | (r − 20) / n + 20 wide, at most 74, if r − 2e − 54n is less than 14(n − 1). In iOS 27 it is not held to 74                          |
-| Chosen tab         | A color matrix per tone, met on gray by blending                                                                                    |
+| What               | Value                                                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Height, corners    | 62, a capsule                                                                                                                                     |
+| Margin             | At least 21 at the sides and the bottom, in the middle: 52 less half the height                                                                   |
+| Width              | As its tabs need. The whole room between the margins from 4 tabs on, or with a list that floats on every tab. Nothing else that floats changes it |
+| A tab              | 54 high, 4 from the edge, w + 40 wide for the widest label w, at least 54, and 8 over the next                                                    |
+| One of n that fill | (r + e(n − 2)) / n wide, at least 54 + 2e, evenly over the room r inside the 4. e is 20, or 11 from 5 on. A single one has all of r               |
+| The same, tight    | (r − 20) / n + 20 wide, at most 74, if r − 2e − 54n is less than 14(n − 1). In iOS 27 it is not held to 74                                        |
+| Chosen tab         | A color matrix per tone, met on gray by blending                                                                                                  |
 
 ### The colors
 
@@ -260,6 +260,7 @@ Each of these has the plainest value until it is known:
 - A sheet, flat and solid surfaces, and a gray up to the edge of glass have [round corners](#how-glass-is-drawn). In iOS they are soft (2.21.10).
 - A picture has a [round corner](#how-glass-is-drawn) too, soft in iOS. At 8 the two are less than half a pixel apart.
 - The tiles of Music's start page have a corner of 7, and a line that is tertiaryLabel in dark. All tiles here are as in the library.
+- The tab bar goes smoothly from one width to the other, which is our own choice. In iOS it jumps.
 - On the small player, Music's line is 0.5 wide and adds white @0.2 to the cover. Here it is that of a row.
 - The width of a label is that of its words here, not of Apple's button.
 - The bottom margin counts the phone's own bar as Apple's home allowance.

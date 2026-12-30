@@ -79,12 +79,12 @@ internal val Element.items: List<Element>
 private fun Element.leads(item: Id?) = items.find { it.id == item && it.items.isNotEmpty() }
 
 /**
- * The menu as its owner is described now, while that is on [innermost], the innermost described
- * screen. Else it is forgotten. The owner is looked for only near its last place, because a list
- * may be long.
+ * The menu as its owner is described now, while that is on one of [screens], which nothing covers.
+ * Else it is forgotten. The owner is looked for only near its last place, because a list may be
+ * long.
  */
-internal fun MenuOpen.under(innermost: Screen, live: Map<Id, Float>): MenuOpen? {
-    val groups = innermost.header + innermost.content + innermost.floats
+internal fun MenuOpen.under(screens: List<Screen>, live: Map<Id, Float>): MenuOpen? {
+    val groups = screens.flatMap { it.header + it.content + it.floats }
     val holds = groups.find { it.id == group }
     val elements = holds?.elements.orEmpty()
     val near = (0..NEAR).asSequence().flatMap { listOf(place - it, place + it) }

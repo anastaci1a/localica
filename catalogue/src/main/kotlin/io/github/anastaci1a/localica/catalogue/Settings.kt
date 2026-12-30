@@ -46,6 +46,7 @@ internal fun settings(state: State): Screen {
         id = Id("settings"),
         title = "Settings",
         content = listOf(Section(Id("looks"), listOf(look, appearance)), speed(state)),
+        opens = opens(state),
     )
 }
 

@@ -256,7 +256,7 @@ data class Menu(
  *
  * A bar that [floats] keeps the margin of the bottom around it. Its tabs are at least as large as
  * [least], and it is as wide as they need. Or it [fills] its room, by how many tabs there are and
- * whether a list is attached above it. Then each has its [share] of that room, and they lie evenly.
+ * whether a list floats on every tab. Then each has its [share] of that room, and they lie evenly.
  */
 data class Tabs(
     val edge: Dp,

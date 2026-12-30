@@ -56,7 +56,7 @@ class CatalogueTest {
             State(Tab.Settings),
             view,
             changed.dismissed(),
-            first.after("player"),
+            State(Tab.Settings).after("player"),
             first.after("more.1"),
             first.after("delete.1"),
             deleted,

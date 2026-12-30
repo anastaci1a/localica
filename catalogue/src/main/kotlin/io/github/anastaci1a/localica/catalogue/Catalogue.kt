@@ -65,7 +65,7 @@ data class Note(val words: String, val deleted: Int? = null) : Serializable {
     }
 }
 
-/** The whole app: a tab bar, and the screen of the chosen tab inside. */
+/** The whole app: a tab bar with the player above it, and the screen of the chosen tab inside. */
 fun catalogue(state: State): Screen =
     Screen(
         id = Id("catalogue"),
@@ -79,6 +79,13 @@ fun catalogue(state: State): Screen =
                         Tab.Catalog -> items(state)
                         Tab.Settings -> settings(state)
                     },
+            ),
+        floats =
+            listOf(
+                ElementList(
+                    Id("catalogue.player"),
+                    listOf(Action(Id("player"), "A song", picture(0), subtitle = "Not playing")),
+                )
             ),
         notice =
             state.note?.let { note ->
@@ -123,11 +130,7 @@ private fun items(state: State): Screen {
                         named("button", "Play").copy(role = Role.Primary),
                         named("button", "Off").copy(enabled = false),
                     ),
-                ),
-                ElementList(
-                    Id("items.player"),
-                    listOf(Action(Id("player"), "A song", picture(0), subtitle = "Not playing")),
-                ),
+                )
             ),
         opens = opens(state),
     )

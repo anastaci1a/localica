@@ -37,15 +37,14 @@ import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.TabBar
 import io.github.anastaci1a.localica.ui.spec.Tapped
-import io.github.anastaci1a.localica.ui.spec.Toolbar
 import kotlin.math.abs
 
 /**
  * A toolbar or a tab bar on [surface]. What does not fit continues on the next line, but not in a
- * bar that floats. Tabs share the width.
+ * bar that floats. Tabs share the width. A list may be [attached] above them.
  */
 @Composable
-internal fun Strip(group: Group, surface: Material, stage: Stage) {
+internal fun Strip(group: Group, surface: Material, stage: Stage, attached: Boolean = false) {
     val spacing = stage.skin.spacing
     val tabs = spacing.tabs.takeIf { group is TabBar }
     val gap = Arrangement.spacedBy(tabs?.gap ?: spacing.gap)
@@ -66,7 +65,7 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
         }
     }
     if (group is TabBar && spacing.tabs.floats)
-        Floating(group, inset, stage) {
+        Floating(group.elements.size, attached, inset, stage) {
             elements(spacing.tabs.least.run { Modifier.sizeIn(width, height) })
         }
     else
@@ -76,21 +75,21 @@ internal fun Strip(group: Group, surface: Material, stage: Stage) {
 }
 
 /**
- * The [tabs] of a [bar] that floats, equally wide and evenly from end to end. It fills its room or
- * not, as the skin says, and is on its way between the two when that changes. Only widths travel,
- * and the places follow (P5.3).
+ * The [tabs] of a bar that floats, [count] of them, equally wide and evenly from end to end. It
+ * fills its room or not, as the skin says, also by what is [attached], and is on its way between
+ * the two when that changes. Only widths travel, and the places follow (P5.3).
  */
 @Composable
 private fun Floating(
-    bar: TabBar,
+    count: Int,
+    attached: Boolean,
     modifier: Modifier,
     stage: Stage,
     tabs: @Composable () -> Unit,
 ) {
     val lie = stage.skin.spacing.tabs
-    val count = bar.elements.size
-    val fills = lie.fills(count, bar.inside.floats.any { it !is Toolbar })
-    val filled by animateFloatAsState(if (fills) 1f else 0f, stage.skin.motion.move())
+    val filled by
+        animateFloatAsState(if (lie.fills(count, attached)) 1f else 0f, stage.skin.motion.move())
     Layout(tabs, modifier) { parts, within ->
         val room = within.maxWidth
         val share = lie.share(count, room.toDp()).roundToPx()
