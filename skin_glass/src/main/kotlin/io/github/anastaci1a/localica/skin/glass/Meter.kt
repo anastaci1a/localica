@@ -49,14 +49,19 @@ private const val BLUE = 0.0722f
 internal fun luma(red: Float, green: Float, blue: Float) = RED * red + GREEN * green + BLUE * blue
 
 /**
- * Has the page of [view] [measured] now and then while the window draws, and once it rests. Both
- * come when Android's drawing thread has no frame to draw, so the page is not waited for.
+ * Has the page of [view] [measured] now and then while the window draws, and once it rests. A
+ * measure waits for Android's drawing thread, so while there are frames it comes as one begins,
+ * which would wait for that thread too.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class Frames(private val view: View, private val measured: (rests: Boolean) -> Unit) :
     ViewTreeObserver.OnPreDrawListener {
     private val rests = Runnable { measured(true) }
     private var last = 0L
+    private val moves = Runnable {
+        // What a touch has changed by now would be missing in the frame of the window.
+        if (view.rootView.isDirty) last = 0L else measured(false)
+    }
 
     override fun onPreDraw(): Boolean {
         view.removeCallbacks(rests)
@@ -64,7 +69,8 @@ internal class Frames(private val view: View, private val measured: (rests: Bool
         val now = SystemClock.uptimeMillis()
         if (now - last >= OFTEN) {
             last = now
-            view.viewTreeObserver.registerFrameCommitCallback { measured(false) }
+            // A time that is over puts it before what Compose does in that frame.
+            view.postOnAnimationDelayed(moves, -OFTEN)
         }
         return true
     }

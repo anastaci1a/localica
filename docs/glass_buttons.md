@@ -108,7 +108,11 @@ Between two limits all stays as it is, so nothing flickers. The rest is the same
 
 ### How the page is measured
 
-The recorded page is drawn once more into a picture of 64 by 16 pixels for each bar. The GPU does that after a frame of the window, and another thread takes the mean, so no frame waits for it. The answer comes a frame or two later.
+The recorded page is drawn once more into a picture of 64 by 16 pixels for each bar. The GPU does that, and another thread takes the mean. The answer comes a frame or two later.
+
+The page is handed over as a frame begins, before anything in it changes. Handing it over waits until the GPU's thread is done with the frame before. The new frame waits for that anyway, so it is later only by the measure itself. Between two frames the same wait would make all that moves jump.
+
+A touch may already have changed something by then. The next frame measures instead.
 
 Two pages on their way are measured one after the other. So the record of a page is kept from its first drawing until it is gone, whatever changes meanwhile.
 
@@ -116,7 +120,9 @@ If no picture comes within a second, the bars turn to the veil, and the next mea
 
 Only a frame leads to a measure, so a page at rest costs nothing. A late picture, another page and an animation all draw frames. A bar without a band is never measured.
 
-It relies on Android, and only a phone can show it: `registerFrameCommitCallback` answers after each frame, and an `ImageReader` tells when it has the picture. Android takes the surface of the measure away in the background, so each measure sets it anew. With solid surfaces, so also before Android 13, there is always the veil.
+It relies on Android, and only a phone can show it. What is posted for a time that is over comes before the frame of Compose. The window is dirty once something in it has changed. An `ImageReader` tells when it has the picture.
+
+Android takes the surface of the measure away in the background, so each measure sets it anew. With solid surfaces, so also before Android 13, there is always the veil.
 
 ## What is open
 

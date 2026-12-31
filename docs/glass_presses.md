@@ -39,8 +39,10 @@ Where there are two values, the first is for light and the second for dark. The 
 | A row of a menu           | A shape behind it, black at 0.084 and white at 0.12, 10 in from the sides, with a corner of 22                                         | On a spring of 1 and 0.3 | On the same                                       | 2.19.1 to 2.19.6, 2.19.12 |
 | A gray button             | Words times 0.75, in light only. Fill times 0.75, or with white at 0.05                                                                | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11   |
 | A filled button           | Words times 0.75. Fill times 0.75, or with white at 0.2                                                                                | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11   |
-| A pill of an alert        | Fill times 0.4, words as they are                                                                                                      | In 0.1 s                 | In 0.1 s                                          | 2.9.6, 2.19.1 to 2.19.6   |
+| A pill of an alert        | Fill times 0.4, words as they are                                                                                                      | In 0.1 s, eased          | On the same, from the full gray                   | 2.9.6, 2.19.1 to 2.19.6   |
 | Words on glass            | Words times 0.75, in light only                                                                                                        | At once                  | In 0.47 s                                         | 2.11.19, 2.11.20          |
+
+A pill eases on the curve (0.42, 0, 0.58, 1). Each way starts at its beginning, whatever is seen then, so a quick tap shows the full gray too. Any other press has come in full before it goes.
 
 What has a keyboard's focus or a pointer over it has the color of the text at 0.1 on it, as in Material.
 

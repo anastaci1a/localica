@@ -2,7 +2,9 @@ package io.github.anastaci1a.localica.skin.glass
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Ease
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Indication
@@ -38,6 +40,7 @@ import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Tone
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 // The source of every value here is in docs/glass_presses.md.
@@ -45,12 +48,14 @@ import kotlinx.coroutines.launch
 /**
  * What a press makes of a thing. It lays a [gray] below the words, [inset] from the sides, as
  * [blend] says, and leaves the share [light] or [dark] of the words. That [comes], and [goes] when
- * the finger lifts or [ends] when it slides off or scrolls.
+ * the finger lifts or [ends] when it slides off or scrolls. A lift waits until it has come, or cuts
+ * that short if each way starts [anew]: from its very beginning, whatever is seen then.
  */
 internal data class Pressed(
     val comes: AnimationSpec<Float> = snap(),
     val goes: AnimationSpec<Float> = snap(),
     val ends: AnimationSpec<Float> = goes,
+    val anew: Boolean = false,
     val light: Float = 1f,
     val dark: Float = 1f,
     val gray: Shade = Shade(Color.Transparent, Color.Transparent),
@@ -89,6 +94,15 @@ internal val menuRow =
         shape = RoundedCornerShape(22.dp),
     )
 internal val onGlass = Pressed(goes = tween(durationMillis = 470), light = 0.75f)
+private val even = tween<Float>(durationMillis = 100, easing = EaseInOut)
+internal val alertPill =
+    Pressed(
+        comes = even,
+        goes = even,
+        anew = true,
+        gray = Color.Black.copy(alpha = 0.6f).let { Shade(it, it) },
+        blend = BlendMode.DstOut,
+    )
 
 /** A flat surface, on which a thing answers as [pressed] says. */
 internal open class Flat(private val pressed: Pressed) : Material {
@@ -128,15 +142,7 @@ internal val filledButton =
     Flat(Pressed(goes = soft, light = 0.75f, dark = 0.75f, gray = fades(white = 0.2f)))
 
 /** A button in what opens. The gray takes its fill away, in a layer, so that the glass stays. */
-internal object AlertButton :
-    Flat(
-        Pressed(
-            comes = tween(durationMillis = 100),
-            goes = tween(durationMillis = 100),
-            gray = Color.Black.copy(alpha = 0.6f).let { Shade(it, it) },
-            blend = BlendMode.DstOut,
-        )
-    ) {
+internal object AlertButton : Flat(alertPill) {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         with(PlainSkin.materials.content) {
             graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
@@ -151,6 +157,27 @@ internal data class Presses(private val pressed: Pressed, private val tone: Tone
         PressNode(interactionSource, pressed, tone)
 }
 
+/** Comes and goes with each press of [source] as [pressed] says. */
+internal suspend fun Animatable<Float, AnimationVector1D>.follow(
+    source: InteractionSource,
+    pressed: Pressed,
+) = coroutineScope {
+    // It starts before the next press is read, which then ends it and not the other way round.
+    fun go(goal: Float, spec: AnimationSpec<Float>) =
+        launch(start = CoroutineStart.UNDISPATCHED) {
+            if (pressed.anew) snapTo(1 - goal)
+            animateTo(goal, spec)
+        }
+    source.interactions.collect {
+        when (it) {
+            // A quick tap lets go at once, and is still seen.
+            is PressInteraction.Press -> go(1f, pressed.comes).run { if (!pressed.anew) join() }
+            is PressInteraction.Release -> go(0f, pressed.goes)
+            is PressInteraction.Cancel -> go(0f, pressed.ends)
+        }
+    }
+}
+
 internal class PressNode(
     private val source: InteractionSource,
     private val pressed: Pressed,
@@ -160,13 +187,10 @@ internal class PressNode(
     private val others = mutableStateListOf<Interaction>()
 
     override fun onAttach() {
+        coroutineScope.launch { press.follow(source, pressed) }
         coroutineScope.launch {
             source.interactions.collect {
                 when (it) {
-                    // A quick tap lets go at once, and is still seen.
-                    is PressInteraction.Press -> press.animateTo(1f, pressed.comes)
-                    is PressInteraction.Release -> back(pressed.goes)
-                    is PressInteraction.Cancel -> back(pressed.ends)
                     is FocusInteraction.Focus,
                     is HoverInteraction.Enter -> others += it
                     is FocusInteraction.Unfocus -> others -= it.focus
@@ -175,10 +199,6 @@ internal class PressNode(
             }
         }
     }
-
-    // It starts before the next press is read, which then ends it and not the other way round.
-    private fun back(spec: AnimationSpec<Float>) =
-        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) { press.animateTo(0f, spec) }
 
     override fun ContentDrawScope.draw() {
         inset(horizontal = pressed.inset.toPx()) {
