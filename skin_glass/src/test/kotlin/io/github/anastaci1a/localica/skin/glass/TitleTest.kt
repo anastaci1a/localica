@@ -15,4 +15,11 @@ class TitleTest {
         // Beside a button that leads back, up to a room that starts beyond the middle place.
         assertEquals(listOf(50, 0, 0), listOf(60, 110, 111).map { start(200, after = it) })
     }
+
+    @Test
+    fun `the large title grows with a pull, but not beyond a tenth or its room`() {
+        fun grown(past: Float, words: Int = 100) = grown(past, window = 1000, words, room = 370)
+        assertEquals(listOf(1f, 1f, 1.05f, 1.1f), listOf(-40f, 0f, 33f, 400f).map { grown(it) })
+        assertEquals(listOf(370 / 352f, 1f), listOf(352, 370).map { grown(400f, it) })
+    }
 }

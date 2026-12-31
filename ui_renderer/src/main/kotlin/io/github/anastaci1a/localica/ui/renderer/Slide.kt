@@ -48,8 +48,16 @@ private const val ON = 0.099f
 /** A finger this fast, in dp in a second, has thrown a sheet. */
 private const val THROWN = 1000
 
-/** How much of its way a sheet follows a finger at first, above its place. */
+/** How much of its way a thing follows a finger at first, past its place or its end. */
 private const val FOLLOWS = 0.55f
+
+/** How far past its end a finger that has gone [way] further takes what [gives] at most so much. */
+internal fun followed(way: Float, gives: Float) = gives * way / (abs(way) + gives / FOLLOWS)
+
+/** How far the finger has gone that has taken it so far [by] its end. */
+internal fun led(by: Float, gives: Float) =
+    // A fling may take it further than a finger can.
+    gives / FOLLOWS * by / maxOf(gives - abs(by), 1f)
 
 /** Where a thing is that a finger can slide away, and whether a finger is on it. */
 internal class Slide {
@@ -218,9 +226,8 @@ internal class Sliding(
         if (!slide.touched) return
         dragged = true
         val at = slide.by.y
-        val least = gives / FOLLOWS
-        val to = by + if (at < 0) least * at / (gives + at) else at
-        slide.by = Offset(0f, if (to < 0) gives * to / (least - to) else to)
+        val to = by + if (at < 0) led(at, gives) else at
+        slide.by = Offset(0f, if (to < 0) followed(to, gives) else to)
     }
 
     private fun leads(source: NestedScrollSource) =

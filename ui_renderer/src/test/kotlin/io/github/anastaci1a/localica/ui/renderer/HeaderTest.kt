@@ -14,8 +14,8 @@ class HeaderTest {
         }
         // It is whole only once nothing of the room is left.
         assertEquals(
-            listOf(0.5f, 0.975f, 1f),
-            listOf(20, 39, 40).map { collapse(0, it, room = 40) },
+            listOf(-0.5f, 0.5f, 0.975f, 1f),
+            listOf(-20, 20, 39, 40).map { collapse(0, it, room = 40) },
         )
     }
 

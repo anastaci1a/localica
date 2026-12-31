@@ -11,11 +11,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Constraints
@@ -33,6 +35,10 @@ private val blur = 4.dp / SOFTENS
 // With less room than this the small title is gone.
 private val least = 75.dp
 
+// The large title grows by the share of so much of the window, and up to so much.
+private const val GROWS = 0.66f
+private const val MOST = 1.1f
+
 private val comes = swing<Float>(response = 0.45f)
 private val goes = swing<Float>(response = 0.7f)
 private val fades = tween<Float>(durationMillis = 200)
@@ -46,6 +52,13 @@ internal fun start(words: Int, room: Int, after: Int, bar: Int, least: Int): Int
     val middle = (bar - words) / 2 - after
     return if (room < least) null else if (middle in 0..room - words) middle else 0
 }
+
+/**
+ * How large the large title is, so many [words] wide in a [room], when its page is pulled so far
+ * [past] its top in a [window] so high.
+ */
+internal fun grown(past: Float, window: Int, words: Int, room: Int): Float =
+    minOf(1 + past / (GROWS * window), MOST, room / words.toFloat()).coerceAtLeast(1f)
 
 /**
  * The [small] title of a bar, there while [goal] is 1, or the large one of its page, until then.
@@ -105,7 +118,17 @@ internal class TitleNode(first: Title) : Modifier.Node(), LayoutModifierNode {
             val left =
                 if (now.small) start(words.width, room, start - margin, bar, least.roundToPx())
                 else 0
-            if (left != null) words.placeRelativeWithLayer(left, 0) { show() }
+            val window = own.findRootCoordinates().size.height
+            val edge = if (layoutDirection == LayoutDirection.Ltr) 0f else 1f
+            if (left != null)
+                words.placeRelativeWithLayer(left, 0) {
+                    show()
+                    if (now.small) return@placeRelativeWithLayer
+                    // The goal is a share of the row, which is the room at the top of the page.
+                    scaleX = grown(-now.goal() * row.size.height, window, words.width, room)
+                    scaleY = scaleX
+                    transformOrigin = TransformOrigin(edge, 1f)
+                }
         }
     }
 

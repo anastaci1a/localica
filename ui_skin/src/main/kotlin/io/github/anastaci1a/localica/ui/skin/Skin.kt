@@ -2,6 +2,7 @@ package io.github.anastaci1a.localica.ui.skin
 
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.FloatAnimationSpec
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
@@ -72,8 +73,8 @@ interface Skin {
     /**
      * The large title in its room at the top of the page, or the small one beside the buttons of
      * the bar, with the margin of the page. The goal is how much of that room has passed as the
-     * scroll moves the page. Null, as by default, if the skin has one title, which [travel]
-     * carries. See docs/ui_skin.md.
+     * scroll moves the page, and below 0 while the page is pulled past its top. Null, as by
+     * default, if the skin has one title, which [travel] carries. See docs/ui_skin.md.
      */
     val title:
         (Modifier.(
@@ -294,7 +295,8 @@ data class Colors(
  * of a section keep [row] above and below them. A section keeps [blocks] above it if it has no
  * title, and below it if it has no description. The thumb of a scroll bar keeps [bar] to the side
  * and to the ends of its way. Without one it lies in the middle of [edge], and keeps [gap] there. A
- * finger can take it up to [reach] above and below it.
+ * finger can take it up to [reach] above and below it. A page past its end shortens the thumb, but
+ * not below [pulled].
  */
 data class Spacing(
     val edge: Dp,
@@ -318,6 +320,7 @@ data class Spacing(
     val blocks: Dp = 0.dp,
     val bar: Dp? = null,
     val reach: Dp = 0.dp,
+    val pulled: Dp = scrollHeld.height,
     val page: (window: Dp) -> Dp = { edge },
     val tiles: (window: Dp) -> DpSize = { DpSize(page(it), page(it)) },
     val bottom: (height: Dp) -> Dp = { edge },
@@ -445,6 +448,13 @@ interface Motion {
     /** How such a flight gets slower, in pixels. */
     val flight: DecayAnimationSpec<Float>
         get() = exponentialDecay()
+
+    /**
+     * How what scrolls comes back from past its end, in dp. Null if it does there what the phone
+     * does. See docs/ui_skin.md.
+     */
+    val back: FloatAnimationSpec?
+        get() = null
 }
 
 /**

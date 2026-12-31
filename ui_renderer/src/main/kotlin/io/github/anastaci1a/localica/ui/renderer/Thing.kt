@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -162,6 +161,7 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
     val edge = skin.spacing.edge
     val last = (screen.content.lastOrNull() as? Toolbar)?.takeIf { it.elements.any() }
     val list = key(screen.id.value) { rememberLazyGridState() }
+    val past = list.past(skin.motion)
     // The room that the title and the final actions take from what goes on below them.
     var top by remember { mutableStateOf(0.dp) }
     var bottom by remember { mutableStateOf(0.dp) }
@@ -174,14 +174,14 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
             CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
                 Page(
                     screen,
-                    list,
+                    past,
                     stage,
                     room,
                     with(stage.bars) {
                         if (cuts) Modifier.cut { with(density) { list.left().toDp() } }
                         else {
                             val foot = { if (last == null) 0.dp else bottom }
-                            Modifier.fade(null, { top }, foot, list)
+                            Modifier.fade(null, { top }, foot, past)
                         }
                     },
                     content = screen.content - listOfNotNull(last),
@@ -229,7 +229,9 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
                         },
                         // A button at the bottom corner is as far from below as from the side
                         // (P2.9).
-                        takes.verticalScroll(scroll, enabled = stage.scrolls(scroll)).padding(edge),
+                        takes
+                            .scrolls(scroll, skin.motion, enabled = stage.scrolls(scroll))
+                            .padding(edge),
                         Finals(skin.spacing.gap),
                     )
                 }

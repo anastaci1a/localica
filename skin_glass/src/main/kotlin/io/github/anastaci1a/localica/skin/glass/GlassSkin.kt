@@ -470,6 +470,7 @@ object GlassSkin : Skin by Plain {
             blocks = 17.5.dp,
             bar = 3.dp,
             reach = 20.dp,
+            pulled = 7.dp,
             page = { if (it > 402.dp) 20.dp else 16.dp },
             tiles = {
                 DpSize(if (it < 375.dp) 10.dp else if (it < 727.dp) 12.dp else 20.dp, 20.dp)
@@ -549,6 +550,8 @@ object GlassSkin : Skin by Plain {
             // 0.998 of the speed is left after each millisecond. At 1 less than a pixel is to come.
             override val flight =
                 exponentialDecay<Float>(frictionMultiplier = 0.4767f, absVelocityThreshold = 1f)
+
+            override val back = Bounce
         }
 
     // Not beside the skin: the file is ready before the text styles are.

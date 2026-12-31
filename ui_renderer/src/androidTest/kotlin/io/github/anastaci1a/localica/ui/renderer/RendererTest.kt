@@ -331,12 +331,15 @@ interface Pixels : Phone
 /** Compose builds no line ahead of the page in Robolectric. */
 interface LinesAhead : Phone
 
-/** The glass skin, with the thumb of its scroll bar tagged. */
+/** The glass skin, with the thumbs of its scroll bar and of a switch tagged. */
 private object Glassy : Skin by GlassSkin {
     override fun recipe(kind: Kind, context: Context) =
         GlassSkin.recipe(kind, context).let {
-            if (kind == Kind.ScrollThumb) it.copy(material = Marked.recipe(kind, context).material)
-            else it
+            when (kind) {
+                Kind.ScrollThumb -> it.copy(material = Marked.recipe(kind, context).material)
+                Kind.SwitchThumb -> it.copy(material = Tagged(it.material!!, "$kind"))
+                else -> it
+            }
         }
 }
 
@@ -1935,6 +1938,122 @@ class GlassScrollBarTest : Shown() {
             assertTrue(barAt() > start + 39)
         }
         assertEquals(emptyList<Event>(), events.toList())
+    }
+}
+
+/** Past the end a page is where Compose lays it out, and hears of it from an overscroll effect. */
+class PastTest : Shown() {
+    private fun top(words: String) = bounds(words).top.value
+
+    /**
+     * Slides a finger past the slop and then by [way] dp, and gives the way of a page past its end.
+     */
+    private fun pull(way: Int): Float {
+        finger {
+            down(center)
+            move(0, slop.roundToInt() * way.sign)
+            move(0, way)
+        }
+        nextFrame()
+        return followed(way.toFloat(), compose.onRoot().getUnclippedBoundsInRoot().height.value)
+    }
+
+    private fun showStill(screen: () -> Screen) {
+        show({ Glassy }, screen)
+        compose.mainClock.autoAdvance = false
+    }
+
+    private fun settle() = compose.mainClock.advanceTimeBy(2000)
+
+    @Test
+    fun aPullTakesThePageWithALensPastItsTopAndALiftBringsItBack() {
+        showStill { page(Switch(Id("Switch"), "Switch", false)) }
+        val thumb = compose.onNodeWithTag("${Kind.SwitchThumb}", true)
+        fun places() =
+            listOf(top("Row 0"), thumb.getUnclippedBoundsInRoot().run { top + bottom }.value / 2)
+        val before = places()
+        touch("Switch") {
+            land()
+            up()
+        }
+        val by = pull(100)
+        for ((was, now) in before zip places()) assertEquals(was + by, now, 1f)
+        fun length() = bar.getUnclippedBoundsInRoot().height.value
+        val short = length()
+        finger { up() }
+        compose.mainClock.advanceTimeBy(1000)
+        assertEquals(short + by, length(), 1f)
+        assertEquals(before, places())
+    }
+
+    @Test
+    fun aFlingGoesPastTheEndAndComesBackAndATouchHoldsItThereAndTapsNothing() {
+        showStill { Screen(Id("page"), "Page", content = listOf(list(actions(0..99)))) }
+        val rest = top("Row 0")
+        fun fling() {
+            finger { swipeDown(startY = centerY, durationMillis = 50) }
+            repeat(6) { nextFrame() }
+        }
+        fling()
+        assertTrue(top("Row 0") > rest + 20)
+        settle()
+        assertEquals(rest, top("Row 0"))
+        fling()
+        finger { down(center) }
+        nextFrame()
+        val held = top("Row 0")
+        assertTrue(held > rest + 20)
+        repeat(9) { nextFrame() }
+        assertEquals(held, top("Row 0"))
+        finger { move(0, 1) }
+        nextFrame()
+        assertEquals(held, top("Row 0"), 1f)
+        finger { up() }
+        settle()
+        assertEquals(rest, top("Row 0"))
+        assertEquals(emptyList<Event>(), events.toList())
+    }
+
+    @Test
+    fun aPageThatFitsMovesAtBothEndsAndAMenuAndADialogThatFitDoNot() {
+        var opens by mutableStateOf<Presentation?>(null)
+        showStill {
+            Screen(Id("page"), "Page", content = listOf(list(listOf(owner("Row")))), opens = opens)
+        }
+        val rest = top("Row")
+        for (way in listOf(100, -100)) {
+            assertEquals(rest + pull(way), top("Row"), 1f)
+            finger { up() }
+            settle()
+            assertEquals(rest, top("Row"))
+        }
+        fun assertStays(words: String) {
+            nextFrame()
+            settle()
+            val place = top(words)
+            touch(words) {
+                down(center)
+                move(0, 60)
+            }
+            nextFrame()
+            assertEquals(place, top(words))
+            touch(words) { cancel() }
+            settle()
+        }
+        touch("Row") { click() }
+        assertStays("Copy")
+        compose.onNodeWithText("Copy").performClick()
+        settle()
+        opens = opened(Kind.Dialog)
+        assertStays("OK")
+    }
+
+    @Test
+    fun aPageThatFitsStaysInThePlainSkin() {
+        show { Screen(Id("page"), "Page", content = listOf(list(actions(0..0)))) }
+        val rest = top("Row 0")
+        pull(100)
+        assertEquals(rest, top("Row 0"))
     }
 }
 

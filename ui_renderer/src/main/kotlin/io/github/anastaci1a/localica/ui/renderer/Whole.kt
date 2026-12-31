@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.PaddingValues
@@ -58,6 +59,7 @@ internal fun Whole(
     val stage = leaf.stage
     val trail = remember { Trail() }
     val list = rememberLazyGridState(prefetchStrategy = trail)
+    val past = list.past(stage.skin.motion)
     val front = leaf == chain.front
     if (front) {
         Back(list, stage.skin, closes)
@@ -76,13 +78,13 @@ internal fun Whole(
         else if (leaf.back == null) Modifier else Modifier.semantics { paneTitle = shown.title }
     val things =
         @Composable {
-            ScrollBar(list, trail, stage, own) { fingers ->
-                val paper = fingers.paper(shown, list, stage, own, tabs)
+            ScrollBar(past, trail, stage, own) { fingers ->
+                val paper = fingers.paper(shown, past, stage, own, tabs)
                 val flown = paper.nestedScroll(trail, trail.flight)
-                Page(shown, list, stage, own, flown, trail::passes) {
-                    Large(shown, list, stage, own)
+                Page(shown, past, stage, own, flown, trail::passes) {
+                    Large(shown, past, stage, own)
                 }
-                Header(shown, list, stage, leaf.back, leaf.slots)
+                Header(shown, past, stage, leaf.back, leaf.slots)
             }
         }
     CompositionLocalProvider(LocalBringIntoViewSpec provides clear(own)) {
@@ -135,13 +137,13 @@ private fun Status(words: Tone) {
 }
 
 /**
- * The surface of the page [shown], which [list] moves. The skin lets it fade at the header, which
+ * The surface of the page [shown], which [scroll] moves. The skin lets it fade at the header, which
  * is as high as [room] says at the top, and at a tab bar, which is as high as [tabs] does. It is
  * recorded, with all that lies on it.
  */
 private fun Modifier.paper(
     shown: Screen,
-    list: LazyGridState,
+    scroll: ScrollableState,
     stage: Stage,
     room: PaddingValues,
     tabs: State<Dp>?,
@@ -152,7 +154,7 @@ private fun Modifier.paper(
     val recipe = skin.recipe(Kind.Page, stage.asks(shown.ground))
     val page =
         with(stage.bars) {
-            recorded(behind).fade(recipe, room::calculateTopPadding, bottom, list)
+            recorded(behind).fade(recipe, room::calculateTopPadding, bottom, scroll)
         }
     return page.surface(recipe, stage).fillMaxSize()
 }

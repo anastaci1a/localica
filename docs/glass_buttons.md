@@ -70,18 +70,19 @@ At p = 0.1, 0.5 and 0.9 no pixel of a word is more than 2 of 255 from the blur t
 
 A page has a large title in its own room, which scrolls away with it like a row. Once nothing of that room is left, a small one comes in the bar. The change takes its own time, not the finger's, and turns round from where it is.
 
-| What               | Value                                                                                                          | Model            |
-| ------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Large title        | As far from the side as the page, its letters 16 above the end of the room, which lies right below the buttons | 2.14.9, 2.14.9h  |
-| Small title        | In the middle of the bar, or at the start of its room if it would come too near the buttons on either side     | 2.14.9a, 2.14.9c |
-| Its room           | From the margin of the page to 12 before the first button                                                      | 2.14.9b          |
-| Too long           | One line, which ends in "…"                                                                                    | 2.14.9g, G88     |
-| Gone               | With a room of less than 75                                                                                    | 2.14.9f          |
-| They change places | When all of the large title's room has passed                                                                  | 2.14.10          |
-| The large one      | Fades in 0.2 s                                                                                                 | 2.14.11          |
-| The small one      | Comes from 15 lower, out of a blur of 4 and a fade, and goes the same way                                      | 2.14.11          |
-| Its spring         | 0.45 s to come and 0.7 s to go, without a bounce                                                               | 2.14.11, G88     |
-| Moved by code      | The right one is there at once                                                                                 | 2.14.11          |
+| What                | Value                                                                                                                 | Model            |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Large title         | As far from the side as the page, its letters 16 above the end of the room, which lies right below the buttons        | 2.14.9, 2.14.9h  |
+| Pulled past the top | It is larger by the share of the way in 0.66 of the window's height, at most 1.1 times, and never wider than its room | 2.14.12          |
+| Small title         | In the middle of the bar, or at the start of its room if it would come too near the buttons on either side            | 2.14.9a, 2.14.9c |
+| Its room            | From the margin of the page to 12 before the first button                                                             | 2.14.9b          |
+| Too long            | One line, which ends in "…"                                                                                           | 2.14.9g, G88     |
+| Gone                | With a room of less than 75                                                                                           | 2.14.9f          |
+| They change places  | When all of the large title's room has passed                                                                         | 2.14.10          |
+| The large one       | Fades in 0.2 s                                                                                                        | 2.14.11          |
+| The small one       | Comes from 15 lower, out of a blur of 4 and a fade, and goes the same way                                             | 2.14.11          |
+| Its spring          | 0.45 s to come and 0.7 s to go, without a bounce                                                                      | 2.14.11, G88     |
+| Moved by code       | The right one is there at once                                                                                        | 2.14.11          |
 
 ## The edge of the page
 
@@ -175,7 +176,7 @@ Android takes the surface of the measure away in the background, so each measure
 - In a light app the shade is never 0.6, as it is in iOS for an effect that prefers dark (2.18.5).
 - iOS has no large title in a window of compact height, and here there is one (2.14.9i).
 - The title comes as fast after a slow scroll as after a quick one. In iOS a quick one shortens the spring and lets it bounce (2.14.11).
-- The large title does not grow when the page is pulled past its top (2.14.12).
+- From which point the large title grows is not known (2.14.12). Here it keeps its start and its lower edge.
 - The room of the large title is as high as the bar, so 54 where iOS has 52 (2.14.9). That is our own choice.
 - A page moved by the thumb of its scroll bar counts as moved by code until it flies on, which is our own choice.
 - While the small title has no room, a scrolled page shows no title.

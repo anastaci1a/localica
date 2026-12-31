@@ -24,7 +24,7 @@ A skin gives six basics and four places (P2.1 of the [principles](principles.md)
 | `text`      | `largeTitle` and `title` for a screen, `heading` for a group, `body`, `label` and `caption` for elements                                                                                                                                                                                                                                         |
 | `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                                                                                                                                     |
 | `spacing`   | Every size and gap, the two margins, how far tiles are apart, how tabs and buttons lie, the room in and around a [section](#sections), the sizes of a switch, a slider and a scroll bar, how wide a sheet, a dialog and a notice are, and how a menu lies                                                                                        |
-| `motion`    | How things travel, fade and change size, how a sheet slides, how a menu goes behind its submenu, how a page passes, how a switch crosses and its track changes, how a fill goes to another color, how a [scroll bar](#a-scroll-bar) comes, goes and is held, how long it and a notice stay, and how a page appears                               |
+| `motion`    | How things travel, fade and change size, how a sheet slides, how a menu goes behind its submenu, how a page passes and [comes back](#past-the-end), how a switch crosses and its track changes, how a fill goes to another color, how a [scroll bar](#a-scroll-bar) comes, goes and is held, how long it and a notice stay, how pages appear     |
 
 A surface is drawn for an `Appearance`. It says what the phone is set to, and has what lies behind the surface as a layer to draw from. The renderer records [what lies there](opening.md#what-lies-behind). A material that shows nothing of it leaves it alone.
 
@@ -156,7 +156,9 @@ Its `fill` is the color of a line in its edge, 1 pixel wide. The line lies over 
 
 With `title` a skin has two titles in place of the one that docks. The large one lies in its room at the top of the page and scrolls with it. The small one has the room beside the buttons of the bar. Both are laid out all the while, on one line.
 
-The skin gives each its place in that room, and decides when it comes and goes and how. It is told the margin of the page, and how much of the large title's room has passed. What scrolls the page tells it whether that is a scroll or a jump by code.
+The skin gives each its place in that room, and decides when it comes and goes and how. It is told the margin of the page, and how much of the large title's room has passed, which is below 0 while the page is pulled past its top.
+
+What scrolls the page tells it whether that is a scroll or a jump by code.
 
 One that is not seen has to be fully transparent. So a screen reader finds one title.
 
@@ -256,6 +258,10 @@ The track leaves `spacing.ends` free on both sides, half a thumb unless a skin s
 
 The material of such a thumb is told of a drag while a finger has the thumb.
 
+### Past the end
+
+With `motion.back` what scrolls goes [past its end](ui_renderer.md#past-the-end). The spec says how it comes back, in dp, from its place and with all of its speed. It may go further first. If it comes through the end, the page flies on with the speed it has there. Without one the phone's own effect is there.
+
 ### A scroll bar
 
 The thumb of a scroll bar has the size `spacing.scroll`, and `spacing.scrollHeld` while a finger holds it. These are the shortest lengths. Where more of the page is in view the thumb is longer, and grows by the same amount.
@@ -264,15 +270,16 @@ A finger can take it in an area `spacing.touch` wide. The bar stays for `motion.
 
 Each of these has a value of its own only if the skin gives one:
 
-| Word            | Says                                                                                                                                                 | Without one                                                          |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `spacing.bar`   | How far the thumb is from the side, and from both ends of its way                                                                                    | It lies in the middle of `spacing.edge`, `spacing.gap` from the ends |
-| `spacing.reach` | How far above and below the thumb a finger can take it                                                                                               | Only at its own height                                               |
-| `motion.bar`    | How the bar comes and goes. Null is at once                                                                                                          | `motion.move`                                                        |
-| `motion.grip`   | How the thumb grows under a finger, and back                                                                                                         | `motion.move`                                                        |
-| `motion.hold`   | How long a finger rests on the thumb to have it                                                                                                      | It goes along the bar                                                |
-| `motion.lift`   | How fast the page flies on when the finger lifts, by the finger's speed. Both are in dp a second, and that of the page is for each window it is long | The page stops                                                       |
-| `motion.flight` | How that flight gets slower                                                                                                                          | Compose's exponential decay                                          |
+| Word             | Says                                                                                                                                                 | Without one                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `spacing.bar`    | How far the thumb is from the side, and from both ends of its way                                                                                    | It lies in the middle of `spacing.edge`, `spacing.gap` from the ends |
+| `spacing.reach`  | How far above and below the thumb a finger can take it                                                                                               | Only at its own height                                               |
+| `spacing.pulled` | How short the thumb gets while its page is [past an end](ui_renderer.md#past-the-end)                                                                | The length of `spacing.scrollHeld`                                   |
+| `motion.bar`     | How the bar comes and goes. Null is at once                                                                                                          | `motion.move`                                                        |
+| `motion.grip`    | How the thumb grows under a finger, and back                                                                                                         | `motion.move`                                                        |
+| `motion.hold`    | How long a finger rests on the thumb to have it                                                                                                      | It goes along the bar                                                |
+| `motion.lift`    | How fast the page flies on when the finger lifts, by the finger's speed. Both are in dp a second, and that of the page is for each window it is long | The page stops                                                       |
+| `motion.flight`  | How that flight gets slower                                                                                                                          | Compose's exponential decay                                          |
 
 ## Usage
 

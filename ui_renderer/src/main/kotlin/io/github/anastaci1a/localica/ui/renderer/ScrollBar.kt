@@ -187,19 +187,20 @@ private suspend fun PointerInputScope.grip(
  */
 @Composable
 internal fun ScrollBar(
-    list: LazyGridState,
+    past: Past<LazyGridState>,
     trail: Trail,
     stage: Stage,
     room: PaddingValues,
     page: @Composable (Modifier) -> Unit,
 ) {
+    val list = past.state
     val motion = stage.skin.motion
     var visible by remember { mutableStateOf(false) }
     var touched by remember { mutableStateOf(false) }
     val comes by animateFloatAsState(if (visible) 1f else 0f, motion.bar(visible) ?: snap())
     val tall = stage.scrolls(list)
     // The finger first, or each arrival of the page under it would compose the bar again.
-    val active = tall && (touched && comes > 0f || list.isScrollInProgress)
+    val active = tall && (touched && comes > 0f || past.isScrollInProgress)
     // The animation is a frame late even when it takes no time.
     val shown = if (active && motion.bar<Float>(on = true) == null) 1f else comes
     LaunchedEffect(active) {
@@ -223,14 +224,20 @@ internal fun ScrollBar(
     Box(contentAlignment = Alignment.TopEnd) {
         // A thumb that cannot be seen is not there, so it takes no finger either.
         if (shown > 0f) {
-            ScrollThumb(list, trail, stage, Modifier.padding(room).graphicsLayer { alpha = shown })
+            ScrollThumb(past, trail, stage, Modifier.padding(room).graphicsLayer { alpha = shown })
         }
     }
 }
 
 /** The thumb. It lies in the outer edge of the box that a finger can take it by. */
 @Composable
-private fun ScrollThumb(list: LazyGridState, trail: Trail, stage: Stage, modifier: Modifier) {
+private fun ScrollThumb(
+    past: Past<LazyGridState>,
+    trail: Trail,
+    stage: Stage,
+    modifier: Modifier,
+) {
+    val list = past.state
     val spacing = stage.skin.spacing
     val motion = stage.skin.motion
     val grown by animateFloatAsState(if (trail.held) 1f else 0f, motion.grip(trail.held))
@@ -241,13 +248,14 @@ private fun ScrollThumb(list: LazyGridState, trail: Trail, stage: Stage, modifie
             .padding(vertical = bar ?: spacing.gap)
             .layout { thumb, space ->
                 val (above, below) = list.layoutInfo.hidden()
-                val length =
+                val whole =
                     length(
                         above + below,
                         list.layoutInfo.totalItemsCount,
                         space.maxHeight,
                         spacing.scrollHeld.height.roundToPx(),
                     )
+                val length = maxOf(whole - abs(past.by).roundToInt(), spacing.pulled.roundToPx())
                 val box = thumb.measure(space.copy(minHeight = length, maxHeight = length))
                 trail.way = space.maxHeight - length
                 trail.reach = spacing.reach.toPx()

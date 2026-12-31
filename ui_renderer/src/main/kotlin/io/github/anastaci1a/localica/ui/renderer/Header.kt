@@ -54,18 +54,19 @@ import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.PageGroup
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Toolbar
+import kotlin.math.roundToInt
 
 /**
  * How far the header has collapsed, from 0 to 1, when the page starts with its item [first],
- * scrolled by [offset]. The room of the large title is item 0 and [room] high, or 0 before the
- * first layout.
+ * scrolled by [offset], which is below 0 past the top. The room of the large title is item 0 and
+ * [room] high, or 0 before the first layout.
  */
 internal fun collapse(first: Int, offset: Int, room: Int): Float =
     if (first > 0) 1f else (offset.toFloat() / maxOf(room, 1)).coerceAtMost(1f)
 
-private fun LazyGridState.collapsed(): Float {
+private fun Past<LazyGridState>.collapsed(): Float = state.run {
     val room = layoutInfo.visibleItemsInfo.firstOrNull()?.size?.height ?: 0
-    return collapse(firstVisibleItemIndex, firstVisibleItemScrollOffset, room)
+    collapse(firstVisibleItemIndex, firstVisibleItemScrollOffset - by.roundToInt(), room)
 }
 
 /**
@@ -82,13 +83,13 @@ internal fun large(docked: Rect, grown: Float, top: Float, start: Float, right: 
  * The bar at the top, with the one title of [shown], and before it what leads [back], if anything.
  * If the bar has no surface to bear them, it has [slots] for its buttons, which [Front] shows. The
  * title is laid out docked, on one line. The skin carries it to its large place in the room at the
- * top of the page, and back as [list] is scrolled; the surface of the bar, if it has one, comes
+ * top of the page, and back as [past] is scrolled; the surface of the bar, if it has one, comes
  * with it (P2.2).
  */
 @Composable
 internal fun Header(
     shown: Screen,
-    list: LazyGridState,
+    past: Past<LazyGridState>,
     stage: Stage,
     back: String?,
     slots: Slots,
@@ -106,7 +107,7 @@ internal fun Header(
             Triple(getTop(density), getLeft(density, direction), getRight(density, direction))
         }
     // Read by the skin in a layer, so a scroll draws the header again and composes nothing.
-    val goal = list::collapsed
+    val goal = past::collapsed
     // The large place while the page is at its top. The goal alone carries the title up with it.
     val page = {
         bar.value.whole()?.let { bar ->
@@ -134,7 +135,7 @@ internal fun Header(
                 else Leaves(back, own) { stage.onEvent(Dismissed(shown.id)) }
             }
             val place = Modifier.weight(1f)
-            val small = title?.invoke(place, true, stage.room, list, goal)
+            val small = title?.invoke(place, true, stage.room, past, goal)
             // As wide as its words, and narrow enough to fit the page when it is large.
             val docks =
                 place
@@ -160,11 +161,17 @@ internal fun Header(
  * system's part. If the skin has two titles, the large one lies at the bottom of it.
  */
 @Composable
-internal fun Large(shown: Screen, list: LazyGridState, stage: Stage, room: PaddingValues) {
+internal fun Large(
+    shown: Screen,
+    past: Past<LazyGridState>,
+    stage: Stage,
+    room: PaddingValues,
+) {
     val above = WindowInsets.safeDrawing
-    val large = stage.skin.title?.invoke(Modifier, false, stage.room, list, list::collapsed)
+    val large = stage.skin.title?.invoke(Modifier, false, stage.room, past, past::collapsed)
+    val shifted = with(past) { Modifier.shifted() }
     val style = stage.skin.text.largeTitle
-    Layout({ large?.let { Heading(shown, style, stage, it) } }) { things, width ->
+    Layout({ large?.let { Heading(shown, style, stage, it) } }, shifted) { things, width ->
         val title = things.firstOrNull()?.measure(width)
         // Read while measured, so never late.
         val height = room.calculateTopPadding().roundToPx() - above.getTop(this)

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -381,7 +380,7 @@ private fun Rows(group: PageGroup, back: String?, stage: Stage, modifier: Modifi
             .widthIn(lies.width.start, lies.width.endInclusive)
             .width(IntrinsicSize.Max)
             .heightIn(max = lies.most)
-            .verticalScroll(scroll, enabled = scrolls)
+            .scrolls(scroll, stage.skin.motion, enabled = scrolls, pulls = false)
             .look(stage.goals, scrolls, stage.appearance)
     // What is left free at the ends takes the place of the room there.
     val flush = lies.ends == 0.dp
