@@ -46,7 +46,6 @@ import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.Way
-import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.pow
 
@@ -155,6 +154,10 @@ private const val AT_MIDDLE = 5.755008753607619f
 private const val LEAST = 48f
 private const val LARGEST = 160f
 
+// The shorter side, in dp, up to which glass shares one blur with all other that lies over the same
+// page. On larger glass more pixels would each take more of the page than Android's blur does.
+private const val SMALL = 80f
+
 // How far beyond itself glass shows the page: by the outer bend, as a share of the shorter side,
 // and by the blur, in its radii.
 private const val BENDS = 0.2f
@@ -163,9 +166,6 @@ private const val BLURS = 4f
 // The radius of the light around a finger, as a share of the shorter side and at most in dp.
 private const val SPREAD = 0.75f
 private const val WIDEST = 80f
-
-// The sides of the picture that Android keeps of a layer are multiples of this.
-private const val STEP = 64
 
 /** How far glass has grown from the smallest to the largest. */
 private fun Rim.grown(density: Float) =
@@ -190,6 +190,7 @@ private fun Modifier.glass(
 ): Modifier {
     var at by mutableStateOf(Offset.Zero)
     val backing = Ref<Backing>()
+    val part = Ref<Part>()
     return onGloballyPositioned { at = it.positionInRoot() }
         .drawWithCache {
             val pane = Pane(this::obtainGraphicsLayer) { appearance }
@@ -216,7 +217,7 @@ private fun Modifier.glass(
                 val words: DrawScope.() -> Unit = {
                     placed(now.menu.topLeft, now.grows) { this@onDrawWithContent.drawContent() }
                 }
-                val alone = pane.run { recorded(now, at, seen, words) }
+                val alone = pane.run { recorded(now, at, seen, part.value!!, words) }
                 backing.value?.layer?.record { back(now.menu.topLeft, now.grows, alone) }
                 val all: DrawScope.() -> Unit = {
                     alone()
@@ -244,12 +245,14 @@ private fun Modifier.glass(
             }
         }
         .then(if (of.flying == null) Backs(backing) else Modifier)
+        .then(Shares(part))
 }
 
 /**
  * The glass alone, over what lies behind it. That goes first into a copy of half the size that is
- * blurred, and then into a layer of full size, over which the program runs. Both hold only what the
- * glass can show. A lens has the second alone, but for a page that is blurred while it grows.
+ * blurred, for small glass as a [Part], and then into a layer of full size, over which the program
+ * runs. Both hold only what the glass can show. A lens has the second alone, but for a page that is
+ * blurred while it grows.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class Pane(
@@ -291,21 +294,25 @@ internal class Pane(
         now: Frame,
         at: Offset,
         seen: IntRect,
+        part: Part,
         words: DrawScope.() -> Unit,
     ): DrawScope.() -> Unit {
         val forms = formed < 1f
         val blur = blur(now.glass) * formed
-        copy.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
-        copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
-            scale(scale = 0.5f, Offset.Zero) {
-                behind(appearance(), seen.topLeft.toOffset())
+        val blurred =
+            if (now.glass.run { maxOf(like.minDimension, size.minDimension) } <= SMALL * density)
+                part.run { blurred(appearance().behind, seen, wide(blur)) }
+            else {
+                part.leave()
+                blurred(seen, blur)
             }
-        }
         val rows = if (now.button == null && !forms) 1 else 2
         Programs.glass.setFloatUniform("clear", 0f, 0f, 0f, if (now.button == null) 0f else 1f)
         val lies = seen.toRect().translate(-at)
         return shown(now.glass, now.box, lies, rows) {
-            scale(scale = 2f, Offset.Zero) { drawLayer(copy) }
+            clipRect(right = lies.width, bottom = lies.height) {
+                scale(scale = 2f, Offset.Zero, blurred)
+            }
             if (forms)
                 translate(0f, lies.height) {
                     clipRect(0f, 0f, lies.width, lies.height) {
@@ -318,6 +325,15 @@ internal class Pane(
                     now.button.invoke(this)
                 }
         }
+    }
+
+    /** What draws the [seen] part of the page for glass that shares no copy. */
+    private fun DrawScope.blurred(seen: IntRect, blur: Float): DrawScope.() -> Unit {
+        copy.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
+        copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
+            scale(scale = 0.5f, Offset.Zero) { behind(appearance(), seen.topLeft.toOffset()) }
+        }
+        return { drawLayer(copy) }
     }
 
     /**
@@ -393,8 +409,6 @@ internal class Pane(
             }
         }
     }
-
-    private fun filled(side: Float) = ceil(side / STEP).toInt() * STEP
 }
 
 /**

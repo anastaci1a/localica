@@ -39,11 +39,7 @@ internal fun CacheDrawScope.blur(
             setInputShader("mask", mask.createShader(size))
             setFloatUniform("radius", radius.toPx() / 2)
             setFloatUniform("size", half.width.toFloat(), half.height.toFloat())
-            fun pass(across: Float): RenderEffect {
-                setFloatUniform("next", across, 1 - across)
-                return RenderEffect.createRuntimeShaderEffect(this, "picture")
-            }
-            RenderEffect.createChainEffect(pass(0f), pass(1f)).asComposeRenderEffect()
+            twice().asComposeRenderEffect()
         }
     // Both hold pixels. Words drawn anew at half size would move to whole pixels of that. And
     // Android runs a program anew for each clip its layer is drawn in, so for each glass above. It
@@ -62,36 +58,59 @@ internal fun CacheDrawScope.blur(
     }
 }
 
+/** What runs this program, which [GAUSS] begins, first across and then down. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+internal fun RuntimeShader.twice(): RenderEffect {
+    fun pass(across: Float): RenderEffect {
+        setFloatUniform("next", across, 1 - across)
+        return RenderEffect.createRuntimeShaderEffect(this, "picture")
+    }
+    return RenderEffect.createChainEffect(pass(0f), pass(1f))
+}
+
 /** Every blur sets the values of its own when it is made, and Android then copies them. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private object Blurs {
-    val program: RuntimeShader = program(BLUR)
+    val program: RuntimeShader = program(GAUSS + BLUR)
 }
 
-/** Blurs a copy of half the size in one direction, in which the [next] pixel lies. */
-private const val BLUR =
+/**
+ * Blurs a picture in one direction, in which the [next] pixel lies, so wide at this pixel and out
+ * of those so far away. The picture lies from one place to another, and its last pixel goes on
+ * beyond.
+ */
+internal const val GAUSS =
     """
     uniform shader picture;
-    uniform shader mask;
-    uniform float radius;
-    uniform float2 size;
     uniform float2 next;
 
-    float4 at(float2 pixel) {
-        return picture.eval(clamp(pixel, float2(0.5), size - 0.5));
-    }
-
-    half4 drawn(float2 pixel) {
-        float wide = radius * mask.eval(2 * pixel).a;
-        if (wide == 0) return half4(0);
-        float4 sum = at(pixel);
+    half4 spread(float2 pixel, float wide, float most, float2 from, float2 to) {
+        float4 sum = picture.eval(clamp(pixel, from, to));
         float all = 1;
-        for (float far = 1; far < 32; far++) {
-            if (far > 3 * wide) break;
-            float part = exp(-far * far / (2 * wide * wide));
-            sum += part * (at(pixel - far * next) + at(pixel + far * next));
+        // Between two pixels Android mixes them, so each reading takes two.
+        for (float far = 1; far < 32; far += 2) {
+            if (far > most) break;
+            float one = exp(-far * far / (2 * wide * wide));
+            float two = far + 1 > most ? 0 : exp(-(far + 1) * (far + 1) / (2 * wide * wide));
+            float part = one + two;
+            float2 there = (far + two / part) * next;
+            sum += part * (picture.eval(clamp(pixel - there, from, to))
+                + picture.eval(clamp(pixel + there, from, to)));
             all += 2 * part;
         }
         return half4(sum / all);
+    }
+    """
+
+/** Blurs a copy of half the size. */
+private const val BLUR =
+    """
+    uniform shader mask;
+    uniform float radius;
+    uniform float2 size;
+
+    half4 drawn(float2 pixel) {
+        float wide = radius * mask.eval(2 * pixel).a;
+        return wide == 0 ? half4(0) : spread(pixel, wide, 3 * wide, float2(0.5), size - 0.5);
     }
     """

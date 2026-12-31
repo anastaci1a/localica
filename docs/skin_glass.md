@@ -41,14 +41,14 @@ Its six text styles have the [sizes, line heights and weights of iOS](#the-text-
 The renderer records [what lies behind](opening.md#what-lies-behind) each surface. The material draws from that:
 
 1. The shadow around the glass, in light only, but for [a lens](glass_controls.md#clear-glass). A small program works it out from the outline.
-2. A blurred copy of the page below the glass and as far around it as that bends and blurs. It has half the size. A [held lens](glass_controls.md#the-way-to-glass) has none.
+2. A blurred copy of the page, as far as the glass bends and blurs. It has half the size, and may [share its blur](#one-blur-for-small-glass). A [held lens](glass_controls.md#the-way-to-glass) has none.
 3. The glass itself, by one program at full size. It bends the copy, colors it, lays the tint and the edge light on it and cuts the outline.
 
 While something opens, or a finger slides a notice, the glass is drawn anew in every frame, in the outline and at the place of the moment. So it never lags behind them.
 
 A program is told the size, the corner and the tint of the glass, and works out everything else. For a menu on its way it is told those of [two pieces](glass_flight.md#the-outline).
 
-Every program ends with the scatter. A screen has 255 levels, and a soft gradient shows them as bands with straight edges. So each pixel is moved by its own part of a level. That is a formula of about ten steps, with no picture to read. The pattern stands still while the glass does.
+Every program ends with the scatter, but for that of a copy. A screen has 255 levels, and a soft gradient shows them as bands with straight edges. So each pixel is moved by its own part of a level, in about ten steps and with no picture to read. The pattern stands still while the glass does.
 
 An opaque pixel is moved in its color, another one in how much it covers. An empty pixel and a color that is a level stay as they are. An even color between two levels becomes a fine mix of both. iOS scatters its other shadows, but not those of glass. Ours are, on purpose.
 
@@ -235,9 +235,29 @@ It draws the picture into a layer, copies its pixels at half size, runs one prog
 
 The copy is not drawn anew at half size. Android would then move each line of words to a whole pixel of the copy, so up to one of the picture beside its place, and the words would break where the blur ends.
 
-The program takes every pixel of the copy up to 3 times the radius away, by the weights of a Gaussian. So a radius of 1 at a density of 2.8 is 9 of them in each pass.
+The program takes every pixel of the copy up to 3 times the radius away, by the weights of a Gaussian. So a radius of 1 at a density of 2.8 is 9 of them in each pass. It reads two at once, at the point between them where Android mixes them by their weights.
 
 The result is kept as pixels too. Android runs a program anew for each clip its layer is drawn in, so for each glass above. As pixels it can also be laid in several places, each in a clip of its own, for no other pass.
+
+### One blur for small glass
+
+What a blur costs on a phone is less its pixels than each change of the picture that is drawn into. A copy that Android blurs for itself takes five, or seven if the blur is wide.
+
+So the copies of all small glass over one page lie beside each other in one picture, which `Copies.kt` blurs as a whole. That takes four, and two more for each piece.
+
+Before each frame Android walks through the page once for each way that leads to it. So the picture shows it only once, at half its size and as far as the pieces see it, and each part is blurred out of that. If each part showed the page itself, seven pieces would cost 49 walks. [`CopiesTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/CopiesTest.kt) counts them.
+
+Words at half size move to whole pixels of that, so a page looks different from an odd pixel than from an even one. Pieces share a picture only if they begin at the same kind, across and down. So a page has up to four, each with four changes.
+
+Each part keeps its own width, which grows with the glass and as it forms. Six rows above the part tell the program its columns, its last row, the width and where it begins in the page, as colors of 16 bits.
+
+So the number of pieces is not fixed. Beyond its edge the last pixel of a part goes on.
+
+A piece records the picture anew when it is drawn itself. It takes the first free place that is wide enough and keeps it, so no other part moves. A page that changes below still glass changes the picture without the glass. Glass over another page, such as a sheet, is in the picture of that.
+
+The blur is a Gaussian of the width that Android's would have. Android's own is the same up to a width of 4 pixels of the copy. Above, it blurs a still smaller copy, which is up to 14 of 255 off at the edge of a letter. Ours is up to 1, to which `CopiesTest` holds it.
+
+Glass above M = 80 keeps a copy of its own and Android's blur. It mostly lies alone over its page, and so many pixels that each read so many would cost more than the changes do.
 
 ### A further page
 

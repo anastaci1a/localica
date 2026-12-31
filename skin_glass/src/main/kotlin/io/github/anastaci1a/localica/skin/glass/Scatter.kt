@@ -8,9 +8,12 @@ import androidx.compose.ui.graphics.ShaderBrush
 
 // The source of every value here is in docs/skin_glass.md.
 
-/** The program of this [text], in which `drawn` gives the color of a pixel, premultiplied. */
+/**
+ * The program of this [text], in which `drawn` gives the color of a pixel, premultiplied. A copy
+ * that another program scatters has no [end].
+ */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-internal fun program(text: String) = RuntimeShader(text + SCATTERED)
+internal fun program(text: String, end: String = SCATTERED) = RuntimeShader(text + end)
 
 /**
  * A [gradient] of Android that is see-through. Android scatters its colors, but not how much it

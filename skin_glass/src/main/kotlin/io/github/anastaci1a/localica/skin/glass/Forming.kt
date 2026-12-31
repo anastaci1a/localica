@@ -71,6 +71,9 @@ private const val ADDS = 0.5f
 /** Android's radius, above 0, for a Gaussian that is so [wide], both in pixels. */
 internal fun radius(wide: Float) = (wide - ADDS).coerceAtLeast(minimumValue = 0.01f) / SOFTENS
 
+/** How wide a Gaussian is, in pixels, that Android gives this [radius]. */
+internal fun wide(radius: Float) = radius * SOFTENS + ADDS
+
 /** What lies on glass that has [formed] so far. */
 internal fun Modifier.fades(formed: () -> Float) = graphicsLayer {
     // At 0 the glass is not drawn. A screen reader passes over what is fully transparent.
