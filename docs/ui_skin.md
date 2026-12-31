@@ -279,7 +279,7 @@ Each of these has a value of its own only if the skin gives one:
 | `motion.grip`    | How the thumb grows under a finger, and back                                                                                                         | `motion.move`                                                        |
 | `motion.hold`    | How long a finger rests on the thumb to have it                                                                                                      | It goes along the bar                                                |
 | `motion.lift`    | How fast the page flies on when the finger lifts, by the finger's speed. Both are in dp a second, and that of the page is for each window it is long | The page stops                                                       |
-| `motion.flight`  | How that flight gets slower                                                                                                                          | Compose's exponential decay                                          |
+| `motion.flight`  | How that flight gets slower, in dp                                                                                                                   | Compose's exponential decay                                          |
 
 ## Usage
 

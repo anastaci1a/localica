@@ -126,11 +126,16 @@ internal class Past<out S : ScrollableState>(
     }
 
     /** Returns to the end from this [speed], and says what is left of that if it goes through. */
-    private suspend fun comesBack(speed: Float): Float = coroutineScope {
+    suspend fun comesBack(speed: Float): Float = coroutineScope {
+        // The page's own drag, which ended when the bar took the finger: GlassScrollBarTest.
+        returns?.cancel()
         returns = coroutineContext.job
         val from = by
         var left = 0f
-        AnimationState(from / density, speed / density).animateTo(0f, checkNotNull(back)) {
+        AnimationState(from / density, speed / density).animateTo(
+            0f,
+            back ?: return@coroutineScope 0f,
+        ) {
             val through = value * from < 0
             if (through) {
                 left = velocity * density

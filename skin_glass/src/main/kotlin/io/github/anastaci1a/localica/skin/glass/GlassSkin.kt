@@ -550,9 +550,9 @@ object GlassSkin : Skin by Plain {
             override fun lift(speed: Float) =
                 if (abs(speed) < SLOW) 0f else SHARE * speed.coerceIn(-FAST, FAST)
 
-            // 0.998 of the speed is left after each millisecond. At 1 less than a pixel is to come.
+            // 0.998 of the speed is left after each millisecond.
             override val flight =
-                exponentialDecay<Float>(frictionMultiplier = 0.4767f, absVelocityThreshold = 1f)
+                exponentialDecay<Float>(frictionMultiplier = 0.4767f, absVelocityThreshold = STILL)
 
             override val back = Bounce
         }

@@ -27,6 +27,9 @@ import io.github.anastaci1a.localica.ui.skin.Motion
 import kotlin.math.abs
 import kotlinx.coroutines.flow.first
 
+/** No more of its speed takes a page past its end, in dp a second. */
+private const val FAST = 3000f
+
 /**
  * The lines to build before the line [top] is the first in view: as many as are [seen] now, without
  * those, and none after the line [end], the last of the page.
@@ -132,12 +135,14 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
     }
 
     /**
-     * Lets [list] fly on when the finger leaves a held thumb at [speed], in pixels a second. A page
-     * that is behind takes the finger's place first. It does so by [aim], as under a drag, so it
-     * never goes against the finger, and the thumb stays where it is.
+     * Lets a page fly on, and [past] its end, when the finger leaves a held thumb at [speed], in
+     * pixels a second. A page that is behind takes the finger's place first. It does so by [aim],
+     * as under a drag, so it never goes against the finger, and the thumb stays where it is.
      */
-    suspend fun fly(list: LazyGridState, motion: Motion, speed: Float, density: Float) {
+    suspend fun fly(past: Past<LazyGridState>, motion: Motion, speed: Float, density: Float) {
         if (!held) return
+        val list = past.state
+        var left = 0f
         list.scroll {
             val jumps = LazyLayoutScrollScope(list, this)
             if (page != finger) {
@@ -146,13 +151,13 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
                 }
                 page = finger
             }
-            val lift = motion.lift(speed / density) * density
+            val lift = motion.lift(speed / density)
             if (lift == 0f) return@scroll
             var gone = 0f
             try {
                 AnimationState(0f, lift / list.layoutInfo.share()).animateDecay(motion.flight) {
-                    val step = value - gone
-                    gone = value
+                    val step = value * density - gone
+                    gone = value * density
                     passes = abs(step) > list.layoutInfo.viewportSize.height
                     // Compose lays out all that it scrolls past, but nothing that it jumps over.
                     val ends =
@@ -163,12 +168,16 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
                         Offset.Zero,
                         NestedScrollSource.SideEffect,
                     )
-                    if (ends) cancelAnimation()
+                    if (ends) {
+                        left = velocity.coerceIn(-FAST, FAST) * density
+                        cancelAnimation()
+                    }
                 }
             } finally {
                 passes = false
             }
         }
+        if (left != 0f) past.comesBack(-left)
     }
 
     /** Takes [list] to the places of the finger, always to the newest. */

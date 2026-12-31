@@ -445,7 +445,7 @@ interface Motion {
      */
     fun lift(speed: Float): Float = 0f
 
-    /** How such a flight gets slower, in pixels. */
+    /** How such a flight gets slower, in dp. */
     val flight: DecayAnimationSpec<Float>
         get() = exponentialDecay()
 

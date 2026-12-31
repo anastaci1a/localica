@@ -81,7 +81,8 @@ class GlassSkinTest {
             speeds.map { it * 3199 / 874 }.toFloatArray(),
             1f,
         )
-        assertEquals(1000f, GlassSkin.motion.flight.calculateTargetValue(0f, 2002f), 1f)
+        // It ends with 5 of the 1000 still to come.
+        assertEquals(995f, GlassSkin.motion.flight.calculateTargetValue(0f, 2002f), 1f)
     }
 
     @Test

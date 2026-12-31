@@ -39,6 +39,12 @@ import kotlin.math.sign
 /** After this many milliseconds without an event a finger rests, as in Compose. */
 private const val RESTS = 40
 
+/** So much of the last speed of a finger counts at the lift from a scroll bar, in iOS. */
+private const val LAST = 0.2f
+
+// In milliseconds.
+private const val SECOND = 1000
+
 /** So many milliseconds after a list has moved a finger still means the list. */
 private const val AGAIN = 400L
 
@@ -50,6 +56,23 @@ private const val THROWN = 1000
 
 /** How much of its way a thing follows a finger at first, past its place or its end. */
 private const val FOLLOWS = 0.55f
+
+/** The last moves of a finger after this [change], which may be its lift. */
+internal fun List<Pair<Long, Float>>.with(change: PointerInputChange) =
+    if (change.pressed) drop(1) + (change.uptimeMillis to change.position.y) else this
+
+/**
+ * How fast a finger leaves a scroll bar at the time [now], in pixels a second, by the times and
+ * places of its last three [moves]. A move is one event, as in iOS, without its history.
+ */
+internal fun leaves(moves: List<Pair<Long, Float>>, now: Long): Float {
+    if (now - moves.last().first > RESTS) return 0f
+    val (before, last) =
+        moves.zipWithNext { (was, from), (time, to) ->
+            if (time - was < 1) 0f else (to - from) / (time - was)
+        }
+    return (LAST * last + (1 - LAST) * before) * SECOND
+}
 
 /** How far past its end a finger that has gone [way] further takes what [gives] at most so much. */
 internal fun followed(way: Float, gives: Float) = gives * way / (abs(way) + gives / FOLLOWS)

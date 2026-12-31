@@ -1884,20 +1884,24 @@ class GlassScrollBarTest : Shown() {
         assertEquals(1, events.size)
     }
 
-    private fun showLong() {
-        val rows = list(actions(0..9999))
+    private fun showLong(count: Int = 10_000) {
+        val rows = list(actions(0 until count))
         show({ Glassy }) { Screen(Id("page"), "Page", content = listOf(rows)) }
-        scrollTo(5000)
+        scrollTo(count / 2)
         compose.mainClock.autoAdvance = false
         scrollBy(1f)
         nextFrame()
     }
 
-    /** Lets go of the thumb in one go with its way, so that the page is still where it was. */
-    private fun throwThumb(way: Int) = bar.performTouchInput {
+    /**
+     * Lets go of the thumb in one go with its [way], so that the page is still where it was. The
+     * [last] two moves may be others.
+     */
+    private fun throwThumb(way: Int, last: Int = way) = bar.performTouchInput {
         down(center)
         advanceEventTime(200)
-        repeat(5) { move(0, way) }
+        repeat(3) { move(0, way) }
+        repeat(2) { move(0, last) }
         up()
     }
 
@@ -1938,6 +1942,52 @@ class GlassScrollBarTest : Shown() {
             assertTrue(barAt() > start + 39)
         }
         assertEquals(emptyList<Event>(), events.toList())
+    }
+
+    @Test
+    fun aPageStaysAfterAFingerThatSlowedDown() {
+        showLong()
+        throwThumb(16, last = 1)
+        nextFrame()
+        assertEquals(1, places().distinct().size)
+    }
+
+    /** Where the last row is, in pixels, or null out of view. */
+    private fun lastAt() =
+        compose
+            .onAllNodesWithText("Row 49999")
+            .fetchSemanticsNodes()
+            .firstOrNull()
+            ?.positionInRoot
+            ?.y
+
+    /** Compose ends the drag of the page once the bar has the finger, and that brings it back. */
+    @Test
+    fun aFlightIntoTheEndBouncesAsInIosRestsExactlyThereAndIsHeldByATouch() {
+        showLong(50_000)
+        scrollTo(49_999)
+        nextFrame()
+        val rest = lastAt()!!
+        scrollTo(25_000)
+        nextFrame()
+        throwThumb(32)
+        val places =
+            List(100) {
+                nextFrame()
+                lastAt()
+            }
+        assertEquals(100f, (rest - places.filterNotNull().min()) / compose.density.density, 3f)
+        assertEquals(rest, places.last())
+        repeat(2) {
+            throwThumb(32)
+            repeat(8) { nextFrame() }
+        }
+        finger { down(center) }
+        nextFrame()
+        val held = lastAt()!!
+        assertTrue(held < rest)
+        repeat(9) { nextFrame() }
+        assertEquals(held, lastAt())
     }
 }
 

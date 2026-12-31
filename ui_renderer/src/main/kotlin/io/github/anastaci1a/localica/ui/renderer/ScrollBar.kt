@@ -27,8 +27,6 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.lerp
@@ -139,7 +137,7 @@ private suspend fun AwaitPointerEventScope.takes(
  */
 private suspend fun PointerInputScope.grip(
     trail: Trail,
-    list: LazyGridState,
+    past: Past<LazyGridState>,
     motion: Motion,
     live: Map<Id, Float>,
     flights: CoroutineScope,
@@ -148,19 +146,20 @@ private suspend fun PointerInputScope.grip(
     val down = awaitFirstDown(requireUnconsumed = false)
     if (!trail.covers(down.position)) return@awaitEachGesture
     fun hold() {
-        val (above, below) = list.layoutInfo.hidden()
+        val (above, below) = past.state.layoutInfo.hidden()
         trail.hold(place(above, below))
     }
-    if (takes(down, list, motion, live) ?: return@awaitEachGesture) hold()
+    if (takes(down, past.state, motion, live) ?: return@awaitEachGesture) hold()
     val slop = viewConfiguration.touchSlop
-    val tracker = VelocityTracker()
+    val start = down.uptimeMillis to down.position.y
+    var moves = listOf(start, start, start)
     try {
         do {
             // Before what lies below, so a drag along the bar never gets there.
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val change = event.changes.find { it.id == down.id } ?: down
             val (x, y) = change.position - down.position
-            tracker.addPointerInputChange(change)
+            moves = moves.with(change)
             if (trail.held) trail.pull(change.positionChange().y)
             // At the slop itself too, or the page would start there first.
             else if (maxOf(abs(x), abs(y)) >= slop) {
@@ -173,7 +172,8 @@ private suspend fun PointerInputScope.grip(
         } while (event.changes.any { it.pressed })
         // Undispatched, or the next touch could come before it and go to a row.
         flights.launch(start = CoroutineStart.UNDISPATCHED) {
-            trail.fly(list, motion, tracker.calculateVelocity().y, density)
+            val speed = leaves(moves, currentEvent.changes.first().uptimeMillis)
+            trail.fly(past, motion, speed, density)
         }
     } finally {
         trail.held = false
@@ -218,7 +218,7 @@ internal fun ScrollBar(
     LaunchedEffect(trail) { trail.follow(list) }
     page(
         watch.pointerInput(trail, motion) {
-            coroutineScope { grip(trail, list, motion, stage.live, this) }
+            coroutineScope { grip(trail, past, motion, stage.live, this) }
         }
     )
     Box(contentAlignment = Alignment.TopEnd) {

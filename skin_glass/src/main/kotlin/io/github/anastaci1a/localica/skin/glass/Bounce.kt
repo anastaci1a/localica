@@ -18,7 +18,7 @@ private const val WAY = 499
 
 // It is there when it is so near, in dp, and so slow, in dp a second.
 private const val NEAR = 0.5f
-private const val STILL = 10
+internal const val STILL = 10f
 
 // In milliseconds.
 private const val SECOND = 1000

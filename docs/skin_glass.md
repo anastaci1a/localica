@@ -197,21 +197,22 @@ A [submenu](opening.md#a-menu) is a second glass over the menu. The places in it
 
 ### A scroll bar
 
-All values were read from iOS 26.6.2 ([issue 143](https://github.com/anastaci1a/localica/issues/143)), but for two that are our own. V is the height of the window, P that of the page.
+All values were read from iOS 26.6.2 ([issue 143](https://github.com/anastaci1a/localica/issues/143), [issue 165](https://github.com/anastaci1a/localica/issues/165)), but for one that is our own. V is the height of the window, P that of the page.
 
-| What            | Value                                                                                                                                   |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Thumb           | A capsule 3 wide and at least 36 long, 3 from the side and from both ends of its way                                                    |
-| Color           | Black @0.35 in light, white @0.5 in dark, also while it is held                                                                         |
-| It comes        | At once                                                                                                                                 |
-| It goes         | 1 s after the page rests, in 0.25 s, slow at both ends                                                                                  |
-| A finger has it | After a rest of 0.1 s                                                                                                                   |
-| Held            | 8 wide, the 5 more inward. It grows on a spring of stiffness 2131.4, and back on 947.3, both without a swing                            |
-| The page        | Goes P / T times as far as the finger, where T is the way of the thumb with its length                                                  |
-| At the lift     | It flies on at 0.66 P / V times the speed of the finger, of which at most 3 dp a millisecond count. Below 0.25 it stops                 |
-| Past an end     | Shorter by the way of the page, but at least 7 ([reading](#past-the-end))                                                               |
-| Its flight      | Keeps 0.998 of its speed each millisecond. That is `UIScrollView.DecelerationRate.normal`, which Apple documents, and was not read here |
-| Touch area      | 48 wide, and up to 20 above and below the thumb. The width is our own choice: iOS takes a finger up to 20 beside the bar                |
+| What            | Value                                                                                                                                                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Thumb           | A capsule 3 wide and at least 36 long, 3 from the side and from both ends of its way                                                                                                                        |
+| Color           | Black @0.35 in light, white @0.5 in dark, also while it is held                                                                                                                                             |
+| It comes        | At once                                                                                                                                                                                                     |
+| It goes         | 1 s after the page rests, in 0.25 s, slow at both ends                                                                                                                                                      |
+| A finger has it | After a rest of 0.1 s                                                                                                                                                                                       |
+| Held            | 8 wide, the 5 more inward. It grows on a spring of stiffness 2131.4, and back on 947.3, both without a swing                                                                                                |
+| The page        | Goes P / T times as far as the finger, where T is the way of the thumb with its length                                                                                                                      |
+| At the lift     | It flies on at 0.66 P / V times the speed of the finger, of which at most 3 dp a millisecond count. Below 0.25 it stops. That speed is 0.2 of the one between the last two moves, and 0.8 of the one before |
+| Past an end     | Shorter by the way of the page, but at least 7 ([reading](#past-the-end))                                                                                                                                   |
+| Its flight      | Keeps 0.998 of its speed each millisecond, and ends at 10 dp a second                                                                                                                                       |
+| At the end      | The speed that is left, at most 3 dp a millisecond, takes it [past the end](#past-the-end)                                                                                                                  |
+| Touch area      | 48 wide, and up to 20 above and below the thumb. The width is our own choice: iOS takes a finger up to 20 beside the bar                                                                                    |
 
 It differs from iOS in these:
 
@@ -221,6 +222,7 @@ It differs from iOS in these:
 - The thumb goes with the finger from the first pixel, so it stays where it was taken. In iOS the first 10 points do not count.
 - For the same reason it does not lag at the least length. In iOS it does a little.
 - The thumb can be taken as long as it is seen. In iOS it cannot while it fades.
+- After 40 ms without a move a finger rests, and its page stays. iOS would count the old speed, if it hears nothing of a rest.
 
 These are still missing ([issue 143](https://github.com/anastaci1a/localica/issues/143)):
 
@@ -228,7 +230,6 @@ These are still missing ([issue 143](https://github.com/anastaci1a/localica/issu
 - After a drag of the page iOS waits 0.25 s instead of 0.1 s.
 - In iOS only a finger brings the bar. Here a scroll by Back does too.
 - A finger on the thumb stops the page at its end. In iOS it takes it past that.
-- The flight after it stops there too. What iOS does was not read.
 
 ### Past the end
 
