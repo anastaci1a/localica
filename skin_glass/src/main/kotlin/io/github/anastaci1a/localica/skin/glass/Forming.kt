@@ -165,9 +165,11 @@ internal fun Modifier.fades(blur: Float = BLUR, formed: () -> Float?): Modifier 
     }
 }
 
-/** This tint at a share [of] its opacity. */
-internal operator fun Shade.times(of: Float) =
-    Shade(light.copy(light.alpha * of), dark.copy(dark.alpha * of))
+/** This tint on glass that has [formed] so far. The source is in docs/glass_buttons.md. */
+internal fun Shade.formed(formed: Float): Shade {
+    val share = minOf(formed, 1f).pow(2)
+    return Shade(light.copy(light.alpha * share), dark.copy(dark.alpha * share))
+}
 
 /**
  * What the face of glass that has [formed] so far makes of the page: by how much it multiplies its
@@ -176,10 +178,10 @@ internal operator fun Shade.times(of: Float) =
  */
 internal fun face(formed: Float, dark: Float): FloatArray {
     val share = minOf(formed, 1f)
-    val page = lerp(start = 1f, stop = 0.6f, share)
-    val square = share * formed
-    val adds = page * square * lerp(start = 0.5f, stop = 0.2f, dark) + (1 - page) * (1 - dark)
-    val evens = page * square * lerp(start = 0.47f, stop = 0.6f, dark)
+    val page = lerp(start = 1f, stop = 0.6f, share * share)
+    val square = share * formed * lerp(start = 1f, stop = 0.6f, share)
+    val adds = square * lerp(start = 0.5f, stop = 0.2f, dark) + (1 - page) * (1 - dark)
+    val evens = square * lerp(start = 0.47f, stop = 0.6f, dark)
     val screen = lerp(start = 1f, stop = 0.97f, share)
     return floatArrayOf(screen * page, screen * adds, screen * evens)
 }

@@ -216,10 +216,9 @@ private fun Modifier.glass(
                 val rest = Rim(outline.bounds.size, round.topLeftCornerRadius.x, lower = lower)
                 val finger = press.value
                 val moved = (finger?.moved(rest.size) ?: Rect.Zero).moved(of.outside(rest.size))
-                val share = minOf(of.formed, 1f)
                 val now =
                     flight?.run { flown(rest.size, moved, source.recipe.material !is Glass) }
-                        ?: rest.frame(moved, fill?.times(share))
+                        ?: rest.frame(moved, fill?.formed(of.formed))
                 pane.fill = now.fill
                 pane.formed = of.formed
                 val seen = pane.run { sees(now, at) }

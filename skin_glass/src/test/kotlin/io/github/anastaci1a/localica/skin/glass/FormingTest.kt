@@ -1,7 +1,11 @@
 package io.github.anastaci1a.localica.skin.glass
 
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.util.lerp
+import io.github.anastaci1a.localica.ui.skin.Shade
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -14,11 +18,38 @@ class FormingTest {
             listOf(
                 Triple(0f, light, floatArrayOf(1f, 0f, 0f)),
                 Triple(0f, dark, floatArrayOf(1f, 0f, 0f)),
-                Triple(0.5f, light, floatArrayOf(0.788f, 0.2955f, 0.09259f)),
-                Triple(0.5f, dark, floatArrayOf(0.788f, 0.0394f, 0.1182f)),
+                Triple(0.5f, light, floatArrayOf(0.8865f, 0.197f, 0.09259f)),
+                Triple(0.5f, dark, floatArrayOf(0.8865f, 0.0394f, 0.1182f)),
                 Triple(1f, light, floatArrayOf(0.582f, 0.679f, 0.27354f)),
                 Triple(1f, dark, floatArrayOf(0.582f, 0.1164f, 0.3492f)),
             )) assertArrayEquals("$formed $tone", expected, face(formed, tone), 1e-5f)
+    }
+
+    @Test
+    fun `black stays as far from white below a face as in iOS`() {
+        for ((formed, light, dark) in
+            listOf(
+                Triple(0.25f, 0.95f, 0.94f),
+                Triple(0.5f, 0.81f, 0.78f),
+                Triple(0.75f, 0.59f, 0.54f),
+            )) for ((tone, expected) in listOf(0f to light, 1f to dark)) {
+            val (page, _, evens) = face(formed, tone)
+            // The reading of iOS has no factor of 0.97.
+            val apart = (page - evens) / lerp(start = 1f, stop = 0.97f, formed)
+            assertEquals("$formed $tone", expected, apart, 0.005f)
+        }
+    }
+
+    @Test
+    fun `a tint comes as late as in iOS and never beyond its own opacity`() {
+        val tint = Shade(Color.Red, Color.Blue.copy(alpha = 0.6f))
+        for ((formed, share) in
+            listOf(0.25f to 0.0625f, 0.5f to 0.25f, 0.75f to 0.5625f, 1f to 1f, 1.03f to 1f)) {
+            val (light, dark) = tint.formed(formed)
+            // A color holds its opacity in 8 bits.
+            assertEquals("$formed", share, light.alpha, 0.002f)
+            assertEquals("$formed", share * 0.6f, dark.alpha, 0.002f)
+        }
     }
 
     @Test

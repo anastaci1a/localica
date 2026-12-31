@@ -32,7 +32,7 @@ Where there are two values, the first is for the header and the second for what 
 
 ## How they come and go
 
-A button in the header, or one that floats, forms where it lies and dissolves there, as in iOS. No glass is faded. All its numbers go in a straight line from none to those of glass that stands, and only what lies on it fades.
+A button in the header, or one that floats, forms where it lies and dissolves there, as in iOS. No glass is faded. It bends the page first, and its color and its haze come later ([issue 162](https://github.com/anastaci1a/localica/issues/162)). Only what lies on it fades.
 
 How far it has formed is p, from 0 to 1. A spring is given by its damping and its response in seconds. Where there are two, the second is for what floats.
 
@@ -42,9 +42,10 @@ That one bounces, so p goes 3 % beyond 1. Bends, blur, the fills of the face and
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | Both bends                | Their height and their way times p, and the share of the outer one too                                                       | 2.6.12                      |
 | Blur                      | Its radius times p, mixed over the sharp page by p                                                                           | 2.6.12                      |
-| Face, fill                | Three steps, each from doing nothing to its value, worked out as one line                                                    | 2.6.12                      |
+| Face                      | It keeps 1 − 0.4p² of the page and in light adds 0.4p² of white. What it does by brightness goes with p² · (1 − 0.4p)        | Issue 162                   |
 | Its factor of 0.97        | From 1                                                                                                                       | Our own start               |
-| Tint, edge light          | Their opacity times p                                                                                                        | 2.6.12                      |
+| Tint                      | Its opacity times p²                                                                                                         | Issue 162                   |
+| Edge light                | Its opacity times p                                                                                                          | 2.6.12                      |
 | Shadow                    | 48p around, and its opacity times p²                                                                                         | 2.6.12                      |
 | Words, icon               | Their opacity is p, then a blur of 10 · (1 − p)                                                                              | 2.6.3, 2.6.4a               |
 | Size                      | What floats comes 1.2 times as large, but no side by more than 16, and shrinks to 1 on its spring. It goes as large as it is | 2.6.3, 2.6.4, 2.13.14f      |
