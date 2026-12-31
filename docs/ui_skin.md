@@ -102,6 +102,8 @@ A notice rests at the bottom, because the renderer keeps the [room for it](openi
 | How it is proven | [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the title is in step with the page in every frame |
 | How it is judged | By eye: the title's way, and its sharpness                                                                                                                           |
 
+How the letters look on the way, the skin says with `between`: any style between two, by default the mix of Compose. A skin replaces it where its font needs help with the weights between.
+
 The default moves the part and scales it to the box of the moment. A part without another place goes by `edge`, which is zero in the header, and fades by the same share.
 
 The surface of the bar goes two ways at once: from behind the large title to its docked place, and one without another place. So by default it fades in as it shrinks, and nothing shows while the page is at its top. Round corners of `shapes.bar` are stretched on the way.
@@ -298,7 +300,7 @@ val surface =
 
 | Name            | What it is                                                                                                                                                                                                                                                                                |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Skin`          | The six basics, the places `menu`, `dialog` and `notice`, how a `sheet` lies, where a finger `roams`, `recipe`, `light`, `travel`, `passes`, `title` and `bars`                                                                                                                           |
+| `Skin`          | The six basics, the places `menu`, `dialog` and `notice`, how a `sheet` lies, where a finger `roams`, `recipe`, `between`, `light`, `travel`, `passes`, `title` and `bars`                                                                                                                |
 | `Materials`     | The four surfaces and the veil                                                                                                                                                                                                                                                            |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`. With `hidesSource`, what it grows out of is not drawn meanwhile                                                                                                                    |
 | `Slides`        | How a finger slides: the `rest` before anything is pressed, how far it `holds` the finger from a scroll, how long the chosen one `stays` pressed, whether the `first` one ticks, and the `look`                                                                                           |

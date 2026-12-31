@@ -330,7 +330,7 @@ Inter is one variable file, unchanged from its release. The license lies in the 
 | License | SIL Open Font License 1.1, `LICENSE.txt` there, `assets/inter/LICENSE.txt` here               |
 | Axes    | `wght` from 100 to 900, and `opsz` from 14 to 32. Italics are another file, which is not here |
 
-A style has the font in its own weight, and in 700 for the phone's bold text.
+A style has the font in its own weight, and in 700 for the phone's bold text. One on its way between two has it in the weight of the moment, so that strokes grow. That is our own choice: iOS fades from one text to the other.
 
 Neither Android nor Compose sets the optical size, so each style sets it to its own size, times the text size of the phone.
 

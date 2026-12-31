@@ -547,6 +547,13 @@ object GlassSkin : Skin by Plain {
         )
     }
 
+    // A style has the font in its own weight and in 700, not in those between.
+    override fun between(from: TextStyle, to: TextStyle, far: Float) =
+        super.between(from, to, far).run {
+            val weight = fontWeight ?: FontWeight.Normal
+            merge(inter(from.fontSize, from.lineHeight, weight, letterSpacing))
+        }
+
     override fun roams(kind: Kind) =
         when (kind) {
             Kind.Dialog -> Slides(first = true)

@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,9 @@ interface Skin {
 
     /** How [kind] looks in [context]. A skin replaces this only where the default is not enough. */
     fun recipe(kind: Kind, context: Context): Recipe = defaultRecipe(this, kind, context)
+
+    /** How a text looks that is as [far] as that, from 0 to 1, on its way between two styles. */
+    fun between(from: TextStyle, to: TextStyle, far: Float): TextStyle = lerp(from, to, far)
 
     /**
      * One wave of the light in [color] that runs behind the page and shows through what waits. The

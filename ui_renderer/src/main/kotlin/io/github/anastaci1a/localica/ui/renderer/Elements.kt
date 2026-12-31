@@ -21,20 +21,40 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -64,6 +84,7 @@ import io.github.anastaci1a.localica.ui.spec.TabBar
 import io.github.anastaci1a.localica.ui.spec.Tapped
 import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
+import kotlin.math.ceil
 
 /**
  * The element [at] a place of [group] as its recipe in [place] says: its surface, what it answers,
@@ -340,6 +361,64 @@ internal fun Words(
             val color = lettering.color.at(appearance.tone)
             // The words are higher than their bars, so they have to fade in too.
             color.copy(alpha = color.alpha * (1 - (cover?.left ?: 0f)))
+        },
+    )
+}
+
+/**
+ * [words] whose [look] changes with how [far] they are, from 0 to 1, which can turn round anywhere
+ * and is read only while they are measured and drawn. If the look is the same at both ends, they
+ * are laid out once. They keep the size they have at 0, as only a layer scales letters evenly, and
+ * the lines they have at 1, where they are wider. A screen reader gets what BasicText gives it.
+ */
+@Composable
+internal fun Changing(
+    words: String,
+    look: (Float) -> TextStyle,
+    far: () -> Float,
+    color: () -> Color,
+    modifier: Modifier,
+    lines: Int = Int.MAX_VALUE,
+    cut: TextOverflow = TextOverflow.Clip,
+) {
+    // It keeps what it laid out last.
+    val measurer = rememberTextMeasurer()
+    var room by remember { mutableStateOf(Constraints()) }
+    val (size, line) = look(0f).run { fontSize to lineHeight }
+    fun at(far: Float) =
+        look(far).copy(fontSize = size, lineHeight = line, textMotion = TextMotion.Animated)
+    val last = at(1f)
+    val stays = last == at(0f)
+    fun laid(room: Constraints): TextLayoutResult {
+        val whole = measurer.measure(words, last, cut, maxLines = lines, constraints = room)
+        if (stays) return whole
+        val broken =
+            (0 until whole.lineCount).joinToString("\n") {
+                words.substring(whole.getLineStart(it), whole.getLineEnd(it, visibleEnd = true))
+            }
+        return measurer.measure(broken, at(far()), cut, softWrap = false, constraints = room)
+    }
+    Layout(
+        modifier
+            .semantics {
+                text = AnnotatedString(words)
+                getTextLayoutResult { it.add(laid(room)) }
+            }
+            .drawBehind { drawText(laid(room), color()) },
+        object : MeasurePolicy {
+            override fun MeasureScope.measure(
+                measurables: List<Measurable>,
+                constraints: Constraints,
+            ): MeasureResult {
+                val size = laid(constraints).size
+                return layout(size.width, size.height) { room = constraints }
+            }
+
+            // As narrow as the longest word, as BasicText: a row breaks by it.
+            override fun IntrinsicMeasureScope.minIntrinsicWidth(
+                measurables: List<IntrinsicMeasurable>,
+                height: Int,
+            ) = ceil(measurer.measure(words, last).multiParagraph.minIntrinsicWidth).toInt()
         },
     )
 }

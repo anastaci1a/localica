@@ -169,6 +169,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -633,10 +634,11 @@ class BarsTest : Shown() {
             val (first, large, behind) = boxes()
             assertEquals(large.bottom + space, behind.bottom, 1f)
             val node = title.fetchSemanticsNode()
-            assertEquals(1, node.words().lineCount)
+            val words = node.words()
+            assertEquals(1, words.lineCount)
             assertTrue(large.right < first.right + 1)
             // The words fill their box, or they would not stand at its start.
-            if (right()) assertEquals(node.size.width.toFloat(), node.words().getLineRight(0), 1f)
+            if (right()) assertEquals(node.size.width.toFloat(), words.getLineRight(0), 1f)
             compose.mainClock.autoAdvance = false
             scrollBy(large.top)
             val steps =
@@ -645,6 +647,8 @@ class BarsTest : Shown() {
                     boxes()
                 }
             compose.mainClock.autoAdvance = true
+            // Laid out once.
+            assertSame(words.multiParagraph, title.fetchSemanticsNode().words().multiParagraph)
             val (_, docked, bar) = steps.last()
             assertTrue(bar.bottom < behind.bottom)
             assertTrue(docked.height < large.height)
@@ -656,6 +660,35 @@ class BarsTest : Shown() {
                 else assertEquals(page.left, title.left, 1f)
             }
         }
+    }
+
+    /** Android draws every weight that a font has, and Compose lays it out in each. */
+    @Test
+    fun aTextThatChangesOnlyGetsBolderAndWiderAndKeepsItsLines() {
+        val look = GlassSkin.text.run { { far: Float -> GlassSkin.between(body, title, far) } }
+        var far by mutableStateOf(0f)
+        compose.setContent {
+            // Alone, the first look would have a word more on its first line.
+            Box(Modifier.requiredWidth(208.dp)) {
+                Changing(
+                    "Words that need more than one line",
+                    look,
+                    { far },
+                    { Color.Black },
+                    Modifier,
+                )
+            }
+        }
+        val steps =
+            List(21) {
+                far = it / 20f
+                compose.onNodeWithText("Words", true).fetchSemanticsNode().words()
+            }
+        assertEquals(1, steps.distinctBy { it.getLineEnd(0) }.size)
+        val weights = steps.map { it.layoutInput.style.fontWeight!!.weight }
+        val ends = steps.map { it.getLineRight(1) }
+        assertEquals(weights.distinct().sorted(), weights)
+        assertEquals(ends.distinct().sorted(), ends)
     }
 
     @Test

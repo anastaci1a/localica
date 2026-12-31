@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
@@ -41,7 +40,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -145,8 +143,12 @@ internal fun Header(
                     .wrapContentWidth(Alignment.Start)
                     .onPlaced { docked.value = it }
                     .travel(Way(page, goal))
-            val cut = if (small == null) TextOverflow.Clip else TextOverflow.Ellipsis
-            Heading(shown, text.title, stage.at(stage.bars.title), small ?: docks, cut)
+            val on = stage.at(stage.bars.title)
+            if (small != null) Heading(shown, text.title, on, small)
+            else {
+                val far = { 1 - goal() }
+                Heading(shown, text.title, on, docks, text.largeTitle, far, TextOverflow.Clip)
+            }
             for (group in shown.header) Pieces(group, spacing.header, own, Modifier.early(), empty)
         }
     }
@@ -169,25 +171,28 @@ internal fun Large(shown: Screen, list: LazyGridState, stage: Stage, room: Paddi
     }
 }
 
-/** The title of [shown], on one line. */
+/** The title of [shown], on one line, as [far] as that on its way from its [style] to another. */
 @Composable
 private fun Heading(
     shown: Screen,
     style: TextStyle,
     stage: Stage,
     modifier: Modifier,
+    to: TextStyle = style,
+    far: () -> Float = { 0f },
     cut: TextOverflow = TextOverflow.Ellipsis,
 ) =
-    BasicText(
+    Changing(
         shown.title,
+        { stage.skin.between(style, to, it) },
+        far,
+        { stage.skin.colors.text.at(stage.appearance.tone) },
         modifier.semantics {
             heading()
             traversalIndex = -1f
         },
-        style.copy(textMotion = TextMotion.Animated),
-        overflow = cut,
-        maxLines = 1,
-        color = { stage.skin.colors.text.at(stage.appearance.tone) },
+        lines = 1,
+        cut,
     )
 
 /**
