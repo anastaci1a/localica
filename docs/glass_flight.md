@@ -28,7 +28,9 @@ iOS does not blur by a bell curve, but by small passes that make the picture sma
 
 The last picture has the pixels of iOS's smallest one, and a program reads between four of them. Once one body lies in the other only that one counts. The picture then begins in its middle, and is mirrored.
 
-A layer of Android has 8 bits for a color, too few for a distance. So each distance is split over red, green and blue, and mixed only by hand. The picture lies in the glass's layer below the words, because a program is given one layer. The shadow has a layer of its own for the same reason.
+A layer of Android has 8 bits for a color, too few for a distance. So each distance is split over red, green and blue, and mixed only by hand. It is read as whole numbers, because a Galaxy S26 Ultra else goes on in 16 bits, and the glass is not drawn.
+
+The picture lies in the glass's layer below the words, because a program is given one layer. The shadow has a layer of its own for the same reason.
 
 Without a melt none of this runs, and the distance is that to the nearer body.
 

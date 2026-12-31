@@ -247,18 +247,24 @@ internal fun RuntimeShader.reads(melted: Melted?, down: Float) {
 
 internal const val INPUT = "uniform shader blurred;"
 
-/** A distance from -512 to 512 dp in the 24 bits of three colors, as a layer has 8 for each. */
+/**
+ * A distance from -512 to 512 dp in the 24 bits of three colors, as a layer has 8 for each. Some
+ * phones go on in 16 bits with what a picture gives, unless it becomes a whole number. So it does,
+ * and no number here is too large for 16 bits.
+ */
 private const val SPLIT =
     """
     half4 pack(float distance) {
-        float all = floor((distance + 512) * 16384 + 0.5);
-        float3 bytes = floor(all / float3(65536, 256, 1));
-        return half4(float4(bytes.x, bytes.yz - bytes.xy * 256, 255) / 255);
+        float all = distance + 1.0 / 32768;
+        float high = floor(all / 4);
+        float rest = (all - high * 4) * 64;
+        float low = floor(rest);
+        return half4(float4(high + 128, low, floor((rest - low) * 256), 255) / 255);
     }
 
     float unpack(float2 pixel) {
-        float3 bytes = floor(float3(blurred.eval(pixel).rgb) * 255 + 0.5);
-        return dot(bytes, float3(65536, 256, 1)) / 16384 - 512;
+        int3 bytes = int3(float3(blurred.eval(pixel).rgb) * 255 + 0.5);
+        return dot(float3(bytes) - float3(128, 0, 0), float3(4, 1.0 / 64, 1.0 / 16384));
     }
     """
 
