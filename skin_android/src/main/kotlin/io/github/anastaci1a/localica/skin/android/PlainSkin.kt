@@ -175,9 +175,8 @@ object PlainSkin : Skin {
                     height = 48.dp, // MenuListItemContainerHeight in Menu.kt
                     gap = ButtonDefaults.IconSpacing,
                     arrow = 24.dp, // ListTokens.ListItemTrailingIconSize
-                ) {
-                    0.dp..280.dp // DropdownMenuItemDefaultMaxWidth in Menu.kt
-                },
+                    width = 0.dp..280.dp, // DropdownMenuItemDefaultMaxWidth in Menu.kt
+                ),
             sheet = 640.dp, // BottomSheetDefaults.SheetMaxWidth
             dialog = 560.dp, // DialogMaxWidth in AlertDialog.kt
             notice = 600.dp, // ContainerMaxWidth in Snackbar.kt

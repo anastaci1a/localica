@@ -3,7 +3,9 @@ package io.github.anastaci1a.localica.ui.renderer
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -266,7 +268,7 @@ private class Lying(
         val title = menu?.let { stage.places[opened.shows.content.first().elements.first().id] }
         return end.box?.run {
             if (title == null) return this
-            val more = spacing.menu.ends.toPx() + (title.size.height - height) / 2
+            val more = (title.size.height - height) / 2
             Rect(left, top - more, right, bottom + more)
         }
     }
@@ -334,11 +336,10 @@ private class Lying(
 @Composable
 private fun chosen(items: List<Element>, scroll: ScrollState, stage: Stage): Element? {
     val chosen = items.find { it is Pick && it.selected } ?: return null
-    val ends = with(LocalDensity.current) { stage.skin.spacing.menu.ends.toPx() }
     LaunchedEffect(Unit) {
         // Before it is laid out nothing scrolls.
         snapshotFlow { scroll.viewportSize }.first { it > 0 }
-        val middle = stage.places.getValue(chosen.id).boundsInParent().center.y + ends
+        val middle = stage.places.getValue(chosen.id).boundsInParent().center.y
         scroll.scrollTo((middle - scroll.viewportSize / 2).roundToInt())
     }
     return chosen
@@ -346,34 +347,33 @@ private fun chosen(items: List<Element>, scroll: ScrollState, stage: Stage): Ele
 
 /**
  * The rows of the menu [group]. All are built at once, so that the widest is known. The mark of the
- * chosen one comes before the words, and the arrow of an item that leads into a submenu, or in that
- * the title, which leads [back], after them. Each has a column in every row if one row needs it.
+ * chosen one comes before the words, in a column that every row has then. The arrow of an item that
+ * leads into a submenu, or in that of the title, which leads [back], comes after them. The skin's
+ * room at the ends lies around the items, so a title is above it.
  */
 @Composable
 private fun Rows(group: PageGroup, back: String?, stage: Stage, modifier: Modifier) {
     val list = stage.asks(GroupKind.List)
     val items = group.elements
-    val arrows = back != null || items.any { it.items.isNotEmpty() }
     val scroll = rememberScrollState()
     val chosen = chosen(items, scroll, stage)
     val lies = stage.skin.spacing.menu
-    val room = lies.width(arrows)
     val rows =
         modifier
-            .widthIn(room.start, room.endInclusive)
+            .widthIn(lies.width.start, lies.width.endInclusive)
             .width(IntrinsicSize.Max)
             .heightIn(max = lies.most)
             .verticalScroll(scroll, enabled = stage.scrolls(scroll))
     // What is left free at the ends takes the place of the room there.
     val flush = lies.ends == 0.dp
-    Column(rows.padding(vertical = lies.ends)) {
+    Column(rows.padding(bottom = lies.ends)) {
         for ((at, item) in items.withIndex()) {
             val title = back != null && at == 0
+            if (at == if (back == null) 0 else 1) Spacer(Modifier.height(lies.ends))
             val leads = item.items.isNotEmpty()
             val place = list.copy(selected = title)
             val context = item.asked(place, stage.live)?.second ?: place
             val marked = Kind.ChoiceMark.takeIf { item == chosen }
-            val more = Kind.SubmenuMark.takeIf { title || leads }
             val says = Modifier.semantics {
                 if (title) onClick(back, action = null)
                 if (leads)
@@ -393,7 +393,9 @@ private fun Rows(group: PageGroup, back: String?, stage: Stage, modifier: Modifi
                     last = flush && at == items.lastIndex,
                     gap = lies.gap,
                     before = { if (chosen != null) Mark(marked, context, lies.check, stage) },
-                    after = { if (arrows) Mark(more, context, lies.arrow, stage) },
+                    after = {
+                        if (title || leads) Mark(Kind.SubmenuMark, context, lies.arrow, stage)
+                    },
                 )
             }
         }

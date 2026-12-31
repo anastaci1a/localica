@@ -44,9 +44,9 @@ Buttons in the header lie as `spacing.header` says, and those that float over a 
 
 Else they lie on the page, as those that float do. One whose recipe has a `material` on `floating` lies on that alone. The others next to each other share one surface, that of `Float`. So the skin alone says which share one, and in the default recipe all of a toolbar do.
 
-The items of a menu lie as `spacing.menu` says: how high they are at least, how far an icon is from the words, and how wide the columns of the arrows and of the check mark are. It also says how the arrows of a choice lie beside its value.
+The items of a menu lie as `spacing.menu` says: how high they are at least, how far an icon is from the words, and how wide the arrows and the column of the check mark are. It also says how the arrows of a choice lie beside its value.
 
-It gives the narrowest and the widest a menu can be, by whether arrows stand in it, and the most it can be high. The room around the words is that of their `Lettering`.
+It gives the narrowest and the widest a menu can be, and the most it can be high. The room around the words is that of their `Lettering`.
 
 What opens has two places: its own, where it is laid out, and the one it comes from. A `Way` says where the other place is, which of the two it should be at, how far a finger has pulled it, and how far a submenu has `covered` it. The material draws everything between them with `appear`.
 

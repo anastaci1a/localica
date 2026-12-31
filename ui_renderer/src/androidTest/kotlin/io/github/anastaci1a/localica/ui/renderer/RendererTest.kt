@@ -282,8 +282,7 @@ private class Tagged(val own: Material, val tag: String) : Material by own {
  * Tags a tile, a thumb that is dragged, the track of a switch that is on, a bar, a mark, a notice.
  */
 internal object Marked : Skin by PlainSkin {
-    override val spacing =
-        PlainSkin.spacing.run { copy(menu = menu.copy(ends = 10.dp, step = 10.dp)) }
+    override val spacing = PlainSkin.spacing.run { copy(menu = menu.copy(ends = 10.dp)) }
 
     private class Mark(private val name: String) : Material by PlainSkin.materials.content {
         override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
@@ -2386,7 +2385,7 @@ class OpensTest : Shown() {
             page(action("Row").copy(menu = listOf(action("A"), leads)))
         }
         touch("Row") { click() }
-        val most = PlainSkin.spacing.menu.width(true).endInclusive
+        val most = PlainSkin.spacing.menu.width.endInclusive
         assertTrue(bounds("A").width < most)
         assertEquals(bounds("A").height.value, bounds(label).height.value, 1f)
         label = List(20) { label }.joinToString()
@@ -2399,31 +2398,74 @@ class OpensTest : Shown() {
     }
 
     @Test
-    fun aMenuHasTheWidthTheHeightAndTheSidesThatTheSkinGivesIt() {
-        show({ GlassSkin }) { page(owner("Row"), choice) }
-        fun assertLies(name: String, before: Float, wide: Float = 262f, high: Float = 42f) {
-            val item = bounds(name)
-            val words =
-                compose
-                    .onAllNodesWithText(name, useUnmergedTree = true)
-                    .onLast()
-                    .getUnclippedBoundsInRoot()
-            assertEquals(wide, item.width.value, 1f)
-            assertEquals(high, item.height.value, 1f)
-            assertEquals(before, (words.left - item.left).value, 1f)
+    fun aMenuAndItsSubmenuHaveTheWidthAndThePlacesThatTheSkinGivesThem() {
+        var icon by mutableStateOf<Icon?>(null)
+        show({ GlassSkin }) {
+            val (copy, first, last) =
+                listOf("Copy", "First", "Last").map { action(it).copy(image = icon) }
+            val more = action("More").copy(image = icon, menu = listOf(first, last))
+            page(action("Row").copy(menu = listOf(copy, more)), choice)
         }
-        touch("Row") { click() }
-        assertLies("Copy", 28f)
-        assertLies("More", 28f)
-        touch("More") { click() }
-        assertLies("More", 28f, high = 62f)
-        assertLies("Move", 28f)
-        pressBack()
-        pressBack()
-        touch("Choice") { click() }
         val menu = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
-        assertLies("Option 14", 43f, wide = 250f)
-        assertEquals(520f, menu.getUnclippedBoundsInRoot().height.value, 1f)
+        fun words(name: String) =
+            compose
+                .onAllNodesWithText(name, useUnmergedTree = true)
+                .onLast()
+                .getUnclippedBoundsInRoot()
+        fun assertLies(name: String, before: Float, top: Float, high: Float = 42f) {
+            val item = bounds(name)
+            assertEquals(250f, item.width.value, 1f)
+            assertEquals(high, item.height.value, 1f)
+            assertEquals(top, (item.top - menu.getUnclippedBoundsInRoot().top).value, 1f)
+            assertEquals(before, (words(name).left - item.left).value, 1f)
+        }
+        fun assertHigh(high: Float) =
+            assertEquals(high, menu.getUnclippedBoundsInRoot().height.value, 1f)
+        for (before in listOf(28f, 64f)) {
+            touch("Row") { click() }
+            assertLies("Copy", before, 10f)
+            assertLies("More", before, 52f)
+            assertHigh(104f)
+            val item = words("More").top.value
+            compose.mainClock.autoAdvance = false
+            compose.onNodeWithText("More").performSemanticsAction(SemanticsActions.Expand)
+            // The first frame measures the title.
+            repeat(2) { nextFrame() }
+            assertEquals(item, words("More").top.value, 1f)
+            compose.mainClock.autoAdvance = true
+            assertLies("More", before, 0f, high = 62f)
+            assertLies("First", before, 72f)
+            assertLies("Last", before, 114f)
+            assertHigh(166f)
+            pressBack()
+            pressBack()
+            icon = Icon(android.R.drawable.ic_delete)
+        }
+        touch("Choice") { click() }
+        assertLies("Option 14", 43f, 197f)
+        assertHigh(520f)
+    }
+
+    /** Compose does not cut what a row draws below itself. */
+    @Test
+    @Category(Pixels::class)
+    fun theLineBelowTheTitleOfASubmenuLiesInTheRoomAboveItsItems() {
+        show({ GlassSkin }) { page(owner("Row")) }
+        touch("Row") { click() }
+        touch("More") { click() }
+        val menu = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
+        val box = menu.getUnclippedBoundsInRoot()
+        val picture = picture()
+        fun step(x: Dp) =
+            with(compose.density) {
+                val (above, line, below) =
+                    listOf(60.dp, 62.5.dp, 65.dp).map {
+                        picture[(box.left + x).roundToPx(), (box.top + it).roundToPx()].red
+                    }
+                abs(line - (above + below) / 2)
+            }
+        val steps = listOf(20.dp, 28.dp, 222.dp, 230.dp).map(::step)
+        assertTrue("$steps", steps.map { it > 0.03f } == listOf(false, true, true, false))
     }
 
     @Test

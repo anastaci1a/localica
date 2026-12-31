@@ -87,7 +87,8 @@ $$
 - A button follows the corner itself (P2.9), so it stays an edge from the sides and the bottom.
 - A switch or a picture in the last row ends below the words beside it, so there the room lies below it.
 - A very large line can need more room above its letters than this. They then lie lower, and nothing is cut.
-- A skin can leave `spacing.menu.ends` free above and below the rows of a menu. That scrolls with them, and takes the place of this room there.
+- A skin can leave `spacing.menu.ends` free above and below the items of a menu. That scrolls with them, and takes the place of this room there.
+- The title of a submenu lies above what a skin leaves free there.
 - A row that can be tapped is at least `spacing.touch` high, or `spacing.menu.height` in a menu. If it is alone, its words lie in the middle.
 - A text lies one `spacing.gap` below a title or another text, for they belong together. The room down to the final actions is larger.
 
@@ -167,9 +168,9 @@ If neither fits, it is as near as the safe area allows. What it keeps to is chos
 
 The owner of a choice's menu is the value with its arrows, though the whole row opens it. A long value takes half of the row at most, so the label keeps the rest.
 
-Its rows share four columns: the check mark of the chosen option, icons, words, and the arrows of the items that have a menu of their own. A column that no row needs takes no room.
+Its rows share three columns: the check mark of the chosen option, icons and words. One that no row needs takes no room. An item that has a menu of its own ends with an arrow, and the words of the others take that room too.
 
-They are `spacing.menu.gap` apart, and lie [the room](#the-room-inside) from the edge. The column of the icons is `spacing.icon` wide, and those of the marks are as wide as `spacing.menu` says. A larger mark reaches over both sides evenly.
+All are `spacing.menu.gap` apart, and lie [the room](#the-room-inside) from the edge. The column of the icons is `spacing.icon` wide, and the marks are as wide as `spacing.menu` says. A larger mark reaches over both sides evenly.
 
 The items touch each other, so a finger between two of them always finds one, however low they are.
 

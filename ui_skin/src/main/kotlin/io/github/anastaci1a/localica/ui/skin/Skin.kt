@@ -307,26 +307,26 @@ data class Buttons(
 )
 
 /**
- * How a menu lies: as wide as its widest item, but within [width], by whether arrows stand in it.
- * It leaves its [ends] free above and below its items, which are at least [height] high, and
- * scrolls if it were higher than [most]. An icon is [gap] from the words, and so are the column of
- * the arrows into a submenu, which is [arrow] wide, and that of the check mark, which is [check]
- * wide. In the row of a choice the arrows are [value] from the value, in a column that is [arrows]
- * wide. A menu is [behind] times its size under its submenu, which starts a [step] above its item,
- * but at least as far from the end at which the menu opened.
+ * How a menu lies: as wide as its widest item, but within [width]. It leaves its [ends] free above
+ * and below its items, which are at least [height] high, and scrolls if it were higher than [most].
+ * An icon is [gap] from the words, and so are the column of the arrows into a submenu, which is
+ * [arrow] wide, and that of the check mark, which is [check] wide. In the row of a choice the
+ * arrows are [value] from the value, in a column that is [arrows] wide. A menu is [behind] times
+ * its size under its submenu, which starts a [step] above its item, but at least as far from the
+ * end at which the menu opened.
  */
 data class Menu(
     val height: Dp,
     val gap: Dp,
     val arrow: Dp,
+    val width: ClosedRange<Dp>,
     val ends: Dp = 0.dp,
     val most: Dp = Dp.Infinity,
     val check: Dp = arrow,
     val value: Dp = gap,
     val arrows: Dp = arrow,
-    val step: Dp = ends,
+    val step: Dp = 0.dp,
     val behind: Float = 1f,
-    val width: (arrows: Boolean) -> ClosedRange<Dp>,
 )
 
 /**

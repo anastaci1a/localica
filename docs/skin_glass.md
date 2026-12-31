@@ -166,29 +166,29 @@ Large text or a longer label makes the list higher, and so do more rows. It then
 
 These are Apple's, read from iOS 26 and 27, which agree. Those marked "text" grow with the size of the text, and the others do not.
 
-| What               | Value                                                                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Item               | 42 high: 27 from its top to the baseline and 15 below the last one, text. More lines are 19 apart, text                                  |
-| Words              | 28 from both sides, and 64 from the start where a column of icons is                                                                     |
-| Icon               | Its center is 40 from the edge                                                                                                           |
-| Arrow of a submenu | In the color of the words. Its center is 31 from the edge                                                                                |
-| Check mark         | In the color of the words. Its center is 27.33 from the edge, and all words then start at 43                                             |
-| Value of a choice  | Gray, at 17. Its two arrows are 4 after it, in the same color                                                                            |
-| Height             | At most 520                                                                                                                              |
-| Width              | 250 whatever the words are, and 262 with arrows. A submenu has 262 too, for its title has an arrow. A smaller window makes both narrower |
-| Ends               | 10 free above the first item and below the last (2.14.7)                                                                                 |
-| Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                                                   |
+| What               | Value                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| Item               | 42 high: 27 from its top to the baseline and 15 below the last one, text. More lines are 19 apart, text  |
+| Words              | 28 from both sides, and 64 from the start where a column of icons is                                     |
+| Icon               | Its center is 40 from the edge                                                                           |
+| Arrow of a submenu | In the color of the words. Its center is 31 from the edge                                                |
+| Check mark         | In the color of the words. Its center is 27.67 from the edge, and all words then start at 43             |
+| Value of a choice  | Gray, at 17. Its two arrows are 4 after it, in the same color                                            |
+| Height             | At most 520                                                                                              |
+| Width              | 250 whatever the words are, with arrows or without, and in a submenu. A smaller window makes it narrower |
+| Ends               | 10 free above the first item and below the last (2.14.7), in a submenu too. Its title lies above them    |
+| Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                   |
 
-A [submenu](opening.md#a-menu) is a second glass over the menu. A spring is given as damping and response in seconds:
+A [submenu](opening.md#a-menu) is a second glass over the menu. The places in it, the width and the check mark were read from iOS 26.6.2 ([issue 155](https://github.com/anastaci1a/localica/issues/155)). A spring is given as damping and response in seconds:
 
-| What            | Value                                                                              |
-| --------------- | ---------------------------------------------------------------------------------- |
-| Place           | 12 above its item, but at least 12 from the end at which the menu opened           |
-| Title           | The item in semibold, with 10 more above and below and its arrow turned down       |
-| Line below it   | 1 high, 24 from both sides                                                         |
-| The menu behind | 0.97 of its size, shrunk toward the edge at its button, and what lies on it at 0.5 |
-| It comes        | Its box and the menu behind on 0.85 and 0.4, its strength on 1 and 0.2             |
-| It goes         | Its box and the menu behind on 1 and 0.4, its strength on 1 and 0.5                |
+| What            | Value                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| Place           | 12 above its item, but at least 12 from the end at which the menu opened                 |
+| Title           | The item in semibold and 62 high, with 10 more above and below and its arrow turned down |
+| Line below it   | 1 high, 24 from both sides, at the top of the 10 above the first item                    |
+| The menu behind | 0.97 of its size, shrunk toward the edge at its button, and what lies on it at 0.5       |
+| It comes        | Its box and the menu behind on 0.85 and 0.4, its strength on 1 and 0.2                   |
+| It goes         | Its box and the menu behind on 1 and 0.4, its strength on 1 and 0.5                      |
 
 [What a menu grows out of](opening.md#a-menu) is not drawn while it is open, because it would show through the glass (popup model 2.4, 9.3).
 

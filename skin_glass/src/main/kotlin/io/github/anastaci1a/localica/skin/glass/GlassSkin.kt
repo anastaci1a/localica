@@ -158,15 +158,14 @@ private object Titled : Material by second {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         drawBehind {
             val line = Size(size.width - 48.dp.toPx(), 1.dp.toPx())
-            val from = Offset(24.dp.toPx(), size.height - line.height)
-            drawRect(separator.at(appearance.tone), from, line)
+            drawRect(separator.at(appearance.tone), Offset(24.dp.toPx(), size.height), line)
         }
 }
 
 private val menuItem = Modifier.paddingFromBaseline(top = 27.sp, bottom = 15.sp)
 private val item = Modifier.padding(horizontal = 28.dp).then(menuItem)
 private val titled = Modifier.padding(vertical = 10.dp).then(item)
-private val option = Modifier.padding(start = 23.67.dp, end = 28.dp).then(menuItem)
+private val option = Modifier.padding(start = 24.33.dp, end = 28.dp).then(menuItem)
 
 /** An item of a menu in this [style], which keeps [room] around its words and marks. */
 private fun hanging(recipe: Recipe, room: Modifier, style: TextStyle = Plain.text.body) =
@@ -432,16 +431,15 @@ object GlassSkin : Skin by Plain {
                     height = 42.dp,
                     gap = 12.dp,
                     arrow = 6.dp,
+                    width = 250.dp..250.dp,
                     ends = 10.dp,
                     most = 520.dp,
-                    check = 7.33.dp,
+                    check = 6.67.dp,
                     value = 4.dp,
                     arrows = 9.dp, // as wide as they are drawn
                     step = 12.dp,
                     behind = 0.97f,
-                ) { arrows ->
-                    (if (arrows) 262.dp else 250.dp).let { it..it }
-                },
+                ),
             scroll = DpSize(3.dp, 36.dp),
             scrollHeld = DpSize(8.dp, 36.dp),
             ends = 0.dp,
