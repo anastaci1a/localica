@@ -283,16 +283,18 @@ Glass above M = 80 keeps a copy of its own and Android's blur. It mostly lies al
 
 ### A further page
 
-The values are read from iOS 26 and 27, which agree, but for the strength of the shadow, which was chosen here. A width is that of the page.
+The values are read from iOS 26 and 27, which agree. A width is that of the page.
 
 | What                     | Value                                                                                                         |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | The new page             | Comes from its whole width beside its place                                                                   |
 | The covered page         | Goes 0.3 of its width the other way, and is cut where the new one lies                                        |
 | Veil on the covered page | Black, up to 0.1                                                                                              |
-| Shadow of the new page   | 9 wide beside its leading edge, from 0.1 there to nothing, and gone at rest                                   |
+| Shadow of the new page   | Black at 0.04, its outline 3 further up under a Gaussian 12 wide, the same all the way, and gone at rest      |
 | Corners of both          | Those of the screen, from Android 12 on, and else none                                                        |
 | Movement                 | That of a [switch that crosses](glass_controls.md#under-a-finger), but it ends 0.001 of the way from its goal |
+
+The shadow is a picture that is made once for a slide, 34 wide beside the page, and goes through the scatter. It lies only outside the page, for a page in a sheet has no ground and would show it. `PassingTest` holds it to the Gaussian.
 
 The title goes with its page. The buttons [stay in front of the pages](ui_renderer.md#further-pages), where they [form and dissolve](glass_buttons.md#how-they-come-and-go).
 

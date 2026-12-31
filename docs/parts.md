@@ -58,7 +58,7 @@ In the stage the values, the places, the fades, the sources and the icons are pr
 | Mark    | `Mark.kt`             | Marks the chosen tab, and is a lens over the bar while a finger holds it                          | Blends, Glass, Layers, Lens, Touch                                                      |
 | Title   | `Title.kt`            | Blurs the title of a page out and in                                                              | Layers, Shaders, Touch                                                                  |
 | Alert   | `Alert.kt`            | Says how an alert lies, comes and goes, and what dims the page below it                           | Touch                                                                                   |
-| Passing | `Passing.kt`          | Moves one page over another, with a shadow beside it and a veil over the one it covers            | Layers, Scatter                                                                         |
+| Passing | `Passing.kt`          | Moves one page over another, with a shadow around it and a veil over the one it covers            | Forming, Layers, Scatter                                                                |
 | Bounce  | `Bounce.kt`           | Says how a page comes back from past its end                                                      | nothing                                                                                 |
 | Skin    | `GlassSkin.kt`        | Says which piece is where, and how far it goes                                                    | Alert, Bounce, Edge, Flight, Forming, Glass, Lens, Mark, Passing, Presses, Title, Touch |
 
