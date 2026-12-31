@@ -293,7 +293,8 @@ data class Colors(
  * leaves its [ends] free, by default as far as the middle of the [thumb] goes. The words in a row
  * of a section keep [row] above and below them. A section keeps [blocks] above it if it has no
  * title, and below it if it has no description. The thumb of a scroll bar keeps [bar] to the side
- * and to the ends of its way. Without one it lies in the middle of [edge], and keeps [gap] there.
+ * and to the ends of its way. Without one it lies in the middle of [edge], and keeps [gap] there. A
+ * finger can take it up to [reach] above and below it.
  */
 data class Spacing(
     val edge: Dp,
@@ -316,6 +317,7 @@ data class Spacing(
     val row: Dp = gap,
     val blocks: Dp = 0.dp,
     val bar: Dp? = null,
+    val reach: Dp = 0.dp,
     val page: (window: Dp) -> Dp = { edge },
     val tiles: (window: Dp) -> DpSize = { DpSize(page(it), page(it)) },
     val bottom: (height: Dp) -> Dp = { edge },

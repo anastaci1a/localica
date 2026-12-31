@@ -260,13 +260,14 @@ The material of such a thumb is told of a drag while a finger has the thumb.
 
 The thumb of a scroll bar has the size `spacing.scroll`, and `spacing.scrollHeld` while a finger holds it. These are the shortest lengths. Where more of the page is in view the thumb is longer, and grows by the same amount.
 
-A finger can take it in a box as high as the thumb and `spacing.touch` wide. The bar stays for `motion.stay` after the page has moved and the finger is gone.
+A finger can take it in an area `spacing.touch` wide. The bar stays for `motion.stay` after the page has moved and the finger is gone.
 
 Each of these has a value of its own only if the skin gives one:
 
 | Word            | Says                                                                                                                                                 | Without one                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `spacing.bar`   | How far the thumb is from the side, and from both ends of its way                                                                                    | It lies in the middle of `spacing.edge`, `spacing.gap` from the ends |
+| `spacing.reach` | How far above and below the thumb a finger can take it                                                                                               | Only at its own height                                               |
 | `motion.bar`    | How the bar comes and goes. Null is at once                                                                                                          | `motion.move`                                                        |
 | `motion.grip`   | How the thumb grows under a finger, and back                                                                                                         | `motion.move`                                                        |
 | `motion.hold`   | How long a finger rests on the thumb to have it                                                                                                      | It goes along the bar                                                |

@@ -469,6 +469,7 @@ object GlassSkin : Skin by Plain {
             row = 15.dp,
             blocks = 17.5.dp,
             bar = 3.dp,
+            reach = 20.dp,
             page = { if (it > 402.dp) 20.dp else 16.dp },
             tiles = {
                 DpSize(if (it < 375.dp) 10.dp else if (it < 727.dp) 12.dp else 20.dp, 20.dp)

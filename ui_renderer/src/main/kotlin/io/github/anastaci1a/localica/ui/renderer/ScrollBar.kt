@@ -133,7 +133,7 @@ private suspend fun AwaitPointerEventScope.takes(
 }
 
 /**
- * Takes a finger that lands in the box of the thumb of [trail]. A press that something below can
+ * Takes a finger that lands in the [area] of the thumb of [trail]. A press that something below can
  * use stays there until the finger goes along the bar, or has rested as long as the [motion] says,
  * and for good once a control is [live]. See docs/ui_renderer.md.
  */
@@ -237,6 +237,7 @@ private fun ScrollThumb(list: LazyGridState, trail: Trail, stage: Stage, modifie
     val bar = spacing.bar
     Box(
         modifier
+            .onPlaced { trail.room = it }
             .padding(vertical = bar ?: spacing.gap)
             .layout { thumb, space ->
                 val (above, below) = list.layoutInfo.hidden()
@@ -249,6 +250,7 @@ private fun ScrollThumb(list: LazyGridState, trail: Trail, stage: Stage, modifie
                     )
                 val box = thumb.measure(space.copy(minHeight = length, maxHeight = length))
                 trail.way = space.maxHeight - length
+                trail.reach = spacing.reach.toPx()
                 layout(box.width, space.maxHeight) {
                     val place = (place(above, below) + trail.lead).coerceIn(0f, 1f)
                     box.place(0, (place * trail.way).roundToInt())

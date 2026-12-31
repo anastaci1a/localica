@@ -210,7 +210,7 @@ All values were read from iOS 26.6.2 ([issue 143](https://github.com/anastaci1a/
 | The page        | Goes P / T times as far as the finger, where T is the way of the thumb with its length                                                  |
 | At the lift     | It flies on at 0.66 P / V times the speed of the finger, of which at most 3 dp a millisecond count. Below 0.25 it stops                 |
 | Its flight      | Keeps 0.998 of its speed each millisecond. That is `UIScrollView.DecelerationRate.normal`, which Apple documents, and was not read here |
-| Touch area      | 48 wide and as high as the thumb. That is our own choice: iOS takes a finger up to 20 beside the bar                                    |
+| Touch area      | 48 wide, and up to 20 above and below the thumb. The width is our own choice: iOS takes a finger up to 20 beside the bar                |
 
 It differs from iOS in these:
 

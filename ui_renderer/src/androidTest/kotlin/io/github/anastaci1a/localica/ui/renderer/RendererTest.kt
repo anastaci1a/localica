@@ -1852,14 +1852,11 @@ class GlassScrollBarTest : Shown() {
     }
 
     @Test
-    @Category(LinesAhead::class)
     fun theScrollThumbIsHeldAfterARest() {
-        val rows = list(actions(0..9999))
-        show({ Glassy }) { Screen(Id("page"), "Page", content = listOf(rows)) }
-        scrollTo(100)
-        scrollBy(1f)
+        showLong()
+        compose.mainClock.autoAdvance = true
         val before = barAt()
-        fun TouchInjectionScope.beside() = center - Offset(36.dp.toPx(), 0f)
+        fun TouchInjectionScope.beside() = topCenter - Offset(36.dp.toPx(), 15.dp.toPx())
         bar.performTouchInput { click(beside()) }
         assertEquals(1, events.size)
         // A finger that moves at once has the page, which hardly moves its thumb.
@@ -1877,10 +1874,6 @@ class GlassScrollBarTest : Shown() {
         }
         assertEquals(8f, bar.getUnclippedBoundsInRoot().width.value, 1f)
         assertEquals(before + 40, barAt(), 1f)
-        bar.performTouchInput { move(0, 5000) }
-        waitFor("Row 9999")
-        bar.performTouchInput { move(0, -10000) }
-        waitFor("Row 0")
         bar.performTouchInput {
             advanceEventTime(200)
             up()

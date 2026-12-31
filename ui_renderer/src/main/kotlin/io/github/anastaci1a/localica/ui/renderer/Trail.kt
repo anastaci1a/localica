@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -59,6 +60,10 @@ private fun LazyGridLayoutInfo.leap(step: Float, jump: (Int, Int) -> Unit): Bool
     return goal !in 0f..1f
 }
 
+/** Where a finger can take a [thumb]: up to [reach] above and below it, in the bar's [room]. */
+internal fun area(thumb: Rect, room: Rect, reach: Float): Rect =
+    thumb.inflate(reach).intersect(room)
+
 /**
  * Lets a page come after its thumb. The page goes to the finger's place when the lines there are
  * built, which Compose does in the time that frames leave. See docs/ui_renderer.md.
@@ -84,9 +89,16 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
 
     var way = 0
 
-    /** Whether [at] lies in the box of a thumb that is seen. */
+    /** The room of the bar, and how many pixels above and below the thumb a finger can take it. */
+    lateinit var room: LayoutCoordinates
+
+    var reach = 0f
+
+    /** Whether [at] lies in the [area] of a thumb that is seen. */
     fun covers(at: Offset): Boolean =
-        thumb.value?.takeIf { it.isAttached }?.boundsInParent()?.contains(at) == true
+        thumb.value
+            ?.takeIf { it.isAttached }
+            ?.let { at in area(it.boundsInParent(), room.boundsInParent(), reach) } == true
 
     /** Where the finger is. Not kept between 0 and 1: past an end the page waits for it. */
     private var finger by mutableFloatStateOf(0f)
