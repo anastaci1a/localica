@@ -81,6 +81,8 @@ The reason is in Compose: for a new shape or clip it reads the semantics while i
 
 The skin decides the whole way, the outline, the widest size, the veil and the place. The renderer works the place out, and decides when the goal changes and who gets a touch beside it.
 
+With `roams` a skin says in which kinds a finger can slide among the [final actions](opening.md#touches). By default it can in none, and only the action it starts on answers.
+
 A sheet lies at the bottom in every skin, and moves there by its own [rule](opening.md#a-sheet). So its place is no `Place`. The skin is told the window and answers how the sheet lies in it, by default at the edges with the outline `shapes.sheet`.
 
 A notice rests at the bottom, because the renderer keeps the [room for it](opening.md#a-notice) there. It stays for `motion.noticeStays`, or longer if the phone is set to give more time. A finger that slides it `spacing.touch` far [sends it away](opening.md#a-notice).
@@ -292,7 +294,7 @@ val surface =
 
 | Name            | What it is                                                                                                                                                                                                                                                                                |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Skin`          | The six basics, the places `menu`, `dialog` and `notice`, how a `sheet` lies, `recipe`, `light`, `travel`, `passes`, `title` and `bars`                                                                                                                                                   |
+| `Skin`          | The six basics, the places `menu`, `dialog` and `notice`, how a `sheet` lies, where a finger `roams`, `recipe`, `light`, `travel`, `passes`, `title` and `bars`                                                                                                                           |
 | `Materials`     | The four surfaces and the veil                                                                                                                                                                                                                                                            |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`. With `hidesSource`, what it grows out of is not drawn meanwhile                                                                                                                    |
 | `Way`           | The way between two places: the `other` one or else the `edge`, the `goal`, a finger's `pull`, how far it is `covered`, `onRest`, and the `source` it may take along                                                                                                                      |

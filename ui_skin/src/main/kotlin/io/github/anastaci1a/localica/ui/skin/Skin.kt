@@ -82,6 +82,12 @@ interface Skin {
     /** How a sheet lies at the bottom of the [window]. */
     fun sheet(window: Window): Low = Low(shapes.sheet)
 
+    /**
+     * Whether a finger can slide among the final actions of what opens as [kind]. The lift does the
+     * one it is on, wherever it started. See docs/ui_skin.md.
+     */
+    fun roams(kind: Kind): Boolean = false
+
     /** What the page and its bars make of each other, for as long as [appearance] stays. */
     fun bars(appearance: Appearance): Bars = Bars(appearance.tone)
 

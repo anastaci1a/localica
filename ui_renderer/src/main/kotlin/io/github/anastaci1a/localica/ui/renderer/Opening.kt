@@ -277,6 +277,8 @@ internal fun Opening(
         )
     val over = stage.over()
     Veil(opened.title != null, stage, over, lies, dismisses.takeIf { manner.blocks })
+    val goals = opened.goals()
+    val deaf = wanted == null || manner.waits && !stands
     val box =
         with(opened.surface) {
             lies.rests.appear(lies.shape, over.appearance, skin.motion, way)
@@ -288,12 +290,17 @@ internal fun Opening(
             surface = opened.surface,
             room = opened.room(lies.shape),
             texts = opened.texts,
+            goals = goals,
         ),
         with(stage) { box.then(lies.box).placed(opened.box) }
-            .dead(wanted == null || manner.waits && !stands, lies.below)
+            .dead(deaf, lies.below)
+            .roams(goals, deaf, opened.box)
             .read(opened, dismisses.takeUnless { covered }),
     )
 }
+
+/** What a finger can slide among in this, where the skin lets it. */
+@Composable private fun Opened.goals() = if (skin.roams(kind)) remember { Goals() } else null
 
 /**
  * Takes the touches beside a thing: [onTap], or none without that. It [dims] what lies behind, as

@@ -56,7 +56,6 @@ import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Choice
 import io.github.anastaci1a.localica.ui.spec.Element
-import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Group
 import io.github.anastaci1a.localica.ui.spec.Icon
@@ -161,7 +160,7 @@ internal fun ElementView(
             .run { if (lined) lined(place, (element as? Action)?.image, stage) else this }
             .placed(element, place.container, stage)
             .bears(element, recipe, place, stage)
-            .answers(element, touch, place.container, stage.onEvent) {
+            .answers(element, touch, place.container, stage) {
                 stage.opens(it, group.id, at)
             }
             .room(element, place, stage, parts.title, first = first, last = last)
@@ -243,37 +242,48 @@ private fun Modifier.lined(place: Context, image: Image?, stage: Stage): Modifie
 
 /**
  * What a finger and a screen reader can do with [element], its control aside. A tap on an action
- * with a menu, or on a choice, [opens] it and reports nothing.
+ * with a menu, or on a choice, [opens] it and reports nothing. An action is one of the goals of the
+ * [stage], if it has any.
  */
+@Composable
 private fun Modifier.answers(
     element: Element,
     touch: Indication,
     container: GroupKind,
-    onEvent: (Event) -> Unit,
+    stage: Stage,
     opens: (Element) -> Unit,
 ): Modifier =
     when (element) {
-        is Action ->
-            clickable(null, touch, element.enabled, role = Role.Button) {
-                if (element.menu.isEmpty()) onEvent(Tapped(element.id)) else opens(element)
+        is Action -> {
+            val does = {
+                if (element.menu.isEmpty()) stage.onEvent(Tapped(element.id)) else opens(element)
             }
+            val goal = stage.goals?.let { remember { Goal() } }
+            clickable(goal?.touches, touch, element.enabled, role = Role.Button, onClick = does)
+                .then(
+                    goal?.let { stage.goals.run { Modifier.goal(it, element.enabled, does) } }
+                        ?: Modifier
+                )
+        }
         is Switch ->
             toggleable(element.selected, null, touch, element.enabled, Role.Switch) {
-                    onEvent(Switched(element.id, it))
+                    stage.onEvent(Switched(element.id, it))
                 }
                 // Only the switch itself takes a finger. The row is for a screen reader and a
                 // keyboard.
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }
         is Pick -> {
             val role = if (container == GroupKind.TabBar) Role.Tab else Role.RadioButton
-            selectable(element.selected, null, touch, role = role) { onEvent(Tapped(element.id)) }
+            selectable(element.selected, null, touch, role = role) {
+                stage.onEvent(Tapped(element.id))
+            }
         }
         is Choice ->
             clickable(null, touch, element.enabled, role = Role.DropdownList) { opens(element) }
         is Slider ->
             progressSemantics(element.value, steps = maxOf(element.steps - 1, 0)).semantics {
                 if (!element.enabled) disabled()
-                setProgress { element.setTo(it)?.let(onEvent) != null }
+                setProgress { element.setTo(it)?.let(stage.onEvent) != null }
             }
         else -> this
     }

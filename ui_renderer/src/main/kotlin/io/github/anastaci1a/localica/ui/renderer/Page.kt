@@ -107,7 +107,7 @@ internal fun Page(
         }
     val own =
         remember(stage, arrival, scrolls) {
-            stage.copy(arrival = arrival, scrolls = scrolls::value)
+            stage.copy(arrival = arrival, scrolls = scrolls::value, goals = null)
         }
     LazyVerticalGrid(
         GridCells.Fixed(columns),

@@ -13,6 +13,9 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction.Cancel
+import androidx.compose.foundation.interaction.PressInteraction.Press
+import androidx.compose.foundation.interaction.PressInteraction.Release
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredWidth
@@ -154,6 +157,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.withSign
+import kotlin.reflect.KClass
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -2606,6 +2610,120 @@ class OpensTest : Shown() {
         tap { DpOffset(left, bottom + 8.dp) }
         describe(null, 3)
         assertEquals(rest, tops())
+    }
+}
+
+/** What a finger does in a dialog among whose final actions it can slide. */
+class RoamingTest : Shown() {
+    private val heard = mutableListOf<Interaction>()
+
+    private var open by mutableStateOf<Presentation?>(null)
+
+    private val roams =
+        object : Skin by Hearing(Kind.Action, heard) {
+            override fun roams(kind: Kind) = kind == Kind.Dialog
+        }
+
+    private fun ask(content: List<Element>, names: List<String>) {
+        val asks = Screen(Id("ask"), "Ask", content = listOf(list(content), buttons(names)))
+        open = Dialog(asks)
+        show({ roams }) { Screen(Id("page"), "Page", opens = open) }
+        compose.waitForIdle()
+    }
+
+    private fun hold(words: String) = compose.onRoot().performTouchInput { down(at(words)) }
+
+    private fun slide(words: String) = compose.onRoot().performTouchInput { moveTo(at(words)) }
+
+    private fun lift() = compose.onRoot().performTouchInput { up() }
+
+    private fun at(words: String) =
+        with(compose.density) {
+            bounds(words).run { Offset((left + width / 2).toPx(), (top + height / 2).toPx()) }
+        }
+
+    private fun told(vararg expected: KClass<out Interaction>) {
+        compose.waitForIdle()
+        assertEquals(expected.asList(), heard.map { it::class })
+        heard.clear()
+    }
+
+    /** A touch that a child takes reaches no `clickable` around it, but the box around that. */
+    @Test
+    fun aFingerChoosesWhatItLiftsFromWhereverItStarted() {
+        ask(texts(0..0), listOf("No", "Yes"))
+        hold("Row 0")
+        told()
+        slide("No")
+        told(Press::class)
+        slide("Yes")
+        told(Press::class, Cancel::class)
+        lift()
+        told(Release::class)
+        hold("Yes")
+        slide("No")
+        lift()
+        told(Press::class, Press::class, Cancel::class, Release::class)
+        hold("Yes")
+        compose.onRoot().performTouchInput { cancel() }
+        told(Press::class, Cancel::class)
+        assertEquals(listOf("Yes", "No").map { Tapped(Id(it)) }, events.toList())
+    }
+
+    /** A scroll starts from a touch that was taken. */
+    @Test
+    fun aScrollTakesTheFingerAndNothingIsChosen() {
+        ask(texts(0..0), (0..40).map { "Pill $it" })
+        val rests = bounds("Pill 38").top
+        compose.mainClock.autoAdvance = false
+        hold("Pill 38")
+        told(Press::class)
+        compose.onRoot().performTouchInput { repeat(6) { move(0, -20) } }
+        told(Cancel::class)
+        nextFrame()
+        assertTrue(bounds("Pill 38").top < rests)
+        lift()
+        assertEquals(emptyList<Event>(), events.toList())
+    }
+
+    @Test
+    fun whatLiesInTheContentKeepsItsFinger() {
+        ask(listOf(slider, action("Row")), listOf("No", "Yes"))
+        touch("Slider") {
+            land()
+            pull(-18)
+        }
+        slide("Yes")
+        lift()
+        told()
+        hold("Row")
+        slide("Yes")
+        lift()
+        told(Press::class, Cancel::class)
+        assertEquals(listOf(slider.id), events.map { (it as Changed).source }.distinct())
+    }
+
+    /** Pointer input that starts anew hears no more of a finger that is down. */
+    @Test
+    fun whatClosesOrChangesUnderAFingerLetsGoOfItAtOnce() {
+        ask(texts(0..0), listOf("No", "Yes"))
+        val next = Screen(Id("next"), "Next", content = listOf(buttons(listOf("No", "Yes"))))
+        for (after in listOf(Dialog(next), null)) {
+            hold("Yes")
+            told(Press::class)
+            pressBack()
+            compose.mainClock.autoAdvance = false
+            open = after
+            repeat(2) { nextFrame() }
+            told(Cancel::class)
+            compose.onRoot().performTouchInput {
+                move(-8, 0)
+                up()
+            }
+            told()
+            compose.mainClock.autoAdvance = true
+        }
+        assertEquals(listOf("ask", "next").map { Dismissed(Id(it)) }, events.toList())
     }
 }
 

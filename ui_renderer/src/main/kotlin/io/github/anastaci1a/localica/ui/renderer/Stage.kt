@@ -101,6 +101,8 @@ internal data class Stage(
     val opens: (Element, Id, Int) -> Unit,
     /** Whether something around could take a finger now (P6.4). */
     val scrolls: () -> Boolean = { false },
+    /** The final actions of what opened, where a finger can slide among them. A page has none. */
+    val goals: Goals? = null,
 ) {
     /** The value of each control that a finger has, and only as long as it has it (P3.3). */
     val live: Map<Id, Float> = held

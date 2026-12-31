@@ -181,6 +181,8 @@ When a thing answers depends on what could take the finger now: a page, a menu o
 | On a slider or a switch | It answers at the touch and keeps the finger               | It answers to a movement sideways, a rest or the lift, and keeps the finger from then on. A mouse drags no page, so with one it never waits |
 | On a row or a button    | It is pressed at the touch, and until the finger leaves it | It is pressed after a rest or at the lift, and a scroll still takes the finger                                                              |
 
+Final actions among which a finger can [slide](opening.md#touches) are pressed at the touch there too.
+
 A rest is Android's time for telling a tap from a scroll, 100 ms. For a control the finger must also have moved less than a quarter of the touch slop by then. Compose does not ask for that, so a row can still show a press in a slow scroll, as in iOS.
 
 What the finger does to them is this. For a control, `sideways` alone decides it:

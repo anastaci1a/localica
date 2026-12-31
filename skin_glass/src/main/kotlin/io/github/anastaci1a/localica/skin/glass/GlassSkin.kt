@@ -542,6 +542,8 @@ object GlassSkin : Skin by Plain {
         )
     }
 
+    override fun roams(kind: Kind) = kind == Kind.Dialog
+
     override fun recipe(kind: Kind, context: Context): Recipe {
         val recipe = defaultRecipe(this, kind, context)
         val tabs = context.container == GroupKind.TabBar

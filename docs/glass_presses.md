@@ -19,6 +19,8 @@ The material a thing lies on says how it answers. One indication serves them all
 | A button with or without words               | On glass that floats                                       | Words on glass                                                                 |
 | A tab                                        | In the tab bar                                             | Nothing, because its [mark](glass_controls.md#the-mark-of-the-tab-bar) answers |
 
+Among the final actions of a dialog a finger [slides](opening.md#touches) from pill to pill, also from the words (2.19.8, 2.19.25, 2.19.26).
+
 No finger presses the row of a switch or a slider (2.19.20 to 2.19.22).
 
 A tile cuts the gray with its own corner, glass that of a row at its edge, and a block that of its first and its last row (2.19.3).
@@ -56,11 +58,14 @@ These are our own choices. iOS has no such thing, or it was not read, or we diff
 - A button on a solid surface that floats is a filled button, also a plain one. In iOS without glass a plain one is a gray button (2.7.2).
 - The gray of a row on the page fades after a tap. In iOS it stays while a page opens, and fades with the way back (2.19.9).
 - For that the renderer would have to know which row opened a page, and to have a way back that takes time.
+- A finger that starts on words that fit chooses as soon as it is on a pill. When iOS lets it is not known (2.19.26, G110).
 
 These are simpler than in iOS:
 
 - The wait in what scrolls is Android's 0.1 s and the next frames, not 0.15 s (2.19.4).
-- A finger that slides off its thing has let go of it for good, and does so at the edge of the touch area, not 70 outside (2.19.8).
+- A finger that slides off its thing has let go of it for good, but for the pills of a dialog (2.19.8).
+- It lets go at the edge of the touch area, not 70 outside (2.19.8).
+- At accessibility text sizes a moving finger in a dialog also takes its first pill. In iOS one must be lit already (2.19.25).
 - The gray of a menu does not glide along with the finger, and a lift on another item chooses nothing (2.19.8, 2.19.9).
 - In light, iOS takes 0.12 off each color of the glass below a row (2.19.17). Ours is up to 10 of 255 lighter, over black.
 - Dark words get no white mixed in: 0.1 on a gray button (2.19.11), and the same on glass.
@@ -68,4 +73,4 @@ These are simpler than in iOS:
 - The gray of a menu is a flat color, not a matrix on what lies below (2.19.12, G8).
 - That is up to 8 of 255 off on gray glass, and colors get no stronger. The matrix would need the glass drawn once more.
 - An item that keeps its menu open loses the gray on the spring, not after 0.1 s (2.19.9).
-- No press ticks (G93).
+- No press ticks (G93), so none at a new pill of a dialog either (2.19.10).
