@@ -46,7 +46,6 @@ import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.Way
-import kotlin.math.exp
 import kotlin.math.pow
 
 // The source of every value here is in docs/skin_glass.md, and of a lens in docs/glass_controls.md.
@@ -196,7 +195,7 @@ private fun Modifier.glass(
     val part = Ref<Part>()
     return onGloballyPositioned { at = it.positionInRoot() }
         .drawWithCache {
-            val pane = Pane(this::obtainGraphicsLayer) { appearance }
+            val pane = Pane(this::obtainGraphicsLayer, melts = of.flying != null) { appearance }
             val lit = obtainGraphicsLayer()
             onDrawWithContent {
                 val flight = of.flying?.value
@@ -217,11 +216,11 @@ private fun Modifier.glass(
                 pane.formed = of.formed
                 val seen = pane.run { sees(now, at) }
                 if (seen.isEmpty) return@onDrawWithContent drawContent()
-                shadow(now, appearance.tone.dark, of.formed)
                 val words: DrawScope.() -> Unit = {
                     placed(now.menu.topLeft, now.grows) { this@onDrawWithContent.drawContent() }
                 }
                 val alone = pane.run { recorded(now, at, seen, part.value!!, words) }
+                shadow(now, appearance.tone.dark, of.formed, pane.melted)
                 backing.value?.layer?.record { back(now.menu.topLeft, now.grows, alone) }
                 val all: DrawScope.() -> Unit = {
                     alone()
@@ -262,10 +261,17 @@ private fun Modifier.glass(
 internal class Pane(
     layer: () -> GraphicsLayer,
     var fill: Shade? = null,
+    melts: Boolean = false,
     private val appearance: () -> Appearance,
 ) {
     /** How far the glass is there, above 0 and up to a little beyond 1. */
     var formed = 1f
+
+    /** The outline of what was recorded, if two pieces melt in it. */
+    var melted: Melted? = null
+        private set
+
+    private val melt = if (melts) Melt(layer) else null
     private val copy = layer()
     private val whole = layer()
 
@@ -301,6 +307,7 @@ internal class Pane(
         part: Part,
         words: DrawScope.() -> Unit,
     ): DrawScope.() -> Unit {
+        melted = melt?.run { melted(now.glass) }
         val forms = formed < 1f
         val blur = blur(now.glass) * formed
         val blurred =
@@ -385,7 +392,7 @@ internal class Pane(
 
     /**
      * The glass of a [program] over [content], which fills the first of its [rows] of the size of
-     * [seen].
+     * [seen]. Below them lies the picture of a melt.
      */
     private fun DrawScope.shown(
         glass: Rim,
@@ -399,12 +406,15 @@ internal class Pane(
         Programs.glass.setFloatUniform("dark", tone.dark)
         Programs.glass.setFloatUniform("formed", formed)
         Programs.glass.setFloatUniform("face", face(formed, tone.dark))
-        whole.renderEffect = effect(Programs.glass, glass, box, seen)
         val low = seen.height * rows
+        Programs.glass.reads(melted, low)
+        whole.renderEffect = effect(Programs.glass, glass, box, seen)
+        val (wide, tall) = melted?.count ?: Offset.Zero
         // As large as the picture of it. Where a layer is smaller and asked beyond, Android takes
         // 0.25 seconds to translate the program once more. No test off a phone can show that.
-        whole.record(IntSize(filled(seen.width), filled(low))) {
+        whole.record(IntSize(filled(maxOf(seen.width, wide)), filled(low + tall))) {
             clipRect(right = seen.width, bottom = low, block = content)
+            melted?.let { translate(top = low) { drawLayer(it.picture) } }
         }
         return {
             // Android runs the program only as far as the clip.
@@ -438,22 +448,25 @@ internal val overBar = Clear(high = 0.1f, far = -0.25f, words = 0.16f, page = { 
 // How far a corner reaches into the box of its glass, in its radii: 1 - sqrt(0.5), and some room.
 private const val CUTS = 0.32f
 
+// How far a melt moves an edge at most, in melts: 1.253, and some room.
+private const val MOVES = 1.5f
+
 /**
  * The shadow of regular glass [now] that has [formed] so far, if it is not quite [dark]. There is
  * none below the glass.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun DrawScope.shadow(now: Frame, dark: Float, formed: Float) {
+private fun DrawScope.shadow(now: Frame, dark: Float, formed: Float, melted: Melted?) {
     if (dark == 1f) return
     val large = now.glass.grown(density)
     val alpha = lerp(start = 0.2f, stop = 0.36f, large) * lerp(start = 0.5f, stop = 0.25f, large)
     val (x, y) = now.glass.grows(now.box)
     val corner = maxOf(now.glass.corner, now.glass.lower)
-    val edge = (CUTS * corner + REACH * now.glass.melt) * maxOf(x, y) + 1
+    val edge = (CUTS * corner + MOVES * now.glass.melt) * maxOf(x, y) + 1
     val hole = now.menu.deflate(minOf(edge, now.menu.minDimension / 2))
     val share = minOf(formed, 1f)
     val shade = alpha * (1 - dark) * share * share
-    shadow(now.glass, now.box, Color.Black, shade, wide = 24 * formed, hole = hole)
+    shadow(now.glass, now.box, Color.Black, shade, wide = 24 * formed, hole = hole, melted = melted)
 }
 
 /**
@@ -469,17 +482,36 @@ private fun DrawScope.shadow(
     low: Float = 8f,
     wide: Float,
     hole: Rect = Rect(box.center, radius = 0f),
+    melted: Melted? = null,
 ) {
     val grows = glass.grows(box)
-    Programs.shadow.outline(glass, box.center, density, grows)
     Programs.shadow.setFloatUniform("color", color.red, color.green, color.blue, alpha)
     Programs.shadow.setFloatUniform("low", low)
     Programs.shadow.setFloatUniform("wide", wide)
     val shadow =
         box.translate(0f, low * density * grows.y)
             .inflate(2 * wide * density * maxOf(grows.x, grows.y))
+            .roundToIntRect()
+            .toRect()
     val beside = shadow.copy(top = hole.top, bottom = hole.bottom)
-    val brush = ShaderBrush(Programs.shadow)
+    val from = if (melted == null) Offset.Zero else shadow.topLeft
+    Programs.shadow.outline(glass, box.center - from, density, grows)
+    Programs.shadow.reads(melted, down = 0f)
+    val drawn: DrawScope.() -> Unit
+    if (melted == null) {
+        val brush = ShaderBrush(Programs.shadow)
+        drawn = { drawRect(brush, shadow.topLeft, shadow.size) }
+    } else {
+        // A brush cannot read a layer.
+        val shade = melted.shade
+        shade.renderEffect =
+            RenderEffect.createRuntimeShaderEffect(Programs.shadow, "blurred")
+                .asComposeRenderEffect()
+        shade.record(IntSize(filled(shadow.width), filled(shadow.height))) {
+            drawLayer(melted.picture)
+        }
+        drawn = { translate(from.x, from.y) { drawLayer(shade) } }
+    }
     // Android would run the program below a cut out hole too.
     listOf(
             shadow.copy(bottom = hole.top),
@@ -488,9 +520,7 @@ private fun DrawScope.shadow(
             beside.copy(left = hole.right),
         )
         .forEach {
-            clipRect(it.left, it.top, it.right, it.bottom) {
-                drawRect(brush, shadow.topLeft, shadow.size)
-            }
+            clipRect(it.left, it.top, it.right, it.bottom, block = drawn)
         }
 }
 
@@ -528,9 +558,9 @@ private fun Press.lit(rest: Rim, now: Frame, corner: Offset, tone: Tone, density
 /** Every surface sets the values of its own before it draws, and Android then copies them. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private object Programs {
-    val glass = program(EDGE + MELTS + BEHIND + GLASS)
+    val glass = program(EDGE + BEHIND + OUTLINE + GLASS)
     val page = program(EDGE + BEHIND + PAGE)
-    val shadow = program(EDGE + MELTS + SHADOW)
+    val shadow = program(EDGE + INPUT + OUTLINE + SHADOW)
     val light = program(EDGE + LIGHT)
 }
 
@@ -539,7 +569,7 @@ private object Programs {
  * how much a finger [grows] it across and down.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun RuntimeShader.outline(
+internal fun RuntimeShader.outline(
     glass: Rim,
     middle: Offset,
     density: Float,
@@ -552,7 +582,6 @@ private fun RuntimeShader.outline(
     setFloatUniform("upper", glass.bends(glass.corner, density))
     setFloatUniform("lower", glass.bends(glass.lower, density))
     setFloatUniform("least", glass.like.minDimension / density)
-    setFloatUniform("melt", glass.melt / density)
     val other = glass.other
     if (other == null) return setFloatUniform("other", 0f, 0f, 0f, 0f)
     val (x, y) = (other.away - glass.away) / density
@@ -575,27 +604,8 @@ private val Tone.level: Float
         return lerp(start = 0.9f, stop = 0.25f, bright.pow(x = 1.25f))
     }
 
-// How many rows sum up two pieces of glass that melt, and their shadow. Fewer cost less time.
-private const val ROWS = 6
-private const val SHADOWS = 6
-
-// How far up and down those rows go, in melts.
-private const val REACH = 2.3f
-
-/**
- * So many rows in a program: how high they are, how far from the pixel, and how much each counts.
- */
-private fun rows(count: Int): String {
-    val high = 2 * REACH / count
-    val places = List(count) { REACH * (2 * it + 1 - count) / count }
-    val counts = places.map { exp(-it * it / 2) }
-    return places
-        .zip(counts) { up, one -> "sum += row(at, wide, $high, $up, ${one / counts.sum()});" }
-        .joinToString("\n")
-}
-
 /** What every program begins with. Lengths are in dp, from the middle of the glass. */
-private const val EDGE =
+internal const val EDGE =
     """
     uniform float2 dp;
     uniform float2 middle;
@@ -605,7 +615,6 @@ private const val EDGE =
     uniform float4 upper;
     uniform float4 lower;
     uniform float least; // the shorter side of the glass that this looks like
-    uniform float melt; // how far two pieces of glass run into each other
     uniform float4 other; // the middle of the second piece and its size, which is 0 without one
     uniform float4 bends; // the corners of that
 
@@ -653,67 +662,6 @@ private const val EDGE =
     }
     """
 
-/**
- * The edge of two pieces of glass that melt: where a blur of both would be half as strong. A row
- * gives the way in, and what the pieces cover of it. Each counts by the share of the row that it
- * covers, at the middle of that share, and what both cover counts once. The source is in
- * docs/glass_flight.md.
- */
-private val MELTS =
-    """
-    // The area of the bell curve below a place, at which it is so high.
-    float3 area(float3 x, float3 high) {
-        float3 t = 1 / (1 + 0.33267 * abs(x));
-        float3 beyond = high * t * (0.4361836 + t * (-0.1201676 + 0.937298 * t));
-        return mix(beyond, 1 - beyond, step(0, x));
-    }
-
-    float3 row(float2 at, float wide, float high, float up, float counts) {
-        float2 y = float2(at.y + up * wide);
-        float2 middles = float2(0, other.y);
-        float2 round = float2(upper.x, bends.x);
-        float2 tall = float2(size.y, other.w) / 2;
-        float2 from = max(y - high * wide / 2, middles - tall);
-        float2 to = min(y + high * wide / 2, middles + tall);
-        float2 share = max(to - from, 0) / (high * wide);
-        float2 past = max(abs((from + to) / 2 - middles) - tall + round, 0);
-        float2 across =
-            float2(size.x, other.z) / 2 - round + sqrt(max(round * round - past * past, 0));
-        float2 left = (at.x - float2(0, other.x) + across) / wide;
-        float2 right = left - 2 * across / wide;
-        float3 starts = float3(left, min(left.x, left.y));
-        float3 ends = float3(right, min(max(right.x, right.y), starts.z));
-        float3 shares = float3(share, -min(share.x, share.y));
-        float3 a = 0.3989423 * exp(-starts * starts / 2);
-        float3 b = 0.3989423 * exp(-ends * ends / 2);
-        float covers = dot(shares, area(starts, a) - area(ends, b));
-        return counts * float3(dot(shares, a - b), up * covers, covers);
-    }
-
-    float shade(float2 at, float wide) {
-        float3 sum = float3(0);
-        ${rows(SHADOWS)}
-        return sum.z;
-    }
-
-    float3 outline(float2 at) {
-        float3 near = edge(at);
-        if (other.z == 0) return near;
-        float3 second = edge(at - other.xy, other.zw, bends);
-        if (second.z > near.z) near = second;
-        if (melt == 0 || abs(near.z) > $REACH * melt) return near;
-        float wide = melt;
-        float3 sum = float3(0);
-        ${rows(ROWS)}
-        float covers = clamp(sum.z, 0.01, 0.99);
-        float t = sqrt(-2 * log(min(covers, 1 - covers)));
-        float far = t - (2.30753 + 0.27061 * t) / (1 + t * (0.99229 + 0.04481 * t));
-        float2 way = -sum.xy / max(length(sum.xy), 0.0001);
-        // The rows know only round corners, so the soft ones come back as the melt goes.
-        return mix(near, float3(way, melt * sign(covers - 0.5) * far), min(melt / 4, 1));
-    }
-    """
-
 private const val SHADOW =
     """
     uniform float4 color;
@@ -723,7 +671,7 @@ private const val SHADOW =
     half4 drawn(float2 pixel) {
         float2 at = (pixel - middle) / dp;
         at.y -= low;
-        float shadow = other.z == 0 ? soft(edge(at).z, wide) : shade(at, 0.7 * wide);
+        float shadow = soft(outline(at, -1).z, wide);
         return half4(half3(color.rgb), 1) * color.a * shadow;
     }
     """
@@ -817,10 +765,11 @@ private const val GLASS =
 
     half4 drawn(float2 pixel) {
         float2 at = (pixel - middle) / dp;
-        float3 near = outline(at);
+        float4 near = outline(at, 20);
         float2 way = near.xy;
         float depth = near.z;
-        float one = max(dot(abs(way), 1 / dp), 0.0001); // a pixel; in the middle there is no way out
+        // A pixel. In the middle there is no way out.
+        float one = max(near.w * dot(abs(way), 1 / dp), 0.0001);
         float inside = clamp(depth / one + 0.5, 0, 1);
         if (inside == 0) return half4(0);
 

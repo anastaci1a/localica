@@ -7,7 +7,7 @@ import org.junit.Test
 class ScatterTest {
     /**
      * The light of a page that is loading is never still, and in the plain skin letters end in a
-     * gradient, so their steps do not show.
+     * gradient, so their steps do not show. The colors of a melt are numbers.
      */
     @Test
     fun `every other gradient and program goes through the scatter`() {
@@ -22,6 +22,7 @@ class ScatterTest {
                 }
         assertEquals(
             setOf(
+                "Melt.kt" to "RuntimeShader",
                 "PlainSkin.kt" to "horizontalGradient",
                 "Scatter.kt" to "RuntimeShader",
                 "Skin.kt" to "verticalGradient",

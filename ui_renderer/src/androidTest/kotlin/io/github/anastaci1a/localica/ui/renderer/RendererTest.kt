@@ -3542,13 +3542,14 @@ class GlassMenuTest : Shown() {
         }
     }
 
+    /** All glass shares its program, and Android keeps in that what the last flight told it. */
     @Test
     @Category(Pixels::class)
     fun aMenuThatFlewStandsAsOneThatGrew() {
-        var skin by mutableStateOf(Menus())
+        var skin by mutableStateOf(Menus(alone = true))
         show({ skin }) { button }
-        val (flew, grew) =
-            listOf(skin, Menus(alone = true)).map {
+        val (grew, flew) =
+            listOf(skin, Menus()).map {
                 skin = it
                 touch("Button") { click() }
                 compose.waitForIdle()

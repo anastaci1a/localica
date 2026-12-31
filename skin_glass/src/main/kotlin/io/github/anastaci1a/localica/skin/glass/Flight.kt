@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.Ref
@@ -187,6 +186,16 @@ internal class Flight(way: Float, corner: Float) {
     }
 }
 
+/**
+ * How far a menu of this [size] is kicked, in dp: away from its [button], so down if the middle of
+ * that lies above its own.
+ */
+internal fun kick(size: Size, button: Rect, density: Float): Float {
+    val high = (size.height / density - LOW) / (HIGH - LOW)
+    val side = if (button.center.y < size.center.y) 1 else -1
+    return side * KICK * high.coerceIn(LEAST, 1f)
+}
+
 /** One of the two pieces in flight: its [box] and its [corner] in pixels, and its [scale]. */
 internal class Piece(val box: Rect, val corner: Float, val scale: Float)
 
@@ -301,16 +310,12 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) : Modifier
     }
 
     private fun begin(open: Boolean, time: Long) {
-        val lies = requireLayoutCoordinates()
         val density = requireDensity()
-        val size = lies.size.toSize()
+        val size = requireLayoutCoordinates().size.toSize()
         val round = shape.corner(size, density) / size.width
         if (moment == null)
             flight = if (open) Flight(way = 0f, corner = 0.5f) else Flight(way = 1f, round)
-        val high = (size.height / density.density - LOW) / (HIGH - LOW)
-        val middle = lies.positionInWindow().y + button(size).center.y
-        val side = if (middle < lies.findRootCoordinates().size.height / 2f) 1 else -1
-        val kick = side * KICK * high.coerceIn(LEAST, 1f)
+        val kick = kick(size, button(size), density.density)
         if (open) flight.open(time, round, kick) else flight.close(time, kick)
         source.taken = true
     }

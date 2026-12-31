@@ -3,6 +3,7 @@ package io.github.anastaci1a.localica.skin.glass
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -11,6 +12,14 @@ class FlightTest {
     private val menu = Size(width = 254f, height = 238f)
     private val button = Rect(left = 201f, top = 1f, right = 245f, bottom = 45f)
     private val round = 26 / menu.width
+
+    @Test
+    fun `a menu is kicked away from its button, and further if it is high`() {
+        val low = button.translate(0f, menu.height - 46)
+        assertEquals(80f, kick(menu, button, density = 1f))
+        assertEquals(-80f, kick(menu, low, density = 1f))
+        assertEquals(40f, kick(menu, button, density = 2f))
+    }
 
     /** The middle, the size and the corner of the menu and of the button, and then the melt. */
     private fun Flight.goes(at: Int, menu: String, button: String, melt: String) {

@@ -16,8 +16,11 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.anastaci1a.localica.ui.skin.Shade
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.max
 
 // How far along a side a soft corner begins, in its radii. The source is in docs/skin_glass.md.
 private const val BEGINS = 1.528665f
@@ -50,6 +53,16 @@ internal class Rim(
             round(corner, size.width),
             round(corner, size.height),
         )
+    }
+
+    /** Whether the [other] surely lies in this. */
+    fun holds(other: Rim): Boolean {
+        // A round corner that begins where the soft one does lies in that.
+        val room = BEGINS * corner - other.corner
+        val far = other.away - away
+        val across = abs(far.x) + (other.size.width - size.width) / 2 + room
+        val down = abs(far.y) + (other.size.height - size.height) / 2 + room
+        return hypot(max(across, 0f), max(down, 0f)) <= room
     }
 
     /** How much larger than at rest it is drawn in [box]. In a flight it has its size already. */
