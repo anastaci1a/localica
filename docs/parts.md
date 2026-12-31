@@ -14,25 +14,25 @@ The tools of Android and Compose stand first. A part whose row names none says w
 
 ## The renderer
 
-| Part       | Files                                  | Its one job                                                                                                       | Uses                                                                  |
-| ---------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Fingers    | `Sideways.kt`, `Slide.kt`              | Reads what one finger does and tells its caller what it meant                                                     | nothing                                                               |
-| Pictures   | `Arrival.kt`, `Pictures.kt`            | Keeps the pictures of the app up to a bound, shows one in a place that never waits for it, and lets a page appear | Layers                                                                |
-| Stage      | `Stage.kt`                             | Is what every part that draws is given, with the ways to draw from it                                             | Fingers, Layers, Pictures                                             |
-| Controls   | `Control.kt`                           | Shows a switch or a slider and moves its thumb                                                                    | Fingers, Stage                                                        |
-| Elements   | `Elements.kt`, `Choice.kt`, `Strip.kt` | Shows one element, or those of a toolbar or a tab bar side by side                                                | Controls, Pictures, Stage                                             |
-| Page       | `Page.kt`                              | Lays the groups of a screen out as rows or tiles that scroll                                                      | Elements, Pictures, Stage                                             |
-| Scroll bar | `ScrollBar.kt`, `Trail.kt`             | Shows where a page is and lets a finger move it                                                                   | Layers, Stage                                                         |
-| Bars       | `Header.kt`, `Leaves.kt`               | Shows the header and what floats at an edge of the window                                                         | Elements, Stage                                                       |
-| Opening    | `Opening.kt`                           | Brings one screen in and out again, and is given what lies inside                                                 | Fingers, Layers, Stage                                                |
-| Chain      | `Chain.kt`, `Whole.kt`                 | Shows a page with its header, moves one page over another, and answers Back                                       | Bars, Opening, Page, Scroll bar, Stage                                |
-| Things     | `Thing.kt`                             | Lays out what lies in a sheet, a dialog and a notice                                                              | Elements, Opening, Page, Stage                                        |
-| Menus      | `MenuOpen.kt`                          | Says what the open menu shows and hears, opens it and lays out its rows                                           | Elements, Opening, Stage                                              |
-| Renderer   | `Renderer.kt`                          | Lays the parts over each other, keeps what they share, times a notice                                             | Bars, Chain, Fingers, Layers, Menus, Opening, Pictures, Stage, Things |
+| Part       | Files                                  | Its one job                                                                                                       | Uses                                                         |
+| ---------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Fingers    | `Sideways.kt`, `Slide.kt`              | Reads what one finger does and tells its caller what it meant                                                     | nothing                                                      |
+| Pictures   | `Arrival.kt`, `Pictures.kt`            | Keeps the pictures of the app up to a bound, shows one in a place that never waits for it, and lets a page appear | Layers                                                       |
+| Stage      | `Stage.kt`                             | Is what every part that draws is given, with the ways to draw from it                                             | Fingers, Layers, Pictures                                    |
+| Controls   | `Control.kt`                           | Shows a switch or a slider and moves its thumb                                                                    | Fingers, Stage                                               |
+| Elements   | `Elements.kt`, `Choice.kt`, `Strip.kt` | Shows one element, or those of a toolbar or a tab bar side by side                                                | Controls, Pictures, Stage                                    |
+| Page       | `Page.kt`                              | Lays the groups of a screen out as rows or tiles that scroll                                                      | Elements, Pictures, Stage                                    |
+| Scroll bar | `ScrollBar.kt`, `Trail.kt`             | Shows where a page is and lets a finger move it                                                                   | Layers, Stage                                                |
+| Bars       | `Header.kt`, `Leaves.kt`               | Shows the header and what floats at an edge of the window                                                         | Elements, Stage                                              |
+| Opening    | `Opening.kt`                           | Brings one screen in and out again, and is given how it lies and its inside                                       | Layers, Stage                                                |
+| Chain      | `Chain.kt`, `Whole.kt`                 | Shows a page with its header, moves one page over another, and answers Back                                       | Bars, Opening, Page, Scroll bar, Stage                       |
+| Things     | `Thing.kt`, `Notice.kt`                | Lays out a sheet, a dialog and a notice, and times that                                                           | Elements, Fingers, Opening, Page, Stage                      |
+| Menus      | `MenuOpen.kt`                          | Says what the open menu shows and hears, opens it and lays it out                                                 | Elements, Opening, Stage                                     |
+| Renderer   | `Renderer.kt`                          | Lays the parts over each other and keeps what they share                                                          | Bars, Chain, Layers, Menus, Opening, Pictures, Stage, Things |
 
 A part tells one that stands below it through a function it is given, as a tap tells `Renderer` that a menu is wanted.
 
-Renderer makes what parts share, and one part writes each piece: Controls a value under a finger, Elements the places and the icons, Opening how a source fades and what a menu takes along, Renderer the open menu. The app makes the pictures, each page its own arrival, and Scroll bar says whether the page passes.
+Renderer makes what parts share, and one part writes each piece: Controls a value under a finger, Elements the places and the icons, Opening how a source fades, Menus what one takes along, Renderer the open menu. The app makes the pictures, each page its own arrival, and Scroll bar says whether the page passes.
 
 Nearly every part hands the stage on to Elements or Controls, which read nearly all of it, so it stays one.
 

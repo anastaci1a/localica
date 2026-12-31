@@ -3,15 +3,20 @@ package io.github.anastaci1a.localica.ui.renderer
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +28,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -31,6 +37,7 @@ import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -39,6 +46,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import io.github.anastaci1a.localica.ui.skin.GroupKind
+import io.github.anastaci1a.localica.ui.skin.Place
+import io.github.anastaci1a.localica.ui.skin.Window
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 
 /**
@@ -70,21 +79,74 @@ private class Finals(val gap: Dp) : MeasurePolicy {
     }
 }
 
-/** The room that a title and final actions take from what goes on below them. */
-private class Room : PaddingValues by PaddingValues() {
-    var top by mutableStateOf(0.dp)
-    var bottom by mutableStateOf(0.dp)
-
-    override fun calculateTopPadding() = top
-
-    override fun calculateBottomPadding() = bottom
-}
-
 /** How many pixels are left below what is in view, if that reaches the last item. */
 private fun LazyGridState.left(): Int = layoutInfo.run {
     val end = visibleItemsInfo.lastOrNull()?.takeIf { it.index == totalItemsCount - 1 }
     end?.run { offset.y + size.height - viewportEndOffset } ?: Int.MAX_VALUE
 }
+
+/**
+ * A sheet lies at the bottom of the window. A finger can dismiss it, and without that it leaves and
+ * is gone.
+ */
+internal val sheets =
+    Manner(titled = true) { opened, held ->
+        val skin = opened.skin
+        val density = LocalDensity.current
+        val safe = WindowInsets.safeDrawing
+        val room = safe.asPaddingValues()
+        val low =
+            skin.sheet(
+                Window(
+                    LocalWindowInfo.current.containerDpSize,
+                    room.calculateTopPadding(),
+                    room.calculateBottomPadding(),
+                    corner,
+                )
+            )
+        val sliding = remember(density, skin) { Sliding(density, low, rests = held.goal() == 1f) }
+        sliding.Goes(leaves = held.dismiss == null, skin.motion, held.gone)
+        Lies(
+            low.shape,
+            Modifier.fillMaxSize()
+                .windowInsetsPadding(
+                    safe.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                )
+                .wrapContentSize(Alignment.BottomCenter)
+                .padding(low.gap)
+                .heightIn(max = low.most)
+                .widthIn(max = skin.spacing.sheet),
+            // It stands at its place from the start, and its slide alone moves it.
+            goal = { 1f },
+            pull = sliding::at,
+            box =
+                with(sliding) { Modifier.led(held.dismiss != null) { held.dismiss?.invoke(null) } },
+            dims = sliding::come,
+        )
+    }
+
+/**
+ * Rests it at a [place] of the safe area, at most so [wide], as far as [edge] from that above and
+ * below it, and as [sides] beside it.
+ */
+internal fun Modifier.at(place: Place.Fixed, wide: Dp, edge: Dp, sides: Dp = edge): Modifier =
+    fillMaxSize()
+        .safeDrawingPadding()
+        .padding(sides, edge)
+        .wrapContentSize(place.spot)
+        .widthIn(max = wide)
+
+/** A dialog lies where the skin says. */
+internal val dialogs =
+    Manner(titled = true, waits = true, cuts = true) { opened, held ->
+        val skin = opened.skin
+        Lies(
+            opened.recipe.shape,
+            Modifier.at(skin.dialog, skin.spacing.dialog, skin.spacing.edge),
+            held.goal,
+            place = skin.dialog,
+        )
+    }
 
 /**
  * What lies in a sheet, a dialog and a notice, [thing]: its title if it shows one, what scrolls,
@@ -95,11 +157,15 @@ private fun LazyGridState.left(): Int = layoutInfo.run {
 internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, stage, modifier ->
     val screen = thing.shows
     val title = thing.title
+    val cuts = thing.manner.cuts
     val skin = stage.skin
     val edge = skin.spacing.edge
     val last = (screen.content.lastOrNull() as? Toolbar)?.takeIf { it.elements.any() }
     val list = key(screen.id.value) { rememberLazyGridState() }
-    val room = remember { Room() }
+    // The room that the title and the final actions take from what goes on below them.
+    var top by remember { mutableStateOf(0.dp) }
+    var bottom by remember { mutableStateOf(0.dp) }
+    val room = remember { Room(top = { top }, bottom = { bottom }) }
     val density = LocalDensity.current
     // What lies below the title and the final actions gets no finger that is on them.
     val takes = Modifier.pointerInput(Unit) {}
@@ -112,10 +178,10 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
                     stage,
                     room,
                     with(stage.bars) {
-                        if (thing.manner.cuts) Modifier.cut { with(density) { list.left().toDp() } }
+                        if (cuts) Modifier.cut { with(density) { list.left().toDp() } }
                         else {
-                            val bottom = { if (last == null) 0.dp else room.bottom }
-                            Modifier.fade(null, room::top, bottom, list)
+                            val foot = { if (last == null) 0.dp else bottom }
+                            Modifier.fade(null, { top }, foot, list)
                         }
                     },
                     content = screen.content - listOfNotNull(last),
@@ -175,10 +241,9 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
         val above = head.measure(free)
         val below = foot.measure(free.offset(vertical = -above.height))
         val ends = above.height + below.height
-        val cuts = thing.manner.cuts
         if (!cuts) {
-            room.top = above.height.toDp()
-            room.bottom = below.height.toDp()
+            top = above.height.toDp()
+            bottom = below.height.toDp()
         }
         val whole = page.measure(if (cuts) free.offset(vertical = -ends) else free)
         val tall = if (cuts) whole.height + ends else whole.height

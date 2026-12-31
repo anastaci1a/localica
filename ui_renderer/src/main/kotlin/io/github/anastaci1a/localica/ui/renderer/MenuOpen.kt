@@ -3,10 +3,13 @@ package io.github.anastaci1a.localica.ui.renderer
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -19,14 +22,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrain
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Choice
@@ -36,6 +50,7 @@ import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Id
+import io.github.anastaci1a.localica.ui.spec.PageGroup
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Tapped
@@ -56,6 +71,28 @@ internal data class MenuOpen(
 ) {
     /** What it comes from. */
     val source = submenu ?: owner.id
+
+    /** The menu after Back: up from a submenu, else closed. */
+    fun up() = submenu?.let { copy(submenu = null) }
+
+    /**
+     * This as it opens [on] what its owner lies on, or on its own menu if it is a submenu. That of
+     * a button comes from the glass of it, if its surface hides that.
+     */
+    fun opened(on: Kind, skin: Skin): Opened {
+        val menu = up()?.opened(on, skin)
+        val manner =
+            Manner(
+                // A tap on the menu under a submenu leaves that open.
+                leaves = { at ->
+                    menu?.takeIf { at != null && seen(it.box)?.contains(at) != true }
+                },
+                lies = { opened, held -> Lying(this, opened, menu).lies(this@MenuOpen, held) },
+            )
+        return Opened(Kind.Menu, screen(), skin, manner, menu?.kind ?: on) {
+            if (button && menu == null && it.hidesSource) source.glass else source
+        }
+    }
 }
 
 /** As far as Compose looks for a row by its id. One that moves further leaves the view too. */
@@ -93,9 +130,6 @@ internal fun MenuOpen.under(screens: List<Screen>, live: Map<Id, Float>): MenuOp
     }
 }
 
-/** The menu after Back: up from a submenu, else closed. */
-internal fun MenuOpen.up(): MenuOpen? = if (submenu == null) null else copy(submenu = null)
-
 /** The id of the row that leads back from the submenu of this item. */
 private val Id.back
     get() = Id("$value.back")
@@ -113,21 +147,6 @@ internal fun MenuOpen.screen(): Screen {
         shown.id,
         shown.label,
         content = listOf(ElementList(shown.id, rows)),
-    )
-}
-
-/** This menu as it opens [on] what its owner lies on, or on its own menu if it is a submenu. */
-internal fun MenuOpen.opened(on: Kind, skin: Skin): Opened {
-    val menu = up()?.opened(on, skin)
-    return Opened(
-        Kind.Menu,
-        screen(),
-        menu?.kind ?: on,
-        skin,
-        source,
-        owner is Choice,
-        menu,
-        button,
     )
 }
 
@@ -151,6 +170,166 @@ internal fun MenuOpen.after(event: Event): Pair<MenuOpen?, Event?> {
     }
 }
 
+/** The closed end of a travel: the [box] of its [source], and whether it still [follows] it. */
+internal data class Origin(val source: Id?, val box: Rect?, val follows: Boolean)
+
+/**
+ * The closed end one frame after [last], which is null before the first frame of a travel. It
+ * follows [source] while that is [seen]. A source that leaves or is replaced during a travel leaves
+ * the end where it was, and none is taken up again before the travel ends, so the end never jumps
+ * (P5.1).
+ */
+internal fun origin(last: Origin?, source: Id?, seen: Rect?): Origin =
+    when {
+        last == null -> Origin(source, seen, seen != null)
+        last.follows && last.source == source && seen != null -> last.copy(box = seen)
+        else -> last.copy(follows = false)
+    }
+
+/** The whole box of the element [id], or null when nothing of it is in view. */
+private fun Stage.seen(id: Id?): Rect? =
+    places[id]?.takeIf { it.isAttached && !it.boundsInWindow().isEmpty }.whole()
+
+/**
+ * What a menu keeps to along one axis: its start edge or, if it [ends] there, its end edge at [at].
+ */
+internal data class Edge(val at: Float, val ends: Boolean) {
+    /** Where a menu of [size] starts, as near as the [room] allows. */
+    fun start(size: Int, room: Int): Float =
+        (if (ends) at - size else at).coerceIn(0f, maxOf(room - size, 0).toFloat())
+}
+
+/** The first of these that a menu of [size] can keep to in the [room], or else the first. */
+internal fun List<Edge>.fit(size: Int, room: Int): Edge =
+    find { it.start(size, room) == if (it.ends) it.at - size else it.at } ?: first()
+
+/** The edge a menu keeps to, the [top] it opened at, and the size it is at [least]. */
+private class Spot(val x: Edge, val top: Float, val least: IntSize)
+
+/** How the menu [opened] lies on [stage], or a submenu over its [menu]. */
+private class Lying(
+    private val stage: Stage,
+    private val opened: Opened,
+    private val menu: Opened?,
+) {
+    private val spacing = opened.skin.spacing
+
+    /** The whole box it comes from, while that is in view. */
+    private val from
+        get() = stage.seen(opened.source)
+
+    /**
+     * That of a choice lies over its value in every skin, and one that flies with the glass of its
+     * button over that. The edges of the safe area hold off only one that lies beside its source or
+     * at a spot.
+     */
+    @Composable
+    fun lies(open: MenuOpen, held: Held): Lies {
+        val flies = opened.source != open.source
+        val place = if (open.owner is Choice || flies) Place.Over else opened.skin.menu
+        val source = stage.source(opened.source.takeIf { flies })
+        val closed = remember { Ref<Origin>() }
+        val spot = remember(stage.skin.menu) { Ref<Spot>() }
+        val density = LocalDensity.current
+        val over = menu != null || place == Place.Over
+        val edge = if (place == Place.Over) 0.dp else spacing.edge
+        val room = Modifier.fillMaxSize().safeDrawingPadding().padding(edge)
+        return Lies(
+            opened.recipe.shape,
+            if (place is Place.Fixed) room.wrapContentSize(place.spot)
+            else room.at(spot, over, covers = over && !flies),
+            held.goal,
+            place = place,
+            end = { density.end(closed) },
+            source = source,
+            // On its button, one that has hardly left that is dismissed, and one that closes opens
+            // again.
+            below = {
+                val at = stage.places.getValue(opened.box).localToWindow(it)
+                when {
+                    source == null || from?.contains(at) != true -> null
+                    held.dismiss == null -> ({ stage.opens(open.owner, open.group, open.place) })
+                    else -> ({ held.dismiss(null) }).takeIf { source.leads }
+                }
+            },
+            onRest = { closed.value = null },
+        )
+    }
+
+    /**
+     * The closed end of its travel in this frame, which [last] keeps. For a submenu it is as much
+     * higher than its item as lets the title lie on that.
+     */
+    private fun Density.end(last: Ref<Origin>): Rect? {
+        val end = origin(last.value, opened.source, from)
+        last.value = end
+        val title = menu?.let { stage.places[opened.shows.content.first().elements.first().id] }
+        return end.box?.run {
+            if (title == null) return this
+            val more = spacing.menu.ends.toPx() + (title.size.height - height) / 2
+            Rect(left, top - more, right, bottom + more)
+        }
+    }
+
+    /**
+     * Where a submenu starts in a room that starts at [top]: a step from the end at which its menu
+     * opened, or as much above its item, once the menu lies behind. It has none when the menu is
+     * gone.
+     */
+    private fun Density.start(top: Float): Edge? = menu?.let {
+        val step = spacing.menu.step.toPx()
+        val menu = stage.seen(it.box) ?: return@let null
+        val button = stage.seen(it.source) ?: menu
+        val row = (from ?: menu).top - menu.top
+        if (button.center.y > menu.center.y) Edge(menu.bottom - top - step, true)
+        else Edge(menu.top - top + maxOf(step, row * spacing.menu.behind - step), false)
+    }
+
+    /**
+     * Rests it at its source, inside the room it is given: below it, else above, with its start
+     * edge on that of the source, else its end edge. One that lies [over] its whole box grows from
+     * the edges that are nearer to those of the room, toward the middle, or a submenu from its
+     * [start]. If it [covers] that, it is at least as large. What it keeps to is chosen once and
+     * held in [spot], so neither another size nor a page that scrolls makes it jump (P5).
+     */
+    private fun Modifier.at(spot: Ref<Spot>, over: Boolean, covers: Boolean) =
+        layout { measurable, constraints ->
+            val box = from ?: Rect.Zero
+            val free = constraints.copy(minWidth = 0, minHeight = 0)
+            val least =
+                spot.value?.least
+                    ?: if (covers) free.constrain(box.roundToIntRect().size) else IntSize.Zero
+            val menu =
+                measurable.measure(free.copy(minWidth = least.width, minHeight = least.height))
+            val (wide, tall) = constraints.run { maxWidth to maxHeight }
+            layout(wide, tall) {
+                val at =
+                    spot.value
+                        ?: coordinates?.run {
+                            val corner = localToWindow(Offset.Zero)
+                            val by = box.translate(-corner)
+                            val sides = listOf(Edge(by.left, false), Edge(by.right, true))
+                            val (below, above) =
+                                if (over) by.top to by.bottom else by.bottom to by.top
+                            val ends = listOf(Edge(below, false), Edge(above, true))
+                            val right =
+                                if (over) by.center.x > wide / 2f
+                                else layoutDirection == LayoutDirection.Rtl
+                            val across = if (right) sides.reversed() else sides
+                            val tops =
+                                if (over && by.center.y > tall / 2f) ends.reversed() else ends
+                            val end = start(corner.y) ?: tops.fit(menu.height, tall)
+                            Spot(across.fit(menu.width, wide), end.start(menu.height, tall), least)
+                        }
+                        ?: return@layout
+                spot.value = at
+                val left = at.x.start(menu.width, wide)
+                val top = Edge(at.top, false).start(menu.height, tall)
+                menu.place(left.roundToInt(), top.roundToInt())
+            }
+        }
+}
+
 /** The chosen one of [items], if any, which starts in the middle as far as they [scroll]. */
 @Composable
 private fun chosen(items: List<Element>, scroll: ScrollState, stage: Stage): Element? {
@@ -166,16 +345,15 @@ private fun chosen(items: List<Element>, scroll: ScrollState, stage: Stage): Ele
 }
 
 /**
- * The rows of [menu]. All are built at once, so that the widest is known. The mark of the chosen
- * one comes before the words, and the arrow of an item that leads into a submenu, or [back] from
- * it, after them. Each has a column in every row if one row needs it.
+ * The rows of the menu [group]. All are built at once, so that the widest is known. The mark of the
+ * chosen one comes before the words, and the arrow of an item that leads into a submenu, or in that
+ * the title, which leads [back], after them. Each has a column in every row if one row needs it.
  */
 @Composable
-private fun Rows(menu: Opened, back: String, stage: Stage, modifier: Modifier) {
-    val group = menu.shows.content.single()
+private fun Rows(group: PageGroup, back: String?, stage: Stage, modifier: Modifier) {
     val list = stage.asks(GroupKind.List)
     val items = group.elements
-    val arrows = menu.over != null || items.any { it.items.isNotEmpty() }
+    val arrows = back != null || items.any { it.items.isNotEmpty() }
     val scroll = rememberScrollState()
     val chosen = chosen(items, scroll, stage)
     val lies = stage.skin.spacing.menu
@@ -190,7 +368,7 @@ private fun Rows(menu: Opened, back: String, stage: Stage, modifier: Modifier) {
     val flush = lies.ends == 0.dp
     Column(rows.padding(vertical = lies.ends)) {
         for ((at, item) in items.withIndex()) {
-            val title = menu.over != null && at == 0
+            val title = back != null && at == 0
             val leads = item.items.isNotEmpty()
             val place = list.copy(selected = title)
             val context = item.asked(place, stage.live)?.second ?: place
@@ -235,10 +413,7 @@ internal fun Stage.Menus(
     covered: Boolean = false,
     onEvent: (Event) -> Unit,
 ) {
-    val rows =
-        remember(this, onEvent) {
-            copy(onEvent = onEvent, opens = { item, _, _ -> onEvent(Tapped(item.id)) })
-        }
+    val hears = remember(this, onEvent) { copy(onEvent = onEvent) }
     var kept by remember { mutableStateOf(emptyList<MenuOpen>()) }
     // The open one is the last, so it lies over the others.
     val shown = kept.filter { it.source != menu?.source } + listOfNotNull(menu)
@@ -247,14 +422,18 @@ internal fun Stage.Menus(
         key(each.source) {
             Opening(
                 each.opened(under, skin).takeIf { each == menu },
-                rows,
+                hears,
                 covered,
-                onAgain = { opens(each.owner, each.group, each.place) },
                 onClosed = { kept -= each },
             ) { thing, own, box ->
                 // One that closes keeps its rows too when their skin was chosen in it.
-                val item = own.button.copy(height = thing.skin.spacing.menu.height)
-                Rows(thing, back, own.copy(skin = thing.skin, button = item), box)
+                val rows =
+                    own.copy(
+                        skin = thing.skin,
+                        button = own.button.copy(height = thing.skin.spacing.menu.height),
+                        opens = { item, _, _ -> onEvent(Tapped(item.id)) },
+                    )
+                Rows(thing.shows.content.single(), back.takeIf { each.submenu != null }, rows, box)
             }
         }
     }

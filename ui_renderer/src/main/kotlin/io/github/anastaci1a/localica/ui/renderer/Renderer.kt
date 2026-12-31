@@ -1,67 +1,37 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import android.provider.Settings
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Kind
-import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Source
 import io.github.anastaci1a.localica.ui.skin.Tone
-import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Dialog
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
-import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Further
 import io.github.anastaci1a.localica.ui.spec.Id
-import io.github.anastaci1a.localica.ui.spec.Notice
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Sheet
-import io.github.anastaci1a.localica.ui.spec.Text
-import io.github.anastaci1a.localica.ui.spec.Toolbar
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Shows [screen] in [skin], filling the window, and reports each finished touch through [onEvent].
@@ -85,13 +55,15 @@ fun Renderer(
     val screens = outer.dropLast(1) + shown
     val over = stage.over(scrolls = { true })
     val (above, top) = List(2) { stage.over() }
-    val sheet = (shown.opens as? Sheet)?.let { Opened(Kind.Sheet, it.shows, Kind.Page, skin) }
-    val small = (sheet?.shows ?: shown).opens as? Dialog
-    val dialog = small?.let { Opened(Kind.Dialog, it.shows, sheet?.kind ?: Kind.Page, skin) }
+    val sheet = (shown.opens as? Sheet)?.let { Opened(Kind.Sheet, it.shows, skin, sheets) }
+    val dialog =
+        ((sheet?.shows ?: shown).opens as? Dialog)?.let {
+            Opened(Kind.Dialog, it.shows, skin, dialogs, sheet?.kind ?: Kind.Page)
+        }
     val innermost = dialog ?: sheet
     val open = menu?.under(innermost?.let { listOf(it.shows) } ?: screens, stage.live)
     SideEffect { menu = open }
-    val leaves = (pages.drop(1) + listOfNotNull(sheet?.shows, dialog?.shows)).lastOrNull()
+    val leaves = (pages.drop(1) + listOfNotNull(innermost?.shows)).lastOrNull()
     val closes =
         if (open != null) ({ menu = menu?.up() }) else leaves?.let { { onEvent(Dismissed(it.id)) } }
     val covered = listOfNotNull(open, innermost).any()
@@ -172,119 +144,4 @@ private fun appearance(): Appearance {
         solid = Settings.Global.getInt(phone, "disable_window_blurs", 0) == 1,
         rememberGraphicsLayer(),
     )
-}
-
-/**
- * Shows [notice] in front of the page in [content], which ends above it, with the [margin] of what
- * floats. It rests on what lies at the bottom there. Its time [waits] while something covers it.
- */
-@Composable
-private fun Noticed(
-    notice: Notice?,
-    stage: Stage,
-    margin: Dp,
-    waits: Boolean,
-    content: @Composable (room: PaddingValues) -> Unit,
-) {
-    val skin = stage.skin
-    val bar = remember { mutableStateOf(0.dp) }
-    var tall by remember { mutableStateOf(0.dp) }
-    val raised = if (notice == null) 0.dp else bar.value + skin.spacing.edge + tall
-    val screen = notice?.run {
-        val words = if (answers) Action(id, title) else Text(id, title)
-        val button = action?.let { Toolbar(id, listOf(it)) }
-        Screen(id, title, content = listOfNotNull(ElementList(id, listOf(words)), button))
-    }
-    val shown = screen?.let {
-        Opened(Kind.Notice, it, Kind.Page, skin, sides = margin)
-    }
-    // First read in the layout, for before that the bar has no height.
-    val lift by remember { lazy { Animatable(bar.value, Dp.VectorConverter) } }
-    LaunchedEffect(skin) {
-        snapshotFlow { bar.value }.collect { launch { lift.animateTo(it, skin.motion.move()) } }
-    }
-    val floor = remember {
-        object : PaddingValues by PaddingValues() {
-            // The skin's spring may swing below 0, which no padding may.
-            override fun calculateBottomPadding() = maxOf(lift.value, 0.dp)
-        }
-    }
-    val density = LocalDensity.current
-    val measured = Modifier.onSizeChanged { tall = with(density) { it.height.toDp() } }
-    val slide = remember { Slide() }
-    LaunchedEffect(slide.touched, notice == null) {
-        if (slide.touched) return@LaunchedEffect
-        slide.goOn(if (notice == null) slide.away else Offset.Zero, skin.motion.move())
-        slide.by = Offset.Zero
-        slide.away = Offset.Zero
-    }
-    val sent by rememberUpdatedState { notice?.let { stage.onEvent(Dismissed(it.id)) } }
-    val held =
-        if (notice == null) measured else measured.slides(slide, skin.spacing.touch) { sent() }
-    val over = stage.over(scrolls = { true })
-    Framed(Modifier.recorded(over.appearance.behind), bar, raised, skin.motion, content)
-    Opening(shown, over, covered = false, held, floor, pull = { slide.by }, inside = Thing)
-    // One that a finger was on has its whole time again.
-    if (notice != null && !slide.touched) Timed(notice, stage, waits)
-}
-
-/**
- * Reports once that the time of [notice] is up, however often it is described meanwhile. That time
- * stands still while it [waits].
- */
-@Composable
-private fun Timed(notice: Notice, stage: Stage, waits: Boolean) {
-    val still by rememberUpdatedState(waits)
-    val hears by rememberUpdatedState(stage.onEvent)
-    val phone = LocalAccessibilityManager.current
-    LaunchedEffect(notice.id) {
-        val stays = stage.skin.motion.noticeStays.inWholeMilliseconds
-        // The phone's setting for more time to read and to act.
-        var left =
-            phone?.calculateRecommendedTimeoutMillis(
-                stays,
-                containsText = true,
-                containsControls = notice.answers || notice.action != null,
-            ) ?: stays
-        while (true) {
-            snapshotFlow { still }.first { !it }
-            val from = withFrameMillis { it }
-            withTimeoutOrNull(left) { snapshotFlow { still }.first { it } } ?: break
-            left -= withFrameMillis { it } - from
-        }
-        hears(Dismissed(notice.id))
-    }
-}
-
-/**
- * Lays the two things in [content] over each other: one that fills the window, and one at the
- * bottom. The first is given the room to leave for the other, and for what is [raised]. The height
- * of the other is kept in [bar].
- */
-@Composable
-private fun Framed(
-    modifier: Modifier,
-    bar: MutableState<Dp>,
-    raised: Dp,
-    motion: Motion,
-    content: @Composable (room: PaddingValues) -> Unit,
-) {
-    val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
-    val lift by animateDpAsState(raised, motion.move())
-    val room =
-        remember(sides) {
-            object : PaddingValues by sides {
-                override fun calculateBottomPadding() = maxOf(bar.value, lift)
-            }
-        }
-    Layout({ content(room) }, modifier.fillMaxSize()) { (page, floats), constraints ->
-        // The page reads the room while it is measured, so the bar comes first: RendererTest.
-        val below = floats.measure(constraints.copy(minHeight = 0))
-        bar.value = below.height.toDp()
-        val whole = page.measure(constraints)
-        layout(whole.width, whole.height) {
-            whole.place(0, 0)
-            below.place(0, whole.height - below.height)
-        }
-    }
 }

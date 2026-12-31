@@ -63,12 +63,7 @@ internal fun Whole(
         Status(stage.bars.title)
     }
     var top by remember { mutableStateOf(0.dp) }
-    val own =
-        remember(room) {
-            object : PaddingValues by room {
-                override fun calculateTopPadding() = top
-            }
-        }
+    val own = remember(room) { Room(room, top = { top }) }
     val moves =
         if (chain.leaves.size == 1) Modifier
         else {
