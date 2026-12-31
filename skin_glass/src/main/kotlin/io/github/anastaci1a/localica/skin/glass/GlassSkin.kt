@@ -166,8 +166,9 @@ private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs,
                     then(Flies(flying, shape, way, source))
                         .rest(shape, fill, appearance)
                         .fits(moves.change)
+                        .fades(SOFT) { flying.value?.moment?.way?.coerceIn(0f, 1f) }
             }
-            .faded { (flying?.value?.moment?.way ?: 1f) * (1 - way.covered() / 2) }
+            .faded { 1 - way.covered() / 2 }
     }
 }
 

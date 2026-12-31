@@ -5,6 +5,7 @@ import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Indication
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -80,6 +81,8 @@ internal open class Glass(
     val formed
         get() = forming?.value?.by ?: 1f
 
+    val flies by derivedStateOf { flying?.value?.moment != null }
+
     /** How far each edge is from rest at this [size], because it still comes. */
     fun outside(size: Size) = forming?.value?.outside(size) ?: Rect.Zero
 
@@ -93,7 +96,9 @@ internal open class Glass(
             val press = Ref<Press>()
             // Inside the clip, so that it takes no finger beside the glass.
             glass(this@Glass, shape, fill, appearance, press)
-                .then(if (forming == null) Modifier else Modifier.fades { formed })
+                .then(
+                    if (forming == null) Modifier else Modifier.fades { formed.takeIf { it < 1f } }
+                )
                 .cut(shape)
                 .then(if (answer == null) Modifier else Finger(press, answer, goal, from, less))
         }
@@ -165,6 +170,9 @@ private const val SMALL = 80f
 private const val BENDS = 0.2f
 private const val BLURS = 4f
 
+// How far a Gaussian reaches, in its widths.
+private const val SPREADS = 3
+
 // The radius of the light around a finger, as a share of the shorter side and at most in dp.
 private const val SPREAD = 0.75f
 private const val WIDEST = 80f
@@ -195,7 +203,7 @@ private fun Modifier.glass(
     val part = Ref<Part>()
     return onGloballyPositioned { at = it.positionInRoot() }
         .drawWithCache {
-            val pane = Pane(this::obtainGraphicsLayer, melts = of.flying != null) { appearance }
+            val pane = Pane(this::obtainGraphicsLayer, melts = of.flies) { appearance }
             val lit = obtainGraphicsLayer()
             onDrawWithContent {
                 val flight = of.flying?.value
@@ -224,7 +232,7 @@ private fun Modifier.glass(
                 backing.value?.layer?.record { back(now.menu.topLeft, now.grows, alone) }
                 val all: DrawScope.() -> Unit = {
                     alone()
-                    if (now.button == null) words()
+                    if (now.both == null) words()
                 }
                 var drawn = all
                 if (finger != null && finger.lights.isNotEmpty()) {
@@ -274,6 +282,7 @@ internal class Pane(
     private val melt = if (melts) Melt(layer) else null
     private val copy = layer()
     private val whole = layer()
+    private val pair = if (melts) layer() else null
 
     /**
      * Android's radius for the blur of [glass], in pixels of the copy. The fit is for the smallest
@@ -296,9 +305,9 @@ internal class Pane(
             .intersect(appearance().behind.run { IntRect(topLeft, size) })
 
     /**
-     * Records it, and gives what draws it, also into another layer. In a flight the [words] and the
-     * button, each cut to its box, lie right below what the glass shows. While it forms, the page
-     * without a blur does.
+     * Records it, and gives what draws it, also into another layer. In a flight the [words] and
+     * those of the button lie right below what the glass shows. While it forms, the page without a
+     * blur does.
      */
     fun DrawScope.recorded(
         now: Frame,
@@ -317,25 +326,33 @@ internal class Pane(
                 part.leave()
                 blurred(seen, blur)
             }
-        val rows = if (now.button == null && !forms) 1 else 2
-        Programs.glass.setFloatUniform("clear", 0f, 0f, 0f, if (now.button == null) 0f else 1f)
+        val rows = if (now.both == null && !forms) 1 else 2
+        Programs.glass.setFloatUniform("clear", 0f, 0f, 0f, if (now.both == null) 0f else 1f)
         val lies = seen.toRect().translate(-at)
+        val both = flown(now, words)
         return shown(now.glass, now.box, lies, rows) {
             clipRect(right = lies.width, bottom = lies.height) {
                 scale(scale = 2f, Offset.Zero, blurred)
             }
-            if (forms)
-                translate(0f, lies.height) {
-                    clipRect(0f, 0f, lies.width, lies.height) {
-                        behind(appearance(), seen.topLeft.toOffset())
-                    }
+            translate(0f, lies.height) {
+                clipRect(0f, 0f, lies.width, lies.height) {
+                    if (forms) behind(appearance(), seen.topLeft.toOffset())
+                    translate(-lies.left, -lies.top, both)
                 }
-            if (now.button != null)
-                translate(-lies.left, lies.height - lies.top) {
-                    now.menu.run { clipRect(left, top, right, bottom) { words() } }
-                    now.button.invoke(this)
-                }
+            }
         }
+    }
+
+    /** Records the [words] of a flight and those of its button, and gives what draws them. */
+    private fun DrawScope.flown(now: Frame, words: DrawScope.() -> Unit): DrawScope.() -> Unit {
+        if (pair == null || now.both == null) return {}
+        val seen = now.box.inflate(SPREADS * now.blur).roundToIntRect()
+        pair.renderEffect = soft(now.blur)
+        pair.topLeft = seen.topLeft
+        pair.record(seen.size) {
+            translate(-seen.left.toFloat(), -seen.top.toFloat()) { now.both.invoke(this, words) }
+        }
+        return { drawLayer(pair) }
     }
 
     /** What draws the [seen] part of the page for glass that shares no copy. */

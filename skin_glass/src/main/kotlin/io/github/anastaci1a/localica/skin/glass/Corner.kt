@@ -75,7 +75,8 @@ internal class Rim(
 
 /**
  * One frame of [glass] in its [box]. What lies on it is in the place of the [menu] and [grows] with
- * that. In a flight that is a part of the box, and there is a [button] too.
+ * that. In a flight that is a part of the box, and there is a button too. Then [both] draws what
+ * lies on the two, given that on the menu, and they have one [blur], in pixels.
  */
 internal class Frame(
     val glass: Rim,
@@ -83,7 +84,8 @@ internal class Frame(
     val menu: Rect,
     val grows: Offset,
     val fill: Shade?,
-    val button: (DrawScope.() -> Unit)? = null,
+    val blur: Float = 0f,
+    val both: (DrawScope.(words: DrawScope.() -> Unit) -> Unit)? = null,
 )
 
 /** How much of a circle a [corner] is along a [side]: 1 if half of that is no longer than it. */

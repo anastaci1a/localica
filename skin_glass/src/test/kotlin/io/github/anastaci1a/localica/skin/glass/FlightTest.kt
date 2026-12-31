@@ -91,4 +91,77 @@ class FlightTest {
         )
         flight.goes(700, "127.49 141.91 252.83 236.98 82.48", "199.12 46.96 11.17 11.17 5.58", "20")
     }
+
+    /**
+     * The zoom, the blur of both pieces and that of the menu alone, in 22 frames at 60 Hz. A spring
+     * of Compose counts whole milliseconds.
+     */
+    private fun Flight.blurs(zoom: String, both: String, menu: String, turns: Boolean = false) {
+        val frames =
+            List(22) {
+                if (turns && it == 6) close(100 * MILLIS, kick = 80f)
+                checkNotNull(at((it + 1) * 1000 / 60 * MILLIS))
+            }
+        fun holds(expected: String, actual: (Moment) -> Float) =
+            assertArrayEquals(
+                expected.split(" ").map { it.toFloat() }.toFloatArray(),
+                frames.map(actual).toFloatArray(),
+                0.001f,
+            )
+        holds(zoom) { it.zoomed(this@FlightTest.menu.height) }
+        holds(both) { SOFT * maxOf(it.zoom, 0f) }
+        holds(menu) { SOFT * maxOf(1 - it.way, 0f) }
+    }
+
+    @Test
+    fun `what lies on an opening menu is zoomed and blurred as in the twin`() {
+        val flight = Flight(way = 0f, corner = 0.5f)
+        flight.open(time = 0, round, kick = 80f)
+        flight.blurs(
+            zoom =
+                "1.052 1.16 1.272 1.362 1.437 1.491 1.493 1.453 1.389 1.322 1.253 1.19 " +
+                    "1.14 1.096 1.063 1.039 1.02 1.008 1 0.996 0.993 0.993",
+            both =
+                "0.335 1.038 1.763 2.348 2.837 3.187 3.203 2.939 2.526 2.092 1.64 1.234 " +
+                    "0.907 0.625 0.406 0.251 0.132 0.052 0.003 0 0 0",
+            menu =
+                "3.857 3.481 2.985 2.482 1.959 1.484 1.095 0.751 0.478 0.28 0.125 0.018 0 " +
+                    "0 0 0 0 0 0 0 0 0",
+        )
+    }
+
+    @Test
+    fun `what lies on a closing menu is zoomed and blurred as in the twin`() {
+        val flight = Flight(way = 1f, round)
+        flight.close(time = 0, kick = 80f)
+        flight.blurs(
+            zoom =
+                "1.052 1.16 1.272 1.362 1.436 1.456 1.43 1.377 1.313 1.252 1.192 1.14 1.1 " +
+                    "1.067 1.041 1.024 1.01 1.002 0.997 0.994 0.993 0.993",
+            both =
+                "0.335 1.038 1.763 2.348 2.831 2.96 2.792 2.447 2.031 1.635 1.247 0.911 " +
+                    "0.651 0.432 0.266 0.153 0.068 0.013 0 0 0 0",
+            menu =
+                "0.075 0.285 0.582 0.906 1.272 1.64 1.973 2.304 2.606 2.859 3.096 3.298 " +
+                    "3.46 3.604 3.721 3.81 3.885 3.942 3.983 4.014 4.036 4.049",
+        )
+    }
+
+    @Test
+    fun `what lies on a menu that turns round is zoomed and blurred as in the twin`() {
+        val flight = Flight(way = 0f, corner = 0.5f)
+        flight.open(time = 0, round, kick = 80f)
+        flight.blurs(
+            zoom =
+                "1.052 1.16 1.272 1.362 1.437 1.491 1.52 1.547 1.567 1.582 1.592 1.562 " +
+                    "1.499 1.417 1.333 1.259 1.19 1.134 1.091 1.057 1.032 1.016",
+            both =
+                "0.335 1.038 1.763 2.348 2.837 3.187 3.378 3.551 3.684 3.778 3.843 3.646 " +
+                    "3.241 2.709 2.161 1.681 1.236 0.869 0.594 0.371 0.208 0.101",
+            menu =
+                "3.857 3.481 2.985 2.482 1.959 1.484 1.176 1.054 1.085 1.213 1.418 1.666 " +
+                    "1.918 2.19 2.455 2.689 2.917 3.121 3.291 3.447 3.579 3.683",
+            turns = true,
+        )
+    }
 }

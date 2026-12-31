@@ -6,7 +6,7 @@ How a menu comes out of its button and goes back, as a part of the [glass skin](
 
 There are two bodies, the menu and the button. Each has a size, a place, a corner and what lies on it. Close together, their outlines run into each other like drops, by one length, the melt. Every number is on a spring, and keeps its value and its speed when the menu is turned round (P5.1).
 
-The skin draws both in one piece of glass, with one shadow and one line of light. So it takes the button as a [`Source`](ui_skin.md#purpose), from the first frame until the menu is gone. The glass is the menu's while that opens, and the button's while it closes. What lies on each is cut by the outline of both.
+The skin draws both in one piece of glass, with one shadow and one line of light. So it takes the button as a [`Source`](ui_skin.md#purpose), from the first frame until the menu is gone. The glass is the menu's while that opens, and the button's while it closes. What lies on each is [blurred and zoomed](#what-lies-on-both) on the way.
 
 The button is one piece with the icons beside it if they share their glass. It is where the button is now, also when the page scrolls. If it is gone, the menu closes into an empty box in its own middle.
 
@@ -34,6 +34,21 @@ The picture lies in the glass's layer below the words, because a program is give
 
 Without a melt none of this runs, and the distance is that to the nearer body.
 
+## What lies on both
+
+The words and icons of the menu and of the button go through these steps in each frame:
+
+1. What lies on a piece is as faint and soft as the piece is weak.
+2. What lies on each is drawn larger than its piece, from the middle of the piece's top edge. Both have one zoom.
+3. Each is cut to the box and the corner of its piece, which are zoomed too.
+4. The button's lies over the menu's.
+5. Both together get one more blur, which goes with the zoom.
+6. The outline cuts them. It has no zoom.
+
+For the first step the menu's words take [the pictures of a forming button](glass_buttons.md#how-the-words-are-blurred). The button has one, which Android blurs.
+
+The zoom and its blur come at once and go soon after, also when the menu turns round. The layers for all this are there only during a flight. At rest the words are drawn straight onto the glass.
+
 ## The values
 
 "Model" is a row of `model/10-popup.md` in the [model of the glass](https://github.com/anastaci1a/liquid-glass). "Reading" is what was read from iOS 26 (23G90) after it, and wins. A length there is taken as a dp here. A spring is given as damping and response in seconds.
@@ -54,6 +69,13 @@ Without a melt none of this runs, and the distance is that to the nearer body.
 | The kick of the button, on closing                                      | Half as far, the other way                                                                                                                                                                    | Model: 5.4                     |
 | Strength of what lies on the menu                                       | How far it is on its way                                                                                                                                                                      | Model: 3.1, 8.3                |
 | Strength of what lies on the button                                     | What is left of that, and over 0.65 without glass                                                                                                                                             | Model: 3.1, 8.3                |
+| Blur of what lies on a piece                                            | A Gaussian of 4 times what the piece lacks in strength, at the size of the piece. None on a button without glass                                                                              | Model: 3.1, 8.3                |
+| The full zoom                                                           | 1.65 for a menu up to 215 high, 1.2 from 520 on, and straight between the two                                                                                                                 | Model: 3.1, 8.5                |
+| The zoom comes, goes                                                    | 1 and 0.21, 0.8 and 0.315                                                                                                                                                                     | Model: 3.2                     |
+| It goes from                                                            | 96 ms on opening, 80 on closing                                                                                                                                                               | Model: 4.4, 4.5                |
+| Blur of both together                                                   | A Gaussian of 4 times the share of the full zoom                                                                                                                                              | Model: 8.5                     |
+| A Gaussian up to half a pixel                                           | None, because no blur of Android is narrower                                                                                                                                                  | Model: 11.3                    |
+| How far the blur of both is drawn                                       | 3 times its Gaussian beyond both pieces, where less than 1 of 255 is left                                                                                                                     | Own choice, not seen           |
 | A button that is gone                                                   | 10 by 10, empty                                                                                                                                                                               | Reading                        |
 | The end of a spring                                                     | 0.001 from its goal, for a share of the way 0.001 of 250                                                                                                                                      | Reading, the share: own choice |
 | The button is the stronger one                                          | Up to half the way, so for the first 83 ms                                                                                                                                                    | Own choice                     |
@@ -75,7 +97,7 @@ The outline has these:
 | What the shadow leaves out under the menu     | All that is 1.5 melts inside. A melt moves an edge by at most 1.253                                     | Own choice, not seen                         |
 | A distance in three colors                    | −512 to 512, in steps of 1/16384                                                                        | Own choice                                   |
 
-[`FlightTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/FlightTest.kt) holds the flight to numbers of the model's twin, `model/twin/reference-twin.js`, with the reading's two changes: a full kick, and a button that ends anywhere inside the menu.
+[`FlightTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/FlightTest.kt) holds the flight to numbers of the model's twin, `model/twin/reference-twin.js`, with the reading's two changes: a full kick, and a button that ends anywhere inside the menu. The zoom and the blurs are held to it too. [`WordsTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/WordsTest.kt) finds the pixels of rest in the last frame of a flight, within 1 of 255.
 
 [`MeltTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/MeltTest.kt) sums up the passes of 6.5 once more, plainly. It holds that sum to the outline of the twin in five frames, within 0.02, and our neck to that sum in every frame of three flights, within 0.15.
 
@@ -84,7 +106,9 @@ The outline has these:
 - Where iOS begins the pixels of a melt depends on an unknown reach (model 6.2b). The outline could be 0.34 off at one point, 0.012 on average.
 - How iOS rounds in its picture of 16 bits is not known (6.5i).
 - Nor is what it does on a screen without 3 pixels in a point.
-- iOS zooms what lies on both on the way like a lens (model 7, 8.5), and blurs what is weak (8.3). Here it only fades.
+- In iOS a lens bends what lies on both, after step 5 and before the outline cuts it (model 7). Here nothing does.
+- iOS was not read for the point that each zoom starts from (Z1), nor for the cut to the piece (UC). Both are as the model proposes.
+- Nor for its blurs: that a radius is the width of a Gaussian (G24), and that one below 0 is none (G23).
 - In iOS the value of a row flies too. Here it [grows](opening.md#a-menu) as before.
 - In iOS a tap on the button closes an opening menu. Here an item comes to rest there, so a hand must judge how long the button leads.
 - iOS puts a menu in a bar 8 from the side of the window. Ours keeps to the edge of its button.

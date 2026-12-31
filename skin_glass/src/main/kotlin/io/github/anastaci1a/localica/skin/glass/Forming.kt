@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.skin.glass
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -108,6 +109,10 @@ private const val ADDS = 0.5f
 /** Android's radius, above 0, for a Gaussian that is so [wide], both in pixels. */
 internal fun radius(wide: Float) = (wide - ADDS).coerceAtLeast(minimumValue = 0.01f) / SOFTENS
 
+/** A blur so [wide], in pixels, or none where Android adds more than that. */
+internal fun soft(wide: Float) =
+    if (wide <= ADDS) null else radius(wide).let { BlurEffect(it, it, TileMode.Decal) }
+
 /** How wide a Gaussian is, in pixels, that Android gives this [radius]. */
 internal fun wide(radius: Float) = radius * SOFTENS + ADDS
 
@@ -123,34 +128,40 @@ private const val WIDEST = 4
 internal fun halvings(wide: Float): Int = if (wide <= WIDEST) 0 else 1 + halvings(wide / 2)
 
 /**
- * What lies on glass that has [formed] so far, which is above 0. Its picture and the halves of that
- * are drawn once, and a frame blurs only the one that is small enough.
+ * What lies on glass that has [formed] so far, from 0 to 1, or that is at rest. It comes out of a
+ * [blur] in dp. Its picture and the halves of that are drawn once, and a frame blurs only the one
+ * that is small enough. At rest there are none.
  */
-internal fun Modifier.fades(formed: () -> Float) = drawWithCache {
-    val most = halvings(BLUR * density)
-    // Whole pixels however often it is halved.
-    val least =
-        (size / (1 shl most).toFloat()).run { IntSize(ceil(width).toInt(), ceil(height).toInt()) }
-    val pictures = List(most + 1) { obtainGraphicsLayer() }
-    pictures.forEachIndexed { times, picture ->
-        picture.compositingStrategy = CompositingStrategy.Offscreen
-        picture.record(size = least * (1 shl (most - times))) {
-            if (times == 0) drawContent()
-            else scale(scale = 0.5f, Offset.Zero) { drawLayer(pictures[times - 1]) }
+internal fun Modifier.fades(blur: Float = BLUR, formed: () -> Float?): Modifier {
+    val rests by derivedStateOf { formed() == null }
+    return drawWithCache {
+        if (rests) return@drawWithCache onDrawWithContent { drawContent() }
+        val most = halvings(blur * density)
+        // Whole pixels however often it is halved.
+        val least =
+            (size / (1 shl most).toFloat()).run {
+                IntSize(ceil(width).toInt(), ceil(height).toInt())
+            }
+        val pictures = List(most + 1) { obtainGraphicsLayer() }
+        pictures.forEachIndexed { times, picture ->
+            picture.compositingStrategy = CompositingStrategy.Offscreen
+            picture.record(size = least * (1 shl (most - times))) {
+                if (times == 0) drawContent()
+                else scale(scale = 0.5f, Offset.Zero) { drawLayer(pictures[times - 1]) }
+            }
         }
-    }
-    onDrawWithContent {
-        val share = formed()
-        if (share >= 1f) return@onDrawWithContent drawContent()
-        val wide = BLUR * (1 - share) * density
-        val times = halvings(wide)
-        val larger = (1 shl times).toFloat()
-        val blur = radius(if (times == 0) wide else sqrt((wide / larger).pow(2) - HALVED))
-        pictures.forEachIndexed { at, picture ->
-            picture.alpha = if (at == times) share else 1f
-            picture.renderEffect = if (at == times) BlurEffect(blur, blur, TileMode.Decal) else null
+        onDrawWithContent {
+            val share = formed() ?: return@onDrawWithContent drawContent()
+            val wide = blur * (1 - share) * density
+            val times = halvings(wide)
+            val larger = (1 shl times).toFloat()
+            val left = if (times == 0) wide else sqrt((wide / larger).pow(2) - HALVED)
+            pictures.forEachIndexed { at, picture ->
+                picture.alpha = if (at == times) share else 1f
+                picture.renderEffect = if (at == times) soft(left) else null
+            }
+            scale(larger, Offset.Zero) { drawLayer(pictures[times]) }
         }
-        scale(larger, Offset.Zero) { drawLayer(pictures[times]) }
     }
 }
 

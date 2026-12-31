@@ -8,15 +8,19 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.positionInWindow
@@ -44,6 +48,8 @@ private val returns = Pull(damping = 0.8f, response = 0.49f)
 private val kicks = Pull(damping = 1f, response = 0.14f)
 private val melts = Pull(damping = 1f, response = 0.07f)
 private val sets = Pull(damping = 1f, response = 0.42f)
+private val zooms = Pull(damping = 1f, response = 0.21f)
+private val settles = Pull(damping = 0.8f, response = 0.315f)
 
 // How far the two pieces run into each other, in dp, and how little of that is seen no more.
 private const val MELT = 20f
@@ -56,6 +62,7 @@ private const val NO_SHARE = NOTHING / 250
 // When a flight takes its next steps, in nanoseconds.
 internal const val MILLIS = 1_000_000L
 private const val THEN = 80 * MILLIS
+private const val SOON = 96 * MILLIS
 private const val LATER = 112 * MILLIS
 private const val LAST = 224 * MILLIS
 
@@ -70,6 +77,15 @@ private const val HIGH = 200
 private const val DROP = 0.25f
 private const val FOLLOWS = 0.25f
 private const val BEGINS = 0.5f
+
+// How wide the blur of what is weak is at most, and that of a full zoom, in dp.
+internal const val SOFT = 4f
+
+// The full zoom of a menu, and the heights in dp between which that shrinks.
+private const val LARGE = 1.65f
+private const val SMALL = 1.2f
+private const val SHORT = 215
+private const val TALL = 520
 
 // The size of a button that is not there, in dp.
 private const val NONE = 10
@@ -102,8 +118,8 @@ private class Lane(private var from: Float, private val rest: Float) {
 
 /**
  * Where a flight is: how far on its [way] from the button to the menu, the [corner] of the menu as
- * a share of its width, how far the menu is [kicked] and the button is [pushed] down, and how far
- * the two [melt] into each other, all three in dp.
+ * a share of its width, how far the menu is [kicked] and the button is [pushed] down, how far the
+ * two [melt] into each other, all three in dp, and the share of the full [zoom].
  */
 internal data class Moment(
     val way: Float,
@@ -111,6 +127,7 @@ internal data class Moment(
     val kicked: Float,
     val pushed: Float,
     val melt: Float,
+    val zoom: Float,
 )
 
 /**
@@ -123,7 +140,8 @@ internal class Flight(way: Float, corner: Float) {
     private val kicked = Lane(from = 0f, NOTHING)
     private val pushed = Lane(from = 0f, NOTHING)
     private val melt = Lane(from = 0f, SET)
-    private val lanes = listOf(this.way, this.corner, kicked, pushed, melt)
+    private val zoom = Lane(from = 0f, NO_SHARE)
+    private val lanes = listOf(this.way, this.corner, kicked, pushed, melt, zoom)
     private var steps = emptyList<Pair<Long, (Long) -> Unit>>()
 
     /** Goes to a menu with this [round] corner, as a share of its width, after a [kick] in dp. */
@@ -136,12 +154,14 @@ internal class Flight(way: Float, corner: Float) {
                     corner.go(to = 1f, leaves, now)
                     kicked.go(kick, kicks, now)
                     melt.go(MELT, melts, now)
+                    zoom.go(to = 1f, zooms, now)
                 },
             THEN to
                 { now ->
                     corner.go(round, leaves, now)
                     kicked.go(to = 0f, leaves, now)
                 },
+            SOON to { now -> zoom.go(to = 0f, settles, now) },
             LAST to { now -> melt.go(to = 0f, sets, now) },
         )
 
@@ -156,11 +176,13 @@ internal class Flight(way: Float, corner: Float) {
                     kicked.go(kick, kicks, now)
                     pushed.go(-kick / 2, returns, now)
                     melt.go(MELT, melts, now)
+                    zoom.go(to = 1f, zooms, now)
                 },
             THEN to
                 { now ->
                     kicked.go(to = 0f, returns, now)
                     melt.go(to = 0f, sets, now)
+                    zoom.go(to = 0f, settles, now)
                 },
             LATER to { now -> pushed.go(to = 0f, returns, now) },
         )
@@ -177,6 +199,7 @@ internal class Flight(way: Float, corner: Float) {
             kicked.at(time),
             pushed.at(time),
             melt.at(time).takeIf { it > SET || steps.isNotEmpty() } ?: 0f,
+            zoom.at(time),
         )
     }
 
@@ -194,6 +217,14 @@ internal fun kick(size: Size, button: Rect, density: Float): Float {
     val high = (size.height / density - LOW) / (HIGH - LOW)
     val side = if (button.center.y < size.center.y) 1 else -1
     return side * KICK * high.coerceIn(LEAST, 1f)
+}
+
+/**
+ * How much larger than its piece is drawn what lies on each, for a menu so [high] at rest, in dp.
+ */
+internal fun Moment.zoomed(high: Float): Float {
+    val full = lerp(LARGE, SMALL, ((high - SHORT) / (TALL - SHORT)).coerceIn(0f, 1f))
+    return lerp(start = 1f, full, zoom)
 }
 
 /** One of the two pieces in flight: its [box] and its [corner] in pixels, and its [scale]. */
@@ -242,6 +273,12 @@ private fun Shape.corner(size: Size, density: Density) =
         ?.roundRect
         ?.topLeftCornerRadius
         ?.x ?: 0f
+
+/** Draws [what] cut to a [box] with this [corner], both so many [times] as large from its top. */
+private fun DrawScope.cut(box: Rect, corner: Float, times: Float, what: DrawScope.() -> Unit) {
+    val edge = Path().apply { addRoundRect(RoundRect(box, CornerRadius(corner))) }
+    scale(times, box.topCenter) { clipPath(edge, block = what) }
+}
 
 /** Lets a menu of this [shape] fly out of its [source], which the glass reads while it draws. */
 internal data class Flies(
@@ -351,13 +388,18 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) : Modifier
             )
         val tall = first.scale * menu.height / first.box.height
         val grows = Offset(menu.width / size.width, tall)
-        return Frame(glass, box, menu, grows, recipe.fill.takeUnless { opens }) {
+        val zoom = now.zoomed(size.height / density)
+        val weak = if (plain) null else soft(SOFT * now.way * density)
+        val fill = recipe.fill.takeUnless { opens }
+        return Frame(glass, box, menu, grows, fill, SOFT * maxOf(now.zoom, 0f) * density) { words ->
+            cut(menu, first.corner, zoom, words)
             val picture = source.picture ?: return@Frame
-            // Without one more layer, for nothing on a button overlaps.
+            picture.renderEffect = weak
+            // Without a blur also without one more layer, for nothing on a button overlaps.
             picture.compositingStrategy = CompositingStrategy.ModulateAlpha
             picture.alpha = ((1 - now.way) / if (plain) PLAIN else 1f).coerceIn(0f, 1f)
             val corner = goes.topCenter - Offset(button.width / 2 * second.scale, 0f)
-            clipRect(goes.left, goes.top, goes.right, goes.bottom) {
+            cut(goes, second.corner, zoom) {
                 placed(corner, Offset(second.scale, second.scale)) { drawLayer(picture) }
             }
         }
