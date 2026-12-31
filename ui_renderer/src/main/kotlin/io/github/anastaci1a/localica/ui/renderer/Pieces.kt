@@ -9,8 +9,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
@@ -70,7 +74,7 @@ internal fun Pieces(
         for (piece in group.pieces(stage)) {
             val id = group.elements[piece.first].id
             key(id) {
-                if (slots == null) Piece(group, piece, buttons, stage) else Slot(slots, id, group)
+                if (slots == null) Piece(group, piece, buttons, stage) else Slot(slots, id)
             }
         }
     }
@@ -106,13 +110,17 @@ internal fun Piece(group: Toolbar, piece: IntRange, buttons: Buttons, stage: Sta
     }
 }
 
-/** The room that a header leaves for its buttons, by a key for each. */
+/** The room left for the buttons that [Front] shows, by a key for each. */
 internal class Slots {
-    val sizes = mutableMapOf<Id?, IntSize>()
+    /**
+     * How large each is. [Front] sets another map as it is composed, and fills it before the slots
+     * are measured. So Compose measures each again, in the same frame: FrontTest.
+     */
+    var sizes by mutableStateOf(emptyMap<Id?, IntSize>(), referentialEqualityPolicy())
     val places = mutableMapOf<Id?, LayoutCoordinates>()
     var page: LayoutCoordinates? = null
 
-    /** Places the buttons again. Compose does not where the header places its slots again alone. */
+    /** Places the buttons again. Compose does not where the slots alone are placed again. */
     var moved: () -> Unit = {}
 
     /** Where a button lies in the [page], which may itself be on its way, once it was placed. */
@@ -120,12 +128,11 @@ internal class Slots {
         places[key]?.let { page?.localPositionOf(it, Offset.Zero)?.round() }
 }
 
-/** The room in [slots] for what this [key] [shows]. */
+/** The room in [slots] for what has this [key]. */
 @Composable
-internal fun Slot(slots: Slots, key: Id?, shows: Toolbar?) {
-    // Compose measures it again only if it is another one: FrontTest.
+internal fun Slot(slots: Slots, key: Id?) {
     val room =
-        remember(slots, key, shows) {
+        remember(slots, key) {
             Modifier.onPlaced {
                     slots.places[key] = it
                     slots.moved()

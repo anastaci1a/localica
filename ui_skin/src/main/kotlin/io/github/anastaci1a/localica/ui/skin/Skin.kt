@@ -326,7 +326,8 @@ data class Spacing(
 /**
  * How buttons lie in a header or float over a page: at least [height] high, with [alone] beside an
  * icon that has a surface to itself. Those that share one have [side] beside them and are [gap]
- * apart. The surfaces are [apart] from each other. While pages move, each [forms] so, or fades.
+ * apart. The surfaces are [apart] from each other. While pages move, each [forms] so. Without that,
+ * one in a header fades, and one that floats is there at once.
  */
 data class Buttons(
     val height: Dp,

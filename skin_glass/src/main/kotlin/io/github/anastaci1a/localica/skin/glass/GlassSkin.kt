@@ -482,6 +482,11 @@ object GlassSkin : Skin by Plain {
                     side = 13.dp,
                     gap = 4.dp,
                     apart = 12.dp,
+                    forms =
+                        Forms(
+                            swing(damping = 0.75f, response = 0.416f, rest = 0.001f),
+                            larger = 1.2f,
+                        ),
                 ),
         )
 

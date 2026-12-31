@@ -7,17 +7,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.layer.CompositingStrategy
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.Ref
+import androidx.compose.ui.node.requireDensity
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.ui.skin.Forms
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Way
+import kotlin.math.ceil
+import kotlin.math.pow
+import kotlin.math.sqrt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -38,9 +49,16 @@ internal class Forming(way: Way, private val forms: Forms) : Modifier.Node(), Dr
     var way by mutableStateOf(way)
     private val has = Animatable(way.goal())
 
-    /** From 0, where there is no glass, to 1. */
+    // From 1 to 0 as it comes, and not back as it goes.
+    private val shrinks = Animatable(0f)
+
+    /** From 0, where there is no glass, to 1, and with a bounce a little beyond both. */
     val by
         get() = has.value
+
+    /** How far each edge of this glass of [size] is from rest, because it comes larger. */
+    fun outside(size: Size) =
+        outside(size, forms.larger, shrinks.value, WIDER * requireDensity().density)
 
     override fun ContentDrawScope.draw() {
         if (by > 0f) drawContent()
@@ -51,7 +69,13 @@ internal class Forming(way: Way, private val forms: Forms) : Modifier.Node(), Dr
             snapshotFlow { way.goal() }
                 .collectLatest { goal ->
                     val pace = coroutineScope.coroutineContext[MotionDurationScale]?.scaleFactor
-                    if (by == 0f && goal == 1f) delay((forms.wait * (pace ?: 1f)).toLong())
+                    if (by == 0f && goal == 1f) {
+                        delay((forms.wait * (pace ?: 1f)).toLong())
+                        coroutineScope.launch {
+                            shrinks.snapTo(1f)
+                            shrinks.animateTo(0f, forms.spring)
+                        }
+                    }
                     // Started beside the old way, which it ends: ended first, its speed is lost.
                     coroutineScope.launch {
                         has.animateTo(goal, forms.spring)
@@ -60,6 +84,19 @@ internal class Forming(way: Way, private val forms: Forms) : Modifier.Node(), Dr
                 }
         }
     }
+}
+
+// How much wider and taller glass comes at most, in dp.
+private const val WIDER = 16f
+
+/**
+ * How far each edge of glass of [size] is from rest while it has a share [still] to shrink. It came
+ * [larger] times as large, but no side by more than [most].
+ */
+internal fun outside(size: Size, larger: Float, still: Float, most: Float): Rect {
+    val x = still * minOf(size.width * (larger - 1), most) / 2
+    val y = still * minOf(size.height * (larger - 1), most) / 2
+    return Rect(-x, -y, x, y)
 }
 
 // The blur, in dp, out of which comes what lies on glass that forms.
@@ -74,13 +111,46 @@ internal fun radius(wide: Float) = (wide - ADDS).coerceAtLeast(minimumValue = 0.
 /** How wide a Gaussian is, in pixels, that Android gives this [radius]. */
 internal fun wide(radius: Float) = radius * SOFTENS + ADDS
 
-/** What lies on glass that has [formed] so far. */
-internal fun Modifier.fades(formed: () -> Float) = graphicsLayer {
-    // At 0 the glass is not drawn. A screen reader passes over what is fully transparent.
-    if (formed() > 0f && formed() < 1f) {
-        val blur = radius(BLUR * (1 - formed()) * density)
-        alpha = formed()
-        renderEffect = BlurEffect(blur, blur, TileMode.Decal)
+// What halving a picture and drawing it enlarged blurs, squared and in pixels of the half:
+// (1 - 1 / 4^n) / 12 for n halvings, and 1/6 between those pixels, so nearly this.
+private const val HALVED = 0.25f
+
+// The widest blur, in pixels, that Android works out without halves of its own, anew in every
+// frame.
+private const val WIDEST = 4
+
+/** How often to halve a picture until a blur so [wide], in pixels, is at most [WIDEST] in it. */
+internal fun halvings(wide: Float): Int = if (wide <= WIDEST) 0 else 1 + halvings(wide / 2)
+
+/**
+ * What lies on glass that has [formed] so far, which is above 0. Its picture and the halves of that
+ * are drawn once, and a frame blurs only the one that is small enough.
+ */
+internal fun Modifier.fades(formed: () -> Float) = drawWithCache {
+    val most = halvings(BLUR * density)
+    // Whole pixels however often it is halved.
+    val least =
+        (size / (1 shl most).toFloat()).run { IntSize(ceil(width).toInt(), ceil(height).toInt()) }
+    val pictures = List(most + 1) { obtainGraphicsLayer() }
+    pictures.forEachIndexed { times, picture ->
+        picture.compositingStrategy = CompositingStrategy.Offscreen
+        picture.record(size = least * (1 shl (most - times))) {
+            if (times == 0) drawContent()
+            else scale(scale = 0.5f, Offset.Zero) { drawLayer(pictures[times - 1]) }
+        }
+    }
+    onDrawWithContent {
+        val share = formed()
+        if (share >= 1f) return@onDrawWithContent drawContent()
+        val wide = BLUR * (1 - share) * density
+        val times = halvings(wide)
+        val larger = (1 shl times).toFloat()
+        val blur = radius(if (times == 0) wide else sqrt((wide / larger).pow(2) - HALVED))
+        pictures.forEachIndexed { at, picture ->
+            picture.alpha = if (at == times) share else 1f
+            picture.renderEffect = if (at == times) BlurEffect(blur, blur, TileMode.Decal) else null
+        }
+        scale(larger, Offset.Zero) { drawLayer(pictures[times]) }
     }
 }
 
@@ -90,14 +160,15 @@ internal operator fun Shade.times(of: Float) =
 
 /**
  * What the face of glass that has [formed] so far makes of the page: by how much it multiplies its
- * color, what it adds, and how much of its brightness it takes away. The source is in
- * docs/glass_buttons.md.
+ * color, what it adds, and how much of its brightness it takes away. No opacity goes beyond 1. The
+ * source is in docs/glass_buttons.md.
  */
 internal fun face(formed: Float, dark: Float): FloatArray {
-    val page = lerp(start = 1f, stop = 0.6f, formed)
-    val square = formed * formed
+    val share = minOf(formed, 1f)
+    val page = lerp(start = 1f, stop = 0.6f, share)
+    val square = share * formed
     val adds = page * square * lerp(start = 0.5f, stop = 0.2f, dark) + (1 - page) * (1 - dark)
     val evens = page * square * lerp(start = 0.47f, stop = 0.6f, dark)
-    val screen = lerp(start = 1f, stop = 0.97f, formed)
+    val screen = lerp(start = 1f, stop = 0.97f, share)
     return floatArrayOf(screen * page, screen * adds, screen * evens)
 }

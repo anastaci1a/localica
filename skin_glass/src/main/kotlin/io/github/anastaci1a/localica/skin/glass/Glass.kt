@@ -77,9 +77,12 @@ internal open class Glass(
     val flying: Ref<Flying>? = null,
     private val forming: Ref<Forming>? = null,
 ) : Material {
-    /** How far it is there, from 0 to 1. */
+    /** How far it is there, from 0 to 1 and a little beyond. */
     val formed
         get() = forming?.value?.by ?: 1f
+
+    /** How far each edge is from rest at this [size], because it still comes. */
+    fun outside(size: Size) = forming?.value?.outside(size) ?: Rect.Zero
 
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         if (!appearance.glassy)
@@ -205,10 +208,11 @@ private fun Modifier.glass(
                 val lower = round.bottomLeftCornerRadius.x
                 val rest = Rim(outline.bounds.size, round.topLeftCornerRadius.x, lower = lower)
                 val finger = press.value
-                val moved = finger?.moved(rest.size) ?: Rect.Zero
+                val moved = (finger?.moved(rest.size) ?: Rect.Zero).moved(of.outside(rest.size))
+                val share = minOf(of.formed, 1f)
                 val now =
                     flight?.run { flown(rest.size, moved, source.recipe.material !is Glass) }
-                        ?: rest.frame(moved, fill?.times(of.formed))
+                        ?: rest.frame(moved, fill?.times(share))
                 pane.fill = now.fill
                 pane.formed = of.formed
                 val seen = pane.run { sees(now, at) }
@@ -260,7 +264,7 @@ internal class Pane(
     var fill: Shade? = null,
     private val appearance: () -> Appearance,
 ) {
-    /** How far the glass is there, above 0 and up to 1. */
+    /** How far the glass is there, above 0 and up to a little beyond 1. */
     var formed = 1f
     private val copy = layer()
     private val whole = layer()
@@ -447,7 +451,8 @@ private fun DrawScope.shadow(now: Frame, dark: Float, formed: Float) {
     val corner = maxOf(now.glass.corner, now.glass.lower)
     val edge = (CUTS * corner + REACH * now.glass.melt) * maxOf(x, y) + 1
     val hole = now.menu.deflate(minOf(edge, now.menu.minDimension / 2))
-    val shade = alpha * (1 - dark) * formed * formed
+    val share = minOf(formed, 1f)
+    val shade = alpha * (1 - dark) * share * share
     shadow(now.glass, now.box, Color.Black, shade, wide = 24 * formed, hole = hole)
 }
 
@@ -761,7 +766,7 @@ private const val PAGE =
  * which reads the color that is ready here. Clear glass has one bend, below which the page may bend
  * first, and its two lights differ. It splits the colors at its edge. It has its words and a shadow
  * over the light. All of this grows with its lift. Glass that forms has its sharp page in the
- * second row.
+ * second row. Its bends can go a little beyond their ends, and no opacity does.
  */
 private const val GLASS =
     """
@@ -773,7 +778,7 @@ private const val GLASS =
 
     // The page through glass that forms: that without a blur goes.
     float3 through(float2 pixel) {
-        if (formed == 1) return behind(pixel);
+        if (formed >= 1) return behind(pixel);
         float2 sharp = clamp(pixel, float2(0.5), seen - 0.5) + float2(0, seen.y);
         return mix(blurred.eval(sharp).rgb, behind(pixel), formed);
     }
@@ -844,7 +849,7 @@ private const val GLASS =
             color = mix(
                 through(pixel + bend(depth, inner.x, inner.y) * outward),
                 through(pixel + bend(depth, outer.x, outer.y) * outward),
-                0.3 * formed * clamp((1 - depth) / one, 0, 1));
+                0.3 * min(formed, 1) * clamp((1 - depth) / one, 0, 1));
             color = face.x * color + face.y - face.z * luma(color);
         }
         color = clamp(color, 0, 1);
@@ -869,7 +874,7 @@ private const val GLASS =
             }
             light *= clear.z;
         }
-        light *= formed;
+        light *= min(formed, 1);
         lit = clamp(lit, 0, 1);
         color = mix(color, lit, light);
         if (clear.w > 0) {

@@ -213,7 +213,9 @@ Every element looks as the [recipe](ui_skin.md#purpose) of its kind says for its
 
 ### Further pages
 
-A screen, the page it opens, the one that opens and so on are a chain. Each is a whole page with its own header, room and tones, and the last one is in view. The tab bar, what floats on every tab and a notice stay still. What a page itself lets float changes at once.
+A screen, the page it opens, the one that opens and so on are a chain. Each is a whole page with its own header, room and tones, and the last one is in view. The tab bar, what floats on every tab and a notice stay still.
+
+A list that a page itself lets float changes at once. The page's buttons there come and go as those of its header.
 
 | Contract line    | The chain                                                                                                                                                                                                                                                                                                                                                                                               |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -231,6 +233,8 @@ The [skin](ui_skin.md#from-page-to-page) draws the way. A page that is alone is 
 The Back button stands at the start of the header of each further page. It is as high as an icon there, has the skin's mark, and is read as the app calls it.
 
 A bar with a surface bears its buttons, so they go with their page. Where the skin's bar has none, the header keeps only room for them, and the chain shows them over all its pages. Titles stay in their pages, below the buttons.
+
+The buttons that float over a page are shown so too, if `spacing.floats` has `forms`, and keep their distance from the bottom while they go. The lists that float and the tab bar lie over them, and so over their shadow. That order is our own choice.
 
 Such a button stays where it is if the next page has it too. That is so for Back, and for any other whose surface begins with an element of the same id (P4.1).
 

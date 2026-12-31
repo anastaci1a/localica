@@ -21,16 +21,19 @@ import androidx.compose.ui.node.Ref
 import androidx.compose.ui.node.invalidatePlacement
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import io.github.anastaci1a.localica.ui.skin.Buttons
 import io.github.anastaci1a.localica.ui.skin.Forms
-import io.github.anastaci1a.localica.ui.skin.GroupKind
-import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Way
-import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Id
+import io.github.anastaci1a.localica.ui.spec.Toolbar
 
-/** What lies in [Front] under this [key]. It is there at once if it [stands], and else [forms]. */
+/**
+ * What lies in [Front] under this [key], [at] a place from its lower edge. It is there at once if
+ * it [stands], and else [forms].
+ */
 private class Borne(val key: Id?, stands: Boolean, forms: Forms?) {
     var goal by mutableFloatStateOf(if (stands) 1f else 0f)
     var gone by mutableStateOf(false)
@@ -59,65 +62,80 @@ private class Following : Modifier.Node(), LayoutModifierNode {
         measurable.measure(constraints).run { layout(width, height) { place(0, 0) } }
 }
 
-/** What the header of this page bears, each under the key of its slot. Back has none, so null. */
-private fun Leaf.bears(on: Stage): Map<Id?, @Composable (Stage) -> Unit> = buildMap {
-    val shown = page.shows
-    if (back != null) put(null) { Leaves(back, it) { it.onEvent(Dismissed(shown.id)) } }
-    for (group in shown.header) for (piece in group.pieces(on)) {
-        put(group.elements[piece.first].id) { Piece(group, piece, it.skin.spacing.header, it) }
+/**
+ * What [Front] shows of these groups, set out as [buttons] says: each piece under the key of its
+ * slot. A screen reader finds it where [read] says.
+ */
+internal fun List<Toolbar>.bears(
+    buttons: Buttons,
+    on: Stage,
+    read: Modifier = Modifier,
+): Map<Id?, @Composable (Stage) -> Unit> = buildMap {
+    for (group in this@bears) for (piece in group.pieces(on)) {
+        put(group.elements[piece.first].id) { Box(read) { Piece(group, piece, buttons, it) } }
     }
 }
 
 /**
- * The [pages] of [chain], and over them the buttons of the header in front, if its bar has no
- * surface to bear them. So a button that two pages have stays where it is, and the others form and
- * dissolve in their places. One that goes takes every touch, does nothing and is not read (P6.3).
+ * The [page], and in these slots of it what is [shown] on [stage], this far from the [sides] of the
+ * window in all. That lies over the page, unless the page lies [over] it. So a button that two
+ * pages of the chain [id] have stays where it is, and the others come and go in their places as
+ * [forms] says. One that goes takes every touch, does nothing and is not read (P6.3).
  */
 @Composable
-internal fun Front(chain: Chain, pages: @Composable () -> Unit) {
-    val stage = chain.around.at(chain.around.bars.header)
-    val bar = stage.skin.recipe(Kind.Bar, stage.asks(GroupKind.Toolbar))
-    val shown = if (bar.material == null) chain.front.bears(stage) else emptyMap()
-    val kept = remember(chain.id) { Ref<List<Borne>>() }
+internal fun Slots.Front(
+    id: Id,
+    stage: Stage,
+    forms: Forms?,
+    shown: Map<Id?, @Composable (Stage) -> Unit>,
+    sides: Dp = stage.room,
+    over: Boolean = false,
+    page: @Composable () -> Unit,
+) {
+    val kept = remember(id) { Ref<List<Borne>>() }
     val last = kept.value?.filterNot { it.gone }
     val new = shown.keys - last.orEmpty().map { it.key }.toSet()
-    val now = last.orEmpty() + new.map { Borne(it, last == null, stage.skin.spacing.header.forms) }
+    val now = last.orEmpty() + new.map { Borne(it, last == null, forms) }
     SideEffect {
         kept.value = now
         for (held in now) {
             held.turns(shown[held.key])
         }
     }
-    val slots = chain.front.slots
+    val large = mutableMapOf<Id?, IntSize>()
+    sizes = large
     val insets = WindowInsets.safeDrawing
     val things =
         @Composable {
-            pages()
+            page()
             for (held in now) key(held.key) {
                 val shows = shown[held.key]
                 val read =
                     if (shows == null) Modifier.dead(deaf = true).clearAndSetSemantics {}
-                    else if (held.key == null) Modifier else Modifier.early()
+                    else Modifier
                 Box(read) {
                     (shows ?: held.shows)(remember(stage, held) { stage.copy(way = held.way) })
                 }
             }
         }
-    Layout(things, Follows(slots)) { all, constraints ->
-        val sides = insets.getLeft(this, layoutDirection) + insets.getRight(this, layoutDirection)
-        val most = constraints.maxWidth - sides - stage.room.roundToPx()
-        val boxes = all.drop(1).map { it.measure(Constraints(maxWidth = most)) }
-        // The pages read them while they are measured, so no title moves a frame late.
+    Layout(things, Follows(this)) { all, constraints ->
+        val beside = insets.getLeft(this, layoutDirection) + insets.getRight(this, layoutDirection)
+        val most = constraints.maxWidth - beside - sides.roundToPx()
+        val room = Constraints(maxWidth = most.coerceAtLeast(0))
+        val boxes = all.drop(1).map { it.measure(room) }
+        // The slots read them while they are measured, so nothing beside them moves a frame late.
         for ((held, box) in now.zip(boxes)) {
-            if (held.key in shown) slots.sizes[held.key] = IntSize(box.width, box.height)
+            if (held.key in shown) large[held.key] = IntSize(box.width, box.height)
         }
-        val below = all.first().measure(constraints)
-        layout(below.width, below.height) {
-            below.place(0, 0)
+        val whole = all.first().measure(constraints)
+        layout(whole.width, whole.height) {
+            whole.place(0, 0, zIndex = if (over) 2f else 0f)
+            // What floats changes its height, but its lower edge stays.
+            val end = IntOffset(0, whole.height)
             for ((held, box) in now.zip(boxes)) {
                 val stays = held.key in shown
-                if (stays) held.at = slots.at(held.key) ?: held.at
-                box.place(held.at, zIndex = if (stays) 1f else 0f)
+                if (stays) held.at = at(held.key)?.minus(end) ?: held.at
+                box.place(end + held.at, zIndex = if (stays) 1f else 0f)
             }
         }
     }

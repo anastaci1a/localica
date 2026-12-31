@@ -50,6 +50,7 @@ import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.spec.Dismissed
+import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.PageGroup
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Toolbar
@@ -129,7 +130,7 @@ internal fun Header(
             val own = floor.at(stage.bars.header)
             val empty = slots.takeIf { floor.on == Kind.Page }
             if (back != null) {
-                if (empty != null) Slot(empty, key = null, shows = null)
+                if (empty != null) Slot(empty, key = null)
                 else Leaves(back, own) { stage.onEvent(Dismissed(shown.id)) }
             }
             val place = Modifier.weight(1f)
@@ -241,9 +242,12 @@ internal fun Spacing.margin(screens: List<Screen>): Dp {
     return bottom(if (alone) floats.height else tabs.least.height + tabs.inset * 2)
 }
 
-/** The [groups] of one screen that float, side by side. A list shows no title. */
+/**
+ * The [groups] of one screen that float, side by side, or [slots] for the buttons. A list shows no
+ * title.
+ */
 @Composable
-private fun Beside(groups: List<PageGroup>, stage: Stage) {
+private fun Beside(groups: List<PageGroup>, stage: Stage, slots: Slots?) {
     val skin = stage.skin
     val recipe = skin.recipe(Kind.Float, stage.asks(GroupKind.List))
     val floor = stage.on(Kind.Float, recipe.material)
@@ -256,7 +260,7 @@ private fun Beside(groups: List<PageGroup>, stage: Stage) {
     FlowRow(Modifier, gap, gap) {
         for (group in groups) {
             key(group.id) {
-                if (group is Toolbar) Pieces(group, buttons, stage)
+                if (group is Toolbar) Pieces(group, buttons, stage, slots = slots)
                 else {
                     // The page gets no touch through it (P6.5).
                     Column(Modifier.surface(recipe, stage).pointerInput(Unit) {}) {
@@ -272,40 +276,56 @@ private fun Beside(groups: List<PageGroup>, stage: Stage) {
 
 /**
  * What rests at the bottom of [screens], with this [margin]: what floats, that of the outermost
- * lowest, and below it the tab bar, which gets its height first and tells it to [tabs].
+ * lowest, and below it the tab bar, which gets its height first and tells it to [tabs]. If the skin
+ * lets the buttons form, [Front] of the [chain] shows them.
  */
 @Composable
-internal fun Floats(screens: List<Screen>, stage: Stage, margin: Dp, tabs: MutableState<Dp>) {
+internal fun Floats(
+    screens: List<Screen>,
+    chain: Id,
+    stage: Stage,
+    margin: Dp,
+    tabs: MutableState<Dp>,
+) {
     val skin = stage.skin
     val bar = skin.spacing.tabs
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-    Column {
-        val room = Modifier.weight(1f, fill = false).windowInsetsPadding(sides)
-        val gap = Arrangement.spacedBy(skin.spacing.floats.apart)
-        Column(room.padding(horizontal = margin), gap) {
-            // On lines of its own, what floats on every tab keeps its place.
-            for (screen in screens.asReversed()) {
-                if (screen.floats.isNotEmpty()) Beside(screen.floats, stage)
+    val buttons = skin.spacing.floats
+    val slots = remember { Slots() }
+    val empty = slots.takeIf { buttons.forms != null }
+    val groups = screens.flatMap { it.floats }.filterIsInstance<Toolbar>()
+    val shown = if (empty == null) emptyMap() else groups.bears(buttons, stage)
+    slots.Front(chain, stage, buttons.forms, shown, margin * 2, over = true) {
+        Column(Modifier.onPlaced { slots.page = it }) {
+            val room = Modifier.weight(1f, fill = false).windowInsetsPadding(sides)
+            val gap = Arrangement.spacedBy(buttons.apart)
+            Column(room.padding(horizontal = margin), gap) {
+                // On lines of its own, what floats on every tab keeps its place.
+                for (screen in screens.asReversed()) {
+                    if (screen.floats.isNotEmpty()) Beside(screen.floats, stage, empty)
+                }
             }
-        }
-        val below =
-            when {
-                !bar.floats -> margin
-                screens.size == 1 -> 0.dp
-                else -> skin.spacing.gap
+            val below =
+                when {
+                    !bar.floats -> margin
+                    screens.size == 1 -> 0.dp
+                    else -> skin.spacing.gap
+                }
+            if (screens.any { it.floats.isNotEmpty() }) Spacer(Modifier.height(below))
+            val density = LocalDensity.current
+            val measured = Modifier.onSizeChanged {
+                tabs.value = with(density) { it.height.toDp() }
             }
-        if (screens.any { it.floats.isNotEmpty() }) Spacer(Modifier.height(below))
-        val density = LocalDensity.current
-        val measured = Modifier.onSizeChanged { tabs.value = with(density) { it.height.toDp() } }
-        Box(measured.fillMaxWidth(), propagateMinConstraints = true) {
-            val own = stage.at(stage.bars.tabs, margin)
-            Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, own, Modifier) { floor ->
-                // Without the text size of the phone.
-                CompositionLocalProvider(LocalDensity provides Density(density.density)) {
-                    Column {
-                        for (screen in screens) {
-                            val attached = screen.floats.any { it !is Toolbar }
-                            screen.navigation?.let { Strip(it, floor, attached) }
+            Box(measured.fillMaxWidth(), propagateMinConstraints = true) {
+                val own = stage.at(stage.bars.tabs, margin)
+                Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, own, Modifier) { floor ->
+                    // Without the text size of the phone.
+                    CompositionLocalProvider(LocalDensity provides Density(density.density)) {
+                        Column {
+                            for (screen in screens) {
+                                val attached = screen.floats.any { it !is Toolbar }
+                                screen.navigation?.let { Strip(it, floor, attached) }
+                            }
                         }
                     }
                 }

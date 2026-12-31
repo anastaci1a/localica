@@ -52,7 +52,7 @@ What opens has two places: its own, where it is laid out, and the one it comes f
 
 The way of a menu can have a `source`, its button, which a material may draw as a part of it. While that is `taken`, the renderer draws the button only into its `picture`, without the surface, whose look the `recipe` tells. While it `leads`, a tap on it goes to the button and not to the menu.
 
-What comes and goes in its own place can have `forms`: the spring for both, and how long it waits before it comes. A material may then change its whole surface on that. The default only fades. Buttons get theirs from `spacing.header`.
+What comes and goes in its own place can have `forms`: the spring for both, how long it waits before it comes, and how much larger it comes. A material may then change its whole surface on that. The default only fades. Buttons get theirs from `spacing.header` and `spacing.floats`. Without one, those that float come and go at once.
 
 The material gives the button back in the frame in which it stops to draw the thing, and before `onRest`.
 
@@ -305,7 +305,7 @@ val surface =
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`. With `hidesSource`, what it grows out of is not drawn meanwhile                                                                                                                    |
 | `Slides`        | How a finger slides: the `rest` before anything is pressed, how far it `holds` the finger from a scroll, how long the chosen one `stays` pressed, whether the `first` one ticks, and the `look`                                                                                           |
 | `Way`           | The way between two places: the `other` one or else the `edge`, the `goal`, a finger's `pull`, how far it is `covered`, `onRest`, the `source` it may take along, and how it `forms`                                                                                                      |
-| `Forms`         | How a thing comes and goes in its own place: its spring, and its wait before it comes                                                                                                                                                                                                     |
+| `Forms`         | How a thing comes and goes in its own place: its spring, its wait before it comes, and how much larger it comes                                                                                                                                                                           |
 | `Source`        | The button a menu came from, which the skin may draw on the way: its `picture`, its `recipe`, whether it is `taken`, and whether it `leads`                                                                                                                                               |
 | `Place`         | Where a thing that opens rests: `Beside` its source, `Over` the whole box of it, or `Fixed` at a spot of the window                                                                                                                                                                       |
 | `Window`        | What a sheet lies in: the size of the window, what the phone needs at its top and bottom, and the radius of its corner                                                                                                                                                                    |

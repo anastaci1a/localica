@@ -63,8 +63,11 @@ class Way(
     val forms: Forms? = null,
 )
 
-/** The [spring] on which a thing forms and dissolves, and its [wait] before it forms, in ms. */
-class Forms(val spring: AnimationSpec<Float>, val wait: Long)
+/**
+ * The [spring] on which a thing forms and dissolves, its [wait] before it forms, in ms, and how
+ * many times as large as at rest it comes at most, if [larger].
+ */
+class Forms(val spring: AnimationSpec<Float>, val wait: Long = 0, val larger: Float = 1f)
 
 /**
  * The button that a thing opened from. While the skin has it [taken], the renderer draws it only

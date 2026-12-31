@@ -87,7 +87,7 @@ fun Renderer(
                 Box(read.recorded(over.appearance.behind)) {
                     Noticed(screen.notice, stage, margin, waits = covered) { room ->
                         Pages(chain, room, tabs.takeIf { screens.size > 1 }, closes)
-                        Floats(screens, chain.around, margin, tabs)
+                        Floats(screens, chain.id, chain.around, margin, tabs)
                     }
                 }
                 Opening(sheet, over, covered = menu != null || dialog != null, inside = Thing)

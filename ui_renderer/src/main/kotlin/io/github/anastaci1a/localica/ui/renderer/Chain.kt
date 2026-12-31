@@ -15,6 +15,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.unit.Dp
+import io.github.anastaci1a.localica.ui.skin.GroupKind
+import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
 import kotlinx.coroutines.launch
@@ -125,11 +128,22 @@ internal fun chain(pages: List<Screen>, stage: Stage, back: String): Chain {
     return Chain(first, leaves, front, around, states)
 }
 
+/** What the header of this page bears. Back has no id, so its key is null. */
+private fun Leaf.bears(on: Stage): Map<Id?, @Composable (Stage) -> Unit> = buildMap {
+    val shown = page.shows
+    if (back != null) put(null) { Leaves(back, it) { it.onEvent(Dismissed(shown.id)) } }
+    putAll(shown.header.bears(on.skin.spacing.header, on, Modifier.early()))
+}
+
 /** The pages of [chain], each as [Whole] shows it, and what lies in [Front] of them. */
 @Composable
 internal fun Pages(chain: Chain, room: PaddingValues, tabs: State<Dp>?, closes: (() -> Unit)?) {
     val alone = chain.leaves.size == 1
-    Front(chain) {
+    val stage = chain.around.at(chain.around.bars.header)
+    val bar = stage.skin.recipe(Kind.Bar, stage.asks(GroupKind.Toolbar))
+    // A bar with a surface bears its buttons itself.
+    val shown = if (bar.material == null) chain.front.bears(stage) else emptyMap()
+    chain.front.slots.Front(chain.id, stage, stage.skin.spacing.header.forms, shown) {
         Box(
             if (alone) Modifier else Modifier.recorded(chain.around.appearance.behind),
             propagateMinConstraints = true,

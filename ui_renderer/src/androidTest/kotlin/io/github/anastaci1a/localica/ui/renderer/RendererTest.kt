@@ -67,6 +67,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -2831,6 +2832,7 @@ class FrontTest : Shown() {
     private var skin by mutableStateOf<Skin>(GlassSkin)
     private var first by mutableStateOf(groups("Old", "Same"))
     private var next by mutableStateOf<List<Toolbar>?>(null)
+    private var last by mutableStateOf<Screen?>(null)
     private var other by mutableStateOf<List<Toolbar>?>(null)
 
     /** A surface for each button. One that is called longer is still the same. */
@@ -2838,16 +2840,23 @@ class FrontTest : Shown() {
         Toolbar(Id("in $it"), listOf(Action(Id(it.substringBefore(' ')), it)), it)
     }
 
-    private fun headers(): Screen {
-        val further = next?.let { Screen(Id("Further"), "Further", it, listOf(rows(0..99))) }
+    /** Whether the buttons float at the bottom, the last one first, and are not in the header. */
+    private var low = false
+
+    private fun page(name: String, buttons: List<Toolbar>, opens: Screen? = null): Screen {
+        val floats = if (low) buttons.reversed() else emptyList()
         return Screen(
-            Id("page"),
-            "Page",
-            first,
+            Id(name),
+            name,
+            buttons - floats,
             listOf(rows(0..99)),
-            opens = further?.let(::Further),
+            null,
+            floats,
+            opens?.let(::Further),
         )
     }
+
+    private fun headers() = page("Page", first, next?.let { page("Further", it, last) })
 
     private fun showHeaders() = show({ skin }) { headers() }
 
@@ -2855,7 +2864,7 @@ class FrontTest : Shown() {
     private fun showTabs() =
         show({ skin }) {
             other?.let { tabs("The second tab", Screen(Id("other"), "Other", it)) }
-                ?: tabs("One", headers())
+                ?: tabs("One", headers(), floats = listOf(list(listOf(action("Player")))))
         }
 
     /** The button [name] is in its place in every frame after what [leaves] with it [returns]. */
@@ -2881,13 +2890,13 @@ class FrontTest : Shown() {
     private fun backs() =
         compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().size
 
-    @Test
-    fun aButtonStaysInItsPlaceInEveryFrameWhilePagesGoAndTurnRound() {
-        showHeaders()
-        val before = bounds("Old") to bounds("Same")
+    private fun assertStays() {
+        showTabs()
+        fun stay() = listOf("Same", "Player", "One").map(::bounds)
+        val before = bounds("Old") to stay()
         val further = groups("New", "Same")
-        val there = { Triple(bounds("New"), bounds("Same"), backs()) }
-        val here = { Triple(bounds("Old"), bounds("Same"), backs()) }
+        val there = { Triple(bounds("New"), stay(), backs()) }
+        val here = { Triple(bounds("Old"), stay(), backs()) }
         // The names are not equally wide, but all end at the same place.
         val comes = frames(further, 5, there).single()
         assertEquals(before.second to 1, comes.second to comes.third)
@@ -2895,6 +2904,29 @@ class FrontTest : Shown() {
         assertEquals(setOf(back), frames(null, 5, here))
         assertEquals(setOf(comes), frames(further, 60, there))
         assertEquals(setOf(back), frames(null, 60, here))
+    }
+
+    @Test fun aButtonStaysInItsPlaceInEveryFrameWhilePagesGoAndTurnRound() = assertStays()
+
+    @Test
+    fun aToolbarStaysAboveThePlayerAndTheTabsInEveryFrameWhilePagesGoAndTurnRound() {
+        low = true
+        assertStays()
+        // Compose finds what is drawn first.
+        compose.onAllNodes(hasText("Old") or hasText("Player"))[0].assertTextEquals("Old")
+    }
+
+    /** Compose measures the slots of a page that was never in front only if they are marked. */
+    @Test
+    fun aPageThatWasNeverInFrontHasItsButtonsInTheFirstFrameOfTheWayBack() {
+        showHeaders()
+        val between = groups("New", "Same")
+        val before = frames(between, 60) { bounds("New") }.single()
+        frames(null, 60) {}
+        last = page("Last", groups("Top"))
+        frames(between, 5) {}
+        last = null
+        assertEquals(setOf(before), frames(between, 60) { bounds("New") })
     }
 
     /** Compose can place the buttons before the new slots of a header that comes back. */
@@ -2930,6 +2962,15 @@ class FrontTest : Shown() {
         assertComesBack("Old", { skin = PlainSkin }, { skin = GlassSkin })
     }
 
+    /** What floats has slots of its own, which Compose can place after the buttons as well. */
+    @Test
+    fun aToolbarComesBackWithItsTabAndWithItsSkin() {
+        low = true
+        showTabs()
+        assertComesBack("Old", { other = emptyList() }, { other = null })
+        assertComesBack("Old", { skin = PlainSkin }, { skin = GlassSkin })
+    }
+
     @Test
     fun inThePlainSkinAButtonGoesWithItsPage() {
         skin = PlainSkin
@@ -2955,26 +2996,40 @@ class FrontTest : Shown() {
         }
     }
 
-    @Test
-    fun aButtonThatGoesIsNotReadTakesATapAndLeavesInTheEnd() {
+    /** The button New is there while the pages have what [shows] gives them. */
+    private fun assertLeaves(shows: (List<Toolbar>?) -> Unit) {
         first = groups("Same")
+        shows(null)
         showHeaders()
         // The list may keep another number of rows, each of which is one text.
         val other = !hasText("Row", substring = true)
-        fun nodes() = compose.onAllNodes(other, useUnmergedTree = true).fetchSemanticsNodes().size
+        fun nodes() =
+            compose.onAllNodes(other, useUnmergedTree = true).fetchSemanticsNodes().map {
+                it.boundsInRoot
+            }
         compose.waitForIdle()
         val before = nodes()
-        val box = frames(groups("New", "Same"), 60) { bounds("New") }.single()
-        frames(null, 2) { lacks("New") }
-        compose.onRoot().performTouchInput {
-            click(Offset(box.left.toPx() + 8, (box.top + box.height / 2).toPx()))
-        }
+        shows(groups("New", "Same"))
+        frames(next, 60) {}
+        val tap = compose.onNodeWithText("New").fetchSemanticsNode().boundsInRoot.center
+        shows(null)
+        frames(next, 2) { lacks("New") }
+        compose.onRoot().performTouchInput { click(tap) }
         assertEquals(emptyList<Event>(), events.toList())
         // The page has left by now, and the button has not.
-        frames(null, 28) {}
-        assertTrue(nodes() > before)
-        frames(null, 20) {}
+        frames(next, 28) {}
+        assertTrue((nodes() - before.toSet()).any { tap in it })
+        frames(next, 20) {}
         assertEquals(before, nodes())
+    }
+
+    @Test fun aButtonThatGoesIsNotReadTakesATapAndLeavesInTheEnd() = assertLeaves { next = it }
+
+    /** With it the room at the bottom goes at once. */
+    @Test
+    fun aToolbarThatGoesKeepsItsPlaceIsNotReadTakesATapAndLeavesInTheEnd() {
+        low = true
+        assertLeaves { first = it.orEmpty() }
     }
 
     @Test
