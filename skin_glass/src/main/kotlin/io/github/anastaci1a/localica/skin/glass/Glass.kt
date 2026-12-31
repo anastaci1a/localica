@@ -44,6 +44,7 @@ import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Tone
+import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.pow
 
@@ -136,6 +137,9 @@ private const val ADDS = 0.5f
 // The radius of the light around a finger, as a share of the shorter side and at most in dp.
 private const val SPREAD = 0.75f
 private const val WIDEST = 80f
+
+// The sides of the picture that Android keeps of a layer are multiples of this.
+private const val STEP = 64
 
 /** How far glass has grown from the smallest to the largest. */
 private fun Rim.grown(density: Float) =
@@ -337,7 +341,12 @@ internal class Pane(
         Programs.glass.colors(fill, tone)
         Programs.glass.setFloatUniform("dark", tone.dark)
         whole.renderEffect = effect(Programs.glass, glass, box, seen)
-        whole.record(Size(seen.width, seen.height * rows).roundToIntSize(), content)
+        val low = seen.height * rows
+        // As large as the picture of it. Where a layer is smaller and asked beyond, Android takes
+        // 0.25 seconds to translate the program once more. No test off a phone can show that.
+        whole.record(IntSize(filled(seen.width), filled(low))) {
+            clipRect(right = seen.width, bottom = low, block = content)
+        }
         return {
             // Android runs the program only as far as the clip.
             clipRect(box.left, box.top, box.right, box.bottom) {
@@ -345,6 +354,8 @@ internal class Pane(
             }
         }
     }
+
+    private fun filled(side: Float) = ceil(side / STEP).toInt() * STEP
 }
 
 /**

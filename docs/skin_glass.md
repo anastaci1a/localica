@@ -66,6 +66,8 @@ A sheet has other corners at the bottom than at the top. The program is told bot
 
 The third step is clipped to the glass, or Android runs the program over the whole window. The copy ends at the window, so a surface that is partly outside costs only the part in view.
 
+The layer of the program ends at a multiple of 64 pixels, as Android's picture of it does. Beyond what the glass shows it is empty. If it ended sooner, the first glass drawn beyond its right or lower side, such as a sheet on its way in, would make Android translate the program again, for 0.25 seconds.
+
 The edge light recolors what is ready below it. That is the color the program has just worked out for the same pixel, so the light needs no pass and no reading of its own. It needs the full size, because its line is 1 wide.
 
 The mark of the chosen tab is no pass at rest. It recolors the glass below it by blending. A mark that reads the glass as a layer makes the program run twice in a frame.
