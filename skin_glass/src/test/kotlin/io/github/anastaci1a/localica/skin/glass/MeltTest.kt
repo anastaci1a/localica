@@ -40,8 +40,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
-private val menu = Size(width = 254f, height = 238f)
-private val button = Rect(left = 201f, top = 1f, right = 245f, bottom = 45f)
+internal val menu = Size(width = 254f, height = 238f)
+internal val button = Rect(left = 201f, top = 1f, right = 245f, bottom = 45f)
 
 /**
  * Frames of the twin that docs/glass_flight.md names, for a round button: the middle and the size
@@ -91,7 +91,7 @@ private fun round(variance: Double): List<Pair<Double, Double>> {
     return pairs + (high(1) / (0.5 + high(1)) to 0.5 - pairs.sumOf { it.second })
 }
 
-private typealias Depths = List<FloatArray>
+internal typealias Depths = List<FloatArray>
 
 /** What lies at a place between the middles of two pixels. Beyond the last one is that again. */
 private fun FloatArray.at(place: Double): Double {
@@ -102,7 +102,7 @@ private fun FloatArray.at(place: Double): Double {
     return one * (1 - part) + next * part
 }
 
-private fun Depths.at(place: Offset): Float {
+internal fun Depths.at(place: Offset): Float {
     val down = map { it.at(place.x.toDouble()).toFloat() }.toFloatArray()
     return down.at(place.y.toDouble()).toFloat()
 }
@@ -143,7 +143,7 @@ private fun Depths.blurred(melt: Float): Pair<Depths, Int> {
 }
 
 /** What the phone's own renderer makes of it, with 3 pixels for a dp as iOS has. */
-private fun drawn(size: IntSize, draw: DrawScope.() -> Unit): Bitmap {
+internal fun drawn(size: IntSize, draw: DrawScope.() -> Unit): Bitmap {
     val reader = ImageReader.newInstance(size.width, size.height, PixelFormat.RGBA_8888, 1)
     val renderer = HardwareRenderer()
     val root = RenderNode("root")
@@ -164,10 +164,10 @@ private fun drawn(size: IntSize, draw: DrawScope.() -> Unit): Bitmap {
     }
 }
 
-private fun Rim.box() = Rect(away - size.center, size)
+internal fun Rim.box() = Rect(away - size.center, size)
 
 /** This frame with its button, in the place of the menu at rest. */
-private fun Flight.glass(time: Long): Rim {
+internal fun Flight.glass(time: Long): Rim {
     val now = checkNotNull(at(time))
     val one = now.menu(menu, button, density = 1f)
     val two = now.button(menu, button, round = 22f, density = 1f)
@@ -178,7 +178,6 @@ private fun Flight.glass(time: Long): Rim {
         one.box.center * 3f,
         other,
         now.melt * 3,
-        menu * 3f,
     )
 }
 
@@ -219,7 +218,7 @@ class MeltTest {
     }
 
     /** The depth at a place in this glass, by iOS and by ours. */
-    private fun Rim.depths(): List<(Offset) -> Float> {
+    internal fun Rim.depths(): List<(Offset) -> Float> {
         val one = box()
         val two = checkNotNull(other).box()
         // iOS begins its pixels here, a whole number of them from the middle of the menu.
@@ -282,10 +281,12 @@ class MeltTest {
     @Test
     fun `the neck of a flying menu is as wide as that of iOS`() {
         val round = 26 / menu.width
-        val opens = Flight(way = 0f, corner = 0.5f).apply { open(time = 0, round, kick = 80f) }
-        val closes = Flight(way = 1f, round).apply { close(time = 0, kick = 80f) }
-        val turns = Flight(way = 0f, corner = 0.5f).apply { open(time = 0, round, kick = 80f) }
-        turns.close(100 * MILLIS, kick = 80f)
+        val opens =
+            Flight(way = 0f, corner = 0.5f).apply { open(time = 0, round, kick = 80f, strong = 0f) }
+        val closes = Flight(way = 1f, round).apply { close(time = 0, kick = 80f, strong = 0f) }
+        val turns =
+            Flight(way = 0f, corner = 0.5f).apply { open(time = 0, round, kick = 80f, strong = 0f) }
+        turns.close(100 * MILLIS, kick = 80f, strong = 0f)
         val seen = necks(opens, 1) + necks(closes, 1) + necks(turns, 7)
         assertTrue("$seen", seen > 25)
     }
@@ -293,10 +294,11 @@ class MeltTest {
     @Test
     fun `glass that the window cuts has the pixels of the whole`() {
         // Here the picture of the melt is wider than what the window leaves of the glass.
-        val flight = Flight(way = 1f, corner = 0.1f).apply { close(time = 0, kick = 80f) }
+        val flight =
+            Flight(way = 1f, corner = 0.1f).apply { close(time = 0, kick = 80f, strong = 0f) }
         val glass = flight.glass(250 * MILLIS)
         val box = Rect(Offset(0f, 128f), radius = 800f)
-        val now = Frame(glass, box, menu = box, grows = Offset(1f, 1f), fill = null) {}
+        val now = Frame(glass, box, menu = box, grows = Offset(1f, 1f), fill = null, share = 1f) {}
         val strip = IntRect(684, 128, 748, 384)
         fun colors(window: IntRect): List<Int> {
             val behind = layers.createGraphicsLayer()

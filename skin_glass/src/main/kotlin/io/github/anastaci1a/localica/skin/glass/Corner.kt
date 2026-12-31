@@ -29,8 +29,8 @@ private const val BEGINS = 1.528665f
  * What the programs of the glass are told of a piece of this [size] with the same [corner] four
  * times, or with [lower] ones at the bottom. Each is soft: it begins farther along the sides than a
  * part of a circle does, and bends ever more. In a flight it lies [away] from the middle of the box
- * around it and the [other] piece, the two [melt] into each other, and the glass looks [like] one
- * of that size. All is in pixels.
+ * around it and the [other] piece, the two [melt] into each other, its numbers are [mixed], and a
+ * [lens] lies over both, so high and so far, in dp. All else is in pixels.
  */
 internal class Rim(
     val size: Size,
@@ -38,8 +38,9 @@ internal class Rim(
     val away: Offset = Offset.Zero,
     val other: Rim? = null,
     val melt: Float = 0f,
-    val like: Size = size,
     val lower: Float = corner,
+    private val mixed: Traits? = null,
+    val lens: Offset = Offset.Zero,
 ) {
     /**
      * What a program is told of a [corner] of this: its radius, how far along a side it begins if
@@ -55,6 +56,8 @@ internal class Rim(
         )
     }
 
+    fun traits(density: Float) = mixed ?: Traits(size.minDimension / density to 1f)
+
     /** Whether the [other] surely lies in this. */
     fun holds(other: Rim): Boolean {
         // A round corner that begins where the soft one does lies in that.
@@ -69,14 +72,15 @@ internal class Rim(
     fun grows(box: Rect) = if (other == null) size.grows(box) else Offset(1f, 1f)
 
     /** This glass at rest, but for its edges that a finger has [moved]. */
-    fun frame(moved: Rect, fill: Shade?) =
-        size.toRect().moved(moved).let { Frame(this, it, it, size.grows(it), fill) }
+    fun frame(moved: Rect, fill: Shade?, share: Float) =
+        size.toRect().moved(moved).let { Frame(this, it, it, size.grows(it), fill, share) }
 }
 
 /**
  * One frame of [glass] in its [box]. What lies on it is in the place of the [menu] and [grows] with
- * that. In a flight that is a part of the box, and there is a button too. Then [both] draws what
- * lies on the two, given that on the menu, and they have one [blur], in pixels.
+ * that. Its tint is a [share] of its [fill]. In a flight the menu is a part of the box, and there
+ * is a button too. Then [both] draws what lies on the two, given that on the menu, and they have
+ * one [blur], in pixels.
  */
 internal class Frame(
     val glass: Rim,
@@ -84,6 +88,7 @@ internal class Frame(
     val menu: Rect,
     val grows: Offset,
     val fill: Shade?,
+    val share: Float,
     val blur: Float = 0f,
     val both: (DrawScope.(words: DrawScope.() -> Unit) -> Unit)? = null,
 )

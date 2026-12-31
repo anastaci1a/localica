@@ -50,6 +50,7 @@ private val melts = Pull(damping = 1f, response = 0.07f)
 private val sets = Pull(damping = 1f, response = 0.42f)
 private val zooms = Pull(damping = 1f, response = 0.21f)
 private val settles = Pull(damping = 0.8f, response = 0.315f)
+private val flattens = Pull(damping = 1f, response = 0.28f)
 
 // How far the two pieces run into each other, in dp, and how little of that is seen no more.
 private const val MELT = 20f
@@ -87,6 +88,18 @@ private const val SMALL = 1.2f
 private const val SHORT = 215
 private const val TALL = 520
 
+// How much a flight from rest begins with of the glass of either piece.
+private const val NEW = 0f
+
+// How high and how far the lens over a flight goes to, in dp, for a piece whose shorter side is as
+// long as the second. It is less for a shorter one.
+internal const val LENS = 75f
+private const val WHOLE = 250f
+
+// How high that lens is when a menu begins to open, and what is seen no more of it.
+private const val STARTS = 20f
+private const val FLAT = 0.0025f
+
 // The size of a button that is not there, in dp.
 private const val NONE = 10
 
@@ -119,7 +132,8 @@ private class Lane(private var from: Float, private val rest: Float) {
 /**
  * Where a flight is: how far on its [way] from the button to the menu, the [corner] of the menu as
  * a share of its width, how far the menu is [kicked] and the button is [pushed] down, how far the
- * two [melt] into each other, all three in dp, and the share of the full [zoom].
+ * two [melt] into each other, all three in dp, and the share of the full [zoom]. How much of the
+ * glass is [asMenu] and [asButton], and how [high] and how [far] the lens over both bends, in dp.
  */
 internal data class Moment(
     val way: Float,
@@ -128,24 +142,47 @@ internal data class Moment(
     val pushed: Float,
     val melt: Float,
     val zoom: Float,
+    val asMenu: Float,
+    val asButton: Float,
+    val high: Float,
+    val far: Float,
 )
 
 /**
  * The flight of a menu out of its button and back. It starts so far on its [way], with a [corner]
- * that is a share of the width of the menu. Times are in nanoseconds.
+ * that is a share of the width of the menu, under a lens so [high]. Times are in nanoseconds.
  */
-internal class Flight(way: Float, corner: Float) {
+internal class Flight(way: Float, corner: Float, high: Float = 0f) {
     private val way = Lane(way, NO_SHARE)
     private val corner = Lane(corner, NO_SHARE)
     private val kicked = Lane(from = 0f, NOTHING)
     private val pushed = Lane(from = 0f, NOTHING)
     private val melt = Lane(from = 0f, SET)
     private val zoom = Lane(from = 0f, NO_SHARE)
-    private val lanes = listOf(this.way, this.corner, kicked, pushed, melt, zoom)
+    private val asMenu = Lane(NEW, NO_SHARE)
+    private val asButton = Lane(NEW, NO_SHARE)
+    private val high = Lane(high, FLAT)
+    private val far = Lane(from = 0f, FLAT)
+    private val lanes =
+        listOf(
+            this.way,
+            this.corner,
+            kicked,
+            pushed,
+            melt,
+            zoom,
+            asMenu,
+            asButton,
+            this.high,
+            far,
+        )
     private var steps = emptyList<Pair<Long, (Long) -> Unit>>()
 
-    /** Goes to a menu with this [round] corner, as a share of its width, after a [kick] in dp. */
-    fun open(time: Long, round: Float, kick: Float) =
+    /**
+     * Goes to a menu with this [round] corner, as a share of its width, after a [kick] in dp, under
+     * a lens that gets so [strong].
+     */
+    fun open(time: Long, round: Float, kick: Float, strong: Float) =
         go(
             time,
             0L to
@@ -155,18 +192,25 @@ internal class Flight(way: Float, corner: Float) {
                     kicked.go(kick, kicks, now)
                     melt.go(MELT, melts, now)
                     zoom.go(to = 1f, zooms, now)
+                    asMenu.go(to = 1f, leaves, now)
+                    asButton.go(to = 0f, leaves, now)
+                    bend(strong, leaves, now)
                 },
             THEN to
                 { now ->
                     corner.go(round, leaves, now)
                     kicked.go(to = 0f, leaves, now)
                 },
-            SOON to { now -> zoom.go(to = 0f, settles, now) },
+            SOON to
+                { now ->
+                    zoom.go(to = 0f, settles, now)
+                    bend(strong = 0f, sets, now)
+                },
             LAST to { now -> melt.go(to = 0f, sets, now) },
         )
 
-    /** Goes back into the button after a [kick] in dp. */
-    fun close(time: Long, kick: Float) =
+    /** Goes back into the button after a [kick] in dp, under a lens that gets so [strong]. */
+    fun close(time: Long, kick: Float, strong: Float) =
         go(
             time,
             0L to
@@ -177,12 +221,16 @@ internal class Flight(way: Float, corner: Float) {
                     pushed.go(-kick / 2, returns, now)
                     melt.go(MELT, melts, now)
                     zoom.go(to = 1f, zooms, now)
+                    asMenu.go(to = 0f, returns, now)
+                    asButton.go(to = 1f, returns, now)
+                    bend(strong, returns, now)
                 },
             THEN to
                 { now ->
                     kicked.go(to = 0f, returns, now)
                     melt.go(to = 0f, sets, now)
                     zoom.go(to = 0f, settles, now)
+                    bend(strong = 0f, flattens, now)
                 },
             LATER to { now -> pushed.go(to = 0f, returns, now) },
         )
@@ -200,7 +248,16 @@ internal class Flight(way: Float, corner: Float) {
             pushed.at(time),
             melt.at(time).takeIf { it > SET || steps.isNotEmpty() } ?: 0f,
             zoom.at(time),
+            asMenu.at(time),
+            asButton.at(time),
+            high.at(time),
+            far.at(time),
         )
+    }
+
+    private fun bend(strong: Float, on: Pull, time: Long) {
+        high.go(strong, on, time)
+        far.go(-strong, on, time)
     }
 
     private fun go(time: Long, vararg next: Pair<Long, (Long) -> Unit>) {
@@ -218,6 +275,17 @@ internal fun kick(size: Size, button: Rect, density: Float): Float {
     val side = if (button.center.y < size.center.y) 1 else -1
     return side * KICK * high.coerceIn(LEAST, 1f)
 }
+
+/** The glass for a [menu] and a [button] that rest at these sizes. A button may have no glass. */
+internal fun Moment.glass(menu: Size, button: Size?, density: Float) =
+    Traits(
+        menu.minDimension / density to asMenu,
+        button?.run { minDimension / density } to asButton,
+    )
+
+/** How strong the lens over a flight gets that goes to a piece of this [size], in dp. */
+internal fun lens(size: Size, density: Float) =
+    LENS * minOf(size.minDimension / density / WHOLE, 1f)
 
 /**
  * How much larger than its piece is drawn what lies on each, for a menu so [high] at rest, in dp.
@@ -351,9 +419,11 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) : Modifier
         val size = requireLayoutCoordinates().size.toSize()
         val round = shape.corner(size, density) / size.width
         if (moment == null)
-            flight = if (open) Flight(way = 0f, corner = 0.5f) else Flight(way = 1f, round)
-        val kick = kick(size, button(size), density.density)
-        if (open) flight.open(time, round, kick) else flight.close(time, kick)
+            flight = if (open) Flight(way = 0f, corner = 0.5f, STARTS) else Flight(way = 1f, round)
+        val button = button(size)
+        val kick = kick(size, button, density.density)
+        val strong = lens(if (open) size else button.size, density.density)
+        if (open) flight.open(time, round, kick, strong) else flight.close(time, kick, strong)
         source.taken = true
     }
 
@@ -376,7 +446,6 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) : Modifier
                 maxOf(menu.right, goes.right),
                 maxOf(menu.bottom, goes.bottom),
             )
-        val opens = way.goal() == 1f
         val glass =
             Rim(
                 menu.size,
@@ -384,14 +453,16 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) : Modifier
                 away = menu.center - box.center,
                 other = Rim(goes.size, second.corner, away = goes.center - box.center),
                 melt = now.melt * density,
-                like = if (opens) size else button.size,
+                mixed = now.glass(size, button.size.takeUnless { plain }, density),
+                lens = Offset(now.high, now.far),
             )
         val tall = first.scale * menu.height / first.box.height
         val grows = Offset(menu.width / size.width, tall)
         val zoom = now.zoomed(size.height / density)
         val weak = if (plain) null else soft(SOFT * now.way * density)
-        val fill = recipe.fill.takeUnless { opens }
-        return Frame(glass, box, menu, grows, fill, SOFT * maxOf(now.zoom, 0f) * density) { words ->
+        val share = now.asButton.coerceIn(0f, 1f)
+        val blur = SOFT * maxOf(now.zoom, 0f) * density
+        return Frame(glass, box, menu, grows, recipe.fill, share, blur) { words ->
             cut(menu, first.corner, zoom, words)
             val picture = source.picture ?: return@Frame
             picture.renderEffect = weak

@@ -1,6 +1,6 @@
 # The parts of the renderer and of the glass
 
-The [renderer](ui_renderer.md) is one module of fourteen parts, and the [glass skin](skin_glass.md) one of seventeen. A part uses exactly the parts in its row, and all of them stand above it, so there is no circle. [`PartsTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/PartsTest.kt) holds the compiled code to these tables. Another use needs the same approval as a dependency in `.hull/map.toml`.
+The [renderer](ui_renderer.md) is one module of fourteen parts, and the [glass skin](skin_glass.md) one of nineteen. A part uses exactly the parts in its row, and all of them stand above it, so there is no circle. [`PartsTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/PartsTest.kt) holds the compiled code to these tables. Another use needs the same approval as a dependency in `.hull/map.toml`.
 
 The test does not see what the compiler copies or drops, such as a constant, an inline function or a type alias, nor a tool that no row names.
 
@@ -49,12 +49,13 @@ In the stage the values, the places, the fades, the sources and the icons are pr
 | Blur    | `Blur.kt`             | Blurs a part of a picture, each pixel by a radius of its own                                      | Layers, Scatter, Shaders                                                                |
 | Copies  | `Copies.kt`           | Blurs what all small glass shows of a page in one picture                                         | Blur, Layers, Scatter, Shaders                                                          |
 | Edge    | `Edge.kt`             | Lets the page end below the bars, and says what tone they have                                    | Blends, Blur, Layers, Meter, Scatter, Touch                                             |
-| Corner  | `Corner.kt`           | Knows the corners of iOS, as the numbers a program is given, and places what is drawn larger      | Layers                                                                                  |
+| Traits  | `Traits.kt`           | Has the numbers of glass that follow from its size, mixed out of two sizes on a flight            | nothing                                                                                 |
+| Corner  | `Corner.kt`           | Knows the corners of iOS, as the numbers a program is given, and places what is drawn larger      | Layers, Traits                                                                          |
 | Presses | `Pressed.kt`          | Fills or dims what a finger presses                                                               | Blends, Layers, Touch                                                                   |
 | Forming | `Forming.kt`          | Says how far glass has formed, and what its face and all that lies on it are then                 | Layers, Shaders                                                                         |
-| Flight  | `Flight.kt`           | Says where a menu, its button and what lies on them are on the way between them                   | Corner, Forming, Layers                                                                 |
-| Glass   | `Glass.kt`, `Melt.kt` | Draws glass: regular or clear, melting, with its edge light, its shadow and the light of a finger | Copies, Corner, Edge, Flight, Forming, Layers, Presses, Scatter, Shaders, Touch         |
-| Lens    | `Lens.kt`             | Lifts and stretches a lens, and makes one of the thumb of a switch or a slider                    | Corner, Glass, Layers, Touch                                                            |
+| Flight  | `Flight.kt`           | Says where a menu, its button and what lies on them are on the way between them                   | Corner, Forming, Layers, Traits                                                         |
+| Glass   | `Glass.kt`, `Melt.kt` | Draws glass: regular or clear, melting, with its edge light, its shadow and the light of a finger | Copies, Corner, Edge, Flight, Forming, Layers, Presses, Scatter, Shaders, Touch, Traits |
+| Lens    | `Lens.kt`             | Lifts and stretches a lens, and makes one of the thumb of a switch or a slider                    | Corner, Glass, Layers, Touch, Traits                                                    |
 | Mark    | `Mark.kt`             | Marks the chosen tab, and is a lens over the bar while a finger holds it                          | Blends, Glass, Layers, Lens, Touch                                                      |
 | Title   | `Title.kt`            | Blurs the title of a page out and in                                                              | Layers, Shaders, Touch                                                                  |
 | Alert   | `Alert.kt`            | Says how an alert lies, comes and goes, and what dims the page below it                           | Touch                                                                                   |

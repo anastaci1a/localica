@@ -160,10 +160,6 @@ private const val MIDDLE = 2.625f
 private const val MOST = 3f
 private const val AT_MIDDLE = 5.755008753607619f
 
-// The shorter sides, in dp, between which the blur and the shadow change.
-private const val LEAST = 48f
-private const val LARGEST = 160f
-
 // The shorter side, in dp, up to which glass shares one blur with all other that lies over the same
 // page. On larger glass more pixels would each take more of the page than Android's blur does.
 private const val SMALL = 80f
@@ -179,10 +175,6 @@ private const val SPREADS = 3
 // The radius of the light around a finger, as a share of the shorter side and at most in dp.
 private const val SPREAD = 0.75f
 private const val WIDEST = 80f
-
-/** How far glass has grown from the smallest to the largest. */
-private fun Rim.grown(density: Float) =
-    ((like.minDimension / density - LEAST) / (LARGEST - LEAST)).coerceIn(0f, 1f)
 
 /**
  * Draws the glass [of] a material in [shape], which may be another one in every frame: its shadow,
@@ -221,8 +213,8 @@ private fun Modifier.glass(
                 val moved = (finger?.moved(rest.size) ?: Rect.Zero).moved(of.outside(rest.size))
                 val now =
                     flight?.run { flown(rest.size, moved, source.recipe.material !is Glass) }
-                        ?: rest.frame(moved, fill?.formed(of.formed))
-                pane.fill = now.fill
+                        ?: rest.frame(moved, fill, tinted(of.formed))
+                pane.fill = now.fill?.times(now.share)
                 pane.formed = of.formed
                 val seen = pane.run { sees(now, at) }
                 if (seen.isEmpty) return@onDrawWithContent drawContent()
@@ -288,14 +280,14 @@ internal class Pane(
 
     /**
      * Android's radius for the blur of [glass], in pixels of the copy. The fit is for the smallest
-     * glass, and the largest blurs three times as far.
+     * glass.
      */
     private fun Density.blur(glass: Rim): Float {
         val at = density.coerceIn(2f, MOST)
         val fitted =
             if (at < MIDDLE) lerp(start = 5.16559357624602f, AT_MIDDLE, (at - 2) / (MIDDLE - 2))
             else lerp(AT_MIDDLE, stop = 6.062170952331097f, (at - MIDDLE) / (MOST - MIDDLE))
-        return fitted * (1 + 2 * glass.grown(density))
+        return fitted * glass.traits(density).blur
     }
 
     /** What glass shows [now] of the window, in which it lies [at] a place. */
@@ -322,7 +314,7 @@ internal class Pane(
         val forms = formed < 1f
         val blur = blur(now.glass) * formed
         val blurred =
-            if (now.glass.run { maxOf(like.minDimension, size.minDimension) } <= SMALL * density)
+            if (now.both == null && now.glass.size.minDimension <= SMALL * density)
                 part.run { blurred(appearance().behind, seen, wide(blur)) }
             else {
                 part.leave()
@@ -424,7 +416,19 @@ internal class Pane(
         Programs.glass.colors(fill, tone)
         Programs.glass.setFloatUniform("dark", tone.dark)
         Programs.glass.setFloatUniform("formed", formed)
-        Programs.glass.setFloatUniform("face", face(formed, tone.dark))
+        val traits = glass.traits(density)
+        Programs.glass.setFloatUniform("face", face(formed * traits.face, tone.dark))
+        Programs.glass.setFloatUniform("inner", traits.inner.x, traits.inner.y)
+        Programs.glass.setFloatUniform("outer", traits.outer.x, traits.outer.y)
+        Programs.glass.setFloatUniform("strong", minOf(formed, 1f) * traits.face)
+        Programs.glass.setFloatUniform("spread", traits.spread)
+        Programs.glass.setFloatUniform("least", traits.least)
+        // As strong as the glass's own bend is now, and no higher than its middle is deep.
+        val (high, far) = glass.lens
+        val shorter = box.minDimension / density / 2
+        Programs.glass.setFloatUniform("over", minOf(high, shorter), far * -traits.inner.y / LENS)
+        Programs.glass.setFloatUniform("whole", box.width, box.height)
+        Programs.glass.setFloatUniform("beside", glass.away.x / density, glass.away.y / density)
         val low = seen.height * rows
         Programs.glass.reads(melted, low)
         whole.renderEffect = effect(Programs.glass, glass, box, seen)
@@ -477,14 +481,12 @@ private const val MOVES = 1.5f
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun DrawScope.shadow(now: Frame, dark: Float, formed: Float, melted: Melted?) {
     if (dark == 1f) return
-    val large = now.glass.grown(density)
-    val alpha = lerp(start = 0.2f, stop = 0.36f, large) * lerp(start = 0.5f, stop = 0.25f, large)
     val (x, y) = now.glass.grows(now.box)
     val corner = maxOf(now.glass.corner, now.glass.lower)
     val edge = (CUTS * corner + MOVES * now.glass.melt) * maxOf(x, y) + 1
     val hole = now.menu.deflate(minOf(edge, now.menu.minDimension / 2))
     val share = minOf(formed, 1f)
-    val shade = alpha * (1 - dark) * share * share
+    val shade = now.glass.traits(density).shadow * (1 - dark) * share * share
     shadow(now.glass, now.box, Color.Black, shade, wide = 24 * formed, hole = hole, melted = melted)
 }
 
@@ -561,6 +563,7 @@ private fun Press.lit(rest: Rim, now: Frame, corner: Offset, tone: Tone, density
                 val at = now.menu.topLeft + light.at * now.grows - corner
                 outline(rest, at, density, now.grows)
                 colors(now.fill, tone)
+                setFloatUniform("share", now.share)
                 setFloatUniform("dark", tone.dark)
                 setFloatUniform("level", tone.level)
                 val radius = minOf(SPREAD * rest.size.minDimension / density, WIDEST)
@@ -600,7 +603,6 @@ internal fun RuntimeShader.outline(
     setFloatUniform("size", width / density, height / density)
     setFloatUniform("upper", glass.bends(glass.corner, density))
     setFloatUniform("lower", glass.bends(glass.lower, density))
-    setFloatUniform("least", glass.like.minDimension / density)
     val other = glass.other
     if (other == null) return setFloatUniform("other", 0f, 0f, 0f, 0f)
     val (x, y) = (other.away - glass.away) / density
@@ -633,7 +635,6 @@ internal const val EDGE =
     // they are along the width and the height. And those at the bottom.
     uniform float4 upper;
     uniform float4 lower;
-    uniform float least; // the shorter side of the glass that this looks like
     uniform float4 other; // the middle of the second piece and its size, which is 0 without one
     uniform float4 bends; // the corners of that
 
@@ -665,11 +666,6 @@ internal const val EDGE =
 
     float3 edge(float2 at) {
         return edge(at, size, at.y < 0 ? upper : lower);
-    }
-
-    // How far the shorter side is from one length to another.
-    float grown(float from, float to) {
-        return clamp((least - from) / (to - from), 0, 1);
     }
 
     // How much is left at a depth of a shape with a soft edge, which is so wide to either side.
@@ -708,7 +704,7 @@ private const val BEHIND =
     }
 
     float bend(float depth, float high, float far) {
-        float t = clamp(depth / high, 0, 1);
+        float t = clamp(depth / max(high, 0.0001), 0, 1);
         return far * (1 - sqrt(t * (2 - t)));
     }
 
@@ -733,10 +729,19 @@ private const val PAGE =
  * which reads the color that is ready here. Clear glass has one bend, below which the page may bend
  * first, and its two lights differ. It splits the colors at its edge. It has its words and a shadow
  * over the light. All of this grows with its lift. Glass that forms has its sharp page in the
- * second row. Its bends can go a little beyond their ends, and no opacity does.
+ * second row. Its bends can go a little beyond their ends, and no opacity does. In a flight a lens
+ * lies over all that the glass shows: the page and the words, but not the line of light.
  */
 private const val GLASS =
     """
+    uniform float2 inner; // how high each bend is, and how far it goes
+    uniform float2 outer;
+    uniform float strong; // how strong the edge light is, and how far it goes to each side
+    uniform float spread;
+    uniform float least; // the shorter side of clear glass
+    uniform float2 over; // how high the lens of a flight is, and how far it bends
+    uniform float2 whole; // the size of both pieces together
+    uniform float2 beside; // how far this one lies from their middle
     uniform float dark;
     uniform float4 clear; // how high and how far by now, the lift, and how high the words
     uniform float4 tint;
@@ -784,7 +789,7 @@ private const val GLASS =
 
     half4 drawn(float2 pixel) {
         float2 at = (pixel - middle) / dp;
-        float4 near = outline(at, 20);
+        float4 near = outline(at, max(20, over.x));
         float2 way = near.xy;
         float depth = near.z;
         // A pixel. In the middle there is no way out.
@@ -793,6 +798,14 @@ private const val GLASS =
         if (inside == 0) return half4(0);
 
         float2 outward = way * dp;
+        float2 from = pixel;
+        float4 there = near;
+        if (over.x > max(depth, 0)) {
+            float2 round = (at + beside) * float2(1, whole.x / whole.y);
+            round /= max(length(round), 0.0001);
+            from += bend(depth, over.x, over.y) * mix(way, round, 0.5) * dp;
+            there = outline((from - middle) / dp, 20);
+        }
         float3 color;
         if (clear.x > 0) {
             color = lens(pixel);
@@ -812,12 +825,12 @@ private const val GLASS =
                 color = mix(color, apart, split);
             }
         } else {
-            float2 inner = float2(min(0.25 * least, 20), -min(0.8 * least, 60)) * formed;
-            float2 outer = float2(0.125 * least, 0.2 * least) * formed;
+            float2 deeper = inner * formed;
+            float2 beyond = outer * formed;
             color = mix(
-                through(pixel + bend(depth, inner.x, inner.y) * outward),
-                through(pixel + bend(depth, outer.x, outer.y) * outward),
-                0.3 * min(formed, 1) * clamp((1 - depth) / one, 0, 1));
+                through(from + bend(there.z, deeper.x, deeper.y) * there.xy * dp),
+                through(from + bend(there.z, beyond.x, beyond.y) * there.xy * dp),
+                0.3 * min(formed, 1) * clamp((1 - there.z) / one, 0, 1));
             color = face.x * color + face.y - face.z * luma(color);
         }
         color = clamp(color, 0, 1);
@@ -831,7 +844,7 @@ private const val GLASS =
                 * (1 - mix(0.7, 1, clear.z) * clamp(depth, 0, 1))
             : 0;
         // Two lights across from each other, each wider on larger glass.
-        float wide = cos(mix(1.5707963, 2.7925268, grown(166, 201.3)));
+        float wide = cos(spread);
         float along = dot(way, float2(0.7071));
         float light = line * (max(along - wide, 0) + max(-along - wide, 0)) / (1 - wide);
         if (clear.x > 0) {
@@ -842,11 +855,11 @@ private const val GLASS =
             }
             light *= clear.z;
         }
-        light *= min(formed, 1);
+        light *= strong;
         lit = clamp(lit, 0, 1);
         color = mix(color, lit, light);
         if (clear.w > 0) {
-            float2 bent = pixel + bend(depth, clear.w * least, clear.y * least) * outward;
+            float2 bent = from + bend(depth, clear.w * least, clear.y * least) * outward;
             float4 words = blurred.eval(bent + float2(0, seen.y));
             color = words.rgb + (1 - words.a) * color;
         }
@@ -868,6 +881,7 @@ private const val LIGHT =
     """
     uniform shader below;
     uniform float4 tint;
+    uniform float share; // how much of the tint is there
     uniform float dark;
     uniform float level;
     uniform float radius;
@@ -883,7 +897,7 @@ private const val LIGHT =
         float2 far = (pixel - middle) / dp / radius;
         float near = 0.393 * exp(-0.39 * dot(far, far));
         float q = tint.a > 0
-            ? mix(0.7, 0.25, pow(luma(tint.rgb) * tint.a, 1.25))
+            ? mix(level, mix(0.7, 0.25, pow(luma(tint.rgb) * tint.a, 1.25)), share)
             : level;
         color = min(
             mix(color, mix(float3(luma(color)), color, 1.5) / (1 - q), local * near),

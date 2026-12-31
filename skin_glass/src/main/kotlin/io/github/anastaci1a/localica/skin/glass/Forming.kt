@@ -165,11 +165,11 @@ internal fun Modifier.fades(blur: Float = BLUR, formed: () -> Float?): Modifier 
     }
 }
 
-/** This tint on glass that has [formed] so far. The source is in docs/glass_buttons.md. */
-internal fun Shade.formed(formed: Float): Shade {
-    val share = minOf(formed, 1f).pow(2)
-    return Shade(light.copy(light.alpha * share), dark.copy(dark.alpha * share))
-}
+/** The share of its tint on glass that has [formed] so far, as in docs/glass_buttons.md. */
+internal fun tinted(formed: Float) = minOf(formed, 1f).pow(2)
+
+internal operator fun Shade.times(share: Float) =
+    Shade(light.copy(light.alpha * share), dark.copy(dark.alpha * share))
 
 /**
  * What the face of glass that has [formed] so far makes of the page: by how much it multiplies its

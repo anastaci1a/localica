@@ -6,7 +6,9 @@ How a menu comes out of its button and goes back, as a part of the [glass skin](
 
 There are two bodies, the menu and the button. Each has a size, a place, a corner and what lies on it. Close together, their outlines run into each other like drops, by one length, the melt. Every number is on a spring, and keeps its value and its speed when the menu is turned round (P5.1).
 
-The skin draws both in one piece of glass, with one shadow and one line of light. So it takes the button as a [`Source`](ui_skin.md#purpose), from the first frame until the menu is gone. The glass is the menu's while that opens, and the button's while it closes. What lies on each is [blurred and zoomed](#what-lies-on-both) on the way.
+The skin draws both in one piece of glass, with one shadow and one line of light. So it takes the button as a [`Source`](ui_skin.md#purpose), from the first frame until the menu is gone. What lies on each is [blurred and zoomed](#what-lies-on-both) on the way.
+
+The glass depends on [the shorter side](skin_glass.md#where-the-values-come-from), so it is mixed out of that of the menu and that of the button. Each has a weight on a spring, and each number is that of glass without a size, plus each weight times what that piece's has more. So a turn changes no number at once.
 
 The button is one piece with the icons beside it if they share their glass. It is where the button is now, also when the page scrolls. If it is gone, the menu closes into an empty box in its own middle.
 
@@ -43,11 +45,14 @@ The words and icons of the menu and of the button go through these steps in each
 3. Each is cut to the box and the corner of its piece, which are zoomed too.
 4. The button's lies over the menu's.
 5. Both together get one more blur, which goes with the zoom.
-6. The outline cuts them. It has no zoom.
+6. A lens bends both at the edge, and the page behind them too. It bends most at the outline, and not at all as deep as it is high.
+7. The outline cuts them. It has no zoom.
 
 For the first step the menu's words take [the pictures of a forming button](glass_buttons.md#how-the-words-are-blurred). The button has one, which Android blurs.
 
-The zoom and its blur come at once and go soon after, also when the menu turns round. The layers for all this are there only during a flight. At rest the words are drawn straight onto the glass.
+The lens takes each pixel from farther inside. Its way goes half out of the blurred outline, and half away from the middle of the box of both. The glass bends the page once more from there, as at rest. The line of light and the cut stay where they are.
+
+The zoom, its blur and the lens come at once and go soon after, also when the menu turns round. The layers for all this are there only during a flight. At rest the words are drawn straight onto the glass.
 
 ## The values
 
@@ -74,6 +79,16 @@ The zoom and its blur come at once and go soon after, also when the menu turns r
 | The zoom comes, goes                                                    | 1 and 0.21, 0.8 and 0.315                                                                                                                                                                     | Model: 3.2                     |
 | It goes from                                                            | 96 ms on opening, 80 on closing                                                                                                                                                               | Model: 4.4, 4.5                |
 | Blur of both together                                                   | A Gaussian of 4 times the share of the full zoom                                                                                                                                              | Model: 8.5                     |
+| Weights of the glass of the menu and of the button                      | From rest 0 and 0. Opening to 1 and 0, closing to 0 and 1, on the spring of the size                                                                                                          | Reading                        |
+| Glass without a size                                                    | Blur 1 time as wide, no bends, a shadow of 0.2 times 0.5, light 90° to each side, the full face                                                                                               | Reading                        |
+| A button without glass                                                  | 0 for each number, also for the line of light                                                                                                                                                 | Reading, the light: own choice |
+| The tint of the button                                                  | Its weight, and so much of the light at a finger                                                                                                                                              | Reading, the light: own choice |
+| The lens gets                                                           | 75 high and 75 far, times the shorter side of the piece it goes to over 250, at most 1. On the spring of the size                                                                             | Model: 7                       |
+| It begins                                                               | Flat, but 20 high when a menu opens from rest                                                                                                                                                 | Model: 7                       |
+| It goes                                                                 | On opening from 96 ms, on 1 and 0.42. On closing from 80 ms, on 1 and 0.28                                                                                                                    | Model: 7                       |
+| It bends                                                                | By the curve of the inner bend, and as much less than 75 as that is now. At most half the shorter side of the box of both high                                                                | Model: 7.3, a proposal         |
+| Its way                                                                 | Halfway between the way out and the way from the middle, which is taken times the width over the height, down                                                                                 | Model: 2.21.8, 7               |
+| The end of the lens                                                     | 0.0025 from its goal                                                                                                                                                                          | Model: 3.4                     |
 | A Gaussian up to half a pixel                                           | None, because no blur of Android is narrower                                                                                                                                                  | Model: 11.3                    |
 | How far the blur of both is drawn                                       | 3 times its Gaussian beyond both pieces, where less than 1 of 255 is left                                                                                                                     | Own choice, not seen           |
 | A button that is gone                                                   | 10 by 10, empty                                                                                                                                                                               | Reading                        |
@@ -92,12 +107,14 @@ The outline has these:
 | Where the pixels begin                        | 2.8 melts beyond both bodies                                                                            | Model: 6.2b, without the reach of the effect |
 | Where the picture ends                        | 48 beyond both bodies, the end of the shadow                                                            | Model: 2.1.8                                 |
 | The edge                                      | Half covered at 0, over one pixel                                                                       | Model: 6.2f                                  |
-| How deep a way out is asked for               | 20, the height of the inner bend                                                                        | Model: 2.1.3                                 |
+| How deep a way out is asked for               | 20, the height of the inner bend, or as deep as the lens is high                                        | Model: 2.1.3, 7                              |
 | The shadow                                    | That of any glass, at the blurred distance                                                              | Model: 6.2g                                  |
 | What the shadow leaves out under the menu     | All that is 1.5 melts inside. A melt moves an edge by at most 1.253                                     | Own choice, not seen                         |
 | A distance in three colors                    | −512 to 512, in steps of 1/16384                                                                        | Own choice                                   |
 
-[`FlightTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/FlightTest.kt) holds the flight to numbers of the model's twin, `model/twin/reference-twin.js`, with the reading's two changes: a full kick, and a button that ends anywhere inside the menu. The zoom and the blurs are held to it too. [`WordsTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/WordsTest.kt) finds the pixels of rest in the last frame of a flight, within 1 of 255.
+[`FlightTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/FlightTest.kt) holds the flight to numbers of the model's twin, `model/twin/reference-twin.js`, with the reading's two changes: a full kick, and a button that ends anywhere inside the menu. The zoom, the blurs and the lens are held to it too, and the glass to the frames of the reading. In a turn none of its numbers jumps.
+
+[`WordsTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/WordsTest.kt) finds the pixels of rest in the last frame of a flight, within 1 of 255. It also draws steps 1 to 5 plainly for a frame in the middle of a flight, and looks up each pixel where the lens and then the glass bend it to. The skin has the same colors, within 4 of 255.
 
 [`MeltTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/MeltTest.kt) sums up the passes of 6.5 once more, plainly. It holds that sum to the outline of the twin in five frames, within 0.02, and our neck to that sum in every frame of three flights, within 0.15.
 
@@ -106,7 +123,10 @@ The outline has these:
 - Where iOS begins the pixels of a melt depends on an unknown reach (model 6.2b). The outline could be 0.34 off at one point, 0.012 on average.
 - How iOS rounds in its picture of 16 bits is not known (6.5i).
 - Nor is what it does on a screen without 3 pixels in a point.
-- In iOS a lens bends what lies on both, after step 5 and before the outline cuts it (model 7). Here nothing does.
+- How the lens of iOS bends between its edge and its height is not known (G24). Ours does so like the inner bend, as the model proposes.
+- When a menu begins to close, the blur of the page falls to a third in one frame. Two readings of iOS say so, but no film shows it.
+- By the second one the blur below the edge may be half as wide in the first frames. That is not read to its end, and not drawn.
+- The way of the tint, and that a button without glass counts as none, were read in part only.
 - iOS was not read for the point that each zoom starts from (Z1), nor for the cut to the piece (UC). Both are as the model proposes.
 - Nor for its blurs: that a radius is the width of a Gaussian (G24), and that one below 0 is none (G23).
 - In iOS the value of a row flies too. Here it [grows](opening.md#a-menu) as before.

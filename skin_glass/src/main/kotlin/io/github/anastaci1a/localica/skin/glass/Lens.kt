@@ -234,7 +234,16 @@ private class Lifted(
         }
         // Its shadow lies beyond the glass.
         pill()
-        pane.run { lens(large.pill(full), box, clear, lift, pill, below) }
+        pane.run {
+            lens(
+                large.pill(Traits(full.minDimension / density to 1f)),
+                box,
+                clear,
+                lift,
+                pill,
+                below,
+            )
+        }
     }
 
     override fun onAttach() {
@@ -269,8 +278,8 @@ internal suspend fun Animatable<Float, *>.turn(held: Boolean, feel: Feel) {
     animateTo(goal, spring, velocity + push * spring.stiffness * (goal - targetValue))
 }
 
-/** The outline of a lens of this size, whose glass looks [like] one of that size. */
-internal fun Size.pill(like: Size = this) = Rim(this, minDimension / 2, like = like)
+/** The outline of a lens of this size, whose glass may have the [traits] of another. */
+internal fun Size.pill(traits: Traits? = null) = Rim(this, minDimension / 2, mixed = traits)
 
 /**
  * The time that a lens moves in. While it is [held] that is the time of the clock, because a finger

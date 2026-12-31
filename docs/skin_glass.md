@@ -46,7 +46,7 @@ The renderer records [what lies behind](opening.md#what-lies-behind) each surfac
 
 While something opens, or a finger slides a notice, the glass is drawn anew in every frame, in the outline and at the place of the moment. So it never lags behind them.
 
-A program is told the size, the corner and the tint of the glass, and works out everything else. Where a menu melts with its button, it reads the outline from [a picture](glass_flight.md#the-outline) that is made before the first step.
+A program is told the size, the corner and the tint of the glass, and the numbers that follow from its shorter side, which a [flight](glass_flight.md#the-rule) mixes. It works out everything else. Where a menu melts with its button, it reads the outline from [a picture](glass_flight.md#the-outline) that is made before the first step.
 
 Every program ends with the scatter, but for that of a copy. A screen has 255 levels, and a soft gradient shows them as bands with straight edges. So each pixel is moved by its own part of a level, in about ten steps and with no picture to read. The pattern stands still while the glass does.
 
@@ -280,7 +280,7 @@ A piece records the picture anew when it is drawn itself. It takes the first fre
 
 The blur is a Gaussian of the width that Android's would have. Android's own is the same up to a width of 4 pixels of the copy. Above, it blurs a still smaller copy, which is up to 14 of 255 off at the edge of a letter. Ours is up to 1, to which `CopiesTest` holds it.
 
-Glass above M = 80 keeps a copy of its own and Android's blur. It mostly lies alone over its page, and so many pixels that each read so many would cost more than the changes do.
+Glass above M = 80, and glass that flies, keeps a copy of its own and Android's blur. It mostly lies alone over its page, and so many pixels that each read so many would cost more than the changes do.
 
 ### A further page
 

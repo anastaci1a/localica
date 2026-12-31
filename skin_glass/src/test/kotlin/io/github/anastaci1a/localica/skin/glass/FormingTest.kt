@@ -45,7 +45,7 @@ class FormingTest {
         val tint = Shade(Color.Red, Color.Blue.copy(alpha = 0.6f))
         for ((formed, share) in
             listOf(0.25f to 0.0625f, 0.5f to 0.25f, 0.75f to 0.5625f, 1f to 1f, 1.03f to 1f)) {
-            val (light, dark) = tint.formed(formed)
+            val (light, dark) = tint * tinted(formed)
             // A color holds its opacity in 8 bits.
             assertEquals("$formed", share, light.alpha, 0.002f)
             assertEquals("$formed", share * 0.6f, dark.alpha, 0.002f)
