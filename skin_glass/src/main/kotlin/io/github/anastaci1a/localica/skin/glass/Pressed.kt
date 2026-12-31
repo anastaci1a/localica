@@ -5,6 +5,7 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Ease
 import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Indication
@@ -14,31 +15,32 @@ import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Shade
+import io.github.anastaci1a.localica.ui.skin.Slides
 import io.github.anastaci1a.localica.ui.skin.Tone
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -46,10 +48,10 @@ import kotlinx.coroutines.launch
 // The source of every value here is in docs/glass_presses.md.
 
 /**
- * What a press makes of a thing. It lays a [gray] below the words, [inset] from the sides, as
- * [blend] says, and leaves the share [light] or [dark] of the words. That [comes], and [goes] when
- * the finger lifts or [ends] when it slides off or scrolls. A lift waits until it has come, or cuts
- * that short if each way starts [anew]: from its very beginning, whatever is seen then.
+ * What a press makes of a thing. It lays a [gray] below the words, as [blend] says, and leaves the
+ * share [light] or [dark] of the words. That [comes], and [goes] when the finger lifts or [ends]
+ * when it slides off or scrolls. A lift waits until it has come, or cuts that short if each way
+ * starts [anew]: from its very beginning, whatever is seen then.
  */
 internal data class Pressed(
     val comes: AnimationSpec<Float> = snap(),
@@ -60,8 +62,6 @@ internal data class Pressed(
     val dark: Float = 1f,
     val gray: Shade = Shade(Color.Transparent, Color.Transparent),
     val blend: BlendMode = BlendMode.SrcOver,
-    val inset: Dp = 0.dp,
-    val shape: Shape = RectangleShape,
 )
 
 private val soft = tween<Float>(durationMillis = 250, easing = Ease)
@@ -85,14 +85,6 @@ internal val glassRow =
 // Over the fill of a block it comes to that of [glassRow] alone.
 internal val blockRow =
     glassRow.copy(gray = Shade(Color.Black.copy(alpha = 0.064f), Color.White.copy(alpha = 0.053f)))
-internal val menuRow =
-    Pressed(
-        comes = swing(response = 0.3f),
-        goes = swing(response = 0.3f),
-        gray = Shade(Color.Black.copy(alpha = 0.084f), Color.White.copy(alpha = 0.12f)),
-        inset = 10.dp,
-        shape = RoundedCornerShape(22.dp),
-    )
 internal val onGlass = Pressed(goes = tween(durationMillis = 470), light = 0.75f)
 private val even = tween<Float>(durationMillis = 100, easing = EaseInOut)
 internal val alertPill =
@@ -150,6 +142,49 @@ internal object AlertButton : Flat(alertPill) {
         }
 }
 
+/** How a finger chooses in a menu. */
+internal val among =
+    Slides(rest = 150.milliseconds, holds = 10.dp, stays = 100.milliseconds) { goal, appearance ->
+        then(Glides(goal, appearance.tone))
+    }
+private val menuGray = Shade(Color.Black.copy(alpha = 0.084f), Color.White.copy(alpha = 0.12f))
+
+/** Lays one gray below the items of a menu, which glides to the one at the [goal]. */
+private data class Glides(private val goal: () -> Rect?, private val tone: Tone) :
+    ModifierNodeElement<GlideNode>() {
+    override fun create() = GlideNode(goal, tone)
+
+    override fun update(node: GlideNode) {
+        node.goal = goal
+        node.tone = tone
+    }
+}
+
+private class GlideNode(var goal: () -> Rect?, var tone: Tone) : Modifier.Node(), DrawModifierNode {
+    private var last = Rect.Zero
+    private val strength =
+        Follows(this, Float.VectorConverter, { if (goal() == null) 0f else 1f }) {
+            swing(response = 0.3f)
+        }
+    // It goes out where it is, and comes in its place at once.
+    private val box =
+        Follows(this, Rect.VectorConverter, { goal()?.also { last = it } ?: last }) {
+            if (strength.value > 0f) swing(response = 0.18f) else null
+        }
+
+    override fun ContentDrawScope.draw() {
+        val at = box.value
+        drawRoundRect(
+            menuGray.at(tone),
+            topLeft = Offset(at.left + 10.dp.toPx(), at.top),
+            size = Size(at.width - 20.dp.toPx(), at.height),
+            cornerRadius = CornerRadius(22.dp.toPx()),
+            alpha = strength.value,
+        )
+        drawContent()
+    }
+}
+
 /** Answers a press as [pressed] says, and a keyboard's focus and a pointer as Material does. */
 internal data class Presses(private val pressed: Pressed, private val tone: Tone) :
     IndicationNodeFactory {
@@ -201,14 +236,7 @@ internal class PressNode(
     }
 
     override fun ContentDrawScope.draw() {
-        inset(horizontal = pressed.inset.toPx()) {
-            drawOutline(
-                pressed.shape.createOutline(size, layoutDirection, this),
-                pressed.gray.at(tone),
-                alpha = press.value,
-                blendMode = pressed.blend,
-            )
-        }
+        drawRect(pressed.gray.at(tone), alpha = press.value, blendMode = pressed.blend)
         val left = lerp(1f, lerp(pressed.light, pressed.dark, tone.dark), press.value)
         if (left == 1f) drawContent()
         else

@@ -27,7 +27,7 @@ The tools of Android and Compose stand first. A part whose row names none says w
 | Opening    | `Opening.kt`                                        | Brings one screen in and out again, and is given how it lies and its inside                                       | Fingers, Layers, Stage                                       |
 | Chain      | `Chain.kt`, `Front.kt`, `Whole.kt`                  | Shows a page with its header, moves one page over another below the buttons in front, and answers Back            | Bars, Elements, Opening, Page, Scroll bar, Stage             |
 | Things     | `Thing.kt`, `Notice.kt`                             | Lays out a sheet, a dialog and a notice, and times that                                                           | Elements, Fingers, Opening, Page, Stage                      |
-| Menus      | `MenuOpen.kt`                                       | Says what the open menu shows and hears, opens it and lays it out                                                 | Elements, Opening, Stage                                     |
+| Menus      | `MenuOpen.kt`                                       | Says what the open menu shows and hears, opens it and lays it out                                                 | Elements, Fingers, Opening, Stage                            |
 | Renderer   | `Renderer.kt`                                       | Lays the parts over each other and keeps what they share                                                          | Bars, Chain, Layers, Menus, Opening, Pictures, Stage, Things |
 
 A part tells one that stands below it through a function it is given, as a tap tells `Renderer` that a menu is wanted.

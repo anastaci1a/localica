@@ -14,6 +14,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -300,7 +301,11 @@ internal fun Opening(
 }
 
 /** What a finger can slide among in this, where the skin lets it. */
-@Composable private fun Opened.goals() = if (skin.roams(kind)) remember { Goals() } else null
+@Composable
+private fun Opened.goals(): Goals? {
+    val scope = rememberCoroutineScope()
+    return remember(skin, kind) { skin.roams(kind)?.let { Goals(it, scope) } }
+}
 
 /**
  * Takes the touches beside a thing: [onTap], or none without that. It [dims] what lies behind, as

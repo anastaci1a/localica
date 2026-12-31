@@ -60,6 +60,7 @@ import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.Slides
 import io.github.anastaci1a.localica.ui.skin.Tabs
 import io.github.anastaci1a.localica.ui.skin.TextStyles
 import io.github.anastaci1a.localica.ui.skin.Way
@@ -126,7 +127,7 @@ private class Stacks(private val goal: () -> Float) : Motion by GlassSkin.motion
  * finger stretches it from the edge at its button. That of a submenu is [stacked] on it, and what
  * lies on the one behind is half as strong.
  */
-private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs, menuRow) {
+private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs, Pressed()) {
     override val hidesSource = true
 
     override fun Modifier.appear(
@@ -139,7 +140,7 @@ private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs,
         val less = { (1 - GlassSkin.spacing.menu.behind) * way.covered() }
         val source = way.source.takeIf { appearance.glassy }
         val flying = source?.let { Ref<Flying>() }
-        return with(Glass(::hangs, menuRow, from = way.other, less = less, flying = flying)) {
+        return with(Glass(::hangs, Pressed(), from = way.other, less = less, flying = flying)) {
                 if (flying == null) {
                     val moves = if (stacked) Stacks(way.goal) else motion
                     appear(shape, fill, appearance, moves, way)
@@ -546,7 +547,12 @@ object GlassSkin : Skin by Plain {
         )
     }
 
-    override fun roams(kind: Kind) = kind == Kind.Dialog
+    override fun roams(kind: Kind) =
+        when (kind) {
+            Kind.Dialog -> Slides()
+            Kind.Menu -> among
+            else -> null
+        }
 
     override fun recipe(kind: Kind, context: Context): Recipe {
         val recipe = defaultRecipe(this, kind, context)

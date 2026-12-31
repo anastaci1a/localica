@@ -58,7 +58,7 @@ class PressedTest {
 
     @Test
     fun `any other press has come in full before it goes`() {
-        for (pressed in listOf(row, glassRow, blockRow, menuRow, onGlass)) {
+        for (pressed in listOf(row, glassRow, blockRow, onGlass)) {
             val held = strengths(pressed, 0)
             val full = held.indexOf(1f)
             for (lift in 0..full) {

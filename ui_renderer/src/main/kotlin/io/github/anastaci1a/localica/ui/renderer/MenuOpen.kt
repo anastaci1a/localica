@@ -358,12 +358,14 @@ private fun Rows(group: PageGroup, back: String?, stage: Stage, modifier: Modifi
     val scroll = rememberScrollState()
     val chosen = chosen(items, scroll, stage)
     val lies = stage.skin.spacing.menu
+    val scrolls = stage.scrolls(scroll)
     val rows =
         modifier
             .widthIn(lies.width.start, lies.width.endInclusive)
             .width(IntrinsicSize.Max)
             .heightIn(max = lies.most)
-            .verticalScroll(scroll, enabled = stage.scrolls(scroll))
+            .verticalScroll(scroll, enabled = scrolls)
+            .look(stage.goals, scrolls, stage.appearance)
     // What is left free at the ends takes the place of the room there.
     val flush = lies.ends == 0.dp
     Column(rows.padding(bottom = lies.ends)) {

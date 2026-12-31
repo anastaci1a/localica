@@ -3,6 +3,9 @@ package io.github.anastaci1a.localica.ui.renderer
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import io.github.anastaci1a.localica.ui.skin.Slides
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -41,7 +44,7 @@ class RoamTest {
                 all.flatMap { order -> events.map { order + it } }
             }
         for (order in orders) {
-            val goals = Goals()
+            val goals = Goals(Slides(), CoroutineScope(Dispatchers.Unconfined))
             val all = names.associateWith { name ->
                 Goal(Touches(name)).apply { does = { heard += "$name is done" } }
             }

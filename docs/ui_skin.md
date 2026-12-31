@@ -83,7 +83,9 @@ The reason is in Compose: for a new shape or clip it reads the semantics while i
 
 The skin decides the whole way, the outline, the widest size, the veil and the place. The renderer works the place out, and decides when the goal changes and who gets a touch beside it.
 
-With `roams` a skin says in which kinds a finger can slide among the [final actions](opening.md#touches). By default it can in none, and only the action it starts on answers.
+With `roams` a skin says in which kinds a finger can slide among the [final actions](opening.md#touches) or the items of a menu, and gives the `Slides` for it. By default it can in none, and only the action it starts on answers.
+
+The `look` of `Slides` lies below all items of a menu and scrolls with them. It is told the box of the one that is pressed, by a finger or a key, or none.
 
 A sheet lies at the bottom in every skin, and moves there by its own [rule](opening.md#a-sheet). So its place is no `Place`. The skin is told the window and answers how the sheet lies in it, by default at the edges with the outline `shapes.sheet`.
 
@@ -299,6 +301,7 @@ val surface =
 | `Skin`          | The six basics, the places `menu`, `dialog` and `notice`, how a `sheet` lies, where a finger `roams`, `recipe`, `light`, `travel`, `passes`, `title` and `bars`                                                                                                                           |
 | `Materials`     | The four surfaces and the veil                                                                                                                                                                                                                                                            |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`. With `hidesSource`, what it grows out of is not drawn meanwhile                                                                                                                    |
+| `Slides`        | How a finger slides: the `rest` before anything is pressed, how far it `holds` the finger from a scroll, how long the chosen one `stays` pressed, and the `look`                                                                                                                          |
 | `Way`           | The way between two places: the `other` one or else the `edge`, the `goal`, a finger's `pull`, how far it is `covered`, `onRest`, the `source` it may take along, and how it `forms`                                                                                                      |
 | `Forms`         | How a thing comes and goes in its own place: its spring, and its wait before it comes                                                                                                                                                                                                     |
 | `Source`        | The button a menu came from, which the skin may draw on the way: its `picture`, its `recipe`, whether it is `taken`, and whether it `leads`                                                                                                                                               |

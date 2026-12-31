@@ -6,32 +6,58 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
+import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.Slides
 import io.github.anastaci1a.localica.ui.spec.Id
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-/** What a finger can choose: [touches] hears that it is on it, and a lift there [does] it. */
+/**
+ * What a finger can choose: [touches] hears that it is on it, and a lift there [does] it. In what
+ * holds it, it [lies] there.
+ */
 internal class Goal(val touches: MutableInteractionSource = MutableInteractionSource()) {
     var does: () -> Unit = {}
     lateinit var place: LayoutCoordinates
+    var lies by mutableStateOf(Rect.Zero)
 }
 
 /**
- * What one finger can choose among in what opened, and which of it the finger is on, if any. See
- * docs/opening.md.
+ * What one finger can choose among in what opened, as the skin says how it [slides], and which of
+ * it the finger is on, if any. What it chose stays lit on [scope]. See docs/opening.md.
  */
-internal class Goals {
+internal class Goals(val slides: Slides, private val scope: CoroutineScope) {
     private val all = mutableSetOf<Goal>()
     lateinit var box: LayoutCoordinates
     private var begun: PointerId? = null
     private var on: Goal? = null
     private var press = PressInteraction.Press(Offset.Zero)
+    private var lit by mutableStateOf<Goal?>(null)
+
+    /** Where the one lies that is lit, by a finger or a key. */
+    val shown
+        get() = lit?.lies
+
+    /** Whether they scroll. */
+    var scrolls = false
 
     /**
      * The finger is on [next], or on none. That is lit before the last one goes out, so what they
@@ -47,11 +73,15 @@ internal class Goals {
         last?.touches?.tryEmit(out)
     }
 
-    /** The finger lifts: what it is on is let go, and then done. */
+    /** The finger lifts: what it is on is let go, at once or while it is done. */
     fun lift() {
         val last = on ?: return
+        val out = PressInteraction.Release(press)
         on = null
-        last.touches.tryEmit(PressInteraction.Release(press))
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            delay(slides.stays)
+            last.touches.tryEmit(out)
+        }
         last.does()
     }
 
@@ -59,6 +89,7 @@ internal class Goals {
     fun lose(goal: Goal) {
         all -= goal
         if (goal == on) over(null)
+        if (goal == lit) lit = null
     }
 
     private fun under(at: Offset) = all.find { at in box.localBoundingBoxOf(it.place) }
@@ -74,7 +105,16 @@ internal class Goals {
             if (enabled) all += goal
             onDispose { lose(goal) }
         }
-        return onPlaced { goal.place = it }
+        LaunchedEffect(Unit) {
+            goal.touches.interactions.collect {
+                if (it is PressInteraction.Press) lit = goal
+                else if (it is PressInteraction && goal == lit) lit = null
+            }
+        }
+        return onPlaced {
+                goal.place = it
+                goal.lies = it.boundsInParent()
+            }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -88,16 +128,34 @@ internal class Goals {
     suspend fun PointerInputScope.choose() = awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         if (down.isConsumed && down.id != begun) return@awaitEachGesture
+        var at = down.position
+        var from: Offset? = null
+        val rests =
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                delay(slides.rest)
+                from = at
+                over(under(at))
+            }
         try {
-            over(under(down.position))
             do {
-                val change = awaitPointerEvent().changes.first { it.id == down.id }
+                val change =
+                    awaitPointerEvent(PointerEventPass.Initial).changes.first { it.id == down.id }
+                at = change.position
+                val held = from.takeIf { scrolls }
+                // A finger that is not held goes to the scroll in it first.
+                if (held == null) awaitPointerEvent()
                 // By a scroll, or by the system, which says so with a lift: RendererTest.
-                val taken = change.isConsumed
-                if (!taken) over(under(change.position))
-                if (!taken && !change.pressed) lift()
+                val taken =
+                    change.isConsumed ||
+                        held != null && (at - held).getDistance() >= slides.holds.toPx()
+                if (!taken) {
+                    if (held != null) change.consume()
+                    if (from != null || !change.pressed) over(under(at))
+                    if (!change.pressed) lift()
+                }
             } while (!taken && change.pressed)
         } finally {
+            rests.cancel()
             over(null)
         }
     }
@@ -110,3 +168,27 @@ internal class Goals {
 internal fun Modifier.roams(goals: Goals?, deaf: Boolean, shows: Id): Modifier =
     if (goals == null) this
     else onPlaced { goals.box = it }.pointerInput(goals, deaf, shows) { with(goals) { choose() } }
+
+/** What [answers] a tap [does] this, and is one of the [goals] of a finger, if there are any. */
+@Composable
+internal fun Modifier.goal(
+    goals: Goals?,
+    enabled: Boolean,
+    does: () -> Unit,
+    answers: Modifier.(MutableInteractionSource?) -> Modifier,
+): Modifier {
+    if (goals == null) return answers(null)
+    val goal = remember { Goal() }
+    return with(goals) { answers(goal.touches).goal(goal, enabled, does) }
+}
+
+/**
+ * Lays the skin's look for the [goals] below them, if there are any. They are what this holds, and
+ * it [scrolls] or not.
+ */
+@Composable
+internal fun Modifier.look(goals: Goals?, scrolls: Boolean, appearance: Appearance): Modifier {
+    if (goals == null) return this
+    SideEffect { goals.scrolls = scrolls }
+    return with(goals.slides) { look(goals::shown, appearance) }
+}

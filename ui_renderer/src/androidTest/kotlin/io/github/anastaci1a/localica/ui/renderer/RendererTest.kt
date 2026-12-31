@@ -2,6 +2,8 @@ package io.github.anastaci1a.localica.ui.renderer
 
 import android.content.res.Configuration
 import android.graphics.RenderNode
+import android.view.KeyEvent.ACTION_DOWN
+import android.view.KeyEvent.KEYCODE_ENTER
 import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -47,6 +49,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -88,6 +91,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
@@ -121,6 +125,7 @@ import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Shapes
 import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.Slides
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.skin.Window
@@ -352,8 +357,14 @@ abstract class Shown {
     /** Also the day is set here, or what a test sees would depend on the phone. */
     protected var night by mutableStateOf(false)
 
+    private lateinit var input: InputModeManager
+
+    /** Only with keys Compose gives a button the focus. */
+    protected fun takeKeys() = compose.runOnUiThread { input.requestInputMode(InputMode.Keyboard) }
+
     protected fun show(skin: () -> Skin = { PlainSkin }, screen: () -> Screen) =
         compose.setContent {
+            input = LocalInputModeManager.current
             val phone = Configuration(LocalConfiguration.current)
             phone.uiMode =
                 if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
@@ -391,6 +402,9 @@ abstract class Shown {
         }
 
     protected fun lacks(text: String) = compose.onNodeWithText(text).assertDoesNotExist()
+
+    protected fun finger(act: TouchInjectionScope.() -> Unit) =
+        compose.onRoot().performTouchInput(act)
 
     protected fun touch(words: String, act: TouchInjectionScope.() -> Unit) {
         compose.onNodeWithText(words).performTouchInput(act)
@@ -646,20 +660,8 @@ class BarsTest : Shown() {
 
     @Test
     fun thePagePassesUnderTheBarsWhichKeepTheirTouchesAndHideNoFocusedRow() {
-        lateinit var input: InputModeManager
-        val rows = list(actions(0..99))
-        compose.setContent {
-            input = LocalInputModeManager.current
-            Renderer(
-                tabs("One", Screen(Id("page"), "Page", content = listOf(rows))),
-                PlainSkin,
-                pictures,
-                "Back",
-            ) {
-                events += it
-            }
-        }
-        compose.runOnUiThread { input.requestInputMode(InputMode.Keyboard) }
+        show { tabs("One", Screen(Id("page"), "Page", content = listOf(list(actions(0..99))))) }
+        takeKeys()
         scrollTo(50)
         val top = bounds("Row 48").top
         assertTrue(bounds("Row 47").top < bounds("Page").bottom)
@@ -861,7 +863,7 @@ class BarsTest : Shown() {
                 }
             }
         }
-        val pixels = compose.onRoot().captureToImage().toPixelMap()
+        val pixels = picture()
         val seams = middles.filter {
             val x = it.x.toInt()
             val y = it.y.toInt()
@@ -890,7 +892,7 @@ class BarsTest : Shown() {
                 Box(glass.size(200.dp, 56.dp))
             }
         }
-        val pixels = compose.onRoot().captureToImage().toPixelMap()
+        val pixels = picture()
         val below = pixels.height / 2 + with(compose.density) { 30.dp.roundToPx() }
         val rows =
             (below until pixels.height).map { y ->
@@ -917,7 +919,7 @@ class BarsTest : Shown() {
         }
         for (goal in listOf(0, 30)) {
             way = goal.toFloat()
-            val pixels = compose.onRoot().captureToImage().toPixelMap()
+            val pixels = picture()
             assertEquals(goal, (0 until pixels.width).first { pixels[it, 0] == Color.Red })
         }
     }
@@ -931,7 +933,7 @@ class BarsTest : Shown() {
         fun below(): List<Color> {
             nextFrame()
             compose.mainClock.advanceTimeBy(1000)
-            val pixels = compose.onRoot().captureToImage().toPixelMap()
+            val pixels = picture()
             return listOf(4f, 10f).map { far ->
                 val y = row.center.y + (38.33f / 2 + far) * compose.density.density
                 val end = (row.right * 3 / 4).toInt() until row.right.toInt()
@@ -1210,7 +1212,7 @@ class RendererTest : Shown() {
         show { Screen(Id("page"), "Page", content = listOf(buttons(names))) }
         compose.onNodeWithText("One").performTouchInput { down(center) }
         names = listOf("Two")
-        compose.onRoot().performTouchInput { up() }
+        finger { up() }
         assertEquals(emptyList<Event>(), events.toList())
     }
 
@@ -1240,7 +1242,7 @@ class RendererTest : Shown() {
     fun aFingerThatStopsThePageTakesNoSlider() {
         show { sliders }
         compose.mainClock.autoAdvance = false
-        compose.onRoot().performTouchInput { swipeUp(startY = centerY) }
+        finger { swipeUp(startY = centerY) }
         repeat(4) { nextFrame() }
         val row = compose.onAllNodesWithText("Slider")[4]
         // It stops the page first, and then finds it at rest.
@@ -1307,7 +1309,7 @@ class RendererTest : Shown() {
             pull(1)
         }
         assertTrue(bounds("Slider").top > before + 40.dp)
-        compose.onRoot().performTouchInput { up() }
+        finger { up() }
         assertEquals(listOf(Changed(slider.id, 1f)), events.toList())
     }
 
@@ -1452,7 +1454,7 @@ class RendererTest : Shown() {
                     down(center + Offset(inward * 32.dp.toPx(), off()))
                     move(inward * x, y)
                 }
-                return barAt().also { compose.onRoot().performTouchInput { up() } }
+                return barAt().also { finger { up() } }
             }
             assertEquals(before, drag(0, 0), 1f)
             assertEquals(before, drag(40, 20), 1f)
@@ -1477,12 +1479,12 @@ class RendererTest : Shown() {
         }
         nextFrame()
         assertEquals(before + 5, barAt(), 1f)
-        compose.onRoot().performTouchInput {
+        finger {
             down(1, center)
             move(0, -90, finger = 1)
             up(0)
         }
-        repeat(3) { compose.onRoot().performTouchInput { move(0, -5, finger = 1) } }
+        repeat(3) { finger { move(0, -5, finger = 1) } }
         nextFrame()
         assertEquals(before + 5, barAt(), 1f)
         compose.mainClock.autoAdvance = true
@@ -1494,7 +1496,7 @@ class RendererTest : Shown() {
         waitFor("Row 99")
         // The page fits its window now, and its thumb cannot go.
         content = listOf(rows(0..0))
-        compose.onRoot().performTouchInput { up() }
+        finger { up() }
         waitFor("Row 0")
     }
 
@@ -1979,10 +1981,9 @@ class OpensTest : Shown() {
 
     private fun thing() = compose.onNodeWithTag("thing").getUnclippedBoundsInRoot()
 
-    private fun tap(at: DpRect.() -> DpOffset) =
-        compose.onRoot().performTouchInput {
-            thing().at().run { click(Offset(x.toPx(), y.toPx())) }
-        }
+    private fun tap(at: DpRect.() -> DpOffset) = finger {
+        thing().at().run { click(Offset(x.toPx(), y.toPx())) }
+    }
 
     private fun heard(vararg expected: Event) {
         assertEquals(expected.asList(), events.toList())
@@ -2048,7 +2049,7 @@ class OpensTest : Shown() {
             touch("OK") { click() }
             heard(Tapped(Id("OK")))
             // From above it, but below the bar, which would keep the finger.
-            compose.onRoot().performTouchInput {
+            finger {
                 swipeUp(startY = (thing().top - 8.dp).toPx())
             }
             touch("Slider") {
@@ -2057,10 +2058,10 @@ class OpensTest : Shown() {
             }
             describe(null, 2)
             lacks("OK")
-            compose.onRoot().performTouchInput { move(-18, 0) }
+            finger { move(-18, 0) }
             nextFrame()
             compose.onNodeWithText("At 50").assertExists()
-            compose.onRoot().performTouchInput { up() }
+            finger { up() }
             tap { DpOffset(left + 24.dp, top + 8.dp) }
             heard()
             assertEquals(before, bounds("Row 1"))
@@ -2098,14 +2099,14 @@ class OpensTest : Shown() {
         describe(further("Further"), 2)
         lacks("Bar")
         // The covered page is seen beside the one that comes.
-        compose.onRoot().performTouchInput { click(centerLeft + Offset(8.dp.toPx(), 0f)) }
+        finger { click(centerLeft + Offset(8.dp.toPx(), 0f)) }
         heard()
         touch("Row 3") { click() }
         heard(Tapped(Id("Row 3")))
         describe(open, 60)
         describe(null, 2)
         lacks("Row 60")
-        compose.onRoot().performTouchInput { click() }
+        finger { click() }
         heard()
     }
 
@@ -2373,7 +2374,7 @@ class OpensTest : Shown() {
             }
             compose.mainClock.autoAdvance = true
             assertColumns("More", "Move")
-            compose.onRoot().performTouchInput {
+            finger {
                 click(
                     Offset((item.left + item.width / 2).toPx(), (item.top + item.height / 2).toPx())
                 )
@@ -2554,7 +2555,7 @@ class OpensTest : Shown() {
         touch("Copy") { down(center) }
         pressBack()
         describe(null, 3)
-        compose.onRoot().performTouchInput { up() }
+        finger { up() }
         touch("Row 2") { click() }
         describe(null, 60)
         assertEquals(rest, tops())
@@ -2574,10 +2575,10 @@ class OpensTest : Shown() {
         // Another row takes over the layout of its owner.
         for (place in listOf(30, 0)) scrollTo(place)
         val low = bounds("Row 6").top
-        compose.onRoot().performTouchInput { down(1, Offset(centerX, low.toPx())) }
+        finger { down(1, Offset(centerX, low.toPx())) }
         touch("Row 2") { click() }
         val rest = tops()
-        compose.onRoot().performTouchInput { repeat(9) { move(0, -5, finger = 1) } }
+        finger { repeat(9) { move(0, -5, finger = 1) } }
         // Another skin lays it out anew.
         skin = Found(Place.Beside)
         assertEquals(rest, tops())
@@ -2599,10 +2600,10 @@ class OpensTest : Shown() {
         showOpen()
         skin = Found(Place.Over)
         val low = bounds("Row 6").top
-        compose.onRoot().performTouchInput { down(1, Offset(centerX, low.toPx())) }
+        finger { down(1, Offset(centerX, low.toPx())) }
         touch("Row 2") { click() }
         val wide = thing().right
-        compose.onRoot().performTouchInput { repeat(60) { move(0, -8, finger = 1) } }
+        finger { repeat(60) { move(0, -8, finger = 1) } }
         // Another skin lays it out anew.
         skin = Found(Place.Over)
         assertEquals(wide, thing().right)
@@ -2615,7 +2616,7 @@ class OpensTest : Shown() {
     }
 }
 
-/** What a finger does in a dialog among whose final actions it can slide. */
+/** What a finger does in a dialog or a menu of the glass skin, among whose things it can slide. */
 class RoamingTest : Shown() {
     private val heard = mutableListOf<Interaction>()
 
@@ -2623,8 +2624,26 @@ class RoamingTest : Shown() {
 
     private val roams =
         object : Skin by Hearing(Kind.Action, heard) {
-            override fun roams(kind: Kind) = kind == Kind.Dialog
+            override fun roams(kind: Kind) =
+                GlassSkin.roams(kind)?.run {
+                    Slides(rest, holds, stays) { goal, _ -> also { lit = goal } }
+                }
         }
+
+    private lateinit var lit: () -> Rect?
+
+    private fun menu(owner: Element) {
+        show({ roams }) { page(owner) }
+        touch(owner.id.value) { click() }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+    }
+
+    private fun litAfter(millis: Long): Boolean {
+        compose.mainClock.advanceTimeBy(millis)
+        compose.waitForIdle()
+        return lit() != null
+    }
 
     private fun ask(content: List<Element>, names: List<String>) {
         val asks = Screen(Id("ask"), "Ask", content = listOf(list(content), buttons(names)))
@@ -2633,11 +2652,13 @@ class RoamingTest : Shown() {
         compose.waitForIdle()
     }
 
-    private fun hold(words: String) = compose.onRoot().performTouchInput { down(at(words)) }
+    private fun hold(words: String) = finger { down(at(words)) }
 
-    private fun slide(words: String) = compose.onRoot().performTouchInput { moveTo(at(words)) }
+    private fun slide(words: String) = finger { moveTo(at(words)) }
 
-    private fun lift() = compose.onRoot().performTouchInput { up() }
+    private fun move(x: Int, y: Int) = finger { move(x, y) }
+
+    private fun lift() = finger { up() }
 
     private fun at(words: String) =
         with(compose.density) {
@@ -2667,24 +2688,69 @@ class RoamingTest : Shown() {
         lift()
         told(Press::class, Press::class, Cancel::class, Release::class)
         hold("Yes")
-        compose.onRoot().performTouchInput { cancel() }
+        finger { cancel() }
         told(Press::class, Cancel::class)
         assertEquals(listOf("Yes", "No").map { Tapped(Id(it)) }, events.toList())
     }
 
-    /** A scroll starts from a touch that was taken. */
+    /** A scroll starts from a touch that was taken, and takes up a finger that was kept from it. */
     @Test
-    fun aScrollTakesTheFingerAndNothingIsChosen() {
-        ask(texts(0..0), (0..40).map { "Pill $it" })
-        val rests = bounds("Pill 38").top
-        compose.mainClock.autoAdvance = false
-        hold("Pill 38")
-        told(Press::class)
-        compose.onRoot().performTouchInput { repeat(6) { move(0, -20) } }
-        told(Cancel::class)
-        nextFrame()
-        assertTrue(bounds("Pill 38").top < rests)
+    fun aMenuThatScrollsKeepsAFingerThatRestedFor10Dp() {
+        menu(choice)
+        val top = { bounds("Option 15").top }
+        for ((x, y) in listOf(0 to 30, 0 to -1, 0 to 40, 1 to 0)) {
+            val rests = top()
+            hold("Option 15")
+            assertFalse(litAfter(120))
+            if (y != 30) {
+                assertTrue(litAfter(60))
+                move(9 * x, 9 * y.sign)
+                assertTrue(litAfter(20))
+                assertEquals(rests, top())
+            }
+            move(x, y)
+            assertFalse(litAfter(20))
+            move(0, 20 * y.sign)
+            nextFrame()
+            assertEquals(y == 0, top() == rests)
+            lift()
+            assertFalse(litAfter(2000))
+        }
+        assertEquals(emptyList<Event>(), events.toList())
+    }
+
+    /** A menu that closes hears no more of a finger, and Compose starts its pointer input anew. */
+    @Test
+    fun aQuickTapInAMenuLightsWhatItChoosesForAMoment() {
+        menu(owner("Row"))
+        hold("Copy")
         lift()
+        assertEquals(listOf(Tapped(Id("Row copy"))), events.toList())
+        assertTrue(litAfter(80))
+        assertFalse(litAfter(40))
+    }
+
+    @Test
+    fun aMenuThatFitsLetsAFingerGoAnywhereAndAKeyLightsAnItemToo() {
+        menu(owner("Row"))
+        hold("More")
+        slide("Copy")
+        assertFalse(litAfter(120))
+        assertTrue(litAfter(60))
+        val first = lit()
+        slide("More")
+        assertTrue(litAfter(20))
+        assertNotEquals(first, lit())
+        finger { moveTo(Offset.Zero) }
+        assertFalse(litAfter(20))
+        lift()
+        takeKeys()
+        compose
+            .onNodeWithText("Copy")
+            .requestFocus()
+            .performKeyPress(KeyEvent(android.view.KeyEvent(ACTION_DOWN, KEYCODE_ENTER)))
+        assertTrue(litAfter(20))
+        assertEquals(first, lit())
         assertEquals(emptyList<Event>(), events.toList())
     }
 
@@ -2718,10 +2784,8 @@ class RoamingTest : Shown() {
             open = after
             repeat(2) { nextFrame() }
             told(Cancel::class)
-            compose.onRoot().performTouchInput {
-                move(-8, 0)
-                up()
-            }
+            move(-8, 0)
+            lift()
             told()
             compose.mainClock.autoAdvance = true
         }
@@ -3023,7 +3087,7 @@ class SheetTest : Shown() {
         touch("Slider") { up() }
         // The first finger leads until it is lifted.
         drag("Sheet", 40)
-        compose.onRoot().performTouchInput {
+        finger {
             down(1, center)
             move(0, 50, finger = 1)
         }
@@ -3114,7 +3178,7 @@ class SheetTest : Shown() {
                 val title = bounds("S")
                 val (button, box) = bounds("Yes") to pane.getUnclippedBoundsInRoot()
                 val middle = (title.bottom + button.top) / 2
-                val all = compose.onRoot().captureToImage().toPixelMap()
+                val all = picture()
                 return listOf(
                     all.pale(box.top + 8.dp, title.bottom - 8.dp, x),
                     all.pale(middle - 9.dp, middle + 9.dp, x),
@@ -3309,6 +3373,34 @@ class GlassMenuTest : Shown() {
         }
     }
 
+    @Test
+    @Category(Pixels::class)
+    fun theGrayOfAMenuComesInItsPlaceAndTurnsRoundOnItsWayWithoutAJump() {
+        fun row(top: Float) = Rect(0f, top, 900f, top + 100)
+        var goal by mutableStateOf<Rect?>(null)
+        compose.setContent {
+            val look = Appearance(Tone.Light, solid = false, rememberGraphicsLayer())
+            val slides = GlassSkin.roams(Kind.Menu)!!
+            val page = Modifier.fillMaxSize().background(Color.White)
+            Box(with(slides) { page.look({ goal }, look) })
+        }
+        fun tops(next: Rect?, count: Int): List<Int> {
+            goal = next
+            return (1..count).mapNotNull {
+                frames(1)
+                val pixels = picture()
+                (0 until pixels.height).find { pixels[450, it] != Color.White }
+            }
+        }
+        assertEquals(listOf(500), tops(row(500f), 9).distinct())
+        val way = tops(row(900f), 5)
+        val back = tops(row(500f), 60)
+        // The speed it has takes it on for a moment.
+        assertTrue(back[0] > way.last())
+        assertTrue((way + back).zipWithNext().all { (last, next) -> abs(next - last) < 100 })
+        assertEquals(listOf(500), tops(null, 60).distinct())
+    }
+
     private val button =
         Screen(Id("page"), "Page", content = listOf(toolbar(listOf(owner("Button")))))
 
@@ -3335,7 +3427,7 @@ class GlassMenuTest : Shown() {
             change.first()
             frames(5)
             // Beside a submenu too, so both close at once.
-            compose.onRoot().performTouchInput { click(bottomCenter) }
+            finger { click(bottomCenter) }
             change.second()
             compose.mainClock.autoAdvance = true
             lacks("Copy")
@@ -3351,7 +3443,7 @@ class GlassMenuTest : Shown() {
         for ((frames, chosen) in
             listOf(2 to emptyList(), 60 to listOf(Tapped(Id("Button copy"))))) {
             for (next in listOf(frames, 3, 60)) {
-                compose.onRoot().performTouchInput { click(at) }
+                finger { click(at) }
                 frames(next)
                 if (next == 3) lacks("Copy") else compose.onNodeWithText("Copy").assertExists()
             }
@@ -3372,7 +3464,7 @@ class GlassMenuTest : Shown() {
                 skin = it
                 touch("Button") { click() }
                 compose.waitForIdle()
-                val pixels = compose.onRoot().captureToImage().toPixelMap().buffer
+                val pixels = picture().buffer
                 pressBack()
                 pixels
             }
@@ -3385,7 +3477,7 @@ class GlassMenuTest : Shown() {
         show({ solid }) { button }
         val at = place("Button").center
         touch("Button") { click() }
-        compose.onRoot().performTouchInput { click(at) }
+        finger { click(at) }
         assertEquals(listOf(Tapped(Id("Button copy"))), events.toList())
     }
 
@@ -3560,7 +3652,7 @@ class NoticeTest : Shown() {
                 notice = next
                 assertEquals(rests, bounds(name))
             }
-            compose.onRoot().performTouchInput { click(undo.run { Offset(x.toPx(), y.toPx()) }) }
+            finger { click(undo.run { Offset(x.toPx(), y.toPx()) }) }
             assertFalse(Tapped(Id("Undo")) in events)
             open = null
         }

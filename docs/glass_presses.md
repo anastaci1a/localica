@@ -19,7 +19,11 @@ The material a thing lies on says how it answers. One indication serves them all
 | A button with or without words               | On glass that floats                                       | Words on glass                                                                 |
 | A tab                                        | In the tab bar                                             | Nothing, because its [mark](glass_controls.md#the-mark-of-the-tab-bar) answers |
 
-Among the final actions of a dialog a finger [slides](opening.md#touches) from pill to pill, also from the words (2.19.8, 2.19.25, 2.19.26).
+Among the final actions of a dialog a finger [slides](opening.md#touches) from pill to pill, also from the words (2.19.8, 2.19.25, 2.19.26). It does so among the items of a menu too.
+
+A menu has one gray for all its items. It comes when the finger has rested for 0.15 s, or at the lift if that is sooner. It is in its place at once, glides from item to item, and goes where it is (2.19.4 to 2.19.8a).
+
+A menu that scrolls does so once the finger is 10 from where it rested, and nothing is chosen then (2.19.7).
 
 No finger presses the row of a switch or a slider (2.19.20 to 2.19.22).
 
@@ -29,20 +33,22 @@ On a solid surface all of this is the same, but for a button there that floats: 
 
 At rest nothing is drawn for this. Only a button in what opens is in a layer, so that its fill can fade and the glass below it stays. While a finger rests nothing moves, so no frame is drawn for it.
 
+While the gray of a menu glides or fades, the items over it are drawn anew in every frame.
+
 ## The values
 
 Where there are two values, the first is for light and the second for dark. The last column is a row in the [model of the glass](https://github.com/anastaci1a/liquid-glass). A length there is taken as a dp here.
 
-| Kind                      | A press makes                                                                                                                          | Comes                    | Goes                                              | Model                     |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------- | ------------------------- |
-| A row of a list           | A gray over the whole row, (209, 209, 214) and (58, 58, 60)                                                                            | At once                  | At once, and after a tap in 0.25 s                | 2.19.1 to 2.19.8          |
-| A row on glass            | A see-through gray over the whole row, black at 0.12 and white at 0.11                                                                 | At once                  | At once, and after a tap on a spring of 1 and 0.3 | 2.19.3 to 2.19.8, 2.19.17 |
-| A row in a block on glass | The same, with black at 0.064 and white at 0.053. Together with the [block](skin_glass.md#sections) that makes the 0.12 and 0.11 above | As above                 | As above                                          | 2.19.17, 2.19.18          |
-| A row of a menu           | A shape behind it, black at 0.084 and white at 0.12, 10 in from the sides, with a corner of 22                                         | On a spring of 1 and 0.3 | On the same                                       | 2.19.1 to 2.19.6, 2.19.12 |
-| A gray button             | Words times 0.75, in light only. Fill times 0.75, or with white at 0.05                                                                | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11   |
-| A filled button           | Words times 0.75. Fill times 0.75, or with white at 0.2                                                                                | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11   |
-| A pill of an alert        | Fill times 0.4, words as they are                                                                                                      | In 0.1 s, eased          | On the same, from the full gray                   | 2.9.6, 2.19.1 to 2.19.6   |
-| Words on glass            | Words times 0.75, in light only                                                                                                        | At once                  | In 0.47 s                                         | 2.11.19, 2.11.20          |
+| Kind                      | A press makes                                                                                                                               | Comes                    | Goes                                              | Model                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------- | ------------------------- |
+| A row of a list           | A gray over the whole row, (209, 209, 214) and (58, 58, 60)                                                                                 | At once                  | At once, and after a tap in 0.25 s                | 2.19.1 to 2.19.8          |
+| A row on glass            | A see-through gray over the whole row, black at 0.12 and white at 0.11                                                                      | At once                  | At once, and after a tap on a spring of 1 and 0.3 | 2.19.3 to 2.19.8, 2.19.17 |
+| A row in a block on glass | The same, with black at 0.064 and white at 0.053. Together with the [block](skin_glass.md#sections) that makes the 0.12 and 0.11 above      | As above                 | As above                                          | 2.19.17, 2.19.18          |
+| A row of a menu           | One shape behind them all, black at 0.084 and white at 0.12, 10 in from the sides, with a corner of 22. It glides on a spring of 1 and 0.18 | On a spring of 1 and 0.3 | On the same, 0.1 s after a lift                   | 2.19.1 to 2.19.9, 2.19.12 |
+| A gray button             | Words times 0.75, in light only. Fill times 0.75, or with white at 0.05                                                                     | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11   |
+| A filled button           | Words times 0.75. Fill times 0.75, or with white at 0.2                                                                                     | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11   |
+| A pill of an alert        | Fill times 0.4, words as they are                                                                                                           | In 0.1 s, eased          | On the same, from the full gray                   | 2.9.6, 2.19.1 to 2.19.6   |
+| Words on glass            | Words times 0.75, in light only                                                                                                             | At once                  | In 0.47 s                                         | 2.11.19, 2.11.20          |
 
 A pill eases on the curve (0.42, 0, 0.58, 1). Each way starts at its beginning, whatever is seen then, so a quick tap shows the full gray too. Any other press has come in full before it goes.
 
@@ -58,19 +64,20 @@ These are our own choices. iOS has no such thing, or it was not read, or we diff
 - A button on a solid surface that floats is a filled button, also a plain one. In iOS without glass a plain one is a gray button (2.7.2).
 - The gray of a row on the page fades after a tap. In iOS it stays while a page opens, and fades with the way back (2.19.9).
 - For that the renderer would have to know which row opened a page, and to have a way back that takes time.
+- Any item of a menu keeps its gray for 0.1 s after the lift. In iOS that is known of one that keeps the menu open (2.19.9).
+- An item with a submenu opens it at the lift alone. In iOS it also does so when a finger rests on it (2.19.13, G91).
+- The press that opens a menu does not go on into it, because our menus open at the lift (2.19.25).
 - A finger that starts on words that fit chooses as soon as it is on a pill. When iOS lets it is not known (2.19.26, G110).
 
 These are simpler than in iOS:
 
-- The wait in what scrolls is Android's 0.1 s and the next frames, not 0.15 s (2.19.4).
-- A finger that slides off its thing has let go of it for good, but for the pills of a dialog (2.19.8).
+- The wait in a page or a sheet that scrolls is Android's 0.1 s and the next frames, not 0.15 s (2.19.4).
+- A finger that slides off its thing has let go of it for good, but for the pills of a dialog and the items of a menu (2.19.8).
 - It lets go at the edge of the touch area, not 70 outside (2.19.8).
 - At accessibility text sizes a moving finger in a dialog also takes its first pill. In iOS one must be lit already (2.19.25).
-- The gray of a menu does not glide along with the finger, and a lift on another item chooses nothing (2.19.8, 2.19.9).
 - In light, iOS takes 0.12 off each color of the glass below a row (2.19.17). Ours is up to 10 of 255 lighter, over black.
 - Dark words get no white mixed in: 0.1 on a gray button (2.19.11), and the same on glass.
 - An icon among several on one glass dims as words do, not to 0.2 and 0.4 (2.11.19, G35).
 - The gray of a menu is a flat color, not a matrix on what lies below (2.19.12, G8).
 - That is up to 8 of 255 off on gray glass, and colors get no stronger. The matrix would need the glass drawn once more.
-- An item that keeps its menu open loses the gray on the spring, not after 0.1 s (2.19.9).
-- No press ticks (G93), so none at a new pill of a dialog either (2.19.10).
+- No press ticks (G93), so none at a new pill of a dialog or a new item of a menu either (2.19.10).

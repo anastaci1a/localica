@@ -83,10 +83,10 @@ interface Skin {
     fun sheet(window: Window): Low = Low(shapes.sheet)
 
     /**
-     * Whether a finger can slide among the final actions of what opens as [kind]. The lift does the
-     * one it is on, wherever it started. See docs/ui_skin.md.
+     * How a finger slides among the final actions of what opens as [kind], or the items of a menu.
+     * The lift does the one it is on, wherever it started. Null if it cannot. See docs/ui_skin.md.
      */
-    fun roams(kind: Kind): Boolean = false
+    fun roams(kind: Kind): Slides? = null
 
     /** What the page and its bars make of each other, for as long as [appearance] stays. */
     fun bars(appearance: Appearance): Bars = Bars(appearance.tone)
@@ -102,6 +102,18 @@ interface Skin {
         appearance: Appearance,
     ): Modifier = this
 }
+
+/**
+ * How a finger slides among what it can choose. That lights after a [rest]. In what scrolls it then
+ * keeps the finger until that has gone as far as this [holds] it. What is chosen [stays] lit after
+ * the lift. The [look] is one below all of them, which goes to the one that is lit: its goal.
+ */
+class Slides(
+    val rest: Duration = Duration.ZERO,
+    val holds: Dp = 0.dp,
+    val stays: Duration = Duration.ZERO,
+    val look: Modifier.(goal: () -> Rect?, appearance: Appearance) -> Modifier = { _, _ -> this },
+)
 
 /**
  * What the page and the bars over it make of each other: the tones of the words that lie on the

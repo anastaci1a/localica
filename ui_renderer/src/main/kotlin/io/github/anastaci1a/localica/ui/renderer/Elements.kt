@@ -180,8 +180,8 @@ private fun Modifier.lined(place: Context, image: Image?, stage: Stage): Modifie
 
 /**
  * What a finger and a screen reader can do with [element], its control aside. A tap on an action
- * with a menu, or on a choice, [opens] it and reports nothing. An action is one of the goals of the
- * [stage], if it has any.
+ * with a menu, or on a choice, [opens] it and reports nothing. An action or a pick is one of the
+ * goals of the [stage], if it has any.
  */
 @Composable
 private fun Modifier.answers(
@@ -190,18 +190,14 @@ private fun Modifier.answers(
     container: GroupKind,
     stage: Stage,
     opens: (Element) -> Unit,
-): Modifier =
-    when (element) {
+): Modifier {
+    val taps = { stage.onEvent(Tapped(element.id)) }
+    return when (element) {
         is Action -> {
-            val does = {
-                if (element.menu.isEmpty()) stage.onEvent(Tapped(element.id)) else opens(element)
+            val does = if (element.menu.isEmpty()) taps else ({ opens(element) })
+            goal(stage.goals, element.enabled, does) {
+                clickable(it, touch, element.enabled, role = Role.Button, onClick = does)
             }
-            val goal = stage.goals?.let { remember { Goal() } }
-            clickable(goal?.touches, touch, element.enabled, role = Role.Button, onClick = does)
-                .then(
-                    goal?.let { stage.goals.run { Modifier.goal(it, element.enabled, does) } }
-                        ?: Modifier
-                )
         }
         is Switch ->
             toggleable(element.selected, null, touch, element.enabled, Role.Switch) {
@@ -212,8 +208,8 @@ private fun Modifier.answers(
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }
         is Pick -> {
             val role = if (container == GroupKind.TabBar) Role.Tab else Role.RadioButton
-            selectable(element.selected, null, touch, role = role) {
-                stage.onEvent(Tapped(element.id))
+            goal(stage.goals, enabled = true, taps) {
+                selectable(element.selected, it, touch, role = role, onClick = taps)
             }
         }
         is Choice ->
@@ -225,6 +221,7 @@ private fun Modifier.answers(
             }
         else -> this
     }
+}
 
 /**
  * What [element] of [group] shows inside its surface in this [context]: its image and its words.
