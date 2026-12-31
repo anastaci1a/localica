@@ -10,7 +10,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -123,11 +122,17 @@ internal class Goals(
     private fun under(at: Offset) = all.find { at in box.localBoundingBoxOf(it.place) }
 
     /**
-     * Lets a finger choose [goal] here if it is [enabled]. This lies inside a `clickable` on its
-     * [Goal.touches], which hears no finger whose touch is taken in it: RendererTest.
+     * Lets a finger choose [goal] here if it is [enabled], and takes none if this [yields]. This
+     * lies inside a `clickable` on its [Goal.touches], which hears no finger whose touch is taken
+     * in it: RendererTest.
      */
     @Composable
-    fun Modifier.goal(goal: Goal, enabled: Boolean, does: () -> Unit): Modifier {
+    fun Modifier.goal(
+        goal: Goal,
+        enabled: Boolean,
+        yields: Boolean,
+        does: () -> Unit,
+    ): Modifier {
         SideEffect { goal.does = does }
         DisposableEffect(enabled) {
             if (enabled) all += goal
@@ -143,11 +148,13 @@ internal class Goals(
                 } else if (it is PressInteraction && --presses == 0 && goal == lit) lit = null
             }
         }
-        return onPlaced {
-                goal.place = it
-                goal.lies = it.boundsInParent()
-            }
-            .pointerInput(Unit) {
+        val placed = onPlaced {
+            goal.place = it
+            goal.lies = it.boundsInParent()
+        }
+        return if (yields) placed
+        else
+            placed.pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
@@ -199,24 +206,11 @@ private const val APART = 40
 
 /**
  * Lets a finger choose among the [goals] in this box, if there are any. That ends when the box
- * turns [deaf] or shows something else than [shows].
+ * shows something else than [shows].
  */
-internal fun Modifier.roams(goals: Goals?, deaf: Boolean, shows: Id): Modifier =
+internal fun Modifier.roams(goals: Goals?, shows: Id): Modifier =
     if (goals == null) this
-    else onPlaced { goals.box = it }.pointerInput(goals, deaf, shows) { with(goals) { choose() } }
-
-/** What [answers] a tap [does] this, and is one of the [goals] of a finger, if there are any. */
-@Composable
-internal fun Modifier.goal(
-    goals: Goals?,
-    enabled: Boolean,
-    does: () -> Unit,
-    answers: Modifier.(MutableInteractionSource?) -> Modifier,
-): Modifier {
-    if (goals == null) return answers(null)
-    val goal = remember { Goal() }
-    return with(goals) { answers(goal.touches).goal(goal, enabled, does) }
-}
+    else onPlaced { goals.box = it }.pointerInput(goals, shows) { with(goals) { choose() } }
 
 /**
  * Lays the skin's look for the [goals] below them, if there are any. They are what this holds, and

@@ -5,9 +5,13 @@ import androidx.compose.animation.core.FloatAnimationSpec
 import androidx.compose.animation.core.animateTo
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clipScrollableContainer
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -29,6 +34,7 @@ import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import io.github.anastaci1a.localica.ui.skin.Motion
 import kotlin.math.roundToInt
@@ -168,7 +174,7 @@ internal fun LazyGridState.past(motion: Motion): Past<LazyGridState> {
 
 /**
  * Scrolls what lies in this while it is [enabled], in a skin with this [motion]. A finger takes it
- * past its end only if it [pulls].
+ * past its end only if it [pulls]. What [yields] stays as far as it was and takes no finger.
  */
 @Composable
 internal fun Modifier.scrolls(
@@ -176,7 +182,12 @@ internal fun Modifier.scrolls(
     motion: Motion,
     enabled: Boolean,
     pulls: Boolean = true,
+    yields: Boolean = false,
 ): Modifier {
+    if (yields)
+        return clipScrollableContainer(Orientation.Vertical)
+            .offset { IntOffset(0, -scroll.value) }
+            .wrapContentHeight(Alignment.Top, unbounded = true)
     val density = LocalDensity.current.density
     val back = motion.back
     val past =

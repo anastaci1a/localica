@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
@@ -25,9 +26,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.expand
@@ -255,15 +260,12 @@ private class Lying(
             place = place,
             end = { density.end(closed) },
             source = source,
-            // On its button, one that has hardly left that is dismissed, and one that closes opens
-            // again.
+            // On its button, one that has hardly left that is dismissed.
             below = {
                 val at = stage.places.getValue(opened.box).localToWindow(it)
-                when {
-                    source == null || from?.contains(at) != true -> null
-                    held.dismiss == null -> ({ stage.opens(open.owner, open.group, open.place) })
-                    else -> ({ held.dismiss(null) }).takeIf { source.leads }
-                }
+                source
+                    ?.takeIf { it.leads && from?.contains(at) == true }
+                    ?.let { { held.dismiss?.invoke(null) } }
             },
             onRest = { closed.value = null },
         )
@@ -380,7 +382,7 @@ private fun Rows(group: PageGroup, back: String?, stage: Stage, modifier: Modifi
             .widthIn(lies.width.start, lies.width.endInclusive)
             .width(IntrinsicSize.Max)
             .heightIn(max = lies.most)
-            .scrolls(scroll, stage.skin.motion, enabled = scrolls, pulls = false)
+            .scrolls(scroll, stage.skin.motion, scrolls, pulls = false, stage.yields)
             .look(stage.goals, scrolls, stage.appearance)
     // What is left free at the ends takes the place of the room there.
     val flush = lies.ends == 0.dp
@@ -438,23 +440,55 @@ internal fun Stage.Menus(
     // The open one is the last, so it lies over the others.
     val shown = kept.filter { it.source != menu?.source } + listOfNotNull(menu)
     SideEffect { kept = shown }
-    for (each in shown) {
-        key(each.source) {
-            Opening(
-                each.opened(under, skin).takeIf { each == menu },
-                hears,
-                covered,
-                onClosed = { kept -= each },
-            ) { thing, own, box ->
-                // One that closes keeps its rows too when their skin was chosen in it.
-                val rows =
-                    own.copy(
-                        skin = thing.skin,
-                        button = own.button.copy(height = thing.skin.spacing.menu.height),
-                        opens = { item, _, _ -> onEvent(Tapped(item.id)) },
+    // Always there, for a finger on the page would end with it.
+    Box(Modifier.fillMaxSize().then(Shares(menu == null))) {
+        for (each in shown) {
+            key(each.source) {
+                Opening(
+                    each.opened(under, skin).takeIf { each == menu },
+                    hears,
+                    covered,
+                    onClosed = { kept -= each },
+                ) { thing, own, box ->
+                    // One that closes keeps its rows too when their skin was chosen in it.
+                    val rows =
+                        own.copy(
+                            skin = thing.skin,
+                            button = own.button.copy(height = thing.skin.spacing.menu.height),
+                            opens = { item, _, _ -> onEvent(Tapped(item.id)) },
+                        )
+                    Rows(
+                        thing.shows.content.single(),
+                        back.takeIf { each.submenu != null },
+                        rows,
+                        box,
                     )
-                Rows(thing.shows.content.single(), back.takeIf { each.submenu != null }, rows, box)
+                }
             }
         }
     }
+}
+
+/**
+ * What lies below this is found too if it [shares]. A closing menu has nothing that takes a finger,
+ * but a screen reader that looks for what is under one stops at it (P6.3).
+ */
+private data class Shares(private val shares: Boolean) : ModifierNodeElement<Sharing>() {
+    override fun create() = Sharing(shares)
+
+    override fun update(node: Sharing) {
+        node.shares = shares
+    }
+}
+
+private class Sharing(var shares: Boolean) : Modifier.Node(), PointerInputModifierNode {
+    override fun sharePointerInputWithSiblings() = shares
+
+    override fun onPointerEvent(
+        pointerEvent: PointerEvent,
+        pass: PointerEventPass,
+        bounds: IntSize,
+    ) = Unit
+
+    override fun onCancelPointerInput() = Unit
 }

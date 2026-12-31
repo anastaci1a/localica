@@ -209,12 +209,16 @@ The owner is looked for at its last place, and from there up to 200 places away.
 
 For a touch a box is the one it has at that moment, or that at rest for a menu that takes its button along (P6.3). The veil belongs to what lies below, but takes its touches while the thing is open. That of a menu does the same unseen.
 
-| The finger lands | While it opens or is open                                                                            | While it closes                    |
-| ---------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| On its box       | Its controls answer, those of a dialog once it stands (P6.8)                                         | Nothing happens, also not below it |
-| Beside it        | A tap reports `Dismissed`, or closes the menu unheard. A drag does nothing. Nothing below is reached | What lies below gets it            |
+| The finger lands | While it opens or is open                                                                            | While it closes                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| On its box       | Its controls answer, those of a dialog once it stands (P6.8)                                         | Nothing happens, also not below it. Of a menu, what lies below gets it |
+| Beside it        | A tap reports `Dismissed`, or closes the menu unheard. A drag does nothing. Nothing below is reached | What lies below gets it                                                |
 
-Where a menu lies over the button it takes along, a tap on that opens it again while it closes. For the first half of its way out the tap closes it, as one beside it does.
+A menu that closes is no obstacle from its first frame on: a tap, a press with its look, a drag and a scroll go to the page, or to the menu that a submenu closes over. So a tap on its button opens it again, and from then on it takes its touches.
+
+Until then nothing in it takes a finger, not even its glass. To share the touches would not do: Compose would end a drag on the page with the menu. A screen reader finds the same under a finger.
+
+Where a menu lies over the button it takes along, a tap on that closes it for the first half of its way out, as one beside it does.
 
 A skin can let a finger [slide](ui_skin.md#purpose) among the final actions of a sheet or a dialog, or the items of a menu (P6.1). Here all of these are actions. The finger can also start on words, or where there is nothing:
 

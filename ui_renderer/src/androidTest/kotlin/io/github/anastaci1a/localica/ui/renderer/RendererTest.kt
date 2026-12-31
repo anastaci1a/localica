@@ -3690,6 +3690,103 @@ class GlassMenuTest : Shown() {
         }
     }
 
+    /**
+     * Compose gives a touch to the upper one of two that lie over each other if anything there
+     * takes one, and ends it with that.
+     */
+    @Test
+    fun aMenuThatClosesLeavesEveryTouchToWhatLiesBelowUntilItTurnsRound() {
+        var skin by mutableStateOf(Menus())
+        show({ skin }) {
+            val rows = list(List(40) { action("Row $it") })
+            // So long that the last item lies over a row.
+            val button = owner("Button").run { copy(menu = List(2) { action("Item $it") } + menu) }
+            Screen(Id("page"), "Page", content = listOf(toolbar(listOf(button)), rows))
+        }
+        val cases = listOf(PlainSkin to 1, PlainSkin to 4, GlassSkin to 1, GlassSkin to 40)
+        for ((own, count) in cases) {
+            skin = Menus(own = own)
+            frames(60)
+            val button = place("Button").center
+            val rows =
+                (0..9).associate {
+                    Id("Row $it") to
+                        compose.onNodeWithText("Row $it").fetchSemanticsNode().boundsInRoot
+                }
+            fun close() {
+                pressBack()
+                frames(count)
+                compose.onAllNodesWithTag("menu").onFirst().assertExists()
+            }
+            finger { click(button) }
+            frames(60)
+            // In the glass skin nothing lies below the first of them.
+            val items = listOf("Item 1", "More").map { place(it).center }
+            val item = items.last()
+            close()
+            for (at in items) finger { click(at) }
+            val below = items.mapNotNull { at -> rows.keys.find { at in rows.getValue(it) } }
+            assertEquals(below.map(::Tapped), events.toList())
+            events.clear()
+            finger { click(button) }
+            frames(60)
+            // This finger does nothing more, also when the menu turns round.
+            val first = place("Item 0").center
+            finger { down(1, first) }
+            close()
+            finger { click(button) }
+            frames(1)
+            finger { up(1) }
+            // That of the plain skin has to grow again before a finger finds its rows.
+            if (own == PlainSkin) frames(60)
+            // The row also answers under a submenu that closes.
+            repeat(2) {
+                finger { click(item) }
+                frames(60)
+                compose.onNodeWithText("Move").assertExists()
+                pressBack()
+                frames(count)
+            }
+            close()
+            // It keeps the page when the menu is gone.
+            finger { down(item) }
+            frames(60)
+            finger {
+                repeat(9) { move(0, -20) }
+                up()
+            }
+            frames(60)
+            assertTrue(place("Row 9").top < rows.getValue(Id("Row 9")).top)
+            assertEquals(emptyList<Event>(), events.toList())
+            scrollTo(0)
+        }
+    }
+
+    /** Compose ends a gesture with its node, and then nothing would let go of the glass. */
+    @Test
+    @Category(Pixels::class)
+    fun theGlassOfAMenuThatClosesFollowsTheFingerThatWasOnItUntilThatLifts() {
+        show({ GlassSkin }) { button }
+        val at = place("Button").center
+        touch("Button") { click() }
+        compose.waitForIdle()
+        val before = picture().buffer
+        val copy = place("Copy").center
+        frames(0)
+        finger {
+            down(1, copy)
+            moveBy(1, Offset(0f, 200f))
+        }
+        frames(9)
+        pressBack()
+        frames(9)
+        finger { click(at) }
+        finger { up(1) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertArrayEquals(before, picture().buffer)
+    }
+
     /** All glass shares its program, and Android keeps in that what the last flight told it. */
     @Test
     @Category(Pixels::class)

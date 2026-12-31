@@ -83,7 +83,7 @@ The skin says once which glass answers. No screen and no element does it by itse
 | A notice                                    | Nothing                                                                                  | "Which surfaces"          |
 | A tab                                       | Nothing. The [mark](glass_controls.md#the-mark-of-the-tab-bar) of the bar answers        | 2.16.4                    |
 
-The surface watches the finger from its `rest`, and keeps what it did in its node. Only the first finger counts until all are up. A touch that becomes a scroll goes on as a press.
+The surface watches the finger from its `rest`, and keeps what it did in its node. Only the first finger counts until all are up. The glass of a menu that closes watches only a finger that was on it before. A touch that becomes a scroll goes on as a press.
 
 The glass, its shadow and all that lies on it are drawn larger, around the middle, and the page behind is not. The lights lie over the words, inside the outline. They paint nothing white: a second program makes the colors it finds brighter and stronger.
 

@@ -160,7 +160,9 @@ private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs,
         val source = way.source.takeIf { appearance.glassy }
         val flying = source?.let { Ref<Flying>() }
         val moves = Changes(if (stacked) Stacks(way.goal) else motion, response = 0.4f)
-        return with(Glass(::hangs, Pressed(), from = way.other, less = less, flying = flying)) {
+        val takes = { way.goal() == 1f }
+        val glass = Glass(::hangs, Pressed(), { 1f }, way.other, less, takes, flying = flying)
+        return with(glass) {
                 if (flying == null) appear(shape, fill, appearance, moves, way)
                 else
                     then(Flies(flying, shape, way, source))

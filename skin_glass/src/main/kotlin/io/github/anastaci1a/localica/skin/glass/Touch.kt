@@ -265,8 +265,9 @@ internal data class Finger(
     val goal: () -> Float,
     val from: (() -> Rect?)?,
     val less: () -> Float,
+    val takes: () -> Boolean,
 ) : ModifierNodeElement<Press>() {
-    override fun create() = Press(answer, goal, from, less).also { press.value = it }
+    override fun create() = Press(answer, goal, from, less, takes).also { press.value = it }
 
     override fun update(node: Press) {
         node.answer = answer
@@ -289,22 +290,29 @@ internal open class Surface : DelegatingNode(), TraversableNode {
  * What a finger has done to the glass: how far each edge of its [box] is from rest, in pixels, the
  * strength of the [broad] light, and the [lights] around this finger and the ones before it. It
  * also [arrives] once at its size at rest, when its [goal] is first 1, and never goes back. Glass
- * that comes [from] a button hangs there, and is [less] of its size smaller toward it. The node
- * holds it, so the skin holds nothing (P2.3).
+ * that comes [from] a button hangs there, and is [less] of its size smaller toward it. While it
+ * [takes] none only a finger that is [on] it stays. The node holds it, so the skin holds nothing
+ * (P2.3).
  */
 internal class Press(
     var answer: (Size) -> Answer,
     var goal: () -> Float,
     private val from: (() -> Rect?)?,
     private val less: () -> Float,
+    private val takes: () -> Boolean,
 ) : Surface() {
     val box = Animatable(Rect.Zero, Rect.VectorConverter)
     val broad = Animatable(0f)
     val lights = mutableStateListOf<Light>()
     private val arrives = Animatable(goal())
     private var button: Rect? = null
+    private var on by mutableStateOf(false)
 
     override fun onAttach() {
+        coroutineScope.launch {
+            snapshotFlow { on || takes() }
+                .collect { if (it) delegate(finger) else undelegate(finger) }
+        }
         coroutineScope.launch {
             snapshotFlow { goal() }.first { it == 1f }
             arrives.animateTo(1f, calm())
@@ -334,12 +342,13 @@ internal class Press(
         }
     }
 
-    init {
-        // It only watches, so what lies on the glass and a scroll get the finger as before.
+    // It only watches, so what lies on the glass and a scroll get the finger as before.
+    private val finger =
         delegate(
             SuspendingPointerInputModifierNode {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
+                    on = true
                     val size = size.toSize()
                     val answer = answer(size / density)
                     val light = Light(down.position)
@@ -374,6 +383,7 @@ internal class Press(
                         val now = awaitPointerEvent(PointerEventPass.Initial).changes
                         at = now.find { it.id == down.id && it.pressed }?.position ?: break
                     }
+                    on = false
                     follows.cancel()
                     answer.go(Rect.Zero, answer.free)
                     val fades = coroutineScope.launch { broad.animateTo(0f, leaves) }
@@ -384,7 +394,6 @@ internal class Press(
                 }
             }
         )
-    }
 
     private fun hung(): Hung {
         val lies = requireLayoutCoordinates()

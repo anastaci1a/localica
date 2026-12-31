@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -216,8 +218,8 @@ private fun Modifier.answers(
     return when (element) {
         is Action -> {
             val does = if (element.menu.isEmpty()) taps else ({ opens(element) })
-            goal(stage.goals, element.enabled, does) {
-                clickable(it, touch, element.enabled, role = Role.Button, onClick = does)
+            goal(stage, touch, element.enabled, does) { source, look ->
+                clickable(source, look, element.enabled, role = Role.Button, onClick = does)
             }
         }
         is Switch ->
@@ -229,8 +231,8 @@ private fun Modifier.answers(
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }
         is Pick -> {
             val role = if (container == GroupKind.TabBar) Role.Tab else Role.RadioButton
-            goal(stage.goals, enabled = true, taps) {
-                selectable(element.selected, it, touch, role = role, onClick = taps)
+            goal(stage, touch, enabled = true, taps) { source, look ->
+                selectable(element.selected, source, look, role = role, onClick = taps)
             }
         }
         is Choice ->
@@ -242,6 +244,27 @@ private fun Modifier.answers(
             }
         else -> this
     }
+}
+
+/**
+ * What [answers] a tap [does] this, and is one of the goals of a finger on the [stage], if there
+ * are any. Where that yields only the look of a [touch] is left, which goes out in its time.
+ */
+@Composable
+private fun Modifier.goal(
+    stage: Stage,
+    touch: Indication,
+    enabled: Boolean,
+    does: () -> Unit,
+    answers: Modifier.(MutableInteractionSource?, Indication?) -> Modifier,
+): Modifier {
+    val goals = stage.goals
+    if (goals == null && stage.on != Kind.Menu) return answers(null, touch)
+    val goal = remember { Goal() }
+    val looks = indication(goal.touches, touch)
+    val takes = if (stage.yields) looks else looks.answers(goal.touches, null)
+    return if (goals == null) takes
+    else with(goals) { takes.goal(goal, enabled, stage.yields, does) }
 }
 
 /**

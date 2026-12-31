@@ -187,14 +187,17 @@ internal val corner: Dp
     }
 
 /**
- * Takes every touch inside a thing, and lets none do anything while it is [deaf] (P6.3, P6.8). One
- * that begins where something else is [below] does what that says, if it ends inside too.
+ * Takes every touch inside a thing, and lets none do anything while it is [deaf] (P6.3, P6.8), or
+ * takes none if it [yields]. One that begins where something else is [below] does what that says,
+ * if it ends inside too.
  */
 @Composable
 internal fun Modifier.dead(
     deaf: Boolean,
+    yields: Boolean = false,
     below: (Offset) -> (() -> Unit)? = { null },
 ): Modifier {
+    if (yields) return this
     val taps by rememberUpdatedState(below)
     return pointerInput(deaf) {
         awaitPointerEventScope {
@@ -280,26 +283,26 @@ internal fun Opening(
         )
     val over = stage.over()
     Veil(opened.title != null, stage, over, lies, dismisses.takeIf { manner.blocks })
-    val goals = opened.goals()
     val deaf = wanted == null || manner.waits && !stands
-    val box =
+    val looks =
         with(opened.surface) {
             lies.rests.appear(lies.shape, fill = null, over.appearance, skin.motion, way)
         }
-    inside(
-        opened,
+    val own =
         stage.copy(
             on = opened.kind,
             surface = opened.surface,
             room = opened.room(lies.shape),
             texts = opened.texts,
-            goals = goals,
-        ),
-        with(stage) { box.then(lies.box).placed(opened.box) }
-            .dead(deaf, lies.below)
-            .roams(goals, deaf, opened.box)
-            .read(opened, dismisses.takeUnless { covered }),
-    )
+            goals = opened.goals(),
+            closes = wanted == null,
+        )
+    val box =
+        with(stage) { looks.then(lies.box).placed(opened.box) }
+            .dead(deaf, own.yields, lies.below)
+            .roams(own.goals.takeUnless { deaf }, opened.box)
+            .read(opened, dismisses.takeUnless { covered })
+    inside(opened, own, box)
 }
 
 /** What a finger can slide among in this, where the skin lets it. */

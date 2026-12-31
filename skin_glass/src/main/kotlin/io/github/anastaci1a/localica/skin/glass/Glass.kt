@@ -62,10 +62,10 @@ private val solid =
  * Glass of any size and any shape with equal corners at an end. It is solid where the phone asks
  * for that or is too old. Under a finger it does what [answer] says for its size in dp, or nothing,
  * and what lies on it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu
- * comes [from] the box of its button, and is [less] of its size smaller under its submenu. A fill
- * is its tint, and [ground] its color where it is solid. Its edge has the soft corners of iOS,
- * while its shape cuts what lies on it round: Android cuts to a path only with a mask, anew in
- * every frame. A menu may be [flying], and a button [forming].
+ * comes [from] the box of its button, is [less] of its size smaller under its submenu, and [takes]
+ * a finger or, while it closes, none. A fill is its tint, and [ground] its color where it is solid.
+ * Its edge has the soft corners of iOS, while its shape cuts what lies on it round: Android cuts to
+ * a path only with a mask, anew in every frame. A menu may be [flying], and a button [forming].
  */
 internal open class Glass(
     private val answer: ((Size) -> Answer)?,
@@ -73,6 +73,7 @@ internal open class Glass(
     private val goal: () -> Float = { 1f },
     private val from: (() -> Rect?)? = null,
     private val less: () -> Float = { 0f },
+    private val takes: () -> Boolean = { true },
     private val ground: Shade = solid,
     val flying: Ref<Flying>? = null,
     private val forming: Ref<Forming>? = null,
@@ -100,7 +101,9 @@ internal open class Glass(
                     if (forming == null) Modifier else Modifier.fades { formed.takeIf { it < 1f } }
                 )
                 .cut(shape)
-                .then(if (answer == null) Modifier else Finger(press, answer, goal, from, less))
+                .then(
+                    if (answer == null) Modifier else Finger(press, answer, goal, from, less, takes)
+                )
         }
 
     override fun touch(appearance: Appearance): Indication = Presses(pressed, appearance.tone)

@@ -107,7 +107,11 @@ internal data class Stage(
     val scrolls: () -> Boolean = { false },
     /** What a finger can slide among in what opened. A page has none. */
     val goals: Goals? = null,
+    val closes: Boolean = false,
 ) {
+    /** A menu that closes leaves every touch to what lies below (P6.3). */
+    val yields = closes && on == Kind.Menu
+
     /** The value of each control that a finger has, and only as long as it has it (P3.3). */
     val live: Map<Id, Float> = held
 
