@@ -23,6 +23,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.time.Duration
 
@@ -402,6 +403,10 @@ interface Motion {
 
     /** How something that opens and closes gets and loses its strength on its way. */
     fun <T> fade(): FiniteAnimationSpec<T> = move()
+
+    /** How something open goes to the size of new content. */
+    val change: FiniteAnimationSpec<IntOffset>
+        get() = move()
 
     /** How a sheet goes on by itself. A finger may have let it go [fast]. */
     fun <T> slide(fast: Boolean): FiniteAnimationSpec<T> = move()

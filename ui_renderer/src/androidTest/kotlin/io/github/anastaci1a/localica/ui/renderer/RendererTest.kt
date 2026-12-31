@@ -3397,12 +3397,13 @@ class SheetTest : Shown() {
 }
 
 class GlassMenuTest : Shown() {
-    /** The glass skin, but its menus are not [drawn], or are [solid], or grow [alone]. */
+    /** A skin, but its menus are tagged, and not [drawn], or [solid], or grow [alone]. */
     private class Menus(
         val drawn: Boolean = true,
         val solid: Boolean = false,
         val alone: Boolean = false,
-    ) : Skin by GlassSkin {
+        val own: Skin = GlassSkin,
+    ) : Skin by own {
         private inner class Other(val own: Material) : Material by own {
             override fun Modifier.appear(
                 shape: Shape,
@@ -3415,12 +3416,12 @@ class GlassMenuTest : Shown() {
                 val look = appearance.copy(solid = solid)
                 if (alone) way.source?.taken = true
                 val goes = if (alone) Way(way.other, way.goal, onRest = way.onRest) else way
-                return with(own) { shown.appear(shape, fill, look, motion, goes) }
+                return with(own) { shown.testTag("menu").appear(shape, fill, look, motion, goes) }
             }
         }
 
         override fun recipe(kind: Kind, context: Context) =
-            GlassSkin.recipe(kind, context).run {
+            own.recipe(kind, context).run {
                 if (kind == Kind.Menu) copy(material = Other(material!!)) else this
             }
     }
@@ -3442,6 +3443,41 @@ class GlassMenuTest : Shown() {
         val box = all.toPixelMap(left.toInt(), top.toInt(), width.toInt(), height.toInt())
         val tones = box.buffer.map { Color(it).luminance() }
         return tones.max() - tones.min()
+    }
+
+    /** Compose lays out and places a size that travels in the same frame. */
+    @Test
+    fun aMenuHangsFromOneEdgeInEveryFrameWhileItsItemsChange() {
+        var skin by mutableStateOf(Menus())
+        var count by mutableStateOf(9)
+        show({ skin }) {
+            val menu = List(count) { action("Item $it".repeat(1 + 9 / count)) }
+            val rows = List(13) { action("Row $it").copy(menu = menu) }
+            val bar = Toolbar(Id("Bar"), rows.take(1))
+            Screen(Id("page"), "Page", listOf(bar), listOf(list(rows.drop(1))))
+        }
+        for (own in listOf(PlainSkin, GlassSkin)) for (side in LayoutDirection.entries) {
+            skin = Menus(own = own)
+            direction = side
+            // Below its button or over it, moved into the window, and above it.
+            for (place in listOf(0, 6, 12)) {
+                touch("Row $place") { click() }
+                val boxes =
+                    listOf(9, 2, 30, 9).flatMap {
+                        count = it
+                        List(40) {
+                            frames(1)
+                            compose.onNodeWithTag("menu").fetchSemanticsNode().boundsInRoot
+                        }
+                    }
+                fun places(edge: (Rect) -> Float) = boxes.distinctBy(edge).size
+                assertEquals(1, places(if (place == 12) Rect::bottom else Rect::top))
+                assertEquals(1, minOf(places(Rect::left), places(Rect::right)))
+                assertTrue(places(Rect::height) > 30)
+                pressBack()
+                compose.mainClock.autoAdvance = true
+            }
+        }
     }
 
     @Test
@@ -3558,6 +3594,31 @@ class GlassMenuTest : Shown() {
                 pixels
             }
         assertArrayEquals(grew, flew)
+    }
+
+    /** Compose gives what draws the flight the new size of what it lies on. */
+    @Test
+    @Category(Pixels::class)
+    fun aMenuWithNewItemsFliesHomeAsOneThatOpenedWithThem() {
+        var count by mutableStateOf(2)
+        show({ GlassSkin }) {
+            val button = action("Button").copy(menu = List(count) { action("Item $it") })
+            Screen(Id("page"), "Page", content = listOf(toolbar(listOf(button))))
+        }
+        val (same, new) =
+            listOf(2, 9).map {
+                compose.mainClock.autoAdvance = true
+                count = it
+                touch("Button") { click() }
+                compose.waitForIdle()
+                count = 2
+                compose.waitForIdle()
+                frames(0)
+                pressBack()
+                frames(9)
+                picture().buffer
+            }
+        assertArrayEquals(same, new)
     }
 
     @Test

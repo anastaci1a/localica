@@ -10,7 +10,7 @@ The skin draws both in one piece of glass, with one shadow and one line of light
 
 The button is one piece with the icons beside it if they share their glass. It is where the button is now, also when the page scrolls. If it is gone, the menu closes into an empty box in its own middle.
 
-The menu is laid out once, where it rests, and only its drawing flies. So it has its touches there from the first frame (P6.3). It is at rest when every spring has ended. From then on it is drawn as any other glass, and costs no more.
+The menu is laid out once, where it rests, and only its drawing flies. So it has its touches there from the first frame (P6.3). It flies home from the size it has then. It is at rest when every spring has ended. From then on it is drawn as any other glass, and costs no more.
 
 A menu flies only out of a button of a `Toolbar`. That of a row or a value grows, and so does a submenu. So does every menu where the phone draws no glass.
 

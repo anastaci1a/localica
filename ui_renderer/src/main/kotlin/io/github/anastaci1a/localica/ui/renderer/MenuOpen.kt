@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -199,14 +200,25 @@ internal data class Edge(val at: Float, val ends: Boolean) {
     /** Where a menu of [size] starts, as near as the [room] allows. */
     fun start(size: Int, room: Int): Float =
         (if (ends) at - size else at).coerceIn(0f, maxOf(room - size, 0).toFloat())
+
+    /** This where a menu of [size] has it once it lies in the [room]. */
+    fun held(size: Int, room: Int): Edge =
+        start(size, room).let { copy(at = if (ends) it + minOf(size, room) else it) }
+
+    /** How much of the [room] a menu has that keeps to this. */
+    fun beyond(room: Int): Int = (if (ends) at else room - at).toInt()
 }
 
 /** The first of these that a menu of [size] can keep to in the [room], or else the first. */
 internal fun List<Edge>.fit(size: Int, room: Int): Edge =
     find { it.start(size, room) == if (it.ends) it.at - size else it.at } ?: first()
 
-/** The edge a menu keeps to, the [top] it opened at, and the size it is at [least]. */
-private class Spot(val x: Edge, val top: Float, val least: IntSize)
+/** The edges a menu has kept to since it opened at a [size], and the size it is at [least]. */
+private class Spot(val x: Edge, val y: Edge, val size: IntSize, val least: IntSize) {
+    /** This in a room so [wide] and [tall], which only a smaller one changes. */
+    fun inside(wide: Int, tall: Int) =
+        Spot(x.held(size.width, wide), y.held(size.height, tall), size, least)
+}
 
 /** How the menu [opened] lies on [stage], or a submenu over its [menu]. */
 private class Lying(
@@ -291,19 +303,23 @@ private class Lying(
      * Rests it at its source, inside the room it is given: below it, else above, with its start
      * edge on that of the source, else its end edge. One that lies [over] its whole box grows from
      * the edges that are nearer to those of the room, toward the middle, or a submenu from its
-     * [start]. If it [covers] that, it is at least as large. What it keeps to is chosen once and
-     * held in [spot], so neither another size nor a page that scrolls makes it jump (P5).
+     * [start]. If it [covers] that, it is at least as large. The two edges it has then are held in
+     * [spot], and what does not fit beyond them scrolls, so neither another size nor a page that
+     * scrolls makes it jump (P5).
      */
     private fun Modifier.at(spot: Ref<Spot>, over: Boolean, covers: Boolean) =
         layout { measurable, constraints ->
             val box = from ?: Rect.Zero
-            val free = constraints.copy(minWidth = 0, minHeight = 0)
-            val least =
-                spot.value?.least
-                    ?: if (covers) free.constrain(box.roundToIntRect().size) else IntSize.Zero
-            val menu =
-                measurable.measure(free.copy(minWidth = least.width, minHeight = least.height))
-            val (wide, tall) = constraints.run { maxWidth to maxHeight }
+            val wide = constraints.maxWidth
+            val tall = constraints.maxHeight
+            val (free, least) =
+                spot.value?.inside(wide, tall)?.run {
+                    Constraints(0, x.beyond(wide), 0, y.beyond(tall)) to least
+                }
+                    ?: (Constraints(0, wide, 0, tall) to
+                        if (covers) box.roundToIntRect().size else IntSize.Zero)
+            val (minWidth, minHeight) = free.constrain(least)
+            val menu = measurable.measure(free.copy(minWidth = minWidth, minHeight = minHeight))
             layout(wide, tall) {
                 val at =
                     spot.value
@@ -321,12 +337,13 @@ private class Lying(
                             val tops =
                                 if (over && by.center.y > tall / 2f) ends.reversed() else ends
                             val end = start(corner.y) ?: tops.fit(menu.height, tall)
-                            Spot(across.fit(menu.width, wide), end.start(menu.height, tall), least)
+                            val size = IntSize(menu.width, menu.height)
+                            Spot(across.fit(menu.width, wide), end, size, least).inside(wide, tall)
                         }
                         ?: return@layout
                 spot.value = at
-                val left = at.x.start(menu.width, wide)
-                val top = Edge(at.top, false).start(menu.height, tall)
+                val now = at.inside(wide, tall)
+                val (left, top) = now.x.start(menu.width, wide) to now.y.start(menu.height, tall)
                 menu.place(left.roundToInt(), top.roundToInt())
             }
         }

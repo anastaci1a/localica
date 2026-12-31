@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -67,6 +68,7 @@ import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.skin.Window
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.skin.faded
+import io.github.anastaci1a.localica.ui.skin.fits
 import io.github.anastaci1a.localica.ui.spec.Role
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
@@ -114,6 +116,23 @@ private object Plain : Skin by PlainSkin {
         )
 }
 
+/** The [motion] of what goes to the size of new content on a spring of this [response]. */
+private class Changes(motion: Motion, response: Float) : Motion by motion {
+    override val change = swing<IntOffset>(response = response)
+}
+
+/** The [glass] of a sheet. */
+private class Sheet(private val glass: Material) : Material by glass {
+    override fun Modifier.appear(
+        shape: Shape,
+        fill: Shade?,
+        appearance: Appearance,
+        motion: Motion,
+        way: Way,
+    ): Modifier =
+        with(glass) { appear(shape, fill, appearance, Changes(motion, response = 0.344f), way) }
+}
+
 /** How a submenu grows out of its item and goes back, by its [goal]. */
 private class Stacks(private val goal: () -> Float) : Motion by GlassSkin.motion {
     override fun <T> move(): FiniteAnimationSpec<T> = stack(open = goal() == 1f)
@@ -140,13 +159,13 @@ private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs,
         val less = { (1 - GlassSkin.spacing.menu.behind) * way.covered() }
         val source = way.source.takeIf { appearance.glassy }
         val flying = source?.let { Ref<Flying>() }
+        val moves = Changes(if (stacked) Stacks(way.goal) else motion, response = 0.4f)
         return with(Glass(::hangs, Pressed(), from = way.other, less = less, flying = flying)) {
-                if (flying == null) {
-                    val moves = if (stacked) Stacks(way.goal) else motion
-                    appear(shape, fill, appearance, moves, way)
-                } else {
-                    then(Flies(flying, shape, way, source)).rest(shape, fill, appearance)
-                }
+                if (flying == null) appear(shape, fill, appearance, moves, way)
+                else
+                    then(Flies(flying, shape, way, source))
+                        .rest(shape, fill, appearance)
+                        .fits(moves.change)
             }
             .faded { (flying?.value?.moment?.way ?: 1f) * (1 - way.covered() / 2) }
     }
@@ -360,7 +379,7 @@ private fun control(kind: Kind, context: Context): Recipe {
 private val gray = Color(red = 242, green = 242, blue = 247)
 private val deep = Color(red = 28, green = 28, blue = 30)
 private val card = Flat(row)
-private val sheetOfBlocks = Glass(::swells, ground = Shade(gray, deep))
+private val sheetOfBlocks = Sheet(Glass(::swells, ground = Shade(gray, deep)))
 private val blockShape = RoundedCornerShape(26.dp)
 private val blockTitle = Modifier.padding(vertical = 10.dp)
 private val description = inter(13.sp, 16.sp, FontWeight.Normal, -0.0062.em)
@@ -418,7 +437,7 @@ object GlassSkin : Skin by Plain {
         PlainSkin.materials.copy(
             content = Paper,
             floating = Floating,
-            opened = Glass(::swells),
+            opened = Sheet(Glass(::swells)),
             veil = Alert { Dark },
         )
 

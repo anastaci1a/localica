@@ -89,4 +89,14 @@ class MenuTest {
             listOf(rests(-50), rests(150), rests(50, 60), rests(50, 130)),
         )
     }
+
+    @Test
+    fun aMenuOfAnotherSizeKeepsTheEdgeItHangsFrom() {
+        for (at in -20..120) for (size in 0..120) for (ends in listOf(false, true)) {
+            val edge = Edge(at.toFloat(), ends).held(size, 100)
+            assertNull(
+                listOf(0, minOf(size, 100), edge.beyond(100)).find { edge.held(it, 100) != edge }
+            )
+        }
+    }
 }

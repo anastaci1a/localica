@@ -2,6 +2,7 @@ package io.github.anastaci1a.localica.ui.skin
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,11 +107,14 @@ internal fun Modifier.grow(
     rest: Modifier.(Shape) -> Modifier,
 ): Modifier {
     val cut = Cut(shape)
-    return then(Grow(cut, motion, way))
-        .faded { cut.thing.seen.value }
-        .rest(cut)
-        .layout { measurable, constraints -> with(cut.thing) { fit(measurable, constraints) } }
+    return then(Grow(cut, motion, way)).faded { cut.thing.seen.value }.rest(cut).fits(motion.change)
 }
+
+/**
+ * Lets another size of the content travel on [change]. What the room gives or takes is there at
+ * once.
+ */
+fun Modifier.fits(change: FiniteAnimationSpec<IntOffset>): Modifier = then(Fits(change))
 
 /**
  * Draws all of this as one, as strongly as [alpha] says. Unlike the alpha of a layer it does not
@@ -201,12 +205,6 @@ private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
     val open = Animatable(first.way.goal())
     val seen = Animatable(first.way.goal())
 
-    // What its content alone has changed of its size since it was first laid out. The rest is
-    // [given].
-    private val size = Animatable(IntOffset.Zero, IntOffset.VectorConverter)
-    private var given = IntOffset.Zero
-    private var room = IntOffset.Zero
-
     override fun onAttach() {
         coroutineScope.launch {
             snapshotFlow { now.way.goal() }
@@ -233,27 +231,6 @@ private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
         }
     }
 
-    /** Lets another size of the content travel. What the room gives or takes is there at once. */
-    fun MeasureScope.fit(measurable: Measurable, constraints: Constraints): MeasureResult {
-        val thing = measurable.measure(constraints)
-        val full = IntOffset(thing.width, thing.height)
-        val last = size.targetValue + given
-        val next = IntOffset(constraints.maxWidth, constraints.maxHeight)
-        given =
-            IntOffset(
-                roomed(last.x, full.x, room.x, next.x),
-                roomed(last.y, full.y, room.y, next.y),
-            ) - size.targetValue
-        room = next
-        val goal = full - given
-        if (goal != size.targetValue)
-            coroutineScope.launch { size.animateTo(goal, now.motion.move()) }
-        val shown = size.value + given
-        return layout(constraints.constrainWidth(shown.x), constraints.constrainHeight(shown.y)) {
-            thing.placeRelative(0, 0)
-        }
-    }
-
     /** The box at this moment of the thing whose place is [own]. */
     fun box(own: Rect): Rect {
         val at = open.value
@@ -265,6 +242,46 @@ private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
         val pull = now.way.pull()
         translationX = box.left - own.left + pull.x
         translationY = box.top - own.top + pull.y
+    }
+}
+
+private data class Fits(val change: FiniteAnimationSpec<IntOffset>) :
+    ModifierNodeElement<FitsNode>() {
+    override fun create() = FitsNode(change)
+
+    override fun update(node: FitsNode) {
+        node.change = change
+    }
+}
+
+private class FitsNode(var change: FiniteAnimationSpec<IntOffset>) :
+    Modifier.Node(), LayoutModifierNode {
+    // What the content alone has changed of its size since it was first laid out. The rest is
+    // [given].
+    private val size = Animatable(IntOffset.Zero, IntOffset.VectorConverter)
+    private var given = IntOffset.Zero
+    private var room = IntOffset.Zero
+
+    override fun MeasureScope.measure(
+        measurable: Measurable,
+        constraints: Constraints,
+    ): MeasureResult {
+        val thing = measurable.measure(constraints)
+        val full = IntOffset(thing.width, thing.height)
+        val last = size.targetValue + given
+        val next = IntOffset(constraints.maxWidth, constraints.maxHeight)
+        given =
+            IntOffset(
+                roomed(last.x, full.x, room.x, next.x),
+                roomed(last.y, full.y, room.y, next.y),
+            ) - size.targetValue
+        room = next
+        val goal = full - given
+        if (goal != size.targetValue) coroutineScope.launch { size.animateTo(goal, change) }
+        val shown = size.value + given
+        return layout(constraints.constrainWidth(shown.x), constraints.constrainHeight(shown.y)) {
+            thing.placeRelative(0, 0)
+        }
     }
 }
 

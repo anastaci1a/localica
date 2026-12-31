@@ -180,6 +180,7 @@ These are Apple's, read from iOS 26 and 27, which agree. Those marked "text" gro
 | Width              | 250 whatever the words are, with arrows or without, and in a submenu. A smaller window makes it narrower |
 | Ends               | 10 free above the first item and below the last (2.14.7), in a submenu too. Its title lies above them    |
 | Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                   |
+| New items          | Its size goes to theirs on a spring of 1 and 0.4, given as damping and response in seconds               |
 
 A [submenu](opening.md#a-menu) is a second glass over the menu. The places in it, the width and the check mark were read from iOS 26.6.2 ([issue 155](https://github.com/anastaci1a/localica/issues/155)). A spring is given as damping and response in seconds:
 
@@ -382,6 +383,7 @@ Each of these has the plainest value until it is known:
 - The arrow of a menu, 7 wide and 12 high, and the marks of a choice are those of the plain skin. How large Apple's look was not measured.
 - The room for a check mark is the same at every text size. Apple's grows: at 1.5 times the size its words start at 50.67.
 - The title of a submenu scrolls with its items. Apple's stays, with its line.
+- New items of an open menu are there at once. Apple's fade in on the spring of the size, while the old ones fade out.
 - A submenu fades in and out as a whole. Apple's glass and title are whole from the start, and only the shadow and the other items fade.
 - The menu behind a submenu keeps its shadow. Apple's has half of it.
 - What a submenu or a row's menu opens from fades. Apple hides it at once and lets the menu draw it, as ours does with a [button](glass_flight.md).

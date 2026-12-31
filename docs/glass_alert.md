@@ -45,7 +45,7 @@ W and C are the width and the height of the window. T is the safe area at the to
 | H at most                            | 0.56 (C − T − B) + B, and 0.63 in place of 0.56 where C − T − B is at most 568              | 2.17.15a         |
 | Corners at the top                   | 38 s                                                                                        | Reading          |
 | Corners at the bottom                | s · max(X − 14 u, 20). X is the corner of the screen, and u is 1 − H / (C − T)              | Reading          |
-| Spring                               | 1 and 0.344, after a throw 0.8 and 0.344                                                    | 2.17.16, reading |
+| Spring                               | 1 and 0.344, also to the size of new content, after a throw 0.8 and 0.344                   | 2.17.16, reading |
 | Gives upward                         | At most 100, at first 0.55 of the finger's way                                              | Reading          |
 | Content at the title and the buttons | Weaker by 0.85 and softer, on the [edge of the page](glass_buttons.md#the-edge-of-the-page) | Reading          |
 
@@ -61,6 +61,7 @@ These are our own choices, and differ from iOS on purpose:
 
 - A dialog answers only once it stands (P6.8), and a tap beside it dismisses it. An alert takes touches while it comes (2.17.4), and none beside it (2.17.39).
 - A title without a message stays bold and at the start. Apple's is regular, and centered on one line (2.14.6a).
+- New content changes the size of an alert on its spring, 1 and 0.275. Apple lays it out anew at once.
 - One turned round while it goes fades in again at its size. One turned round while it comes goes on shrinking.
 
 These are simpler than in iOS:

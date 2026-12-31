@@ -12,6 +12,7 @@ import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -27,6 +28,8 @@ internal object Alerts : Motion by PlainSkin.motion {
     override fun <T> move(): FiniteAnimationSpec<T> = calm()
 
     override fun <T> fade(): FiniteAnimationSpec<T> = move()
+
+    override val change = move<IntOffset>()
 }
 
 /** The material that [of] makes for a goal. It fades in its place, on the spring of [Alerts]. */
