@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.anastaci1a.localica.ui.skin.Shade
+import kotlin.math.ceil
+import kotlin.math.floor
 
 // How far along a side a soft corner begins, in its radii. The source is in docs/skin_glass.md.
 private const val BEGINS = 1.528665f
@@ -79,6 +81,9 @@ private fun round(corner: Float, side: Float): Float {
 
 /** This box with each edge so far from its place. */
 internal fun Rect.moved(by: Rect) = Rect(topLeft + by.topLeft, bottomRight + by.bottomRight)
+
+/** The whole pixels in this box, which are all that iOS records of the page below a lens. */
+internal fun Rect.whole() = Rect(ceil(left), ceil(top), floor(right), floor(bottom))
 
 /** Draws [what] with its corner [at] a place and as much larger as it [grows]. */
 internal inline fun DrawScope.placed(at: Offset, grows: Offset, what: DrawScope.() -> Unit) =

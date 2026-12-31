@@ -293,7 +293,7 @@ internal class Pane(
         content: DrawScope.(seen: Rect) -> Unit,
     ) {
         if (lift <= 0f) return
-        val seen = box.roundToIntRect().toRect()
+        val seen = box.whole()
         val shade = clear.shadow
         shadow(glass, box, shade, shade.alpha * lift, low = 7 * lift, wide = 8 * lift)
         val blur = clear.blur(lift) * density

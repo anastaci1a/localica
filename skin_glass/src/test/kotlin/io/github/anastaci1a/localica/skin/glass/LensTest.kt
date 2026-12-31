@@ -2,6 +2,7 @@ package io.github.anastaci1a.localica.skin.glass
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.lerp
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelChildren
@@ -39,6 +40,21 @@ class LensTest {
             val (high, far, lift) = ofSwitch.clear.at(up)
             val (bend, blur) = ofSwitch.clear.run { page(up) to blur(up) }
             assertArrayEquals(row, floatArrayOf(lift, bend, blur, least * high, least * far), 0.01f)
+        }
+    }
+
+    // The pixels of a dp, the rows of the track, and the height from which on more is recorded. The
+    // first height was read in iOS 26.6.2.
+    @Test
+    fun `the picture in a switch changes at one height on the way up and down`() {
+        val phones = listOf(Triple(3f, 84f, 28.67f), Triple(2.48f, 69f, 28.63f))
+        for ((density, rows, change) in phones) {
+            val way = (2400..3833).map { it / 100f }
+            for (high in way + way.reversed()) {
+                val seen = Rect(0f, 0f, 1f, rows).inflate((high * density - rows) / 2).whole()
+                assertEquals("$high above", high >= change, seen.top < 0)
+                assertEquals("$high below", high >= change, seen.bottom > rows)
+            }
         }
     }
 
