@@ -78,6 +78,7 @@ import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -273,10 +274,11 @@ private fun TouchInjectionScope.move(x: Int, y: Int, finger: Int = 0) =
 private class Tagged(val own: Material, val tag: String) : Material by own {
     override fun Modifier.appear(
         shape: Shape,
+        fill: Shade?,
         appearance: Appearance,
         motion: Motion,
         way: Way,
-    ) = with(own) { this@appear.appear(shape, appearance, motion, way) }.testTag(tag)
+    ) = with(own) { this@appear.appear(shape, fill, appearance, motion, way) }.testTag(tag)
 
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
         with(own) { this@rest.rest(shape, fill, appearance) }.testTag(tag)
@@ -2727,6 +2729,221 @@ class RoamingTest : Shown() {
     }
 }
 
+/** The buttons of a header, while pages move and while they stay. */
+class FrontTest : Shown() {
+    private var skin by mutableStateOf<Skin>(GlassSkin)
+    private var first by mutableStateOf(groups("Old", "Same"))
+    private var next by mutableStateOf<List<Toolbar>?>(null)
+    private var other by mutableStateOf<List<Toolbar>?>(null)
+
+    /** A surface for each button. One that is called longer is still the same. */
+    private fun groups(vararg names: String) = names.map {
+        Toolbar(Id("in $it"), listOf(Action(Id(it.substringBefore(' ')), it)), it)
+    }
+
+    private fun headers(): Screen {
+        val further = next?.let { Screen(Id("Further"), "Further", it, listOf(rows(0..99))) }
+        return Screen(
+            Id("page"),
+            "Page",
+            first,
+            listOf(rows(0..99)),
+            opens = further?.let(::Further),
+        )
+    }
+
+    private fun showHeaders() = show({ skin }) { headers() }
+
+    /** The second tab is in view while there is an [other] header. */
+    private fun showTabs() =
+        show({ skin }) {
+            other?.let { tabs("The second tab", Screen(Id("other"), "Other", it)) }
+                ?: tabs("One", headers())
+        }
+
+    /** The button [name] is in its place in every frame after what [leaves] with it [returns]. */
+    private fun assertComesBack(name: String, leaves: () -> Unit, returns: () -> Unit) {
+        val before = bounds(name)
+        leaves()
+        frames(next, 60) {}
+        returns()
+        assertEquals(setOf(before), frames(next, 60) { bounds(name) })
+    }
+
+    /** What [seen] is in each of so many [frames] after a further page has this [header]. */
+    private fun <T> frames(header: List<Toolbar>?, frames: Int, seen: () -> T): Set<T> {
+        compose.mainClock.autoAdvance = false
+        next = header
+        return List(frames) {
+                nextFrame()
+                seen()
+            }
+            .toSet()
+    }
+
+    private fun backs() =
+        compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().size
+
+    @Test
+    fun aButtonStaysInItsPlaceInEveryFrameWhilePagesGoAndTurnRound() {
+        showHeaders()
+        val before = bounds("Old") to bounds("Same")
+        val further = groups("New", "Same")
+        val there = { Triple(bounds("New"), bounds("Same"), backs()) }
+        val here = { Triple(bounds("Old"), bounds("Same"), backs()) }
+        // The names are not equally wide, but all end at the same place.
+        val comes = frames(further, 5, there).single()
+        assertEquals(before.second to 1, comes.second to comes.third)
+        val back = Triple(before.first, before.second, 0)
+        assertEquals(setOf(back), frames(null, 5, here))
+        assertEquals(setOf(comes), frames(further, 60, there))
+        assertEquals(setOf(back), frames(null, 60, here))
+    }
+
+    /** Compose can place the buttons before the new slots of a header that comes back. */
+    @Test
+    fun aButtonOfOneTabComesBackWithIt() {
+        showTabs()
+        assertComesBack("Old", { other = emptyList() }, { other = null })
+    }
+
+    @Test
+    fun aButtonOfTwoTabsComesBackWithTheFirst() {
+        showTabs()
+        assertComesBack("Same", { other = groups("Same") }, { other = null })
+    }
+
+    @Test
+    fun aButtonOfAFurtherPageComesBackWithItsTab() {
+        next = groups("New", "Same")
+        showTabs()
+        assertComesBack("New", { other = groups("Same") }, { other = null })
+    }
+
+    @Test
+    fun aButtonComesBackToAPageThatStays() {
+        val all = first
+        showHeaders()
+        assertComesBack("Old", { first = groups("Same") }, { first = all })
+    }
+
+    @Test
+    fun aButtonComesBackWithTheSkin() {
+        showHeaders()
+        assertComesBack("Old", { skin = PlainSkin }, { skin = GlassSkin })
+    }
+
+    @Test
+    fun inThePlainSkinAButtonGoesWithItsPage() {
+        skin = PlainSkin
+        showHeaders()
+        assertTrue(frames(groups("New", "Same"), 5) { bounds("Same") }.size > 1)
+    }
+
+    /** Compose measures a slot again only if it is marked, and tells of a state a frame later. */
+    @Test
+    fun theHeaderHasTheRoomForItsButtonsInTheFrameInWhichTheyChange() {
+        showHeaders()
+        fun titles() =
+            compose.onAllNodesWithText("Page").run {
+                List(fetchSemanticsNodes().size) { get(it).getUnclippedBoundsInRoot() }
+            }
+        val old = titles()
+        val end = bounds("Old").right
+        for (names in listOf("Old and longer" to "Same", "Another" to "Same")) {
+            first = groups(names.first, names.second)
+            val seen = frames(null, 60) { titles() to bounds(names.first) }.single()
+            assertNotEquals(old, seen.first)
+            assertEquals(end, seen.second.right)
+        }
+    }
+
+    @Test
+    fun aButtonThatGoesIsNotReadTakesATapAndLeavesInTheEnd() {
+        first = groups("Same")
+        showHeaders()
+        // The list may keep another number of rows, each of which is one text.
+        val other = !hasText("Row", substring = true)
+        fun nodes() = compose.onAllNodes(other, useUnmergedTree = true).fetchSemanticsNodes().size
+        compose.waitForIdle()
+        val before = nodes()
+        val box = frames(groups("New", "Same"), 60) { bounds("New") }.single()
+        frames(null, 2) { lacks("New") }
+        compose.onRoot().performTouchInput {
+            click(Offset(box.left.toPx() + 8, (box.top + box.height / 2).toPx()))
+        }
+        assertEquals(emptyList<Event>(), events.toList())
+        // The page has left by now, and the button has not.
+        frames(null, 28) {}
+        assertTrue(nodes() > before)
+        frames(null, 20) {}
+        assertEquals(before, nodes())
+    }
+
+    @Test
+    fun aButtonFormsUnlessItWasThereWhenItsPagesWereFirstShown() {
+        val goals = mutableListOf<Float>()
+        skin =
+            object : Skin by GlassSkin {
+                private inner class Seen(val own: Material) : Material by own {
+                    override fun Modifier.appear(
+                        shape: Shape,
+                        fill: Shade?,
+                        appearance: Appearance,
+                        motion: Motion,
+                        way: Way,
+                    ): Modifier {
+                        goals += way.goal()
+                        return with(own) {
+                            this@appear.appear(shape, fill, appearance, motion, way)
+                        }
+                    }
+                }
+
+                override fun recipe(kind: Kind, context: Context) =
+                    GlassSkin.recipe(kind, context).run {
+                        copy(material = material?.let(::Seen))
+                    }
+            }
+        showHeaders()
+        compose.waitForIdle()
+        assertEquals(setOf(1f), goals.toSet())
+        goals.clear()
+        frames(groups("Same"), 2) {}
+        assertTrue(0f in goals)
+    }
+
+    /** Compose does not say again where the other one lies, which stays. */
+    @Test
+    fun aMenuOpensFromAButtonThatWasInTwoSurfacesAtOnce() {
+        first = listOf(toolbar(listOf(action("Old"), owner("Menu"))))
+        showHeaders()
+        compose.waitForIdle()
+        frames(listOf(toolbar(listOf(owner("Menu")))), 5) {}
+        frames(null, 60) {}
+        compose.mainClock.autoAdvance = true
+        touch("Menu") { click() }
+        compose.onNodeWithText("Copy").assertExists()
+    }
+
+    /**
+     * What the program for glass that forms leaves must be what that for glass that stands draws.
+     */
+    @Test
+    @Category(Pixels::class)
+    fun glassThatHasFormedLooksAsGlassThatWasThere() {
+        showHeaders()
+        val before = picture()
+        next = groups("New")
+        compose.waitForIdle()
+        next = null
+        val after = picture()
+        for (y in 0 until before.height) for (x in 0 until before.width) {
+            assertEquals("$x $y", before[x, y], after[x, y])
+        }
+    }
+}
+
 class SheetTest : Shown() {
     private var open by mutableStateOf<Presentation?>(opened(rows = 40))
 
@@ -3037,6 +3254,7 @@ class GlassMenuTest : Shown() {
         private inner class Other(val own: Material) : Material by own {
             override fun Modifier.appear(
                 shape: Shape,
+                fill: Shade?,
                 appearance: Appearance,
                 motion: Motion,
                 way: Way,
@@ -3045,7 +3263,7 @@ class GlassMenuTest : Shown() {
                 val look = appearance.copy(solid = solid)
                 if (alone) way.source?.taken = true
                 val goes = if (alone) Way(way.other, way.goal, onRest = way.onRest) else way
-                return with(own) { shown.appear(shape, look, motion, goes) }
+                return with(own) { shown.appear(shape, fill, look, motion, goes) }
             }
         }
 

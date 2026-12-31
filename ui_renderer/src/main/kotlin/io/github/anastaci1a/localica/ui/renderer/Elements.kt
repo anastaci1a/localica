@@ -7,16 +7,13 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.selection.selectable
@@ -24,7 +21,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,18 +36,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
-import io.github.anastaci1a.localica.ui.skin.Buttons
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Flow
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Layout
 import io.github.anastaci1a.localica.ui.skin.Lettering
-import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Choice
@@ -71,61 +64,6 @@ import io.github.anastaci1a.localica.ui.spec.TabBar
 import io.github.anastaci1a.localica.ui.spec.Tapped
 import io.github.anastaci1a.localica.ui.spec.Text
 import io.github.anastaci1a.localica.ui.spec.Toolbar
-
-/** The places of buttons, cut into surfaces: each that is [alone], and each run between them. */
-internal fun pieces(alone: List<Boolean>): List<IntRange> {
-    val starts = alone.indices.filter { it == 0 || alone[it] || alone[it - 1] }
-    return starts.zip(starts.drop(1) + alone.size) { from, next -> from until next }
-}
-
-/**
- * The buttons of [group], set out as [buttons] says. On the page, one whose recipe has a material
- * lies on that alone, and the others next to each other share a surface. The group goes to the next
- * line as a whole, and breaks only if it is wider than its room.
- */
-@Composable
-internal fun Pieces(group: Toolbar, buttons: Buttons, stage: Stage) {
-    val skin = stage.skin
-    val floats = stage.on == Kind.Page
-    val recipe = if (floats) skin.recipe(Kind.Float, stage.asks(GroupKind.Toolbar)) else Recipe()
-    val floor = stage.on(Kind.Float, recipe.material)
-    val place = floor.asks(GroupKind.Toolbar)
-    val alone =
-        group.elements.map {
-            val own = place.copy(role = it.role, icon = it.image is Icon)
-            skin.recipe(Kind.Action, own).material != null
-        }
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(buttons.apart),
-        verticalArrangement = Arrangement.spacedBy(buttons.apart),
-    ) {
-        for (piece in pieces(alone)) {
-            val first = group.elements[piece.first]
-            key(first.id) {
-                val side =
-                    if (piece.first < piece.last) buttons.side
-                    else if (first.image is Icon) buttons.alone else skin.spacing.edge
-                val own =
-                    remember(floor, side) { floor.copy(button = DpSize(side, buttons.height)) }
-                // A lower button takes a finger as far as this room, as Compose has it.
-                val room = Modifier.heightIn(skin.spacing.touch).wrapContentHeight()
-                val shares = floats && !alone[piece.first]
-                val lying = if (shares) group.elements.slice(piece) else emptyList()
-                val surface = with(stage) { room.bears(lying, if (shares) recipe else Recipe()) }
-                FlowRow(
-                    // The page gets no touch through it (P6.5).
-                    surface.pointerInput(Unit) {},
-                    Arrangement.spacedBy(buttons.gap),
-                    Arrangement.spacedBy(skin.spacing.gap),
-                ) {
-                    for (at in piece) key(group.elements[at].id) {
-                        ElementView(group, at, place, own)
-                    }
-                }
-            }
-        }
-    }
-}
 
 /**
  * The element [at] a place of [group] as its recipe in [place] says: its surface, what it answers,

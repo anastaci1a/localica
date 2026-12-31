@@ -213,20 +213,28 @@ Every element looks as the [recipe](ui_skin.md#purpose) of its kind says for its
 
 A screen, the page it opens, the one that opens and so on are a chain. Each is a whole page with its own header, room and tones, and the last one is in view. The tab bar, what floats on every tab and a notice stay still. What a page itself lets float changes at once.
 
-| Contract line    | The chain                                                                                                                                                                                                                                                                                                    |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Job              | Show the last page, and move one over another when the chain changes                                                                                                                                                                                                                                         |
-| Given            | The described pages, and what was drawn of the chain before                                                                                                                                                                                                                                                  |
-| Can be           | At rest, or with any number of its pages on their way, each turned round at any moment                                                                                                                                                                                                                       |
-| Reports          | The events of the last page, and `Dismissed` with its id for its Back button                                                                                                                                                                                                                                 |
-| Always true      | No page in view jumps: each goes on from its own place and speed (P5.1). At rest only the last is drawn. One that comes answers a finger, and one that leaves takes no touch and lets none through (P6.3). A covered page keeps its scroll place until it is gone. Only the last one described is read aloud |
-| Relies on        | Compose: `SaveableStateProvider` keeps the scroll place of a page that is not drawn, and `animateTo` goes on with the speed of the travel it ends                                                                                                                                                            |
-| How it is proven | [`ChainTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/ChainTest.kt): what is drawn and where, on the way and at rest. `RendererTest`: the touches on the way, the scroll place, and a page that comes anew                                                                  |
-| How it is judged | By hand in both skins: a chain of three and back, quick taps on rows and on Back, another tab on the way, the header and the glass of the tab bar, and a screen reader                                                                                                                                       |
+| Contract line    | The chain                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Show the last page, and move one over another when the chain changes                                                                                                                                                                                                                                                                                                                                    |
+| Given            | The described pages, and what was drawn of the chain before                                                                                                                                                                                                                                                                                                                                             |
+| Can be           | At rest, or with any number of its pages on their way, each turned round at any moment                                                                                                                                                                                                                                                                                                                  |
+| Reports          | The events of the last page, and `Dismissed` with its id for its Back button                                                                                                                                                                                                                                                                                                                            |
+| Always true      | No page in view jumps: each goes on from its own place and speed (P5.1). At rest only the last is drawn. One that comes answers a finger, and one that leaves takes no touch and lets none through (P6.3). A covered page keeps its scroll place until it is gone. Only the last one described is read aloud                                                                                            |
+| Relies on        | Compose: `SaveableStateProvider` keeps the scroll place of a page that is not drawn, and `animateTo` goes on with the speed of the travel it ends                                                                                                                                                                                                                                                       |
+| How it is proven | [`ChainTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/ChainTest.kt): what is drawn and where, on the way and at rest. `RendererTest`: the touches on the way, the scroll place, a page that comes anew, and the buttons in every frame. [`ReadingTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/ReadingTest.kt): the order of reading |
+| How it is judged | By hand in both skins: a chain of three and back, quick taps on rows and on Back, another tab on the way, the header and the glass of the tab bar, and a screen reader                                                                                                                                                                                                                                  |
 
 The [skin](ui_skin.md#from-page-to-page) draws the way. A page that is alone is not moved, cut or recorded for one.
 
 The Back button stands at the start of the header of each further page. It is as high as an icon there, has the skin's mark, and is read as the app calls it.
+
+A bar with a surface bears its buttons, so they go with their page. Where the skin's bar has none, the header keeps only room for them, and the chain shows them over all its pages. Titles stay in their pages, below the buttons.
+
+Such a button stays where it is if the next page has it too. That is so for Back, and for any other whose surface begins with an element of the same id (P4.1).
+
+Those of one page alone come and go in their places, as the [skin](ui_skin.md#purpose) says. What the chain shows at first is just there. One whose header comes back is in its place at once.
+
+A button that goes takes every touch, does nothing and is not read (P6.3). A new one at its place lies over it and answers from its first frame. A screen reader finds Back first, then the title, the other buttons and the page.
 
 A new page comes in front of all others. It is in its place at once only where another covers it. A page that is gone stays as it is below one that covers it.
 
@@ -238,6 +246,8 @@ These rare faults are known and left:
 - A page keeps its scroll place if it goes while another tab is shown.
 - While pages are on their way, one can jump if their order changes or a new one is put below.
 - So can one that leaves and is described again after another came.
+- A large title of its own is read with the page it lies in, after the buttons.
+- Between a light and a dark page, the tone of a button that stays changes at once.
 
 ## Usage
 

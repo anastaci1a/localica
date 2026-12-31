@@ -255,6 +255,6 @@ private class Rows(private val group: PageGroup, private val stage: Stage) {
         val last = section.elements.lastIndex
         val above = if (at == 0 && section.title == null && follows) spacing.blocks else 0.dp
         val below = if (at == last && section.description == null) spacing.blocks else 0.dp
-        return padding(side, above, side, below).surface(block.piece(at, last), stage.appearance)
+        return padding(side, above, side, below).surface(block.piece(at, last), stage)
     }
 }

@@ -266,7 +266,7 @@ private fun ScrollThumb(list: LazyGridState, trail: Trail, stage: Stage, modifie
         val recipe = stage.skin.recipe(Kind.ScrollThumb, context).eased(stage)
         Box(
             Modifier.padding(vertical = (spacing.scrollHeld.height - size.height) / 2)
-                .surface(recipe, stage.appearance)
+                .surface(recipe, stage)
                 .width(size.width)
                 .fillMaxHeight()
         )

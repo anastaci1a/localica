@@ -49,6 +49,7 @@ import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.Buttons
 import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.Forms
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Low
@@ -130,6 +131,7 @@ private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs,
 
     override fun Modifier.appear(
         shape: Shape,
+        fill: Shade?,
         appearance: Appearance,
         motion: Motion,
         way: Way,
@@ -139,9 +141,10 @@ private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs,
         val flying = source?.let { Ref<Flying>() }
         return with(Glass(::hangs, menuRow, from = way.other, less = less, flying = flying)) {
                 if (flying == null) {
-                    appear(shape, appearance, if (stacked) Stacks(way.goal) else motion, way)
+                    val moves = if (stacked) Stacks(way.goal) else motion
+                    appear(shape, fill, appearance, moves, way)
                 } else {
-                    then(Flies(flying, shape, way, source)).rest(shape, fill = null, appearance)
+                    then(Flies(flying, shape, way, source)).rest(shape, fill, appearance)
                 }
             }
             .faded { (flying?.value?.moment?.way ?: 1f) * (1 - way.covered() / 2) }
@@ -185,7 +188,7 @@ private val down = GenericShape { size, _ ->
 }
 
 // In iOS a notice stays as it is.
-private val still = Glass(answer = null)
+private val still = Button(answer = null)
 
 private val alert = Alert { Glass(::swells, goal = it) }
 private val alertShape = RoundedCornerShape(34.dp)
@@ -469,6 +472,7 @@ object GlassSkin : Skin by Plain {
                     side = 11.dp,
                     gap = 8.dp,
                     apart = 12.dp,
+                    forms = Forms(swing(response = 0.416f, rest = 0.001f), wait = 40),
                 ),
             floats =
                 Buttons(

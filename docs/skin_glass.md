@@ -252,7 +252,7 @@ The values are read from iOS 26 and 27, which agree, but for the strength of the
 | Corners of both          | Those of the screen, from Android 12 on, and else none                                                        |
 | Movement                 | That of a [switch that crosses](glass_controls.md#under-a-finger), but it ends 0.001 of the way from its goal |
 
-The whole header goes with its page. In iOS the glass of its buttons stays, and changes in place.
+The title goes with its page. The buttons [stay in front of the pages](ui_renderer.md#further-pages), where they [form and dissolve](glass_buttons.md#how-they-come-and-go).
 
 ### Where the values come from
 

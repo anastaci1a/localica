@@ -136,14 +136,14 @@ private fun Parts(
                     .recipe(Kind.SwitchTrack, context)
                     .eased(stage, skin.motion.track(context.selected))
             }
-        Box(Modifier.requiredSize(spacing.switch).surface(track, stage.appearance))
+        Box(Modifier.requiredSize(spacing.switch).surface(track, stage))
     }
     Box(
         Modifier.indication(
                 source,
                 thumb.material?.touch(stage.appearance).takeIf { context.enabled },
             )
-            .surface(key(context.enabled) { thumb.eased(stage) }, stage.appearance)
+            .surface(key(context.enabled) { thumb.eased(stage) }, stage)
             .size(spacing.thumb)
     )
 }
@@ -159,12 +159,12 @@ private fun Line(place: Float, context: Context, stage: Stage) {
     Box(
         Modifier.padding(horizontal = spacing.ends)
             .height(if (context.sort == Sort.Progress) spacing.line else spacing.track)
-            .surface(track, stage.appearance)
+            .surface(track, stage)
             .fillMaxWidth()
     ) {
         Box(
             Modifier.padding(end = inset)
-                .surface(filled, stage.appearance)
+                .surface(filled, stage)
                 .padding(start = inset)
                 .fillMaxHeight()
                 .fillMaxWidth(place)

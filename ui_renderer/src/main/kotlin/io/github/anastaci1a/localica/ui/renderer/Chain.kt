@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.unit.Dp
+import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
 import kotlinx.coroutines.launch
 
@@ -74,14 +75,17 @@ internal fun passing(last: List<Passing>, pages: List<Screen>): List<Passing> {
 
 /**
  * A [page] on the [stage] that it has. If it is not the first, a button called [back] leaves it.
+ * Its header may have only [slots] for its buttons.
  */
-internal class Leaf(val page: Passing, val stage: Stage, val back: String?)
+internal class Leaf(val page: Passing, val stage: Stage, val back: String?, val slots: Slots)
 
 /**
- * What is drawn of a chain, from back to front, and which of it is in [front]. What floats over all
- * of it does so on the stage [around] it. What [states] keeps of a page goes with that.
+ * What is drawn of the chain that is called [id], from back to front, and which of it is in
+ * [front]. What floats over all of it does so on the stage [around] it. What [states] keeps of a
+ * page goes with that.
  */
 internal class Chain(
+    val id: Id,
     val leaves: List<Leaf>,
     val front: Leaf,
     val around: Stage,
@@ -108,29 +112,35 @@ internal fun chain(pages: List<Screen>, stage: Stage, back: String): Chain {
             states.removeState(id.value)
         }
     }
+    val slots = remember { Slots() }
     val leaves =
         now.drop(now.indexOfLast { it.stands }).map {
             key(it.shows.id) {
-                if (it.shows.id == first) Leaf(it, stage, null) else Leaf(it, stage.own(), back)
+                if (it.shows.id == first) Leaf(it, stage, null, slots)
+                else Leaf(it, stage.own(), back, remember { Slots() })
             }
         }
     val front = leaves.last { it.page.goal == 1f }
     val around = if (leaves.size == 1) front.stage else stage.over().copy(bars = front.stage.bars)
-    return Chain(leaves, front, around, states)
+    return Chain(first, leaves, front, around, states)
 }
 
-/** The pages of [chain], each as [Whole] shows it. */
+/** The pages of [chain], each as [Whole] shows it, and what lies in [Front] of them. */
 @Composable
 internal fun Pages(chain: Chain, room: PaddingValues, tabs: State<Dp>?, closes: (() -> Unit)?) {
     val alone = chain.leaves.size == 1
-    val behind = chain.around.appearance.behind
-    Box(if (alone) Modifier else Modifier.recorded(behind), propagateMinConstraints = true) {
-        for (leaf in chain.leaves) {
-            // The first page of each tab takes over what that of another had.
-            key(leaf.back?.let { leaf.page.shows.id }) {
-                // Compose keeps the scroll place of a page that is not drawn: RendererTest.
-                chain.states.SaveableStateProvider(leaf.page.shows.id.value) {
-                    Whole(leaf, chain, room, tabs, closes)
+    Front(chain) {
+        Box(
+            if (alone) Modifier else Modifier.recorded(chain.around.appearance.behind),
+            propagateMinConstraints = true,
+        ) {
+            for (leaf in chain.leaves) {
+                // The first page of each tab takes over what that of another had.
+                key(leaf.back?.let { leaf.page.shows.id }) {
+                    // Compose keeps the scroll place of a page that is not drawn: RendererTest.
+                    chain.states.SaveableStateProvider(leaf.page.shows.id.value) {
+                        Whole(leaf, chain, room, tabs, closes)
+                    }
                 }
             }
         }

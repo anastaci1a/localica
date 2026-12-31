@@ -33,12 +33,13 @@ internal object Alerts : Motion by PlainSkin.motion {
 internal class Alert(private val of: (goal: () -> Float) -> Material) : Material by of({ 1f }) {
     override fun Modifier.appear(
         shape: Shape,
+        fill: Shade?,
         appearance: Appearance,
         motion: Motion,
         way: Way,
     ): Modifier =
         with(of(way.goal)) {
-            appear(shape, appearance, Alerts, Way(way.other, way.goal, onRest = way.onRest))
+            appear(shape, fill, appearance, Alerts, Way(way.other, way.goal, onRest = way.onRest))
         }
 }
 

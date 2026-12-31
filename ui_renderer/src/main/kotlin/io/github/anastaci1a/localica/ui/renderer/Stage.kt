@@ -34,6 +34,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.res.painterResource
@@ -57,6 +58,7 @@ import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Source
 import io.github.anastaci1a.localica.ui.skin.Tone
+import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.skin.faded
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Element
@@ -99,6 +101,8 @@ internal data class Stage(
     val on: Kind = Kind.Page,
     val surface: Material = skin.materials.content,
     val opens: (Element, Id, Int) -> Unit,
+    /** How the surfaces of buttons here come and go, if they do. */
+    val way: Way? = null,
     /** Whether something around could take a finger now (P6.4). */
     val scrolls: () -> Boolean = { false },
     /** The final actions of what opened, where a finger can slide among them. A page has none. */
@@ -118,6 +122,10 @@ internal data class Stage(
     fun on(kind: Kind, surface: Material?): Stage =
         if (surface == null) this
         else remember(this, kind, surface) { copy(on = kind, surface = surface) }
+
+    /** The surface that buttons share here. They have none of their own but on the page. */
+    val bed: Recipe
+        get() = if (on == Kind.Page) skin.recipe(Kind.Float, asks(GroupKind.Toolbar)) else Recipe()
 
     /** What the words of an element in [place] keep to their sides. */
     fun side(place: Context): Dp =
@@ -149,8 +157,14 @@ internal data class Stage(
      */
     @Composable
     fun Modifier.placed(id: Id, stays: Boolean = false): Modifier {
-        DisposableEffect(id) { onDispose { lies -= id } }
-        return onPlaced { lies[id] = it }
+        val own = remember(id) { Ref<LayoutCoordinates>() }
+        // While one of two with this id leaves, the other keeps the place.
+        DisposableEffect(id) { onDispose { lies.remove(id, own.value) } }
+        if (way?.goal?.invoke() == 1f) SideEffect { own.value?.let { lies[id] = it } }
+        return onPlaced {
+            own.value = it
+            lies[id] = it
+        }
             .faded { if (stays || sources[id]?.taken == true) 1f else fades[id]?.value ?: 1f }
     }
 
@@ -164,7 +178,7 @@ internal data class Stage(
         var box = this
         for (id in ids) key(id) { box = box.placed(id) }
         val taking = ids.mapNotNull { sources[it] }
-        if (taking.isEmpty()) return box.surface(recipe, appearance)
+        if (taking.isEmpty()) return box.surface(recipe, this@Stage)
         val picture = rememberGraphicsLayer()
         SideEffect {
             for (source in taking) {
@@ -172,7 +186,7 @@ internal data class Stage(
                 source.recipe = recipe
             }
         }
-        return if (taking.none { it.taken }) box.surface(recipe, appearance)
+        return if (taking.none { it.taken }) box.surface(recipe, this@Stage)
         else box.drawWithContent { picture.record { this@drawWithContent.drawContent() } }
     }
 
@@ -321,9 +335,15 @@ internal fun Modifier.room(
         )
 }
 
-/** The surface of [recipe]: its material, or its flat fill if it has none, or none at all. */
-internal fun Modifier.surface(recipe: Recipe, appearance: Appearance): Modifier =
-    recipe.material?.run { rest(recipe.shape, recipe.fill, appearance) }
-        ?: recipe.fill?.let { clip(recipe.shape).background(it.at(appearance.tone)) }
+/**
+ * The surface of [recipe]: its material, or its flat fill if it has none, or none at all. A
+ * material comes and goes on the way of the [stage], if that has one.
+ */
+internal fun Modifier.surface(recipe: Recipe, stage: Stage): Modifier =
+    recipe.material?.run {
+        if (stage.way == null) rest(recipe.shape, recipe.fill, stage.appearance)
+        else appear(recipe.shape, recipe.fill, stage.appearance, stage.skin.motion, stage.way)
+    }
+        ?: recipe.fill?.let { clip(recipe.shape).background(it.at(stage.appearance.tone)) }
         // A clip is a layer, and in a rectangle a touch keeps inside without one.
         ?: if (recipe.shape == RectangleShape) this else clip(recipe.shape)

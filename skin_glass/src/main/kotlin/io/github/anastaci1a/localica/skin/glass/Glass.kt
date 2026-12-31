@@ -42,8 +42,10 @@ import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Material
+import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Tone
+import io.github.anastaci1a.localica.ui.skin.Way
 import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.pow
@@ -64,7 +66,7 @@ private val solid =
  * comes [from] the box of its button, and is [less] of its size smaller under its submenu. A fill
  * is its tint, and [ground] its color where it is solid. Its edge has the soft corners of iOS,
  * while its shape cuts what lies on it round: Android cuts to a path only with a mask, anew in
- * every frame. A menu may be [flying].
+ * every frame. A menu may be [flying], and a button [forming].
  */
 internal open class Glass(
     private val answer: ((Size) -> Answer)?,
@@ -74,7 +76,12 @@ internal open class Glass(
     private val less: () -> Float = { 0f },
     private val ground: Shade = solid,
     val flying: Ref<Flying>? = null,
+    private val forming: Ref<Forming>? = null,
 ) : Material {
+    /** How far it is there, from 0 to 1. */
+    val formed
+        get() = forming?.value?.by ?: 1f
+
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         if (!appearance.glassy)
             with(plain) {
@@ -85,6 +92,7 @@ internal open class Glass(
             val press = Ref<Press>()
             // Inside the clip, so that it takes no finger beside the glass.
             glass(this@Glass, shape, fill, appearance, press)
+                .then(if (forming == null) Modifier else Modifier.fades { formed })
                 .cut(shape)
                 .then(if (answer == null) Modifier else Finger(press, answer, goal, from, less))
         }
@@ -92,8 +100,29 @@ internal open class Glass(
     override fun touch(appearance: Appearance): Indication = Presses(pressed, appearance.tone)
 }
 
+/** Glass that can form in its place and dissolve there. A solid one fades. */
+internal open class Button(
+    private val answer: ((Size) -> Answer)?,
+    private val pressed: Pressed = glassRow,
+) : Glass(answer, pressed) {
+    override fun Modifier.appear(
+        shape: Shape,
+        fill: Shade?,
+        appearance: Appearance,
+        motion: Motion,
+        way: Way,
+    ): Modifier {
+        val forms = way.forms.takeIf { appearance.glassy }
+        val forming = forms?.let { Ref<Forming>() }
+        return with(Glass(answer, pressed, forming = forming)) {
+            if (forming == null) appear(shape, fill, appearance, motion, way)
+            else then(Appears(forming, way, forms)).rest(shape, fill, appearance)
+        }
+    }
+}
+
 /** The glass of what floats. A solid one has no light, so what lies on it answers more strongly. */
-internal object Floating : Glass(::swells, onGlass) {
+internal object Floating : Button(::swells, onGlass) {
     override fun touch(appearance: Appearance): Indication =
         if (appearance.glassy) super.touch(appearance) else filledButton.touch(appearance)
 }
@@ -130,9 +159,6 @@ private const val LARGEST = 160f
 // and by the blur, in its radii.
 private const val BENDS = 0.2f
 private const val BLURS = 4f
-
-// How many pixels Android adds to every blur.
-private const val ADDS = 0.5f
 
 // The radius of the light around a finger, as a share of the shorter side and at most in dp.
 private const val SPREAD = 0.75f
@@ -181,11 +207,12 @@ private fun Modifier.glass(
                 val moved = finger?.moved(rest.size) ?: Rect.Zero
                 val now =
                     flight?.run { flown(rest.size, moved, source.recipe.material !is Glass) }
-                        ?: rest.frame(moved, fill)
+                        ?: rest.frame(moved, fill?.times(of.formed))
                 pane.fill = now.fill
+                pane.formed = of.formed
                 val seen = pane.run { sees(now, at) }
                 if (seen.isEmpty) return@onDrawWithContent drawContent()
-                shadow(now, appearance.tone.dark)
+                shadow(now, appearance.tone.dark, of.formed)
                 val words: DrawScope.() -> Unit = {
                     placed(now.menu.topLeft, now.grows) { this@onDrawWithContent.drawContent() }
                 }
@@ -230,6 +257,8 @@ internal class Pane(
     var fill: Shade? = null,
     private val appearance: () -> Appearance,
 ) {
+    /** How far the glass is there, above 0 and up to 1. */
+    var formed = 1f
     private val copy = layer()
     private val whole = layer()
 
@@ -255,7 +284,8 @@ internal class Pane(
 
     /**
      * Records it, and gives what draws it, also into another layer. In a flight the [words] and the
-     * button, each cut to its box, lie right below what the glass shows.
+     * button, each cut to its box, lie right below what the glass shows. While it forms, the page
+     * without a blur does.
      */
     fun DrawScope.recorded(
         now: Frame,
@@ -263,18 +293,25 @@ internal class Pane(
         seen: IntRect,
         words: DrawScope.() -> Unit,
     ): DrawScope.() -> Unit {
-        val blur = blur(now.glass)
+        val forms = formed < 1f
+        val blur = blur(now.glass) * formed
         copy.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
         copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
             scale(scale = 0.5f, Offset.Zero) {
                 behind(appearance(), seen.topLeft.toOffset())
             }
         }
-        val rows = if (now.button == null) 1 else 2
-        Programs.glass.setFloatUniform("clear", 0f, 0f, 0f, rows - 1f)
+        val rows = if (now.button == null && !forms) 1 else 2
+        Programs.glass.setFloatUniform("clear", 0f, 0f, 0f, if (now.button == null) 0f else 1f)
         val lies = seen.toRect().translate(-at)
         return shown(now.glass, now.box, lies, rows) {
             scale(scale = 2f, Offset.Zero) { drawLayer(copy) }
+            if (forms)
+                translate(0f, lies.height) {
+                    clipRect(0f, 0f, lies.width, lies.height) {
+                        behind(appearance(), seen.topLeft.toOffset())
+                    }
+                }
             if (now.button != null)
                 translate(-lies.left, lies.height - lies.top) {
                     now.menu.run { clipRect(left, top, right, bottom) { words() } }
@@ -318,9 +355,6 @@ internal class Pane(
         }()
     }
 
-    /** Android's radius, above 0, for a Gaussian that is so [wide], both in pixels. */
-    private fun radius(wide: Float) = (wide - ADDS).coerceAtLeast(minimumValue = 0.01f) / SOFTENS
-
     /** The [program] over a layer that holds [seen], in which the [glass] lies in its [box]. */
     private fun DrawScope.effect(program: RuntimeShader, glass: Rim, box: Rect, seen: Rect) =
         program.run {
@@ -329,7 +363,10 @@ internal class Pane(
             RenderEffect.createRuntimeShaderEffect(this, "blurred").asComposeRenderEffect()
         }
 
-    /** The glass over [content], which fills the first of its [rows] of the size of [seen]. */
+    /**
+     * The glass of a [program] over [content], which fills the first of its [rows] of the size of
+     * [seen].
+     */
     private fun DrawScope.shown(
         glass: Rim,
         box: Rect,
@@ -340,6 +377,8 @@ internal class Pane(
         val tone = appearance().tone
         Programs.glass.colors(fill, tone)
         Programs.glass.setFloatUniform("dark", tone.dark)
+        Programs.glass.setFloatUniform("formed", formed)
+        Programs.glass.setFloatUniform("face", face(formed, tone.dark))
         whole.renderEffect = effect(Programs.glass, glass, box, seen)
         val low = seen.height * rows
         // As large as the picture of it. Where a layer is smaller and asked beyond, Android takes
@@ -381,9 +420,12 @@ internal val overBar = Clear(high = 0.1f, far = -0.25f, words = 0.16f, page = { 
 // How far a corner reaches into the box of its glass, in its radii: 1 - sqrt(0.5), and some room.
 private const val CUTS = 0.32f
 
-/** The shadow of regular glass [now], if it is not quite [dark]. There is none below the glass. */
+/**
+ * The shadow of regular glass [now] that has [formed] so far, if it is not quite [dark]. There is
+ * none below the glass.
+ */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun DrawScope.shadow(now: Frame, dark: Float) {
+private fun DrawScope.shadow(now: Frame, dark: Float, formed: Float) {
     if (dark == 1f) return
     val large = now.glass.grown(density)
     val alpha = lerp(start = 0.2f, stop = 0.36f, large) * lerp(start = 0.5f, stop = 0.25f, large)
@@ -391,7 +433,8 @@ private fun DrawScope.shadow(now: Frame, dark: Float) {
     val corner = maxOf(now.glass.corner, now.glass.lower)
     val edge = (CUTS * corner + REACH * now.glass.melt) * maxOf(x, y) + 1
     val hole = now.menu.deflate(minOf(edge, now.menu.minDimension / 2))
-    shadow(now.glass, now.box, Color.Black, alpha * (1 - dark), hole = hole)
+    val shade = alpha * (1 - dark) * formed * formed
+    shadow(now.glass, now.box, Color.Black, shade, wide = 24 * formed, hole = hole)
 }
 
 /**
@@ -405,7 +448,7 @@ private fun DrawScope.shadow(
     color: Color,
     alpha: Float,
     low: Float = 8f,
-    wide: Float = 24f,
+    wide: Float,
     hole: Rect = Rect(box.center, radius = 0f),
 ) {
     val grows = glass.grows(box)
@@ -703,13 +746,23 @@ private const val PAGE =
  * The glass. In this order: the two bends, the face with its fill, the tint, and the edge light,
  * which reads the color that is ready here. Clear glass has one bend, below which the page may bend
  * first, and its two lights differ. It splits the colors at its edge. It has its words and a shadow
- * over the light. All of this grows with its lift.
+ * over the light. All of this grows with its lift. Glass that forms has its sharp page in the
+ * second row.
  */
 private const val GLASS =
     """
     uniform float dark;
     uniform float4 clear; // how high and how far by now, the lift, and how high the words
     uniform float4 tint;
+    uniform float formed;
+    uniform float3 face;
+
+    // The page through glass that forms: that without a blur goes.
+    float3 through(float2 pixel) {
+        if (formed == 1) return behind(pixel);
+        float2 sharp = clamp(pixel, float2(0.5), seen - 0.5) + float2(0, seen.y);
+        return mix(blurred.eval(sharp).rgb, behind(pixel), formed);
+    }
 
     // The tones of the tint: the brighter the glass is without it, the brighter they are.
     float3 tinted(float3 color) {
@@ -772,12 +825,13 @@ private const val GLASS =
                 color = mix(color, apart, split);
             }
         } else {
+            float2 inner = float2(min(0.25 * least, 20), -min(0.8 * least, 60)) * formed;
+            float2 outer = float2(0.125 * least, 0.2 * least) * formed;
             color = mix(
-                behind(pixel + bend(depth, min(0.25 * least, 20), -min(0.8 * least, 60)) * outward),
-                behind(pixel + bend(depth, 0.125 * least, 0.2 * least) * outward),
-                0.3 * clamp((1 - depth) / one, 0, 1));
-            color = 0.97 * (0.6 * color
-                + mix(0.7 - 0.282 * luma(color), 0.12 - 0.36 * luma(color), dark));
+                through(pixel + bend(depth, inner.x, inner.y) * outward),
+                through(pixel + bend(depth, outer.x, outer.y) * outward),
+                0.3 * formed * clamp((1 - depth) / one, 0, 1));
+            color = face.x * color + face.y - face.z * luma(color);
         }
         color = clamp(color, 0, 1);
         if (tint.a > 0) color = mix(color, clamp(tinted(color), 0, 1), tint.a);
@@ -801,6 +855,7 @@ private const val GLASS =
             }
             light *= clear.z;
         }
+        light *= formed;
         lit = clamp(lit, 0, 1);
         color = mix(color, lit, light);
         if (clear.w > 0) {

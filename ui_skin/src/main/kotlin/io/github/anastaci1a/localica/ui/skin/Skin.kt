@@ -198,8 +198,13 @@ interface Material {
      * the box of the moment, or where the thing rests if it takes its [Source], and calls
      * [Way.onRest] when the thing stands.
      */
-    fun Modifier.appear(shape: Shape, appearance: Appearance, motion: Motion, way: Way): Modifier =
-        grow(shape, motion, way) { rest(it, null, appearance) }
+    fun Modifier.appear(
+        shape: Shape,
+        fill: Shade?,
+        appearance: Appearance,
+        motion: Motion,
+        way: Way,
+    ): Modifier = grow(shape, motion, way) { rest(it, fill, appearance) }
 
     /** Whether what something grows out of is not drawn while that is there. */
     val hidesSource: Boolean
@@ -302,7 +307,7 @@ data class Spacing(
 /**
  * How buttons lie in a header or float over a page: at least [height] high, with [alone] beside an
  * icon that has a surface to itself. Those that share one have [side] beside them and are [gap]
- * apart. The surfaces are [apart] from each other.
+ * apart. The surfaces are [apart] from each other. While pages move, each [forms] so, or fades.
  */
 data class Buttons(
     val height: Dp,
@@ -310,6 +315,7 @@ data class Buttons(
     val side: Dp,
     val gap: Dp,
     val apart: Dp,
+    val forms: Forms? = null,
 )
 
 /**

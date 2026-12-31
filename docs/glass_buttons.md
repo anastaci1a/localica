@@ -30,6 +30,27 @@ Where there are two values, the first is for the header and the second for what 
 | Tint, switched off             | A gray of 0.531 at 0.45 in light, and of 0.556 at 0.35 in dark | 2.12.10                |
 | Words, switched off            | [tertiaryLabel](skin_glass.md#the-colors)                      | Words                  |
 
+## How they come and go
+
+A button in the header forms where it lies and dissolves there, as in iOS. No glass is faded. All its numbers go in a straight line from none to those of glass that stands, and only what lies on it fades.
+
+How far it has formed is p, from 0 to 1. A spring is given by its damping and its response in seconds.
+
+| What                      | At p                                                                      | Model             |
+| ------------------------- | ------------------------------------------------------------------------- | ----------------- |
+| Both bends                | Their height and their way times p, and the share of the outer one too    | 2.6.12            |
+| Blur                      | Its radius times p, mixed over the sharp page by p                        | 2.6.12            |
+| Face, fill                | Three steps, each from doing nothing to its value, worked out as one line | 2.6.12            |
+| Its factor of 0.97        | From 1                                                                    | Our own start     |
+| Tint, edge light          | Their opacity times p                                                     | 2.6.12            |
+| Shadow                    | 48p around, and its opacity times p²                                      | 2.6.12            |
+| Words, icon               | Their opacity is p, then a blur of 10 · (1 − p)                           | 2.6.3, 2.6.4a     |
+| It comes                  | On 1 and 0.416, after 0.04 s                                              | 2.13.14, 2.13.14a |
+| It goes                   | On 1 and 0.416, at once                                                   | 2.13.14, 2.13.14a |
+| It turns round on the way | From its place and speed, without a wait                                  | 2.6.5a            |
+
+While p is not 1, there are two more passes: a layer for what lies on the glass, and the sharp page as a second row below the glass. At 0 nothing is drawn. Glass that stands runs the same program, as a phone needs long to translate a second one.
+
 ## The title
 
 A page has a large title in its own room, which scrolls away with it like a row. Once nothing of that room is left, a small one comes in the bar. The change takes its own time, not the finger's, and turns round from where it is.
@@ -147,6 +168,8 @@ Android takes the surface of the measure away in the background, so each measure
 - The band at the top comes with the first pixel, not once the page has moved by 10 (2.18.13).
 - Where the phone asks for solid surfaces, the band stays soft. In iOS it is then an even surface (2.18.10).
 - The page keeps 20 above a width of 402 also with a safe area at both sides. In iOS it then keeps 16.
+- A button that stays changes its size or place at once. What iOS does is open (G49), but with Prefer Cross-Fade it goes out and comes back (2.13.14b).
+- With solid surfaces, or before Android 13, the surface of a button [fades](ui_skin.md#purpose) instead.
 - The header goes on in lines 12 apart, which is our own choice.
 - What floats above a tab bar has the sides of the bar, as in iOS 26. In iOS 27 it is 28 from the sides.
 - A glass that icons share also answers under one that is switched off. In iOS it does not (2.12.11).

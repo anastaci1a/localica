@@ -75,7 +75,6 @@ private fun Value(choice: Choice, lettering: Lettering, context: Context, stage:
 @Composable
 internal fun Mark(kind: Kind?, context: Context, column: Dp, stage: Stage) {
     val drawn =
-        if (kind == null) Modifier
-        else Modifier.surface(stage.skin.recipe(kind, context), stage.appearance)
+        if (kind == null) Modifier else Modifier.surface(stage.skin.recipe(kind, context), stage)
     Box(Modifier.width(column).requiredSize(stage.skin.spacing.icon).then(drawn))
 }

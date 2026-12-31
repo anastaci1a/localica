@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
@@ -26,8 +27,7 @@ import io.github.anastaci1a.localica.ui.skin.Recipe
 internal fun Leaves(back: String, stage: Stage, onClick: () -> Unit) {
     val skin = stage.skin
     val floats = stage.on == Kind.Page
-    val recipe = if (floats) skin.recipe(Kind.Float, stage.asks(GroupKind.Toolbar)) else Recipe()
-    val floor = stage.on(Kind.Float, recipe.material)
+    val floor = stage.on(Kind.Float, stage.bed.material)
     val place = floor.asks(GroupKind.Toolbar).copy(icon = true)
     val mark = Recipe(null, skin.shapes.leaves, skin.recipe(Kind.Action, place).parts?.title?.color)
     val lies = skin.spacing.header
@@ -35,18 +35,21 @@ internal fun Leaves(back: String, stage: Stage, onClick: () -> Unit) {
         Modifier.padding(start = if (floats) stage.room else 0.dp)
             .heightIn(skin.spacing.touch)
             .wrapContentHeight()
-            .surface(recipe, stage.appearance)
+            .surface(stage.bed, stage)
             .clickable(
                 null,
                 floor.surface.touch(stage.appearance),
                 role = Role.Button,
                 onClick = onClick,
             )
-            .semantics { contentDescription = back }
+            .semantics {
+                contentDescription = back
+                traversalIndex = -1f
+            }
             .height(lies.height)
             .padding(horizontal = lies.alone),
         Alignment.Center,
     ) {
-        Box(Modifier.requiredSize(skin.spacing.icon).surface(mark, stage.appearance))
+        Box(Modifier.requiredSize(skin.spacing.icon).surface(mark, stage))
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -81,11 +82,13 @@ internal fun Whole(
                 Page(shown, list, stage, own, flown, trail::passes) {
                     Large(shown, list, stage, own)
                 }
-                Header(shown, list, stage, leaf.back)
+                Header(shown, list, stage, leaf.back, leaf.slots)
             }
         }
     CompositionLocalProvider(LocalBringIntoViewSpec provides clear(own)) {
-        Layout(things, moves.then(read)) { (page, header, thumb), constraints ->
+        // Inside what moves, so that no slot moves with the page.
+        val still = Modifier.onPlaced { leaf.slots.page = it }
+        Layout(things, moves.then(read).then(still)) { (page, header, thumb), constraints ->
             val above = header.measure(constraints.copy(minHeight = 0))
             top = above.height.toDp()
             val whole = page.measure(constraints)
@@ -151,5 +154,5 @@ private fun Modifier.paper(
         with(stage.bars) {
             recorded(behind).fade(recipe, room::calculateTopPadding, bottom, list)
         }
-    return page.surface(recipe, stage.appearance).fillMaxSize()
+    return page.surface(recipe, stage).fillMaxSize()
 }

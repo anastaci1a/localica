@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.ui.skin
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +49,8 @@ import kotlinx.coroutines.launch
  * is where it should be: 0 at the other place, 1 at its own. It is first shown at its first goal.
  * [pull] is how far a finger has it from there, read every frame. [covered] is how far something
  * that opened from it lies over it, from 0 to 1. [onRest] hears each goal it came to rest at.
- * [source] is the button that it may draw as a part of itself. See docs/ui_skin.md.
+ * [source] is the button that it may draw as a part of itself. What [forms] has no other place, and
+ * the skin may change all of its surface on that spring. See docs/ui_skin.md.
  */
 class Way(
     val other: () -> Rect?,
@@ -58,7 +60,11 @@ class Way(
     val covered: () -> Float = { 0f },
     val onRest: (Float) -> Unit = {},
     val source: Source? = null,
+    val forms: Forms? = null,
 )
+
+/** The [spring] on which a thing forms and dissolves, and its [wait] before it forms, in ms. */
+class Forms(val spring: AnimationSpec<Float>, val wait: Long)
 
 /**
  * The button that a thing opened from. While the skin has it [taken], the renderer draws it only
@@ -171,8 +177,13 @@ private data class Cut(val shape: Shape) : Shape {
     }
 }
 
-private data class Grow(val cut: Cut, val motion: Motion, val way: Way) :
+private class Grow(val cut: Cut, val motion: Motion, val way: Way) :
     ModifierNodeElement<GrowNode>() {
+    // Never equal to another one, whose cut would then be left without its thing.
+    override fun equals(other: Any?) = this === other
+
+    override fun hashCode() = System.identityHashCode(this)
+
     override fun create() = GrowNode(this).also { cut.thing = it }
 
     override fun update(node: GrowNode) {

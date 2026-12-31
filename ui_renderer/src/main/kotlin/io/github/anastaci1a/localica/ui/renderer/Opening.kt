@@ -281,7 +281,7 @@ internal fun Opening(
     val deaf = wanted == null || manner.waits && !stands
     val box =
         with(opened.surface) {
-            lies.rests.appear(lies.shape, over.appearance, skin.motion, way)
+            lies.rests.appear(lies.shape, fill = null, over.appearance, skin.motion, way)
         }
     inside(
         opened,
@@ -334,7 +334,13 @@ private fun Veil(
                         }
                     }
                 val way = Way({ null }, lies.goal)
-                (strong ?: clear).appear(RectangleShape, stage.appearance, stage.skin.motion, way)
+                (strong ?: clear).appear(
+                    RectangleShape,
+                    fill = null,
+                    stage.appearance,
+                    stage.skin.motion,
+                    way,
+                )
             }
     // One box for both, so that the veil turns round where it is.
     Box(

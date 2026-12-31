@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.Ref
@@ -38,6 +39,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,12 +81,19 @@ internal fun large(docked: Rect, grown: Float, top: Float, start: Float, right: 
 
 /**
  * The bar at the top, with the one title of [shown], and before it what leads [back], if anything.
- * The title is laid out docked, on one line. The skin carries it to its large place in the room at
- * the top of the page, and back as [list] is scrolled; the surface of the bar, if it has one, comes
+ * If the bar has no surface to bear them, it has [slots] for its buttons, which [Front] shows. The
+ * title is laid out docked, on one line. The skin carries it to its large place in the room at the
+ * top of the page, and back as [list] is scrolled; the surface of the bar, if it has one, comes
  * with it (P2.2).
  */
 @Composable
-internal fun Header(shown: Screen, list: LazyGridState, stage: Stage, back: String?) {
+internal fun Header(
+    shown: Screen,
+    list: LazyGridState,
+    stage: Stage,
+    back: String?,
+    slots: Slots,
+) {
     val skin = stage.skin
     val grown = skin.text.largeTitle.fontSize.value / skin.text.title.fontSize.value
     val bar = remember { Ref<LayoutCoordinates>() }
@@ -120,7 +129,11 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage, back: Stri
                 .travel(Way({ null }, goal))
         Bar(WindowInsetsSides.Top, GroupKind.Toolbar, stage, surface) { floor ->
             val own = floor.at(stage.bars.header)
-            if (back != null) Leaves(back, own) { stage.onEvent(Dismissed(shown.id)) }
+            val empty = slots.takeIf { floor.on == Kind.Page }
+            if (back != null) {
+                if (empty != null) Slot(empty, key = null, shows = null)
+                else Leaves(back, own) { stage.onEvent(Dismissed(shown.id)) }
+            }
             val place = Modifier.weight(1f)
             val small = title?.invoke(place, true, stage.room, list, goal)
             // As wide as its words, and narrow enough to fit the page when it is large.
@@ -134,7 +147,7 @@ internal fun Header(shown: Screen, list: LazyGridState, stage: Stage, back: Stri
                     .travel(Way(page, goal))
             val cut = if (small == null) TextOverflow.Clip else TextOverflow.Ellipsis
             Heading(shown, text.title, stage.at(stage.bars.title), small ?: docks, cut)
-            for (group in shown.header) Pieces(group, spacing.header, own)
+            for (group in shown.header) Pieces(group, spacing.header, own, Modifier.early(), empty)
         }
     }
 }
@@ -167,7 +180,10 @@ private fun Heading(
 ) =
     BasicText(
         shown.title,
-        modifier.semantics { heading() },
+        modifier.semantics {
+            heading()
+            traversalIndex = -1f
+        },
         style.copy(textMotion = TextMotion.Animated),
         overflow = cut,
         maxLines = 1,
@@ -198,7 +214,7 @@ internal fun Bar(
             Modifier.windowInsetsPadding(insets.union(WindowInsets(bottom = margin)))
                 .padding(horizontal = margin)
                 .wrapContentWidth()
-    val surface = modifier.surface(recipe, stage.appearance)
+    val surface = modifier.surface(recipe, stage)
     val buttons = stage.skin.spacing.header
     val whole = floats.pointerInput(Unit) {}.then(if (holds) surface else Modifier)
     Box(whole, propagateMinConstraints = true) {
@@ -238,7 +254,7 @@ private fun Beside(groups: List<PageGroup>, stage: Stage) {
                 if (group is Toolbar) Pieces(group, buttons, stage)
                 else {
                     // The page gets no touch through it (P6.5).
-                    Column(Modifier.surface(recipe, stage.appearance).pointerInput(Unit) {}) {
+                    Column(Modifier.surface(recipe, stage).pointerInput(Unit) {}) {
                         for (at in group.elements.indices) {
                             ElementView(group, at, inside.asks(GroupKind.List), inside)
                         }
