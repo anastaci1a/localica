@@ -42,14 +42,21 @@ internal class Goal(val touches: MutableInteractionSource = MutableInteractionSo
 
 /**
  * What one finger can choose among in what opened, as the skin says how it [slides], and which of
- * it the finger is on, if any. What it chose stays lit on [scope]. See docs/opening.md.
+ * it the finger is on, if any. What it chose stays lit on [scope], and it can feel a [tick]. See
+ * docs/opening.md.
  */
-internal class Goals(val slides: Slides, private val scope: CoroutineScope) {
+internal class Goals(
+    var slides: Slides,
+    private val scope: CoroutineScope,
+    private val tick: () -> Unit,
+) {
     private val all = mutableSetOf<Goal>()
     lateinit var box: LayoutCoordinates
     private var begun: PointerId? = null
     private var on: Goal? = null
     private var press = PressInteraction.Press(Offset.Zero)
+    private var ticks = false
+    private var ticked = 0L
     private var lit by mutableStateOf<Goal?>(null)
 
     /** Where the one lies that is lit, by a finger or a key. */
@@ -59,11 +66,32 @@ internal class Goals(val slides: Slides, private val scope: CoroutineScope) {
     /** Whether they scroll. */
     var scrolls = false
 
+    /** The finger begins to choose, on [next] or on none. */
+    fun begin(next: Goal?) {
+        over(next)
+        ticks = next != null || slides.first
+    }
+
+    /**
+     * The finger slides to [next], or to none, at [now] in ms. A new one ticks, unless that is too
+     * soon after the last tick. The skin says whether the first one of a choice does.
+     */
+    fun reach(next: Goal?, now: Long) {
+        if (next != null && next != on) {
+            if (ticks && now - ticked >= APART) {
+                ticked = now
+                tick()
+            }
+            ticks = true
+        }
+        over(next)
+    }
+
     /**
      * The finger is on [next], or on none. That is lit before the last one goes out, so what they
      * share never sees none between them.
      */
-    fun over(next: Goal?) {
+    private fun over(next: Goal?) {
         if (next == on) return
         val last = on
         val out = PressInteraction.Cancel(press)
@@ -106,9 +134,13 @@ internal class Goals(val slides: Slides, private val scope: CoroutineScope) {
             onDispose { lose(goal) }
         }
         LaunchedEffect(Unit) {
+            // A second tap can press it before the first lets go.
+            var presses = 0
             goal.touches.interactions.collect {
-                if (it is PressInteraction.Press) lit = goal
-                else if (it is PressInteraction && goal == lit) lit = null
+                if (it is PressInteraction.Press) {
+                    presses++
+                    lit = goal
+                } else if (it is PressInteraction && --presses == 0 && goal == lit) lit = null
             }
         }
         return onPlaced {
@@ -134,7 +166,7 @@ internal class Goals(val slides: Slides, private val scope: CoroutineScope) {
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 delay(slides.rest)
                 from = at
-                over(under(at))
+                begin(under(at))
             }
         try {
             do {
@@ -150,7 +182,8 @@ internal class Goals(val slides: Slides, private val scope: CoroutineScope) {
                         held != null && (at - held).getDistance() >= slides.holds.toPx()
                 if (!taken) {
                     if (held != null) change.consume()
-                    if (from != null || !change.pressed) over(under(at))
+                    if (from != null) reach(under(at), change.uptimeMillis)
+                    else if (!change.pressed) begin(under(at))
                     if (!change.pressed) lift()
                 }
             } while (!taken && change.pressed)
@@ -160,6 +193,9 @@ internal class Goals(val slides: Slides, private val scope: CoroutineScope) {
         }
     }
 }
+
+/** How far apart two ticks are at least, in ms, as in iOS (docs/glass_presses.md). */
+private const val APART = 40
 
 /**
  * Lets a finger choose among the [goals] in this box, if there are any. That ends when the box

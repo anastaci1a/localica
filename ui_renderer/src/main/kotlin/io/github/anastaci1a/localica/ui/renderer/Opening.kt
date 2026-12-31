@@ -44,6 +44,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.view.HapticFeedbackConstantsCompat.SEGMENT_FREQUENT_TICK
+import androidx.core.view.ViewCompat
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
@@ -304,7 +306,13 @@ internal fun Opening(
 @Composable
 private fun Opened.goals(): Goals? {
     val scope = rememberCoroutineScope()
-    return remember(skin, kind) { skin.roams(kind)?.let { Goals(it, scope) } }
+    val view = LocalView.current
+    val slides = skin.roams(kind) ?: return null
+    val goals = remember {
+        Goals(slides, scope) { ViewCompat.performHapticFeedback(view, SEGMENT_FREQUENT_TICK) }
+    }
+    goals.slides = slides
+    return goals
 }
 
 /**

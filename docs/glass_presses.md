@@ -25,6 +25,8 @@ A menu has one gray for all its items. It comes when the finger has rested for 0
 
 A menu that scrolls does so once the finger is 10 from where it rested, and nothing is chosen then (2.19.7).
 
+A finger that slides feels a tick at each new item of a menu and each new pill of a dialog, 0.04 s apart at least. The one it starts on gives none, and the first item of a menu never does (2.19.10).
+
 No finger presses the row of a switch or a slider (2.19.20 to 2.19.22).
 
 A tile cuts the gray with its own corner, glass that of a row at its edge, and a block that of its first and its last row (2.19.3).
@@ -80,4 +82,4 @@ These are simpler than in iOS:
 - An icon among several on one glass dims as words do, not to 0.2 and 0.4 (2.11.19, G35).
 - The gray of a menu is a flat color, not a matrix on what lies below (2.19.12, G8).
 - That is up to 8 of 255 off on gray glass, and colors get no stronger. The matrix would need the glass drawn once more.
-- No press ticks (G93), so none at a new pill of a dialog or a new item of a menu either (2.19.10).
+- A tick is as strong as the phone makes it. In iOS it has a strength of 0.4, which Android cannot set (2.19.10).

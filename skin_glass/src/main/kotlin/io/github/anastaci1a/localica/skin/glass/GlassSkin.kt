@@ -549,7 +549,7 @@ object GlassSkin : Skin by Plain {
 
     override fun roams(kind: Kind) =
         when (kind) {
-            Kind.Dialog -> Slides()
+            Kind.Dialog -> Slides(first = true)
             Kind.Menu -> among
             else -> null
         }

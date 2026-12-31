@@ -12,10 +12,17 @@ import org.junit.Test
 
 class RoamTest {
     private val heard = mutableListOf<String>()
+    private val scope = CoroutineScope(Dispatchers.Unconfined)
 
-    /** Says what [name] is told, with the number of the press it is about. */
+    /** Every order of five of these [events]. */
+    private fun <T> orders(events: List<T>) =
+        (1..5).fold(listOf(emptyList<T>())) { all, _ ->
+            all.flatMap { order -> events.map { order + it } }
+        }
+
+    /** Says what [name] is told. */
     private inner class Touches(val name: String) : MutableInteractionSource {
-        val presses = mutableListOf<Interaction>()
+        lateinit var begun: Interaction
 
         override val interactions = emptyFlow<Interaction>()
 
@@ -26,33 +33,29 @@ class RoamTest {
                 when (interaction) {
                     is PressInteraction.Release -> "lets go" to interaction.press
                     is PressInteraction.Cancel -> "goes out" to interaction.press
-                    else -> "lights" to interaction.also(presses::add)
+                    else -> "lights" to interaction.also { begun = it }
                 }
             // Only the last press of a thing can still end.
-            assertEquals(presses.last(), press)
+            assertEquals(begun, press)
             return heard.add("$name $says")
         }
     }
 
-    /** Every order of five events. A finger is on one goal at most, whatever came before. */
+    /** A finger is on one goal at most, whatever came before. */
     @Test
     fun aFingerLightsWhatItIsOnAndItsLiftDoesThatAlone() {
         val names = listOf("A", "B")
-        val events = listOf<String?>(null, "A", "B", "lose A", "lose B", "lift")
-        val orders =
-            (1..5).fold(listOf(emptyList<String?>())) { all, _ ->
-                all.flatMap { order -> events.map { order + it } }
-            }
-        for (order in orders) {
-            val goals = Goals(Slides(), CoroutineScope(Dispatchers.Unconfined))
+        val events = names + listOf(null, "lose A", "lose B", "lift")
+        for (order in orders(events)) {
+            val goals = Goals(Slides(), scope) {}
             val all = names.associateWith { name ->
                 Goal(Touches(name)).apply { does = { heard += "$name is done" } }
             }
-            fun after(last: String?, event: String?): String? {
-                val lost = event?.substringAfter("lose ", "")
+            order.fold(null as String?) { last, event ->
+                val lost = all[event?.substringAfter("lose ", "")]
                 val on =
-                    if (lost.isNullOrEmpty()) event.takeIf { it in names }
-                    else last.takeIf { it != lost }
+                    if (lost == null) event.takeIf(names::contains)
+                    else last.takeIf { all[it] != lost }
                 val ends = if (event == "lift") listOf("lets go", "is done") else listOf("goes out")
                 val expected =
                     listOfNotNull(on?.let { "$it lights" }) +
@@ -60,13 +63,30 @@ class RoamTest {
                 heard.clear()
                 when {
                     event == "lift" -> goals.lift()
-                    lost.isNullOrEmpty() -> goals.over(all[event])
-                    else -> goals.lose(all.getValue(lost))
+                    lost == null -> goals.reach(all[event], 0)
+                    else -> goals.lose(lost)
                 }
                 assertEquals("$order at $event", expected.takeIf { on != last }.orEmpty(), heard)
-                return on
+                on
             }
-            order.fold(null, ::after)
+        }
+    }
+
+    /** The finger begins on the first of an order, and is on the next one every 20 ms. */
+    @Test
+    fun aNewOneTicksWhereTheFingerDidNotStartAndNotTooSoon() {
+        for (first in listOf(true, false)) for (order in orders(listOf(null, Goal(), Goal()))) {
+            val ticks = mutableListOf<Int>()
+            var at = 0
+            val goals = Goals(Slides(first = first), scope) { ticks += at }
+            goals.begin(order[0])
+            while (++at < 5) goals.reach(order[at], 1000 + at * 20L)
+            val new = (1..4).filter { order[it] !in listOf(null, order[it - 1]) }
+            val due =
+                new.drop(if (first || order[0] != null) 0 else 1).fold(listOf<Int>()) { all, one ->
+                    if (one - 1 in all) all else all + one
+                }
+            assertEquals("$order", due, ticks)
         }
     }
 }

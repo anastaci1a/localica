@@ -220,6 +220,8 @@ A skin can let a finger [slide](ui_skin.md#purpose) among the final actions of a
 
 - The action it is on is pressed, and the lift does that one. Off all of them the lift does nothing.
 - The next action is pressed before the last one is let go.
+- The finger feels a tick at each new one, as far as the phone's setting for touch feedback lets it.
+- The one it starts on never ticks. If it starts on none, the skin says whether the first one does.
 - It is pressed at once, or after the `rest` of the skin, also where the actions scroll. A lift before that does it too.
 - A scroll takes the finger, and then nothing is pressed or done. In a menu the skin can hold a finger that has rested for a way.
 - A menu does the action at once, and that stays pressed as long as the skin says.

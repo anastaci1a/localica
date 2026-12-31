@@ -106,12 +106,15 @@ interface Skin {
 /**
  * How a finger slides among what it can choose. That lights after a [rest]. In what scrolls it then
  * keeps the finger until that has gone as far as this [holds] it. What is chosen [stays] lit after
- * the lift. The [look] is one below all of them, which goes to the one that is lit: its goal.
+ * the lift. The finger feels a tick at each new one, but at the [first] only if that says so, and
+ * never at one it starts on. The [look] is one below all of them, which goes to the one that is
+ * lit: its goal.
  */
 class Slides(
     val rest: Duration = Duration.ZERO,
     val holds: Dp = 0.dp,
     val stays: Duration = Duration.ZERO,
+    val first: Boolean = false,
     val look: Modifier.(goal: () -> Rect?, appearance: Appearance) -> Modifier = { _, _ -> this },
 )
 
