@@ -367,16 +367,26 @@ internal data class Clear(
 internal val overPage = Clear(high = 0.18f, far = -0.5f)
 internal val overBar = Clear(high = 0.1f, far = -0.25f, words = 0.16f, page = { 9 * it })
 
-/** The shadow of regular glass [now], if it is not quite [dark]. */
+// How far a corner reaches into the box of its glass, in its radii: 1 - sqrt(0.5), and some room.
+private const val CUTS = 0.32f
+
+/** The shadow of regular glass [now], if it is not quite [dark]. There is none below the glass. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun DrawScope.shadow(now: Frame, dark: Float) {
     if (dark == 1f) return
     val large = now.glass.grown(density)
     val alpha = lerp(start = 0.2f, stop = 0.36f, large) * lerp(start = 0.5f, stop = 0.25f, large)
-    shadow(now.glass, now.box, Color.Black, alpha * (1 - dark))
+    val (x, y) = now.glass.grows(now.box)
+    val corner = maxOf(now.glass.corner, now.glass.lower)
+    val edge = (CUTS * corner + REACH * now.glass.melt) * maxOf(x, y) + 1
+    val hole = now.menu.deflate(minOf(edge, now.menu.minDimension / 2))
+    shadow(now.glass, now.box, Color.Black, alpha * (1 - dark), hole = hole)
 }
 
-/** The shadow alone, so [low] and up to twice so [wide] around. What casts it lies over it. */
+/**
+ * The shadow alone, so [low] and up to twice so [wide] around, but for a [hole]. What casts it lies
+ * over it.
+ */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun DrawScope.shadow(
     glass: Rim,
@@ -385,6 +395,7 @@ private fun DrawScope.shadow(
     alpha: Float,
     low: Float = 8f,
     wide: Float = 24f,
+    hole: Rect = Rect(box.center, radius = 0f),
 ) {
     val grows = glass.grows(box)
     Programs.shadow.outline(glass, box.center, density, grows)
@@ -394,7 +405,20 @@ private fun DrawScope.shadow(
     val shadow =
         box.translate(0f, low * density * grows.y)
             .inflate(2 * wide * density * maxOf(grows.x, grows.y))
-    drawRect(ShaderBrush(Programs.shadow), shadow.topLeft, shadow.size)
+    val beside = shadow.copy(top = hole.top, bottom = hole.bottom)
+    val brush = ShaderBrush(Programs.shadow)
+    // Android would run the program below a cut out hole too.
+    listOf(
+            shadow.copy(bottom = hole.top),
+            shadow.copy(top = hole.bottom),
+            beside.copy(right = hole.left),
+            beside.copy(left = hole.right),
+        )
+        .forEach {
+            clipRect(it.left, it.top, it.right, it.bottom) {
+                drawRect(brush, shadow.topLeft, shadow.size)
+            }
+        }
 }
 
 /** What lies below the surfaces of the window, seen [from] a place in it. */

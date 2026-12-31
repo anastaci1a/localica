@@ -49,6 +49,7 @@ import kotlin.math.tanh
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 
 // The source of every value here is in docs/skin_glass.md, and of an alert in docs/glass_alert.md.
@@ -375,8 +376,11 @@ internal class Press(
                     }
                     follows.cancel()
                     answer.go(Rect.Zero, answer.free)
-                    coroutineScope.launch { broad.animateTo(0f, leaves) }
-                    spread(light, 0f, scale = 4f).invokeOnCompletion { lights -= light }
+                    val fades = coroutineScope.launch { broad.animateTo(0f, leaves) }
+                    val ends = spread(light, 0f, scale = 4f)
+                    coroutineScope
+                        .launch { joinAll(fades, ends) }
+                        .invokeOnCompletion { lights -= light }
                 }
             }
         )
@@ -392,9 +396,10 @@ internal class Press(
         box.animateTo(edges, spring, pushed(box.velocity, box.targetValue, edges, spring))
     }
 
-    private fun spread(light: Light, strength: Float, scale: Float) = coroutineScope.launch {
-        launch { light.strength.animateTo(strength, leaves) }
-        launch { light.scale.animateTo(scale, leaves) }
+    /** The job is done when the light has its [strength], which is sooner than its [scale]. */
+    private fun spread(light: Light, strength: Float, scale: Float): Job {
+        coroutineScope.launch { light.scale.animateTo(scale, leaves) }
+        return coroutineScope.launch { light.strength.animateTo(strength, leaves) }
     }
 }
 

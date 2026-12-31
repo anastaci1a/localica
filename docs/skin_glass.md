@@ -40,7 +40,7 @@ Its six text styles have the [sizes, line heights and weights of iOS](#the-text-
 
 The renderer records [what lies behind](opening.md#what-lies-behind) each surface. The material draws from that:
 
-1. The shadow, in light only, but for [a lens](glass_controls.md#clear-glass). A small program works it out from the outline and lays it below the glass.
+1. The shadow around the glass, in light only, but for [a lens](glass_controls.md#clear-glass). A small program works it out from the outline.
 2. A blurred copy of the page below the glass and as far around it as that bends and blurs. It has half the size. A [held lens](glass_controls.md#the-way-to-glass) has none.
 3. The glass itself, by one program at full size. It bends the copy, colors it, lays the tint and the edge light on it and cuts the outline.
 
@@ -87,7 +87,7 @@ The glass, its shadow and all that lies on it are drawn larger, around the middl
 
 A menu keeps its top edge in place, or its bottom edge above its button. From side to side it keeps its left edge, its middle or its right edge, whichever is nearest to the button. With the animations of the phone off it stays still.
 
-That program needs the glass and its words in one more layer, as large as the glass. The layer is there only while a light is. A light that still fades when the next one comes costs one more pass. At rest there is neither.
+That program needs the glass and its words in one more layer, as large as the glass. The layer is there only until the light has faded. A light that still fades when the next one comes costs one more pass. At rest there is neither.
 
 L is the longer side of the glass and M the shorter. A spring is given by its damping and its response in seconds.
 
