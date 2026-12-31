@@ -31,11 +31,13 @@ import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
@@ -103,13 +105,13 @@ internal fun Modifier.grow(
 
 /**
  * Draws all of this as one, as strongly as [alpha] says. Unlike the alpha of a layer it does not
- * take from a screen reader what it hides.
+ * take from a screen reader what it hides. What it draws farther around itself than [reach], which
+ * is else its longer side, is cut.
  */
-fun Modifier.faded(alpha: () -> Float): Modifier = drawWithContent {
+fun Modifier.faded(reach: Dp = Dp.Unspecified, alpha: () -> Float): Modifier = drawWithContent {
     val now = alpha().coerceIn(0f, 1f)
     if (now == 1f) return@drawWithContent drawContent()
-    // Bounds as large as the thing would cut off what a surface draws around itself.
-    val around = size.toRect().inflate(size.maxDimension)
+    val around = size.toRect().inflate(if (reach.isSpecified) reach.toPx() else size.maxDimension)
     val paint = Paint().apply { this.alpha = now }
     drawIntoCanvas { it.withSaveLayer(around, paint) { drawContent() } }
 }

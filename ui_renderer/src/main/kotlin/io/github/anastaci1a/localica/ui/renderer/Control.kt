@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.faded
 import io.github.anastaci1a.localica.ui.spec.Changed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
@@ -64,7 +66,8 @@ private fun finger(element: Element, place: Float, stage: Stage): Finger {
                         else Live(element) { it }.now(live) != element.selected
                     }
                 else slider?.setTo(live.getValue(element.id))
-            if (inside != null) event?.let(stage.onEvent)
+            // A slider that is switched off under the finger keeps the value.
+            if (inside != null || slider?.enabled == false) event?.let(stage.onEvent)
         },
     )
 }
@@ -103,10 +106,17 @@ internal fun Control(element: Element, context: Context, stage: Stage) {
             if (context.enabled)
                 sideways(direction, spacing.thumb.width, source, stage.scrolls) { finger }
         }
-    Box(touch, BiasAlignment(2 * place - 1, 0f)) { Parts(place, source, slides, context, stage) }
+    val track = skin.recipe(if (slides) Kind.SliderTrack else Kind.SwitchTrack, context)
+    // No part shows beyond the margin.
+    Box(touch.faded(spacing.edge) { track.opacity }, BiasAlignment(2 * place - 1, 0f)) {
+        Parts(place, source, slides, context, stage)
+    }
 }
 
-/** The track and the thumb, whose material answers to [source]. */
+/**
+ * The track and the thumb, whose material answers to [source]. Their colors travel, but not when
+ * the control is switched on or off.
+ */
 @Composable
 private fun Parts(
     place: Float,
@@ -121,12 +131,19 @@ private fun Parts(
     if (slides) Line(place, context, stage)
     else {
         val track =
-            skin.recipe(Kind.SwitchTrack, context).eased(stage, skin.motion.track(context.selected))
+            key(context.enabled) {
+                skin
+                    .recipe(Kind.SwitchTrack, context)
+                    .eased(stage, skin.motion.track(context.selected))
+            }
         Box(Modifier.requiredSize(spacing.switch).surface(track, stage.appearance))
     }
     Box(
-        Modifier.indication(source, thumb.material?.touch(stage.appearance))
-            .surface(thumb.eased(stage), stage.appearance)
+        Modifier.indication(
+                source,
+                thumb.material?.touch(stage.appearance).takeIf { context.enabled },
+            )
+            .surface(key(context.enabled) { thumb.eased(stage) }, stage.appearance)
             .size(spacing.thumb)
     )
 }

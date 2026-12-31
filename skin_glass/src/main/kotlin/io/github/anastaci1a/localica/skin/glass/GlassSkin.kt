@@ -329,7 +329,7 @@ private object Raised : Material by pill {
         with(pill) { dropShadow(shape, shadow).rest(shape, fill, appearance) }
 }
 
-/** A part of a switch or a slider. One that is switched off is half as strong. */
+/** A part of a switch or a slider. The whole of one that is switched off is half as strong. */
 private fun control(kind: Kind, context: Context): Recipe {
     val recipe = defaultRecipe(Plain, kind, context.copy(enabled = true))
     val accent = recipe.fill ?: return recipe
@@ -342,15 +342,15 @@ private fun control(kind: Kind, context: Context): Recipe {
             context.selected -> accent
             else -> sliderTrack
         }
-    fun Color.half() = copy(alpha = alpha / 2)
     return recipe.copy(
         material =
-            when (kind.takeIf { context.enabled }) {
+            when (kind) {
                 Kind.SwitchThumb -> Pill(ofSwitch, tint)
                 Kind.SliderThumb -> Raised
                 else -> null
             },
-        fill = if (context.enabled) fill else Shade(fill.light.half(), fill.dark.half()),
+        fill = fill,
+        opacity = if (context.enabled) 1f else 0.5f,
     )
 }
 
@@ -577,8 +577,13 @@ object GlassSkin : Skin by Plain {
         }
     }
 
-    private fun grouped(recipe: Recipe, kind: Kind, context: Context) =
-        when (context.container) {
+    private fun grouped(given: Recipe, kind: Kind, context: Context): Recipe {
+        // The words of a control stay as they are when it is switched off.
+        val recipe =
+            if (kind == Kind.Switch || kind == Kind.Slider)
+                defaultRecipe(this, kind, context.copy(enabled = true))
+            else given
+        return when (context.container) {
             GroupKind.TabBar -> tab(recipe, context)
             GroupKind.Section -> section(recipe, kind, context)
             else ->
@@ -588,6 +593,7 @@ object GlassSkin : Skin by Plain {
                     else -> recipe
                 }
         }
+    }
 
     override fun Modifier.passes(shape: Shape, at: () -> Float) = slide(shape, at)
 

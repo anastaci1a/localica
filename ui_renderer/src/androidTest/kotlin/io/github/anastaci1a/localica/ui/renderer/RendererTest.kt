@@ -1534,17 +1534,20 @@ class RendererTest : Shown() {
     }
 
     @Test
-    fun aSliderThatLosesItsFingerReturnsAndReportsNothing() {
-        var enabled by mutableStateOf(true)
-        show { page(slider.copy(enabled = enabled)) }
+    fun aSliderThatLosesItsFingerReturnsAndOneThatIsSwitchedOffKeepsItsValue() {
+        var shown by mutableStateOf(slider)
+        show { page(shown) }
         touch("Slider") {
             land()
             pull(70)
             cancel()
-            land()
-            pull(70)
         }
-        enabled = false
+        assertEquals(emptyList<Event>(), events.toList())
+        touch("Slider") {
+            land()
+            pull(18)
+        }
+        shown = slider.copy(enabled = false)
         compose.onNode(hasText("Slider") and isNotEnabled()).assertExists()
         touch("Slider") {
             up()
@@ -1552,14 +1555,15 @@ class RendererTest : Shown() {
             pull(70)
             up()
         }
-        enabled = true
-        assertEquals(emptyList<Event>(), events.toList())
+        val kept = raised(slider.value)
+        events.clear()
+        shown = slider.copy(value = kept)
         touch("Slider") {
             land()
             pull(18)
             up()
         }
-        raised(slider.value)
+        raised(kept)
     }
 
     @Test
@@ -1711,6 +1715,72 @@ class RendererTest : Shown() {
         for (node in compose.onAllNodes(read, true).fetchSemanticsNodes()) {
             val layout = node.words()
             assertFalse("${layout.layoutInput.text}", layout.didOverflowHeight)
+        }
+    }
+}
+
+class NotAvailableTest : Shown() {
+    /** All of [row] lies halfway between what it [was] and its corner, and its [words] stay. */
+    private fun assertHalfway(row: PixelMap, was: PixelMap, words: (Int, Int) -> Boolean) {
+        val parts = listOf(Color::red, Color::green, Color::blue)
+        for (y in 0 until row.height) for (x in 0 until row.width) {
+            val below = if (words(x, y)) was[x, y] else was[0, 0]
+            val far = parts.maxOf { abs(it(row[x, y]) - (it(was[x, y]) + it(below)) / 2) }
+            // Each blend on the edge of a thumb is rounded.
+            assertTrue("$far at $x, $y", far < 4f / 255)
+        }
+    }
+
+    @Test
+    fun aSwitchThatIsSwitchedOffUnderItsFingerReportsNothing() {
+        var enabled by mutableStateOf(true)
+        show { page(Switch(Id("Switch"), "Switch", false, enabled = enabled)) }
+        touch("Switch") {
+            land()
+            pull(16)
+        }
+        enabled = false
+        compose.onNode(hasText("Switch") and isNotEnabled()).assertExists()
+        touch("Switch") { up() }
+        assertEquals(emptyList<Event>(), events.toList())
+    }
+
+    /** Compose draws what lies in a layer of the canvas as one picture. */
+    @Test
+    @Category(Pixels::class)
+    fun aControlThatIsNotAvailableIsOnePictureAtOnce() {
+        var skin by mutableStateOf<Skin>(PlainSkin)
+        var enabled by mutableStateOf(true)
+        val names = listOf("Slider", "On", "Off")
+        show({ skin }) {
+            val switches = names.drop(1).map { Switch(Id(it), it, it == "On", enabled = enabled) }
+            val line = slider.copy(sort = Sort.Value, enabled = enabled)
+            page(Text(Id("Text"), "Text"), line, *switches.toTypedArray())
+        }
+        fun rows() = names.map { compose.onNodeWithText(it).captureToImage().toPixelMap() }
+        for (own in listOf(PlainSkin, GlassSkin)) for (dark in listOf(false, true)) {
+            skin = own
+            night = dark
+            enabled = true
+            val full = rows()
+            compose.mainClock.autoAdvance = false
+            enabled = false
+            nextFrame()
+            val weak = rows()
+            compose.mainClock.autoAdvance = true
+            compose.waitForIdle()
+            for ((first, last) in weak.zip(rows())) assertArrayEquals(first.buffer, last.buffer)
+            val (line) = weak
+            val across = List(line.height) { line[line.width / 2, it] } - line[0, 0]
+            // Of the 24 of the thumb, the line would take at least 6.
+            val thumb = across.groupingBy { it }.eachCount().values.max()
+            assertTrue("$thumb", thumb > with(compose.density) { 20.dp.toPx() })
+            if (own == PlainSkin) continue
+            for ((row, was) in weak.zip(full)) {
+                assertHalfway(row, was) { x, y ->
+                    x < row.width / 4 && (row !== line || y < row.height / 2)
+                }
+            }
         }
     }
 }

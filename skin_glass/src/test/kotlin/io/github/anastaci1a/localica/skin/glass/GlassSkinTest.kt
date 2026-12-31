@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.sp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Window
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -54,6 +55,21 @@ class GlassSkinTest {
             ),
             shades.map { "%08x %08x".format(it.light.toArgb(), it.dark.toArgb()) },
         )
+    }
+
+    @Test
+    fun `a switch and a slider that are not available are half as strong, and their words as they are`() {
+        val rows = listOf(GroupKind.List, GroupKind.Section).map { Context(it, Kind.Page) }
+        val parts = listOf(Kind.SwitchTrack, Kind.SwitchThumb, Kind.SliderTrack, Kind.SliderThumb)
+        fun Recipe.seen() = copy(material = null) to material?.javaClass
+        for (context in rows + rows.map { it.copy(selected = true) }) {
+            for (kind in parts + Kind.Switch + Kind.Slider) {
+                val full = GlassSkin.recipe(kind, context)
+                val weak = GlassSkin.recipe(kind, context.copy(enabled = false))
+                val opacity = if (kind in parts) 0.5f else 1f
+                assertEquals("$kind", full.copy(opacity = opacity).seen(), weak.seen())
+            }
+        }
     }
 
     @Test

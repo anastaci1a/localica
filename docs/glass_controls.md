@@ -16,16 +16,16 @@ All of this is the same on every surface, also on the glass of a sheet or a dial
 
 Where there are two values, the first is for light and the second for dark. The last column is a row in the [model of the glass](https://github.com/anastaci1a/liquid-glass). A length there is taken as a dp here.
 
-| What                    | Value                                                          | Model                  |
-| ----------------------- | -------------------------------------------------------------- | ---------------------- |
-| Switch                  | 63 wide, 28 high, a capsule                                    | 2.15.1                 |
-| Its track               | [systemGreen](skin_glass.md#the-colors), and off tertiaryLabel | iOS, instead of 2.15.2 |
-| Its thumb               | 37 by 24, 2 from the edge, white at 1 and 0.85                 | 2.15.1, 2.15.3         |
-| Track of a slider       | 6 high, from side to side, black at 0.1 and white at 0.1       | 2.15.4, 2.15.5         |
-| Track of a playback bar | 7 high                                                         | 2.15.8                 |
-| Thumb of a slider       | As large as that of a switch, white in both                    | 2.15.4, 2.15.5         |
-| Its shadow              | Black at 0.14, 1 down, a Gaussian of 5                         | 2.15.5                 |
-| Switched off            | Each color at half its strength, and no shadow                 | 2.15.9                 |
+| What                    | Value                                                                             | Model                  |
+| ----------------------- | --------------------------------------------------------------------------------- | ---------------------- |
+| Switch                  | 63 wide, 28 high, a capsule                                                       | 2.15.1                 |
+| Its track               | [systemGreen](skin_glass.md#the-colors), and off tertiaryLabel                    | iOS, instead of 2.15.2 |
+| Its thumb               | 37 by 24, 2 from the edge, white at 1 and 0.85                                    | 2.15.1, 2.15.3         |
+| Track of a slider       | 6 high, from side to side, black at 0.1 and white at 0.1                          | 2.15.4, 2.15.5         |
+| Track of a playback bar | 7 high                                                                            | 2.15.8                 |
+| Thumb of a slider       | As large as that of a switch, white in both                                       | 2.15.4, 2.15.5         |
+| Its shadow              | Black at 0.14, 1 down, a Gaussian of 5                                            | 2.15.5                 |
+| Switched off            | At once the whole control, with its shadow, as one picture at 0.5. Its words stay | 2.15.9                 |
 
 ### Under a finger
 
@@ -171,7 +171,8 @@ These depart from iOS. The first three hold in every skin, by decision of the ow
 - A finger anywhere on a slider has it, and a switch changes while it slides.
 - A finger chooses the tab nearest to the goal of the lens, not the one below itself.
 - The volume is 6 high like any slider, not 7 (2.15.8).
-- A control that is switched off fades color by color, not as one picture (2.15.9). So the track shows a little through the thumb.
+- A switch that is switched off under a finger does not flip, by our own decision (P6.1). In iOS it flips when the finger lifts.
+- The lens of a control that is switched off under a finger is gone at once. In iOS it lands.
 - A slider has no marks for its steps and no pictures at its ends (2.15.7).
 - A held thumb is under the finger at once, where Apple's switch flips after 25 of travel (2.16.6).
 - Where something can scroll, a thumb becomes glass after 0.1 s or a movement sideways, not after 0.15 s (2.16.1).

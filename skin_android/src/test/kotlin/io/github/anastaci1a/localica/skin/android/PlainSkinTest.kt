@@ -1,5 +1,7 @@
 package io.github.anastaci1a.localica.skin.android
 
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.Flow
 import io.github.anastaci1a.localica.ui.skin.GroupKind
@@ -16,6 +18,8 @@ class PlainSkinTest {
     private val materials = PlainSkin.materials
     private val opens = listOf(Kind.Menu, Kind.Sheet, Kind.Dialog, Kind.Notice)
     private val floats = listOf(Kind.Bar, Kind.Float)
+    private val parts =
+        listOf(Kind.SwitchTrack, Kind.SwitchThumb, Kind.SliderTrack, Kind.SliderThumb)
     private val either = listOf(true, false)
     private val contexts =
         GroupKind.entries.flatMap { container ->
@@ -69,9 +73,10 @@ class PlainSkinTest {
                     assertNotEquals(name, recipe.fill, title)
                 }
                 if (!context.enabled) {
+                    val fill = recipe.fill.takeIf { kind !in parts }
                     assertTrue(
                         name,
-                        off.containsAll(listOf(recipe.fill, title, recipe.parts?.quiet?.color)),
+                        off.containsAll(listOf(fill, title, recipe.parts?.quiet?.color)),
                     )
                 }
                 val onPage = context.on == Kind.Page
@@ -84,6 +89,33 @@ class PlainSkinTest {
                 assertEquals(name, asThePage, recipe.material == materials.content)
             }
         }
+    }
+
+    /** onSurface, or surfaceContainerHighest, at .12 or .38, as Material's own controls have it. */
+    @Test
+    fun aControlThatIsNotAvailableHasTheColorsOfMaterial() {
+        fun fill(kind: Kind, on: Boolean) =
+            PlainSkin.recipe(
+                    kind,
+                    Context(GroupKind.List, Kind.Page, enabled = false, selected = on),
+                )
+                .fill!!
+        val shades = either.flatMap { on -> parts.map { fill(it, on) } }
+        assertEquals(
+            listOf(
+                "1f1d1b20 1fe6e0e9",
+                "fffef7ff ff141218",
+                "4b1d1b20 4be6e0e9",
+                "ffa8a3aa ff646068",
+                "1fe6e0e9 1f36343b",
+                "ffa8a3aa ff646068",
+                "1f1d1b20 1fe6e0e9",
+                "ffa8a3aa ff646068",
+            ),
+            shades.map { "%08x %08x".format(it.light.toArgb(), it.dark.toArgb()) },
+        )
+        val (filled, rest) = either.map { fill(Kind.SliderTrack, it).light }
+        assertEquals(0.38f, filled.compositeOver(rest).alpha, 0.003f)
     }
 
     @Test

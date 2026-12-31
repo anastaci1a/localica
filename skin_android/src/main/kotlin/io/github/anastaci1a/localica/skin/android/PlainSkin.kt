@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.unit.DpSize
@@ -30,16 +32,20 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Colors
+import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Materials
 import io.github.anastaci1a.localica.ui.skin.Menu
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Place
+import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Shapes
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.TextStyles
+import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
@@ -74,6 +80,26 @@ private class Flat(private val own: Shade) : Material {
         ripple(color = onSurface.at(appearance.tone))
 }
 
+// SwitchTokens and SliderTokens: DisabledTrackOpacity, and Disabled...HandleOpacity
+private const val FAINT = 0.12f
+private const val WEAK = 0.38f
+
+private val flat = Flat(onSurface)
+private val faint = shade { it.onSurface.copy(alpha = FAINT) }
+private val faintOff = shade { it.surfaceContainerHighest.copy(alpha = FAINT) }
+private val weakThumb = shade { it.onSurface.copy(alpha = WEAK).compositeOver(it.surface) }
+// It lies on the faint track, and both come to what Material has there alone.
+private val weakFilled = shade { it.onSurface.copy(alpha = (WEAK - FAINT) / (1 - FAINT)) }
+
+/** The track of a switch that is off and not available. */
+private object Outlined : Material by flat {
+    override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
+        with(flat) {
+            // SwitchTokens.TrackOutlineWidth
+            border(2.dp, faint.at(appearance.tone), shape).rest(shape, fill, appearance)
+        }
+}
+
 // Material Icons, Apache License 2.0, each around its center: KeyboardArrowRight, UnfoldMore,
 // Check.
 private const val ARROW = "M-3.41,4.59L1.17,0 -3.41,-4.59 -2,-6l6,6 -6,6z"
@@ -92,8 +118,8 @@ private fun mark(path: String, turned: LayoutDirection? = null) = GenericShape {
 }
 
 /**
- * The plain skin: flat surfaces and Material's own values. It gives the basics and the places, and
- * no recipe.
+ * The plain skin: flat surfaces and Material's own values. It gives the basics, the places and the
+ * recipes of a switch and a slider that are not available.
  */
 object PlainSkin : Skin {
     val page = shade { it.surface }
@@ -128,7 +154,7 @@ object PlainSkin : Skin {
             // PaletteTokens.Error30 in light: Error40 is too weak on the fill of a button.
             destructive = Shade(dark.errorContainer, dark.error),
             // FilledButtonTokens.DisabledLabelTextOpacity
-            disabled = shade { it.onSurface.copy(alpha = 0.38f) },
+            disabled = shade { it.onSurface.copy(alpha = WEAK) },
         )
 
     override val spacing =
@@ -198,6 +224,20 @@ object PlainSkin : Skin {
             },
             tileMode = TileMode.Repeated,
         )
+
+    override fun recipe(kind: Kind, context: Context): Recipe {
+        val recipe = defaultRecipe(this, kind, context)
+        val on = context.selected
+        if (context.enabled || recipe.fill == null) return recipe
+        return when (kind) {
+            Kind.SwitchTrack ->
+                if (on) recipe.copy(fill = faint) else recipe.copy(Outlined, fill = faintOff)
+            Kind.SwitchThumb -> recipe.copy(fill = if (on) page else weakThumb)
+            Kind.SliderTrack -> recipe.copy(fill = if (on) weakFilled else faint)
+            Kind.SliderThumb -> recipe.copy(fill = weakThumb)
+            else -> recipe
+        }
+    }
 
     override val menu = Place.Beside
     override val dialog = Place.Fixed(BiasAlignment(0f, 1f))

@@ -227,9 +227,10 @@ A preview color belongs to the picture and is the same in light and dark. The li
 5. A scroll thumb is selected while held, the title of a submenu and its mark always, and the mark of a choice at the chosen item.
 6. A thing answers a finger with the `touch` of its material, or of what it lies on if it has none. What the surface does is in its `rest`.
 7. What the types forbid, such as a switch in a toolbar, is drawn as its group is.
-8. A rectangle with neither material nor fill is not clipped. There the `touch` keeps inside by itself.
-9. What opens over a sheet is `content` again, so the two differ.
-10. The texts in a sheet, a dialog and a notice are `body` in `text`. Those of a dialog and a notice are centered, and those of a dialog `quiet`.
+8. No recipe here has an `opacity`. A skin that gives a track one has the whole control drawn so, as one picture.
+9. A rectangle with neither material nor fill is not clipped. There the `touch` keeps inside by itself.
+10. What opens over a sheet is `content` again, so the two differ.
+11. The texts in a sheet, a dialog and a notice are `body` in `text`. Those of a dialog and a notice are centered, and those of a dialog `quiet`.
 
 A submenu lies over two surfaces: its menu and what that opened on. Two materials in turn would give it the outer one, so it has `nested`.
 
@@ -314,12 +315,12 @@ val surface =
 | `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, the mark of a submenu or a choice, the line between two rows, the page, what a group lies on, a bar at the top or bottom, a group that floats, or a thing that opens                              |
 | `GroupKind`     | List, section, toolbar or tab bar                                                                                                                                                                                                                                                         |
 | `Context`       | The group a thing is in, or that a bar, a page or what opens holds, what kind of thing it lies `on`, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile or shows an icon alone                                                                            |
-| `Recipe`        | Material, shape, fill and the layout of the parts                                                                                                                                                                                                                                         |
+| `Recipe`        | Material, shape, fill and the layout of the parts, and in that of a track the opacity of the whole control                                                                                                                                                                                |
 | `Layout`        | How the parts are set out, and the lettering of the title and of the rest                                                                                                                                                                                                                 |
 | `Flow`          | Side by side, one below the other, or the icon alone                                                                                                                                                                                                                                      |
 | `Lettering`     | A text style and a color, and the room around the words if it is not the renderer's. An icon takes the color of the title                                                                                                                                                                 |
 | `defaultRecipe` | The recipe that follows from the basics                                                                                                                                                                                                                                                   |
-| `faded`         | Draws a thing as one, as strongly as asked. A screen reader finds it all the same                                                                                                                                                                                                         |
+| `faded`         | Draws a thing as one, as strongly as asked, with what it draws around itself up to a reach. A screen reader finds it all the same                                                                                                                                                         |
 
 ## Dependencies
 

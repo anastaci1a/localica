@@ -70,14 +70,16 @@ data class Context(
  * [fill] is then a flat color in [shape], or that of the line in the edge of a picture. Null
  * [parts] means it has none, as a track or a thumb. Those of what opens are its title and the texts
  * in it, and a menu has neither. Those of a group are its title and its description. A recipe
- * without any of them draws nothing. No field is for one kind alone: a value that only one kind
- * needs has its name in the basics. See docs/ui_skin.md.
+ * without any of them draws nothing. The [opacity] is that of a whole control, which its track
+ * says. No field is for one kind alone: a value that only one kind needs has its name in the
+ * basics. See docs/ui_skin.md.
  */
 data class Recipe(
     val material: Material? = null,
     val shape: Shape = RectangleShape,
     val fill: Shade? = null,
     val parts: Layout? = null,
+    val opacity: Float = 1f,
 )
 
 /** How the parts of an element are set out. An icon takes the color of [title]. */
