@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import androidx.compose.ui.unit.dp
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -52,6 +53,12 @@ class ScrollBarTest {
                 }
             for ((one, next) in tops.zipWithNext()) assertEquals(one, next, 3f)
         }
+    }
+
+    @Test
+    fun aThumbOfOneHeightHasNoRoomBesideItWhileItGrows() {
+        for (step in 0..10_000) assertEquals(0.dp, beside(36.dp, 36.dp, grown = step / 10_000f))
+        assertEquals(listOf(4.dp, 0.dp), listOf(0f, 1f).map { beside(44.dp, 52.dp, it) })
     }
 
     @Test

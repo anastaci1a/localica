@@ -22,6 +22,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.node.Ref
+import androidx.compose.ui.unit.Dp
 import io.github.anastaci1a.localica.ui.skin.Motion
 import kotlin.math.abs
 import kotlinx.coroutines.flow.first
@@ -59,6 +60,9 @@ private fun LazyGridLayoutInfo.leap(step: Float, jump: (Int, Int) -> Unit): Bool
     aim(goal, step)?.let { (index, offset) -> jump(index, offset) }
     return goal !in 0f..1f
 }
+
+/** The room above and below a thumb that has [grown] so far, at most 1, from [rest] to [held]. */
+internal fun beside(rest: Dp, held: Dp, grown: Float): Dp = (held - rest) / 2 * (1 - grown)
 
 /** Where a finger can take a [thumb]: up to [reach] above and below it, in the bar's [room]. */
 internal fun area(thumb: Rect, room: Rect, reach: Float): Rect =

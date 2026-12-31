@@ -271,13 +271,14 @@ private fun ScrollThumb(
         Alignment.Center,
     ) {
         // A spring may go past its goal, but the thumb has no room for more.
-        val size = lerp(spacing.scroll, spacing.scrollHeld, grown.coerceAtMost(1f))
+        val share = grown.coerceAtMost(1f)
+        val (rest, held) = spacing.scroll to spacing.scrollHeld
         val context = stage.asks(GroupKind.List).copy(selected = trail.held)
         val recipe = stage.skin.recipe(Kind.ScrollThumb, context).eased(stage)
         Box(
-            Modifier.padding(vertical = (spacing.scrollHeld.height - size.height) / 2)
+            Modifier.padding(vertical = beside(rest.height, held.height, share))
                 .surface(recipe, stage)
-                .width(size.width)
+                .width(lerp(rest.width, held.width, share))
                 .fillMaxHeight()
         )
     }
