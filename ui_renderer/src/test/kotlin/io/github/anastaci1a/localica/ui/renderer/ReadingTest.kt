@@ -4,16 +4,12 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.os.Bundle
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.skin.glass.GlassSkin
-import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Further
@@ -64,11 +60,11 @@ class ReadingTest : Shown() {
 
     @Test
     fun theHeaderIsReadBeforeThePage() {
-        var skin by mutableStateOf<Skin>(GlassSkin)
+        skin = GlassSkin
         val rows = ElementList(Id("List"), List(100) { Action(Id("$it"), "Row $it") }, "List")
         val buttons =
             listOf("One", "Two").map { Toolbar(Id("in $it"), listOf(Action(Id(it), it)), it) }
-        show({ skin }) {
+        show {
             val further = Screen(Id("Further"), "Further", buttons, listOf(rows))
             Screen(Id("page"), "Page", content = listOf(rows), opens = Further(further))
         }

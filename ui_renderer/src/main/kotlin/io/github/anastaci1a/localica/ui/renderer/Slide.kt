@@ -10,30 +10,38 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Low
 import io.github.anastaci1a.localica.ui.skin.Motion
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sign
 
 /** After this many milliseconds without an event a finger rests, as in Compose. */
@@ -53,6 +61,9 @@ private const val ON = 0.099f
 
 /** A finger this fast, in dp in a second, has thrown a sheet. */
 private const val THROWN = 1000
+
+/** So far a sheet with two stops goes past the higher one, as in iOS. */
+private val PAST = 10.dp
 
 /** How much of its way a thing follows a finger at first, past its place or its end. */
 private const val FOLLOWS = 0.55f
@@ -118,11 +129,12 @@ internal class Slide {
     }
 }
 
-/** Notes where [slide] was until [now]. The place of a lift would count as a stop. */
-private fun VelocityTracker.follow(slide: Slide, now: PointerInputChange) {
-    addPosition(now.previousUptimeMillis, slide.by)
-    if (now.uptimeMillis - now.previousUptimeMillis > RESTS) resetTracking()
-}
+/** Notes what a [finger] did. The lift of another only tells how long it rests or is gone. */
+private fun VelocityTracker.follow(finger: PointerId, event: PointerEvent) =
+    event.changes.filter { it.id == finger || !it.pressed }.forEach { addPointerInputChange(it) }
+
+/** What of this goes the way that a slide has taken. */
+private fun Offset.along(across: Boolean) = if (across) copy(y = 0f) else copy(x = 0f)
 
 /**
  * Moves [slide] with the first finger, from the touch slop on, down or to a side. [onSent] hears
@@ -132,9 +144,10 @@ private fun VelocityTracker.follow(slide: Slide, now: PointerInputChange) {
 internal fun Modifier.slides(slide: Slide, enough: Dp, onSent: () -> Unit): Modifier =
     pointerInput(enough) {
         awaitEachGesture {
-            val finger = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial).id
+            val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
             val from = slide.by
             val tracker = VelocityTracker()
+            tracker.addPointerInputChange(down)
             var way = Offset.Zero
             var start = Offset.Zero
             var across = false
@@ -144,10 +157,10 @@ internal fun Modifier.slides(slide: Slide, enough: Dp, onSent: () -> Unit): Modi
             try {
                 do {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
-                    tracker.follow(slide, event.changes.first())
+                    tracker.follow(down.id, event)
                     // Taken away by the system, which says so with a lift: RendererTest.
                     taken = event.changes.any { it.isConsumed }
-                    way += event.changes.find { it.id == finger }?.positionChange() ?: Offset.Zero
+                    way += event.changes.find { it.id == down.id }?.positionChange() ?: Offset.Zero
                     if (!held) {
                         across = abs(way.x) > abs(way.y)
                         // At the slop itself too, or the list in it would start there first.
@@ -163,11 +176,13 @@ internal fun Modifier.slides(slide: Slide, enough: Dp, onSent: () -> Unit): Modi
                     // is left to the list, or the end of a long one is out of reach.
                     if (held && slide.by != Offset.Zero) event.changes.forEach { it.consume() }
                 } while (event.changes.any { it.pressed })
-                val (x, y) = tracker.calculateVelocity()
-                slide.speed = Offset(x, y)
-                val fast = slide.speed.getDistance() >= viewConfiguration.minimumFlingVelocity
                 // Only the way it goes counts: it may have been caught aside.
-                val gone = if (across) slide.by.copy(y = 0f) else slide.by.copy(x = 0f)
+                val gone = slide.by.along(across)
+                val (x, y) = tracker.calculateVelocity()
+                // It is as fast as the finger, unless it does not follow.
+                val follows = held && gone != Offset.Zero
+                slide.speed = if (follows) Offset(x, y).along(across) else Offset.Zero
+                val fast = slide.speed.getDistance() >= viewConfiguration.minimumFlingVelocity
                 val sent =
                     if (fast) x * gone.x + y * gone.y > 0 else gone.getDistance() >= enough.toPx()
                 if (held && !taken && sent) {
@@ -183,35 +198,85 @@ internal fun Modifier.slides(slide: Slide, enough: Dp, onSent: () -> Unit): Modi
     }
 
 /**
- * Whether a sheet closes that is let go so far [by] its place at a [speed] in a second. It is so
- * [tall]. All is in dp.
+ * Which of its [stops], from the highest down, a sheet goes to that is let go at [by] at a [speed]
+ * in a second. From [thrown] on it is one further on that way, or the last.
  */
-internal fun leaves(by: Float, speed: Float, tall: Float): Boolean =
-    by + ON * speed > tall / 2 || speed >= THROWN
+internal fun goes(by: Float, speed: Float, thrown: Float, stops: List<Float>): Float {
+    val on = stops.filter { (it - by) * speed > 0 }
+    val last = if (speed < 0) stops.first() else stops.last()
+    val open = if (abs(speed) < thrown) stops else on.ifEmpty { listOf(last) }
+    return open.minBy { abs(by + ON * speed - it) }
+}
+
+/** Whether what this shows is higher than [most], or than the room it has. */
+internal fun LazyGridState.exceeds(most: Float): Boolean = layoutInfo.run {
+    val end = visibleItemsInfo.maxOfOrNull { it.offset.y + it.size.height } ?: return false
+    canScrollBackward ||
+        visibleItemsInfo.last().index < totalItemsCount - 1 ||
+        end + afterContentPadding > minOf(viewportEndOffset.toFloat(), most + viewportStartOffset)
+}
 
 /**
- * Moves the [slide] of a sheet, up and down. A finger leads the sheet itself, or a list in it that
- * is at its top. Above its place the sheet gives as [low] says. It [rests] from the start or comes
+ * Moves the [slide] of a sheet, up and down, which lies as [low] says in a window so [wide]. Its
+ * place is the lower stop. If its [list] exceeds that, it grows on its way to a higher one. A
+ * finger leads the sheet itself, or a list that is at its top. It [rests] from the start or comes
  * from below.
  */
 internal class Sliding(
     private val density: Density,
     private val low: Low,
+    private val wide: Dp,
     private val rests: Boolean,
 ) : NestedScrollConnection {
-    private val gives = with(density) { low.gives.toPx() }
+    /** How high it is at the lower stop, at most. */
+    val most = with(density) { low.most.toPx() }
+    private val thrown = THROWN * density.density
+
+    // How far its top is drawn above the bottom of the window there.
+    private val stands = with(density) { (low.most * (1 - low.gap * 2 / wide) + low.gap).toPx() }
     val slide = Slide()
+
+    /** What scrolls in it, once that is there. */
+    var list by mutableStateOf<LazyGridState?>(null)
 
     // How far it is to below the window, and 0 before the sheet is laid out.
     private var way by mutableFloatStateOf(0f)
 
+    // The higher stop, or the lower one, 0, without another. And the one where it goes by itself.
+    private var top by mutableFloatStateOf(0f)
+    private var goal by mutableFloatStateOf(0f)
+    private val gives
+        get() = with(density) { (if (top == 0f) low.gives else PAST).toPx() }
+
+    private fun share(at: Float) = if (top == 0f) 0f else (at / top).coerceIn(0f, 1f)
+
+    /** How much of the way to the higher stop it has grown, or will have once it is let go. */
+    val grown
+        get() = share(if (slide.touched) slide.by.y else goal)
+
+    /** How far it is from the edges of the window. */
+    val gap
+        get() = low.gap * (1 - share(slide.by.y))
+
+    /** Laid out as wide as the window, it is drawn so much smaller that the gaps are free. */
+    val scale
+        get() = 1 - gap * 2 / wide
+
+    /** The room it has in that of the window, so that its top is drawn where the finger has it. */
+    fun room(all: Constraints): Constraints {
+        val at = if (top == 0f) 0f else slide.by.y.coerceIn(top - gives, 0f)
+        val drawn = stands - at - with(density) { gap.toPx() }
+        val high = minOf((drawn / scale).roundToInt(), all.maxHeight)
+        return all.copy(minHeight = if (top == 0f) 0 else high, maxHeight = high)
+    }
+
     /** Where the sheet is. No spring takes it higher than a finger can. */
-    fun at() = slide.by.copy(y = maxOf(slide.by.y, -gives))
+    val at
+        get() = Offset(0f, maxOf(slide.by.y, if (top == 0f) -gives else 0f)) / scale
 
     /** How much of its way it has come. */
-    fun come() = (1 - slide.by.y / way).coerceIn(0f, 1f)
-
-    private var tall = 0
+    val come
+        get() = (1 - slide.by.y / way).coerceIn(0f, 1f)
 
     // How far this finger has moved the list. Without end if it still means the list.
     private var moved = 0f
@@ -221,48 +286,61 @@ internal class Sliding(
     private var now = 0L
     private var last = -AGAIN
 
-    private fun lies(size: IntSize) {
-        tall = size.height
-        val gone = tall + with(density) { low.gap.toPx() }
-        if (way == 0f && !rests) slide.by = Offset(0f, gone)
-        way = gone
-    }
-
     /**
-     * Moves the sheet while no finger does, back to its place or, if it [leaves], below the window,
-     * and then tells [onGone].
+     * Moves the sheet while no finger does, to a stop or, if it [leaves], below the window, and
+     * then tells [onGone].
      */
     @Composable
     fun Goes(leaves: Boolean, motion: Motion, onGone: () -> Unit) {
         val still = slide.touched || way == 0f
-        LaunchedEffect(still, leaves) {
+        val higher by
+            remember(this) {
+                derivedStateOf {
+                    val less = with(density) { minOf(stands - low.tall.toPx(), 0f) }
+                    if (list?.exceeds(most) == true) less else 0f
+                }
+            }
+        LaunchedEffect(still, leaves, higher) {
             if (still) return@LaunchedEffect
-            val fast = abs(slide.speed.y) >= THROWN * density.density
-            slide.goOn(Offset(0f, if (leaves) way else 0f), motion.slide(fast))
+            top = minOf(top, higher)
+            goal = if (leaves) way else goes(goal, speed = 0f, thrown, listOf(higher, 0f))
+            slide.goOn(Offset(0f, goal), motion.slide(abs(slide.speed.y) >= thrown))
+            // Not before, or a sheet whose content got shorter would jump.
+            top = higher
             if (leaves) onGone()
         }
     }
 
-    private val drags = DraggableState(::move)
+    private val drags = DraggableState {
+        // Not through the list, so it means the sheet.
+        moved = 0f
+        move(it)
+    }
 
     private fun move(by: Float) {
         if (!slide.touched) return
         dragged = true
-        val at = slide.by.y
-        val to = by + if (at < 0) led(at, gives) else at
-        slide.by = Offset(0f, if (to < 0) followed(to, gives) else to)
+        val at = slide.by.y - top
+        // A finger on it goes further in its own pixels than in those of the window.
+        val to = by * scale + if (at < 0) led(at, gives) else at
+        slide.by = Offset(0f, top + if (to < 0) followed(to, gives) else to)
     }
+
+    /** Whether the way and the speed of this finger are the list's. */
+    private val lists
+        get() = slide.by.y == top || moved >= 1
 
     private fun leads(source: NestedScrollSource) =
         slide.touched && source == NestedScrollSource.UserInput
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        val at = slide.by.y
-        if (!leads(source) || at == 0f) return Offset.Zero
-        // What is left at its place is the list's.
-        val y = if (at > 0) maxOf(available.y, -at) else available.y
-        move(y)
-        return Offset(0f, y)
+        if (!leads(source) || lists) return Offset.Zero
+        val left = (top - slide.by.y) / scale
+        move(available.y)
+        // What is left at the stop is the list's.
+        val over = left <= 0 && available.y <= left
+        if (over) slide.by = Offset(0f, top)
+        return Offset(0f, if (over) left else available.y)
     }
 
     override fun onPostScroll(
@@ -278,38 +356,59 @@ internal class Sliding(
         return Offset(0f, available.y)
     }
 
-    override suspend fun onPreFling(available: Velocity) =
-        if (slide.by.y == 0f) Velocity.Zero else available
+    override suspend fun onPreFling(available: Velocity) = if (lists) Velocity.Zero else available
+
+    /** Lets it go on from this [speed] of a finger, and says whether that is below the window. */
+    private fun lift(speed: Float): Boolean {
+        // Above its place it is slower than the finger, by the slope of [followed].
+        val left = 1 + minOf(slide.by.y - top, 0f) / gives
+        val share = if (left < 1) FOLLOWS * left * left else 1f
+        slide.speed = Offset(0f, if (lists || !dragged) 0f else speed * share)
+        val stop = goes(slide.by.y, slide.speed.y, thrown, listOf(top, 0f, way))
+        // Until the app takes it away it is on its way to the lower stop.
+        goal = minOf(stop, 0f)
+        return stop == way
+    }
 
     /** The box of the sheet. Where a finger [leads] it, [onSent] hears that it sent it away. */
     fun Modifier.led(leads: Boolean, onSent: () -> Unit): Modifier {
-        val box = onSizeChanged(::lies)
+        val box = onSizeChanged {
+            val gone = minOf(it.height.toFloat(), most) + with(density) { low.gap.toPx() }
+            if (way == 0f && !rests) slide.by = Offset(0f, gone)
+            way = gone
+        }
         if (!leads) return box
         return box.pointerInput(this@Sliding) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
+                while (true) {
                     val tracker = VelocityTracker()
-                    val again = down.uptimeMillis - last < AGAIN && slide.by.y == 0f
-                    moved = if (again) Float.POSITIVE_INFINITY else 0f
-                    dragged = false
-                    slide.hold()
-                    var taken: Boolean
+                    var taken = false
                     try {
-                        do {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val finger = event.changes.first { it.id == down.id }
-                            tracker.follow(slide, finger)
-                            now = finger.uptimeMillis
-                            // By the system, which says so with a lift: RendererTest.
-                            taken = finger.isConsumed
-                        } while (finger.pressed)
+                        awaitPointerEventScope {
+                            val down =
+                                awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
+                            tracker.addPointerInputChange(down)
+                            val again = down.uptimeMillis - last < AGAIN
+                            val means = again || list?.canScrollBackward == true
+                            val still = slide.by.y == 0f || slide.by.y == top
+                            moved = if (means && still) Float.POSITIVE_INFINITY else 0f
+                            dragged = false
+                            slide.hold()
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val finger = event.changes.first { it.id == down.id }
+                                tracker.addPointerInputChange(finger)
+                                now = finger.uptimeMillis
+                                // By the system, which says so with a lift: RendererTest.
+                                taken = finger.isConsumed
+                            } while (finger.pressed)
+                        }
+                        // Only out here Compose has told a drag the last move, which may come
+                        // together with the lift.
+                        val sent = lift(tracker.calculateVelocity().y)
+                        if (dragged && !taken && sent) onSent()
                     } finally {
-                        slide.speed = Offset(0f, tracker.calculateVelocity().y)
                         slide.touched = false
                     }
-                    val (_, by) = slide.by / density
-                    val sent = leaves(by, slide.speed.y / density, tall / density)
-                    if (dragged && !taken && sent) onSent()
                 }
             }
             .nestedScroll(this@Sliding)

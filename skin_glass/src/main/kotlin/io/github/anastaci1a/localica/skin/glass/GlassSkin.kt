@@ -125,16 +125,29 @@ private class Changes(motion: Motion, response: Float) : Motion by motion {
     override val change = swing<IntOffset>(response = response)
 }
 
-/** The [glass] of a sheet. */
-private class Sheet(private val glass: Material) : Material by glass {
+/**
+ * The glass of a sheet with this [face]. It turns into one [color] when it has grown, and is so on
+ * the [ground] where no glass is.
+ */
+private class Sheet(
+    private val face: (Float) -> Tones,
+    private val color: Shade,
+    private val ground: Shade = color,
+) : Material by Glass(face, ::swells) {
     override fun Modifier.appear(
         shape: Shape,
         fill: Shade?,
         appearance: Appearance,
         motion: Motion,
         way: Way,
-    ): Modifier =
-        with(glass) { appear(shape, fill, appearance, Changes(motion, response = 0.344f), way) }
+    ): Modifier {
+        val turns = Turns(color, way.grown)
+        // What is solid has no light and does not swell.
+        val glass = Glass(face, ::swells, takes = turns::clear, ground = ground, turns = turns)
+        return with(glass) {
+            appear(shape, fill, appearance, Changes(motion, response = 0.344f), way)
+        }
+    }
 }
 
 /** How a submenu grows out of its item and goes back, by its [goal]. */
@@ -250,8 +263,8 @@ private fun picture(recipe: Recipe, context: Context) =
 /** All glass of a skin, with one [face]. */
 private class Glasses(face: (Float) -> Tones) {
     val floating = Floating(face)
-    val sheet = Sheet(Glass(face, ::swells))
-    val blocks = Sheet(Glass(face, ::swells, ground = Shade(gray, deep)))
+    val sheet = Sheet(face, Shade(Color.White, deep), ground = solid)
+    val blocks = Sheet(face, Shade(gray, deep))
     val alert = Alert { Glass(face, ::swells, goal = it) }
 
     // In iOS a notice stays as it is.
@@ -583,7 +596,9 @@ private class Glassy(tinted: Boolean) : Skin by Plain {
         PaddingValues(top = if (wide > 402.dp) 15.dp else 11.dp, bottom = 5.dp)
 
     override fun sheet(window: Window): Low {
-        val free = window.size.height - window.top - LOWER - window.bottom
+        val (wide, high) = window.size
+        val whole = high - window.top - LOWER
+        val free = whole - window.bottom
         val half = free * if (free > 568.dp) HALF else MORE
         val upper = CornerSize(38.dp)
         val lower = Below(window)
@@ -592,6 +607,8 @@ private class Glassy(tinted: Boolean) : Skin by Plain {
             gap = 8.dp,
             most = half + window.bottom,
             gives = 100.dp,
+            // In iOS this was read only for a phone that stands.
+            tall = if (wide < minOf(high, spacing.sheet)) whole else 0.dp,
         )
     }
 

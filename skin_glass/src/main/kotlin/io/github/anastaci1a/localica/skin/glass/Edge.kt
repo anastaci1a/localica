@@ -9,6 +9,7 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -60,6 +62,7 @@ import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.Recipe
+import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Tone
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -243,21 +246,37 @@ internal class Ground(private val app: Tone, last: Tone = app) : Tone {
     }
 }
 
-/** Lets what draws glass find the [backing] that lies behind it. */
-internal data class Backs(val backing: Ref<Backing>) : ModifierNodeElement<Backing>() {
-    override fun create() = Backing().also { backing.value = it }
+/** Lets what draws glass find the [backing] that lies behind it, and whether that [turns] solid. */
+internal data class Backs(val backing: Ref<Backing>, val turns: Turns?) :
+    ModifierNodeElement<Backing>() {
+    override fun create() = Backing(turns).also { backing.value = it }
 
     override fun update(node: Backing) {
+        node.turns = turns
         backing.value = node
     }
 }
 
+/** What glass turns into that has [grown] more than half way: one [color]. */
+internal class Turns(val color: Shade, private val grown: () -> Float) {
+    val clear by derivedStateOf { 2 * grown() <= 1 }
+}
+
 /**
  * The glass alone, for the edge of what scrolls on it. Its [layer] is there once an edge has asked,
- * and stays the same when the glass is made anew.
+ * and stays the same when the glass is made anew. It may be one that [turns] solid.
  */
-internal class Backing : Modifier.Node(), TraversableNode {
+internal class Backing(turns: Turns?) : Modifier.Node(), TraversableNode {
     override val traverseKey = Backing
+    var turns by mutableStateOf(turns)
+
+    /** Whether it is glass to what lies on it, which changes before it does. */
+    val clear
+        get() = turns?.clear ?: true
+
+    val turning =
+        Follows(this, Float.VectorConverter, { if (clear) 0f else 1f }) { swing(response = 0.344f) }
+
     var layer: GraphicsLayer? = null
         private set
 
@@ -270,6 +289,14 @@ internal class Backing : Modifier.Node(), TraversableNode {
 
     companion object
 }
+
+/** How far glass has turned into its color. What flies is not found, and never turns. */
+internal val Backing?.turned
+    get() = this?.turning?.value?.coerceIn(0f, 1f) ?: 0f
+
+/** Whether this lies on a sheet that turned solid. */
+internal val DelegatableNode.onSolid
+    get() = (findNearestAncestor(Backing) as Backing?)?.clear == false
 
 /**
  * The edges under which a [page] goes out of sight at its bars, which are as high as [top] and

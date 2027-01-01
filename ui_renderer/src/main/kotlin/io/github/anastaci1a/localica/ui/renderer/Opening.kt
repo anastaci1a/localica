@@ -94,7 +94,8 @@ internal class Held(
  * [goal] says, from the box at its [end] or, without one, from the edge near its [place]. It is
  * [pull]ed from its place, and [box] is laid inside its own. The layer of what dims the page is as
  * strong as [dims] says. The skin is told of its [source], and [onRest] hears that a travel is
- * over. A touch that begins where something else is [below] does what that says.
+ * over. A touch that begins where something else is [below] does what that says. A finger leads one
+ * that is [sliding].
  */
 internal class Lies(
     val shape: Shape,
@@ -108,7 +109,10 @@ internal class Lies(
     val source: Source? = null,
     val below: (Offset) -> (() -> Unit)? = { null },
     val onRest: () -> Unit = {},
-)
+    val sliding: Sliding? = null,
+) {
+    fun grown() = sliding?.grown ?: 0f
+}
 
 /**
  * A screen that is open [on] a thing of that kind, with its look in [skin] and its [manner]. It
@@ -319,6 +323,7 @@ internal fun Opening(
                 if (it == 0f && wanted == null) gone()
             },
             source = lies.source,
+            grown = lies::grown,
         )
     val over = stage.over()
     Veil(opened.title != null, stage, over, lies, dismisses.takeIf { manner.blocks })
@@ -327,16 +332,7 @@ internal fun Opening(
         with(opened.surface) {
             lies.rests.appear(lies.shape, fill = null, over.appearance, stage.skin.motion, way)
         }
-    val own =
-        stage.copy(
-            on = opened.kind,
-            surface = opened.surface,
-            shape = lies.shape,
-            room = opened.room(lies.shape),
-            texts = opened.texts,
-            goals = opened.goals(),
-            closes = wanted == null,
-        )
+    val own = opened.holds(lies, stage, closes = wanted == null)
     val box =
         with(stage) { looks.then(lies.box).placed(opened.box) }
             .dead(deaf, own.yields, lies.below)
@@ -344,6 +340,20 @@ internal fun Opening(
             .read(opened, dismisses.takeUnless { covered })
     inside(opened, own, box)
 }
+
+/** This [stage] for what is in this, which [lies] so and may be one that [closes]. */
+@Composable
+private fun Opened.holds(lies: Lies, stage: Stage, closes: Boolean) =
+    stage.copy(
+        on = kind,
+        surface = surface,
+        shape = lies.shape,
+        room = room(lies.shape),
+        texts = texts,
+        goals = goals(),
+        closes = closes,
+        sliding = lies.sliding,
+    )
 
 /** What a finger can slide among in this, where the skin lets it. */
 @Composable

@@ -36,20 +36,37 @@ The last column is a row in the [model of the glass](https://github.com/anastaci
 
 ## A sheet
 
-W and C are the width and the height of the window. T is the safe area at the top and 10 more, where a sheet of the whole height begins. B is the safe area at the bottom. H is the height of the sheet.
+W and C are the width and the height of the window. T is the safe area at the top and 10 more, where a sheet of the whole height begins. B is the safe area at the bottom.
+
+H is the height of the sheet, and L is how far it has grown: 0 at its first height, 1 at its greatest.
 
 The whole sheet is laid out as wide as the window and drawn smaller by s, with all that lies on it. So every length here is one before s, but for the gap and the way of a finger.
 
 | What                  | Value                                                                                       | Source           |
 | --------------------- | ------------------------------------------------------------------------------------------- | ---------------- |
-| Gap                   | 8 to the sides and the bottom                                                               | 2.17.12          |
-| Scale s               | 1 − 16 / W                                                                                  | 2.17.12          |
-| H at most             | 0.56 (C − T − B) + B, and 0.63 in place of 0.56 where C − T − B is at most 568              | 2.17.15a         |
+| Gap                   | 8 (1 − L) to the sides and the bottom                                                       | 2.17.12          |
+| Scale s               | 1 − 16 (1 − L) / W                                                                          | 2.17.12          |
+| H at first            | At most 0.56 (C − T − B) + B, and 0.63 in place of 0.56 where C − T − B is at most 568      | 2.17.15a         |
+| H when grown          | C − T, if the content does not fit the first one                                            | 2.17.15          |
 | Corners at the top    | 38                                                                                          | Reading          |
 | Corners at the bottom | max(X − 14 u, 20). X is the corner of the screen, and u is 1 − H / (C − T)                  | Reading          |
 | Spring                | 1 and 0.344, also to the size of new content, after a throw 0.8 and 0.344                   | 2.17.16, reading |
-| Gives upward          | At most 100, at first 0.55 of the finger's way                                              | Reading          |
+| Gives upward          | At first 0.55 of the finger's way. At most 100, and 10 above H when grown                   | Reading          |
 | Content below its bar | Weaker by 0.85 and softer, on the [edge of the page](glass_buttons.md#the-edge-of-the-page) | 2.18.2 to 2.18.9 |
+
+### From glass to solid
+
+A sheet that has [grown](opening.md#a-sheet) is no glass any more. It turns once L passes 0.5, under a finger, and from the lift on if it goes there by itself. One that closes turns back from the start of its way (2.17.9, 2.17.11).
+
+| What                        | Value                                                                   | Source          |
+| --------------------------- | ----------------------------------------------------------------------- | --------------- |
+| Its color                   | 255, in dark 28 28 30                                                   | 2.19.18         |
+| With sections               | 242 242 247, in dark 28 28 30                                           | Blocks: 5       |
+| To solid                    | The color comes below the glass, on 1 and 0.344. Then the glass is gone | 2.17.9, 2.17.11 |
+| To glass                    | The glass is there at once, and the color goes on the same spring       | 2.17.11         |
+| Its buttons, rows and light | Change in one frame, at the start                                       | Reading         |
+
+The glass shows the color as it would a page. So at the end it is up to 5 of 255 away from it, in dark 8, and goes in one step.
 
 The content takes the whole of B inside the sheet. A notice has the same edge, at its button.
 
@@ -61,18 +78,18 @@ The content is blurred together with the glass below it, as in iOS, so what is s
 
 A sheet has an X, its title and a check mark at its top, and no button below. It is whole in the first and the last frame, moves with the sheet, and never forms or fades (2.17.16, 2.17.17). Buttons and title are those of the [header](glass_buttons.md). In brackets is what holds in windows wider than 402.
 
-| What                       | Value                                                                                            | Model                      |
-| -------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------- |
-| Buttons                    | Round, 44, from 16 to 60 (20 to 64) below the sheet's upper edge, and 16 (20) from its sides     | 2.12.7, 2.14.9e, 2.17.43   |
-| X                          | At the start, in the color of text, on [flat glass](skin_glass.md#glass-on-glass) without a tint | 2.13.1, 2.13.17, 2.13.19   |
-| Check mark                 | At the end, white, on flat glass of its own in the accent                                        | 2.5.7b, 2.13.7, 2.13.18    |
-| Check mark, switched off   | The gray tint and the color of a [button that is off](glass_buttons.md#the-values)               | 2.12.9 to 2.12.11, 2.13.16 |
-| Title                      | `title`, in the middle of the bar and of the row, never large                                    | 2.14.9a, 2.14.9i           |
-| Title too near to a button | 12 after the X. It is cut, never smaller, and gone below 75                                      | 2.14.9b to g, 2.17.44      |
-| Content                    | Begins at 70 (74), and goes on below the bar when scrolled                                       | 2.17.43                    |
-| Line of the edge           | At 60 (64), so 10 above the lower edge of the bar                                                | 2.18.12, 2.18.13           |
-| The edge comes and goes    | Only while content lies below the bar, in 0.35 s, and in 0.2 s under a finger                    | 2.18.17, 2.18.18           |
-| From right to left         | The bar is mirrored, the signs are not                                                           | 2.13.19                    |
+| What                       | Value                                                                                                                       | Model                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Buttons                    | Round, 44, from 16 to 60 (20 to 64) below the sheet's upper edge, and 16 (20) from its sides                                | 2.12.7, 2.14.9e, 2.17.43   |
+| X                          | At the start, in the color of text, on [flat glass](skin_glass.md#glass-on-glass), on a solid sheet on full, without a tint | 2.13.1, 2.13.17, 2.13.19   |
+| Check mark                 | At the end, white, on such glass of its own in the accent                                                                   | 2.5.7b, 2.13.7, 2.13.18    |
+| Check mark, switched off   | The gray tint and the color of a [button that is off](glass_buttons.md#the-values)                                          | 2.12.9 to 2.12.11, 2.13.16 |
+| Title                      | `title`, in the middle of the bar and of the row, never large                                                               | 2.14.9a, 2.14.9i           |
+| Title too near to a button | 12 after the X. It is cut, never smaller, and gone below 75                                                                 | 2.14.9b to g, 2.17.44      |
+| Content                    | Begins at 70 (74), and goes on below the bar when scrolled                                                                  | 2.17.43                    |
+| Line of the edge           | At 60 (64), so 10 above the lower edge of the bar                                                                           | 2.18.12, 2.18.13           |
+| The edge comes and goes    | Only while content lies below the bar, in 0.35 s, and in 0.2 s under a finger                                               | 2.18.17, 2.18.18           |
+| From right to left         | The bar is mirrored, the signs are not                                                                                      | 2.13.19                    |
 
 The glass of the buttons shows the sheet as it is drawn: its glass, and on it the content with its edge. For this a layer of its own holds the two, without the bar. Android draws it anew only when one of them changes, so never at rest. Glass without a bar has no such layer.
 
@@ -82,6 +99,7 @@ The row is as high as the title with its room, 54. So `signs` leaves 11 (15) abo
 
 These are our own choices, and differ from iOS on purpose:
 
+- A sheet grows if its content does not fit, and no other does. In iOS the app says which heights it has.
 - A dialog answers only once it stands (P6.8), and a tap beside it dismisses it. An alert takes touches while it comes (2.17.4), and none beside it (2.17.39).
 - A title without a message stays bold and at the start. Apple's is regular, and centered on one line (2.14.6a).
 - New content changes the size of an alert on its spring, 1 and 0.275. Apple lays it out anew at once.
@@ -106,7 +124,12 @@ These are not known, and something stands in for them:
 - That SwiftUI puts cancel at the start and tints confirm was read, not run (G113). That an X alone stands at the start too is our own choice.
 - How large a menu is that opens from a sheet. Here it keeps its size, and its button flies as large as it is seen.
 - Whether all of the glass shrinks with a sheet. Here its blur, bend, shadow and edge light do, as what lies on it does (2.17.12).
-- A sheet on a phone on its side or on a tablet (G69). Here it follows the same rules.
+- A sheet on a phone on its side or on a tablet (G69). Here it follows the same rules, and never grows.
+- How a button looks while its sheet turns solid. Here it changes in one frame.
+- Whether a solid sheet has a shadow. Here that goes with the glass.
+- Whether a finger that turned a sheet back to glass lights it. Here only the next one does.
+- How a grown sheet closes by its X. Here it also gets its gaps back and turns to glass on the way.
+- Whether the scroll bar shows while a sheet grows. Here it does for a finger on the content.
 - How far around a button of a sheet a finger finds it. Here the 48 shrink with it, to 46 in a window 402 wide.
 
 These are still missing from a sheet:

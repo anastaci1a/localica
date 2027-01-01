@@ -6,20 +6,20 @@ What a finger does to rows and buttons, as a part of the [glass skin](skin_glass
 
 The material a thing lies on says how it answers. One indication serves them all, and each kind is a set of values for it: a gray below the words, how much is left of the words, and the times.
 
-| Thing                                        | Where                                                      | Answers as                                                                     |
-| -------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| A row, a switch, a pick                      | On the page                                                | A row of a list                                                                |
-| The same                                     | In a sheet, a dialog or a notice, or in a list that floats | A row on glass                                                                 |
-| A tile                                       | On the page, or in a sheet or a dialog                     | A tile                                                                         |
-| A row of a [section](skin_glass.md#sections) | On the page, or in a sheet or a dialog that is solid       | A row of a list                                                                |
-| The same                                     | In a sheet or a dialog of glass                            | A row in a block on glass                                                      |
-| An item                                      | In a menu                                                  | A row of a menu                                                                |
-| The title of a [submenu](opening.md#a-menu)  | In the submenu                                             | The title of a submenu                                                         |
-| A button                                     | On the page                                                | A gray button                                                                  |
-| The primary action                           | On the page                                                | A filled button                                                                |
-| Any button                                   | In a sheet, a dialog or a notice                           | A pill of an alert                                                             |
-| A button with or without words               | On glass that floats                                       | Words on glass                                                                 |
-| A tab                                        | In the tab bar                                             | Nothing, because its [mark](glass_controls.md#the-mark-of-the-tab-bar) answers |
+| Thing                                        | Where                                                      | Answers as                                                                                             |
+| -------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A row, a switch, a pick                      | On the page                                                | A row of a list                                                                                        |
+| The same                                     | In a sheet, a dialog or a notice, or in a list that floats | A row on glass, and in a sheet that [turned solid](glass_alert.md#from-glass-to-solid) a row of a list |
+| A tile                                       | On the page, or in a sheet or a dialog                     | A tile                                                                                                 |
+| A row of a [section](skin_glass.md#sections) | On the page, or in a sheet or a dialog that is solid       | A row of a list                                                                                        |
+| The same                                     | In a sheet or a dialog of glass                            | A row in a block on glass, and in a sheet that turned solid a row of a list                            |
+| An item                                      | In a menu                                                  | A row of a menu                                                                                        |
+| The title of a [submenu](opening.md#a-menu)  | In the submenu                                             | The title of a submenu                                                                                 |
+| A button                                     | On the page                                                | A gray button                                                                                          |
+| The primary action                           | On the page                                                | A filled button                                                                                        |
+| Any button                                   | In a sheet, a dialog or a notice                           | A pill of an alert                                                                                     |
+| A button with or without words               | On glass that floats                                       | Words on glass                                                                                         |
+| A tab                                        | In the tab bar                                             | Nothing, because its [mark](glass_controls.md#the-mark-of-the-tab-bar) answers                         |
 
 Among the final actions of a dialog a finger [slides](opening.md#touches) from pill to pill, also from the words (2.19.8, 2.19.25, 2.19.26). It does so among the items of a menu too.
 

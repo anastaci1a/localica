@@ -78,8 +78,18 @@ private fun Recipe.piece(at: Int, last: Int) =
         else -> copy(shape = RectangleShape)
     }
 
-private fun LazyGridState.fits() =
-    !canScrollForward && !canScrollBackward && layoutInfo.totalItemsCount > 0
+/**
+ * Whether all is seen at once, in a sheet also at its lower stop: one that has grown keeps the
+ * finger it was led by (RendererTest).
+ */
+@Composable
+private fun LazyGridState.fits(sliding: Sliding?): Boolean {
+    val most = sliding?.most ?: Float.POSITIVE_INFINITY
+    return remember(this, most) {
+            derivedStateOf { layoutInfo.totalItemsCount > 0 && !exceeds(most) }
+        }
+        .value
+}
 
 /**
  * The groups in the content of [screen], as rows or as tiles, scrolled as [past] says: the page,
@@ -116,7 +126,7 @@ internal fun Page(
             derivedStateOf { stage.scrolls(list) || list.layoutInfo.totalItemsCount == 0 }
         }
     val pulls = past.moves && stage.on in PULLED
-    val fits by remember(list, pulls) { derivedStateOf { pulls && list.fits() } }
+    val fits = pulls && list.fits(stage.sliding)
     val own =
         remember(stage, arrival, scrolls, pulls) {
             stage.copy(arrival = arrival, scrolls = { pulls || scrolls.value }, goals = null)

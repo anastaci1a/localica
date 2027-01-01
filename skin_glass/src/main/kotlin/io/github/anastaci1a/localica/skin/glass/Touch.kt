@@ -278,6 +278,7 @@ internal data class Finger(
     override fun update(node: Press) {
         node.answer = answer
         node.goal = goal
+        node.takes = takes
         press.value = node
     }
 }
@@ -305,8 +306,9 @@ internal class Press(
     var goal: () -> Float,
     private val from: (() -> Rect?)?,
     private val less: () -> Float,
-    private val takes: () -> Boolean,
+    takes: () -> Boolean,
 ) : Surface() {
+    var takes by mutableStateOf(takes)
     val box = Animatable(Rect.Zero, Rect.VectorConverter)
     val broad = Animatable(0f)
     val lights = mutableStateListOf<Light>()
@@ -315,7 +317,12 @@ internal class Press(
 
     override fun onAttach() {
         coroutineScope.launch {
-            snapshotFlow(takes).collect { if (it) delegate(finger) else undelegate(finger) }
+            snapshotFlow { takes() }
+                .collect {
+                    if (it) delegate(finger)
+                    // Without this node what lies in a sheet would lose the finger that moves it.
+                    else if (from == null) finger.resetPointerInputHandler() else undelegate(finger)
+                }
         }
         coroutineScope.launch {
             snapshotFlow { goal() }.first { it == 1f }
@@ -352,6 +359,7 @@ internal class Press(
             SuspendingPointerInputModifierNode {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
+                    if (!takes()) return@awaitEachGesture
                     val size = size.toSize()
                     val answer = answer(size / density)
                     val light = Light(down.position)

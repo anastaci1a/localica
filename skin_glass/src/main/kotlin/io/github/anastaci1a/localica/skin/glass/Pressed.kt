@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
  * from the edges and with this [corner], and leaves the share [light] or [dark] of the words. That
  * [comes], and [goes] when the finger lifts or [ends] when it slides off or scrolls. A lift cuts
  * the first way short and goes on from what is seen then, or if each way starts [anew] from its
- * very beginning.
+ * very beginning. On a sheet that turned [solid] it is another.
  */
 internal data class Pressed(
     val comes: AnimationSpec<Float> = snap(),
@@ -68,6 +68,7 @@ internal data class Pressed(
     val blend: BlendMode = BlendMode.SrcOver,
     val inset: Dp = 0.dp,
     val corner: Dp = 0.dp,
+    val solid: Pressed? = null,
 )
 
 private val soft = tween<Float>(durationMillis = 250, easing = Ease)
@@ -87,6 +88,7 @@ internal val glassRow =
         goes = swing(response = 0.3f),
         ends = snap(),
         gray = Shade(Color.Black.copy(alpha = 0.12f), Color.White.copy(alpha = 0.11f)),
+        solid = row,
     )
 // Over the fill of a block it comes to that of [glassRow] alone.
 internal val blockRow =
@@ -227,15 +229,16 @@ internal data class Presses(private val pressed: Pressed, private val tone: Tone
 /** Comes and goes with each press of [source] as [pressed] says. */
 internal suspend fun Animatable<Float, AnimationVector1D>.follow(
     source: InteractionSource,
-    pressed: Pressed,
+    pressed: () -> Pressed,
 ) = coroutineScope {
-    // It starts before the next press is read, which then ends it and not the other way round.
-    fun go(goal: Float, spec: AnimationSpec<Float>) =
-        launch(start = CoroutineStart.UNDISPATCHED) {
-            if (pressed.anew) snapTo(1 - goal)
-            animateTo(goal, spec)
-        }
     source.interactions.collect {
+        val pressed = pressed()
+        // It starts before the next press is read, which then ends it and not the other way round.
+        fun go(goal: Float, spec: AnimationSpec<Float>) =
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                if (pressed.anew) snapTo(1 - goal)
+                animateTo(goal, spec)
+            }
         when (it) {
             // What comes at once is still seen if a quick tap lets go at once.
             is PressInteraction.Press ->
@@ -248,14 +251,17 @@ internal suspend fun Animatable<Float, AnimationVector1D>.follow(
 
 internal class PressNode(
     private val source: InteractionSource,
-    private val pressed: Pressed,
+    private val on: Pressed,
     private val tone: Tone,
 ) : Modifier.Node(), DrawModifierNode {
+    private val pressed
+        get() = on.solid?.takeIf { onSolid } ?: on
+
     private val press = Animatable(0f)
     private val others = mutableStateListOf<Interaction>()
 
     override fun onAttach() {
-        coroutineScope.launch { press.follow(source, pressed) }
+        coroutineScope.launch { press.follow(source, ::pressed) }
         coroutineScope.launch {
             source.interactions.collect {
                 when (it) {

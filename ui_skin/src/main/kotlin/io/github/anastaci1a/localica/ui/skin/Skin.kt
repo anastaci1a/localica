@@ -201,14 +201,16 @@ private fun DrawScope.weaker(high: Dp) {
 data class Window(val size: DpSize, val top: Dp, val bottom: Dp, val corner: Dp)
 
 /**
- * How a sheet lies: in this [shape], with a [gap] to the edges of the window, and [most] high. It
- * [gives] ever less to a finger that pulls it up, and never more than that.
+ * How a sheet lies: in this [shape], with a [gap] to the edges of the window, and [most] high. If
+ * its content needs more, a finger that pulls it up makes it at last so [tall] and as wide as the
+ * window, if that is higher. Else it [gives] ever less to that finger, and never more than that.
  */
 class Low(
     val shape: Shape,
     val gap: Dp = 0.dp,
     val most: Dp = Dp.Infinity,
     val gives: Dp = 0.dp,
+    val tall: Dp = 0.dp,
 )
 
 /**

@@ -116,7 +116,7 @@ class GlassSkinTest {
             val low = GlassSkin.sheet(Window(DpSize(wide.dp, high.dp), top.dp, 34.dp, corner.dp))
             // What is read is drawn smaller than it is laid out.
             val scale = 1 - 16f / wide
-            return listOf(low.most.value) +
+            return listOf(low.most.value, low.tall.value) +
                 sheets.map {
                     val size = Size(wide.toFloat(), it.toFloat())
                     (low.shape as RoundedCornerShape).run {
@@ -127,14 +127,18 @@ class GlassSkinTest {
         }
         val rows =
             listOf(
-                seen(393, 852, 59, 55, 453, 300, 100) to listOf(453f, 47.1f, 44.5f, 41.1f),
-                seen(402, 874, 62, 62, 464, 300, 100) to listOf(464f, 53.9f, 51.1f, 47.8f),
+                seen(393, 852, 59, 55, 453, 300, 100) to listOf(453f, 783f, 47.1f, 44.5f, 41.1f),
+                seen(402, 874, 62, 62, 464, 300, 100) to listOf(464f, 802f, 53.9f, 51.1f, 47.8f),
             )
         for ((seen, model) in rows) assertArrayEquals(
             model.toFloatArray(),
             seen.toFloatArray(),
             0.6f,
         )
+        for ((wide, high) in listOf(874 to 402, 820 to 1180)) {
+            val window = Window(DpSize(wide.dp, high.dp), 24.dp, 20.dp, 0.dp)
+            assertEquals(0.dp, GlassSkin.sheet(window).tall)
+        }
     }
 
     @Test

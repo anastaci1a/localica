@@ -113,6 +113,8 @@ internal data class Stage(
     /** What a finger can slide among in what opened. A page has none. */
     val goals: Goals? = null,
     val closes: Boolean = false,
+    /** What moves the sheet that this is in. */
+    val sliding: Sliding? = null,
 ) {
     /** A menu that closes leaves every touch to what lies below (P6.3). */
     val yields = closes && on == Kind.Menu

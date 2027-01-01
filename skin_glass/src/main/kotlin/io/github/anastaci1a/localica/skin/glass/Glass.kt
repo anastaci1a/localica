@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
@@ -33,6 +35,8 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.node.findNearestAncestor
 import androidx.compose.ui.unit.Density
@@ -57,7 +61,7 @@ import kotlin.math.pow
 // The source of every value here is in docs/skin_glass.md, and of a lens in docs/glass_controls.md.
 
 private val plain = PlainSkin.materials.floating
-private val solid =
+internal val solid =
     Shade(
         Color(red = 0.98f, green = 0.98f, blue = 0.98f),
         Color(red = 0.08f, green = 0.08f, blue = 0.08f),
@@ -71,7 +75,8 @@ private val solid =
  * [from] the box of its button, is [less] of its size smaller under its submenu, and [takes] a
  * finger or, while it closes, none. A fill is its tint, and [ground] its color where it is solid.
  * Its edge has the soft corners of iOS, while its shape cuts what lies on it round: Android cuts to
- * a path only with a mask, anew in every frame. A menu may be [flying], and a button [forming].
+ * a path only with a mask, anew in every frame. A menu may be [flying], and a button [forming]. A
+ * sheet [turns] solid.
  */
 internal open class Glass(
     val face: (Float) -> Tones,
@@ -84,7 +89,16 @@ internal open class Glass(
     private val ground: Shade = solid,
     val flying: Ref<Flying>? = null,
     private val forming: Ref<Forming>? = null,
+    val turns: Turns? = null,
 ) : Material {
+    fun faced(flat: Boolean) = if (flat) ::flatFace else face
+
+    /** What draws the color of a sheet that has [turned] so far into it, in its [outline]. */
+    fun solid(now: Frame, outline: Outline, tone: Tone, turned: Float): DrawScope.() -> Unit = {
+        val color = turns?.color?.at(tone) ?: Color.Transparent
+        placed(now.box.topLeft, now.grows) { drawOutline(outline, color, alpha = turned) }
+    }
+
     /** How far it is there, from 0 to 1 and a little beyond. */
     val formed
         get() = forming?.value?.by ?: 1f
@@ -149,10 +163,28 @@ internal object Sunken : Material {
     private val shade = Shade(Color.Black.copy(alpha = 0.06f), Color.White.copy(alpha = 0.06f))
 
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
-        with(plain) { rest(shape, if (appearance.glassy) shade else fill, appearance) }
+        if (appearance.glassy) clip(shape).then(Sinks(shade, fill ?: shade, appearance.tone))
+        else with(plain) { rest(shape, fill, appearance) }
 
     override fun touch(appearance: Appearance): Indication =
         Presses(if (appearance.glassy) blockRow else row, appearance.tone)
+}
+
+/** Fills this with a [shade] on glass, and with a [fill] on a sheet that turned solid. */
+private data class Sinks(val shade: Shade, val fill: Shade, val tone: Tone) :
+    ModifierNodeElement<SinksNode>() {
+    override fun create() = SinksNode(this)
+
+    override fun update(node: SinksNode) {
+        node.now = this
+    }
+}
+
+private class SinksNode(var now: Sinks) : Modifier.Node(), DrawModifierNode {
+    override fun ContentDrawScope.draw() {
+        drawRect((if (onSolid) now.fill else now.shade).at(now.tone))
+        drawContent()
+    }
 }
 
 /** What a tab lies on. It is no glass and does not dim, because the [Mark] answers the finger. */
@@ -191,7 +223,8 @@ private const val WIDEST = 80f
  * The glass and what lies on it are drawn as large as the [press] has made them. Only while that
  * has lights, both go into one more layer, which a second program lights. Its marks lie above them.
  * What lies on glass that is flying goes under the glass program, which cuts it to the outline. So
- * only glass that never flies is the [Backing] of what lies on it, and that is flat if it is glass.
+ * only glass that never flies is the [Backing] of what lies on it, and that is flat while it is
+ * glass. The color of a sheet that turns solid lies below its glass, and at last alone.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun Modifier.glass(
@@ -206,7 +239,7 @@ private fun Modifier.glass(
     val part = Ref<Part>()
     return onGloballyPositioned { place = it.positionInRoot() to it.scale }
         .drawWithCache {
-            val flat = backing.value?.findNearestAncestor() != null
+            val flat = backing.value?.findNearestAncestor()?.clear == true
             val pane =
                 Pane(of.faced(flat), this::obtainGraphicsLayer, melts = of.flies) { appearance }
             val lit = obtainGraphicsLayer()
@@ -230,21 +263,21 @@ private fun Modifier.glass(
                 val words: DrawScope.() -> Unit = {
                     placed(now.menu.topLeft, now.grows) { this@onDrawWithContent.drawContent() }
                 }
-                val alone = pane.run { recorded(now, seen, part.value!!, words) }
-                shadow(now, appearance.tone.dark, of.formed, pane.melted)
+                val turned = backing.value.turned
+                var alone = of.solid(now, outline, appearance.tone, turned)
+                if (turned < 1f) {
+                    pane.below = turned to alone
+                    alone = pane.run { recorded(now, seen, part.value!!, words) }
+                    shadow(now, appearance.tone.dark, of.formed, pane.melted)
+                }
                 backing.value?.layer?.record { back(now.menu.topLeft, now.grows, alone) }
                 val all: DrawScope.() -> Unit = {
                     alone()
                     if (now.both == null) words()
                 }
-                var drawn = all
-                if (finger != null && finger.lights.isNotEmpty()) {
-                    val cut = now.box.inflate(1f).roundToIntRect()
-                    val corner = cut.topLeft.toOffset()
-                    lit.renderEffect = finger.lit(rest, now, corner, appearance.tone, density)
-                    lit.record(cut.size) { translate(-corner.x, -corner.y) { all() } }
-                    drawn = { translate(corner.x, corner.y) { drawLayer(lit) } }
-                }
+                val drawn =
+                    if (finger?.lights.isNullOrEmpty()) all
+                    else lit(lit, now, all) { finger.lit(rest, now, it, appearance.tone, density) }
                 drawn()
                 val below: DrawScope.() -> Unit = {
                     back(now.menu.topLeft, now.grows) {
@@ -258,11 +291,23 @@ private fun Modifier.glass(
                 }
             }
         }
-        .then(if (of.flying == null) Backs(backing) else Modifier)
+        .then(if (of.flying == null) Backs(backing, of.turns) else Modifier)
         .then(Shares(part))
 }
 
-private fun Glass.faced(flat: Boolean) = if (flat) ::flatFace else face
+/** Records [all] in a [layer] with an [effect], which hears its corner, and says what draws it. */
+private fun DrawScope.lit(
+    layer: GraphicsLayer,
+    now: Frame,
+    all: DrawScope.() -> Unit,
+    effect: (Offset) -> RenderEffect,
+): DrawScope.() -> Unit {
+    val cut = now.box.inflate(1f).roundToIntRect()
+    val corner = cut.topLeft.toOffset()
+    layer.renderEffect = effect(corner).asComposeRenderEffect()
+    layer.record(cut.size) { translate(-corner.x, -corner.y) { all() } }
+    return { translate(corner.x, corner.y) { drawLayer(layer) } }
+}
 
 private fun RoundRect.rim(density: Float, flat: Boolean): Rim {
     val traits = if (flat) FlatTraits(minDimension / density) else null
@@ -290,6 +335,9 @@ internal class Pane(
     /** Where it lies in the window, and how large it is drawn there, as a share of its own size. */
     var place = Offset.Zero to 1f
 
+    /** How strong a color is between the page and large glass, and what draws it. */
+    var below: Pair<Float, DrawScope.() -> Unit> = 0f to {}
+
     /** The outline of what was recorded, if two pieces melt in it. */
     var melted: Melted? = null
         private set
@@ -299,8 +347,8 @@ internal class Pane(
     private val whole = layer()
     private val pair = if (melts) layer() else null
 
-    // What the copy shows of the page, and its blur.
-    private var copied: Pair<IntRect, Float>? = null
+    // What the copy shows of the page, its blur, and how much of a color lies on the page.
+    private var copied: Triple<IntRect, Float, Float>? = null
 
     /**
      * Android's radius for the blur of [glass], in pixels of the copy. The fit is for the smallest
@@ -386,11 +434,18 @@ internal class Pane(
 
     /** What draws the [seen] part of the page for glass that shares no copy. */
     private fun DrawScope.blurred(seen: IntRect, blur: Float): DrawScope.() -> Unit {
-        if (copied != seen to blur) {
-            copied = seen to blur
+        val (share, color) = below
+        val shows = Triple(seen, blur, share)
+        if (copied != shows) {
+            copied = shows
             copy.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
             copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
-                scale(scale = 0.5f, Offset.Zero) { behind(appearance(), seen.topLeft.toOffset()) }
+                scale(scale = 0.5f, Offset.Zero) {
+                    val from = seen.topLeft.toOffset()
+                    behind(appearance(), from)
+                    val (at, scale) = place
+                    if (share > 0f) placed(at - from, Offset(scale, scale), color)
+                }
             }
         }
         return { drawLayer(copy) }
@@ -620,7 +675,6 @@ private fun Press.lit(rest: Rim, now: Frame, corner: Offset, tone: Tone, density
             }
         }
         .reduce { below, above -> RenderEffect.createChainEffect(above, below) }
-        .asComposeRenderEffect()
 
 /** Every surface sets the values of its own before it draws, and Android then copies them. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
@@ -22,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -37,13 +37,13 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -92,8 +92,8 @@ private fun LazyGridState.left(): Int = layoutInfo.run {
 }
 
 /**
- * A sheet lies at the bottom of the window. A finger can dismiss it, and without that it leaves and
- * is gone.
+ * A sheet lies at the bottom of the window. A finger can make it grow there and dismiss it, and
+ * without that it leaves and is gone.
  */
 internal val sheets =
     Manner(titled = true) { opened, held ->
@@ -101,21 +101,18 @@ internal val sheets =
         val density = LocalDensity.current
         val safe = WindowInsets.safeDrawing
         val room = safe.asPaddingValues()
-        val window = LocalWindowInfo.current.containerDpSize
-        val low =
-            skin.sheet(
-                Window(
-                    window,
-                    room.calculateTopPadding(),
-                    room.calculateBottomPadding(),
-                    corner,
-                )
+        val window =
+            Window(
+                LocalWindowInfo.current.containerDpSize,
+                room.calculateTopPadding(),
+                room.calculateBottomPadding(),
+                corner,
             )
-        // Laid out as wide as the window, and drawn so much smaller that the gaps are free.
-        val scale = 1 - low.gap * 2 / window.width
-        // A finger on it goes further in its own pixels than in those of the window.
-        val own = Density(density.density / scale)
-        val sliding = remember(own, skin) { Sliding(own, low, rests = held.goal() == 1f) }
+        val low = skin.sheet(window)
+        val sliding =
+            remember(density, skin, window) {
+                Sliding(density, low, window.size.width, rests = held.goal() == 1f)
+            }
         sliding.Goes(leaves = held.dismiss == null, skin.motion, held.gone)
         Lies(
             low.shape,
@@ -125,11 +122,14 @@ internal val sheets =
                 )
                 .wrapContentSize(Alignment.BottomCenter)
                 .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationY = size.height * (1 - scale) / 2 - low.gap.toPx()
+                    scaleX = sliding.scale
+                    scaleY = scaleX
+                    translationY = size.height * (1 - scaleX) / 2 - sliding.gap.toPx()
                 }
-                .heightIn(max = low.most)
+                .layout { sheet, all ->
+                    val it = sheet.measure(sliding.room(all))
+                    layout(it.width, it.height) { it.place(0, 0) }
+                }
                 .widthIn(max = skin.spacing.sheet),
             // It stands at its place from the start, and its slide alone moves it.
             goal = { 1f },
@@ -137,6 +137,7 @@ internal val sheets =
             box =
                 with(sliding) { Modifier.led(held.dismiss != null) { held.dismiss?.invoke(null) } },
             dims = sliding::come,
+            sliding = sliding,
         )
     }
 
@@ -184,6 +185,7 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
     val trail = remember(screen.id.value) { Trail() }
     val list = key(screen.id.value) { rememberLazyGridState(prefetchStrategy = trail) }
     val past = list.past(skin.motion)
+    SideEffect { stage.sliding?.list = list }
     // The room that the title and the final actions take from what goes on below them.
     var top by remember { mutableStateOf(0.dp) }
     var bottom by remember { mutableStateOf(0.dp) }
@@ -281,7 +283,7 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
             bottom = below.height.toDp()
         }
         val whole = page.measure(if (cuts) free.offset(vertical = -ends) else free)
-        val tall = if (cuts) whole.height + ends else whole.height
+        val tall = maxOf(if (cuts) whole.height + ends else whole.height, constraints.minHeight)
         val bar =
             bar(thumb, stage.shape, IntSize(constraints.maxWidth, tall), above.height, below.height)
         layout(constraints.maxWidth, tall) {

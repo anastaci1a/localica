@@ -66,7 +66,6 @@ private open class Lit(private val brush: Brush = SolidColor(Red)) : Hearing() {
 class PicturesTest : Shown() {
     /** What each row asked for last. */
     private val files = mutableMapOf<String, CompletableDeferred<ImageBitmap?>>()
-    private var skin by mutableStateOf<Skin>(PlainSkin)
     private var page by mutableStateOf("list")
     private var view by mutableStateOf("rows")
     private var previews by mutableStateOf(emptyList<Int>())
@@ -79,7 +78,7 @@ class PicturesTest : Shown() {
 
     @Before
     fun showRows() {
-        show({ skin }) {
+        show {
             val rows =
                 List(200) { Action(Id("$it"), "Row $it", Picture("$it", previews.getOrNull(it))) }
             val list = Screen(Id(page), "List", content = listOf(ElementList(Id(view), rows)))

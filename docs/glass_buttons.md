@@ -6,7 +6,7 @@ How the title and the buttons of the header are put together, and the buttons th
 
 Icons next to each other share one [glass](skin_glass.md#how-glass-is-drawn). Words have a glass of their own, and so has the primary action. That one alone has a tint: tones of the accent that follow the brightness of the glass without it.
 
-A button with a glass of its own keeps it while it is switched off, but does not answer a finger (2.12.11). On a sheet of glass it is [flat](skin_glass.md#glass-on-glass), with a tint or without.
+A button with a glass of its own keeps it while it is switched off, but does not answer a finger (2.12.11). On a sheet it is [flat](skin_glass.md#glass-on-glass) while that is glass, with a tint or without.
 
 The bar of the header has no surface, because glass shows only what lies behind the bar. In its place the page [goes out of sight](#the-edge-of-the-page) under the title and the buttons.
 

@@ -25,7 +25,7 @@ class PressedTest {
         val clock = BroadcastFrameClock()
         val source = MutableInteractionSource()
         val strength = Animatable(0f)
-        launch(Dispatchers.Unconfined + clock) { strength.follow(source, pressed) }
+        launch(Dispatchers.Unconfined + clock) { strength.follow(source) { pressed } }
         val press = PressInteraction.Press(Offset.Zero)
         val all =
             List(200) { frame ->

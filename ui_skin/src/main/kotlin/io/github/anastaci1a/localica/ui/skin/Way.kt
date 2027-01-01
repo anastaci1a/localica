@@ -51,7 +51,8 @@ import kotlinx.coroutines.launch
  * [pull] is how far a finger has it from there, read every frame. [covered] is how far something
  * that opened from it lies over it, from 0 to 1. [onRest] hears each goal it came to rest at.
  * [source] is the button that it may draw as a part of itself. What [forms] has no other place, and
- * the skin may change all of its surface on that spring. See docs/ui_skin.md.
+ * the skin may change all of its surface on that spring. [grown] is how much of its way to its
+ * greatest size a finger has it or sends it, from 0 to 1. See docs/ui_skin.md.
  */
 class Way(
     val other: () -> Rect?,
@@ -62,6 +63,7 @@ class Way(
     val onRest: (Float) -> Unit = {},
     val source: Source? = null,
     val forms: Forms? = null,
+    val grown: () -> Float = { 0f },
 )
 
 /**

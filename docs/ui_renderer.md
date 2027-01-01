@@ -101,6 +101,8 @@ A page that is taller than the space between the two bars gets a scroll bar by i
 
 So does a sheet, a dialog, a notice or a menu whose content scrolls. There the thumb also keeps clear of the round corners. In a menu it only shows: a finger there has the items.
 
+A finger on the content of a sheet shows it also while the sheet alone [grows](opening.md#a-sheet): the thumb stays at the top and gets longer.
+
 The thumb is drawn at the outer edge of the page, [where the skin says](ui_skin.md#a-scroll-bar), in front of the page and of the header's surface, also while that is on its way.
 
 A finger can take it in an area `spacing.touch` wide, which also lies over controls. It goes `spacing.reach` beyond both ends of the thumb, but not beyond the two bars.
