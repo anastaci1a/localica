@@ -59,18 +59,18 @@ The content is blurred together with the glass below it, as in iOS, so what is s
 
 A sheet has an X, its title and a check mark at its top, and no button below. It is whole in the first and the last frame, moves with the sheet, and never forms or fades (2.17.16, 2.17.17). Buttons and title are those of the [header](glass_buttons.md). In brackets is what holds in windows wider than 402.
 
-| What                       | Value                                                                                        | Model                      |
-| -------------------------- | -------------------------------------------------------------------------------------------- | -------------------------- |
-| Buttons                    | Round, 44, from 16 to 60 (20 to 64) below the sheet's upper edge, and 16 (20) from its sides | 2.12.7, 2.14.9e, 2.17.43   |
-| X                          | At the start, in the color of text, on regular glass without a tint                          | 2.13.1, 2.13.17, 2.13.19   |
-| Check mark                 | At the end, white, on glass of its own in the accent                                         | 2.5.7b, 2.13.7, 2.13.18    |
-| Check mark, switched off   | The gray tint and the color of a [button that is off](glass_buttons.md#the-values)           | 2.12.9 to 2.12.11, 2.13.16 |
-| Title                      | `title`, in the middle of the bar and of the row, never large                                | 2.14.9a, 2.14.9i           |
-| Title too near to a button | 12 after the X. It is cut, never smaller, and gone below 75                                  | 2.14.9b to g, 2.17.44      |
-| Content                    | Begins at 70 (74), and goes on below the bar when scrolled                                   | 2.17.43                    |
-| Line of the edge           | At 60 (64), so 10 above the lower edge of the bar                                            | 2.18.12, 2.18.13           |
-| The edge comes and goes    | Only while content lies below the bar, in 0.35 s, and in 0.2 s under a finger                | 2.18.17, 2.18.18           |
-| From right to left         | The bar is mirrored, the signs are not                                                       | 2.13.19                    |
+| What                       | Value                                                                                            | Model                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------- |
+| Buttons                    | Round, 44, from 16 to 60 (20 to 64) below the sheet's upper edge, and 16 (20) from its sides     | 2.12.7, 2.14.9e, 2.17.43   |
+| X                          | At the start, in the color of text, on [flat glass](skin_glass.md#glass-on-glass) without a tint | 2.13.1, 2.13.17, 2.13.19   |
+| Check mark                 | At the end, white, on flat glass of its own in the accent                                        | 2.5.7b, 2.13.7, 2.13.18    |
+| Check mark, switched off   | The gray tint and the color of a [button that is off](glass_buttons.md#the-values)               | 2.12.9 to 2.12.11, 2.13.16 |
+| Title                      | `title`, in the middle of the bar and of the row, never large                                    | 2.14.9a, 2.14.9i           |
+| Title too near to a button | 12 after the X. It is cut, never smaller, and gone below 75                                      | 2.14.9b to g, 2.17.44      |
+| Content                    | Begins at 70 (74), and goes on below the bar when scrolled                                       | 2.17.43                    |
+| Line of the edge           | At 60 (64), so 10 above the lower edge of the bar                                                | 2.18.12, 2.18.13           |
+| The edge comes and goes    | Only while content lies below the bar, in 0.35 s, and in 0.2 s under a finger                    | 2.18.17, 2.18.18           |
+| From right to left         | The bar is mirrored, the signs are not                                                           | 2.13.19                    |
 
 The glass of the buttons shows the sheet as it is drawn: its glass, and on it the content with its edge. For this a layer of its own holds the two, without the bar. Android draws it anew only when one of them changes, so never at rest. Glass without a bar has no such layer.
 
@@ -97,7 +97,6 @@ These are simpler than in iOS:
 
 These are not known, and something stands in for them:
 
-- What glass on a sheet of glass shows in iOS, and whether it is drawn at all (G66). Here it lies, regular, over the finished picture of the sheet.
 - The outline, size and stroke of Apple's two signs (G46). Here they are Material's `Close` and `Check` in a box of 24.
 - How iOS fits the color of the X to its glass (G43), and where exactly it cuts a long title (G88).
 - The bar with large text. Here the title makes its row higher, as in the header of a page.

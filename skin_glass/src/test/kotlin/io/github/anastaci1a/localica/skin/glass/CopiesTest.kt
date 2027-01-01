@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.RenderNode
 import android.os.Handler
@@ -47,16 +48,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+internal fun Activity.picture(): Bitmap =
+    window.decorView
+        .run { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) }
+        .also { PixelCopy.request(window, it, {}, Handler(Looper.getMainLooper())) }
+
 @RunWith(RobolectricTestRunner::class)
 class CopiesTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun picture(): Bitmap = compose.runOnIdle {
-        val window = compose.activity.window
-        window.decorView
-            .run { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) }
-            .also { PixelCopy.request(window, it, {}, Handler(Looper.getMainLooper())) }
-    }
+    private fun picture() = compose.runOnIdle { compose.activity.picture() }
 
     @Test
     fun `a part has the first place where it lies on no other`() {

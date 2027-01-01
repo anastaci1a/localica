@@ -10,6 +10,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FormingTest {
+    private fun full(dark: Float) = Traits(44f to 1f).tones(dark)
+
     @Test
     fun `a face starts as the page and ends as that of glass that stands`() {
         val dark = 1f
@@ -22,7 +24,7 @@ class FormingTest {
                 Triple(0.5f, dark, floatArrayOf(0.8865f, 0.0394f, 0.1182f)),
                 Triple(1f, light, floatArrayOf(0.582f, 0.679f, 0.27354f)),
                 Triple(1f, dark, floatArrayOf(0.582f, 0.1164f, 0.3492f)),
-            )) assertArrayEquals("$formed $tone", expected, face(formed, tone), 1e-5f)
+            )) assertArrayEquals("$formed $tone", expected, full(tone).face(formed, tone), 1e-5f)
     }
 
     @Test
@@ -33,10 +35,28 @@ class FormingTest {
                 Triple(0.5f, 0.81f, 0.78f),
                 Triple(0.75f, 0.59f, 0.54f),
             )) for ((tone, expected) in listOf(0f to light, 1f to dark)) {
-            val (page, _, evens) = face(formed, tone)
+            val (page, _, evens) = full(tone).face(formed, tone)
             // The reading of iOS has no factor of 0.97.
             val apart = (page - evens) / lerp(start = 1f, stop = 0.97f, formed)
             assertEquals("$formed $tone", expected, apart, 0.005f)
+        }
+    }
+
+    @Test
+    fun `glass on a sheet of glass blurs as wide as in iOS and has its fills`() {
+        for ((side, blur) in listOf(28 to 4f, 44 to 4f, 84 to 5f, 120 to 6f, 200 to 6f)) {
+            // The blur of the smallest glass is 4/3.
+            assertEquals("$side", blur, FlatTraits(side.toFloat()).blur * 4 / 3, 1e-5f)
+        }
+        val fills = listOf(0f to listOf(192f, 219f, 247f), 1f to listOf(31f, 39f, 48f))
+        for ((tone, over) in fills) for ((page, fill) in listOf(0f, 0.5f, 1f).zip(over)) {
+            // The reading has no factor of 0.97 here either.
+            fun Tones.over(gray: Float): Float {
+                val (keeps, adds, evens) = face(formed = 1f, tone)
+                return (gray * (keeps - evens) + adds) / screen
+            }
+            val sheet = full(tone).over(page)
+            assertEquals("$tone $page", fill, 255 * FlatTraits(44f).tones(tone).over(sheet), 1f)
         }
     }
 

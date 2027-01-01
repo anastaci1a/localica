@@ -23,7 +23,6 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.ui.skin.Forms
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Way
@@ -170,18 +169,3 @@ internal fun tinted(formed: Float) = minOf(formed, 1f).pow(2)
 
 internal operator fun Shade.times(share: Float) =
     Shade(light.copy(light.alpha * share), dark.copy(dark.alpha * share))
-
-/**
- * What the face of glass that has [formed] so far makes of the page: by how much it multiplies its
- * color, what it adds, and how much of its brightness it takes away. No opacity goes beyond 1. The
- * source is in docs/glass_buttons.md.
- */
-internal fun face(formed: Float, dark: Float): FloatArray {
-    val share = minOf(formed, 1f)
-    val page = lerp(start = 1f, stop = 0.6f, share * share)
-    val square = share * formed * lerp(start = 1f, stop = 0.6f, share)
-    val adds = square * lerp(start = 0.5f, stop = 0.2f, dark) + (1 - page) * (1 - dark)
-    val evens = square * lerp(start = 0.47f, stop = 0.6f, dark)
-    val screen = lerp(start = 1f, stop = 0.97f, share)
-    return floatArrayOf(screen * page, screen * adds, screen * evens)
-}

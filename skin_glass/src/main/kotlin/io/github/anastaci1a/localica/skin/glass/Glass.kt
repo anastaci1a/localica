@@ -14,7 +14,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.minDimension
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
@@ -32,6 +34,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.Ref
+import androidx.compose.ui.node.findNearestAncestor
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -183,7 +186,7 @@ private const val WIDEST = 80f
  * The glass and what lies on it are drawn as large as the [press] has made them. Only while that
  * has lights, both go into one more layer, which a second program lights. Its marks lie above them.
  * What lies on glass that is flying goes under the glass program, which cuts it to the outline. So
- * only glass that never flies is the [Backing] of what lies on it.
+ * only glass that never flies is the [Backing] of what lies on it, and that is flat if it is glass.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun Modifier.glass(
@@ -200,15 +203,14 @@ private fun Modifier.glass(
         .drawWithCache {
             val pane = Pane(this::obtainGraphicsLayer, melts = of.flies) { appearance }
             val lit = obtainGraphicsLayer()
+            val flat = backing.value?.findNearestAncestor() != null
             onDrawWithContent {
                 val flight = of.flying?.value
                 if (flight?.source?.taken == false) return@onDrawWithContent
                 val outline = shape.createOutline(size, layoutDirection, this)
                 // Without a size it has no corners.
                 if (outline !is Outline.Rounded) return@onDrawWithContent drawContent()
-                val round = outline.roundRect
-                val lower = round.bottomLeftCornerRadius.x
-                val rest = Rim(outline.bounds.size, round.topLeftCornerRadius.x, lower = lower)
+                val rest = outline.roundRect.rim(density, flat)
                 val finger = press.value
                 val moved = (finger?.moved(rest.size) ?: Rect.Zero).moved(of.outside(rest.size))
                 val now =
@@ -251,6 +253,12 @@ private fun Modifier.glass(
         }
         .then(if (of.flying == null) Backs(backing) else Modifier)
         .then(Shares(part))
+}
+
+private fun RoundRect.rim(density: Float, flat: Boolean): Rim {
+    val traits = if (flat) FlatTraits(minDimension / density) else null
+    val lower = bottomLeftCornerRadius.x
+    return Rim(Size(width, height), topLeftCornerRadius.x, lower = lower, mixed = traits)
 }
 
 /**
@@ -423,10 +431,13 @@ internal class Pane(
         Programs.glass.setFloatUniform("dark", tone.dark)
         Programs.glass.setFloatUniform("formed", formed)
         val traits = glass.traits(density)
-        Programs.glass.setFloatUniform("face", face(formed * traits.face, tone.dark))
+        Programs.glass.setFloatUniform(
+            "face",
+            traits.tones(tone.dark).face(formed * traits.face, tone.dark),
+        )
         Programs.glass.setFloatUniform("inner", traits.inner.x, traits.inner.y)
         Programs.glass.setFloatUniform("outer", traits.outer.x, traits.outer.y)
-        Programs.glass.setFloatUniform("strong", minOf(formed, 1f) * traits.face)
+        Programs.glass.setFloatUniform("strong", minOf(formed, 1f) * traits.edge)
         Programs.glass.setFloatUniform("spread", traits.spread)
         Programs.glass.setFloatUniform("least", traits.least)
         // As strong as the glass's own bend is now, and no higher than its middle is deep.
@@ -481,18 +492,18 @@ private const val CUTS = 0.32f
 private const val MOVES = 1.5f
 
 /**
- * The shadow of regular glass [now] that has [formed] so far, if it is not quite [dark]. There is
- * none below the glass.
+ * The shadow of regular glass [now] that has [formed] so far, if it has any in a tone so [dark].
+ * There is none below the glass.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun DrawScope.shadow(now: Frame, dark: Float, formed: Float, melted: Melted?) {
-    if (dark == 1f) return
+    val share = minOf(formed, 1f)
+    val shade = now.glass.traits(density).shadow * (1 - dark) * share * share
+    if (shade == 0f) return
     val (x, y) = now.glass.grows(now.box)
     val corner = maxOf(now.glass.corner, now.glass.lower)
     val edge = (CUTS * corner + MOVES * now.glass.melt) * maxOf(x, y) + 1
     val hole = now.menu.deflate(minOf(edge, now.menu.minDimension / 2))
-    val share = minOf(formed, 1f)
-    val shade = now.glass.traits(density).shadow * (1 - dark) * share * share
     shadow(now.glass, now.box, Color.Black, shade, wide = 24 * formed, hole = hole, melted = melted)
 }
 
