@@ -121,21 +121,25 @@ class SheetGlassTest {
     }
 
     @Test
-    fun `with the switch a sheet is as solid when it is low as when it is grown`() {
+    fun `with the switch a low sheet has its color too, with an edge and flat buttons`() {
         reduced = true
         shows()
-        val colors =
+        val light = listOf("215 215 215", "242 242 242")
+        val dark = listOf("15 15 15", "20 20 20")
+        for ((next, color, buttons) in
             listOf(
-                (Tone.Light to GroupKind.List) to "242 242 242",
-                (Tone.Light to GroupKind.Section) to "242 242 247",
-                (Tone.Dark to GroupKind.List) to "20 20 20",
-                (Tone.Dark to GroupKind.Section) to "28 28 30",
-            )
-        for ((sheet, color) in colors) {
-            look = sheet
-            for (far in listOf(0.49f, 0.51f)) {
-                grown = far
-                assertEquals("$sheet $far", color, seen(60).substringBefore(" / "))
+                Triple(Tone.Light to GroupKind.List, "242 242 242", light),
+                Triple(Tone.Light to GroupKind.Section, "242 242 247", light),
+                Triple(Tone.Dark to GroupKind.List, "20 20 20", dark),
+                Triple(Tone.Dark to GroupKind.Section, "28 28 30", dark),
+            )) {
+            look = next
+            for ((low, button) in listOf(true, false).zip(buttons)) {
+                grown = if (low) 0.49f else 0.51f
+                assertEquals("$next $low", "$color / $button", seen(60).substringBeforeLast(" / "))
+                val end = (2.999f * PLACE * compose.density.density).toInt()
+                val line = compose.activity.picture().getPixel(end / 2, end).red
+                assertEquals("$next $low", low, line > color.substringBefore(" ").toInt() + 2)
             }
         }
     }

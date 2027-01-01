@@ -56,7 +56,9 @@ The whole sheet is laid out as wide as the window and drawn smaller by s, with a
 
 ### From glass to solid
 
-A sheet that has [grown](opening.md#a-sheet) is no glass any more. It turns once L passes 0.5, under a finger, and from the lift on if it goes there by itself. One that closes turns back from the start of its way (2.17.9, 2.17.11). With [Reduce transparency](skin_glass.md#reduce-transparency) it is solid at every height.
+A sheet that has [grown](opening.md#a-sheet) is no glass any more. It turns once L passes 0.5, under a finger, and from the lift on if it goes there by itself. One that closes turns back from the start of its way (2.17.9, 2.17.11).
+
+With [Reduce transparency](skin_glass.md#reduce-transparency) it is solid at every height, and only its shadow and edge light go, at the end of the turn.
 
 | What                        | Value                                                                   | Source          |
 | --------------------------- | ----------------------------------------------------------------------- | --------------- |
@@ -81,7 +83,7 @@ A sheet has an X, its title and a check mark at its top, and no button below. It
 | What                       | Value                                                                                                                       | Model                      |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | Buttons                    | Round, 44, from 16 to 60 (20 to 64) below the sheet's upper edge, and 16 (20) from its sides                                | 2.12.7, 2.14.9e, 2.17.43   |
-| X                          | At the start, in the color of text, on [flat glass](skin_glass.md#glass-on-glass), on a solid sheet on full, without a tint | 2.13.1, 2.13.17, 2.13.19   |
+| X                          | At the start, in the color of text, on [flat glass](skin_glass.md#glass-on-glass), on a grown sheet on full, without a tint | 2.13.1, 2.13.17, 2.13.19   |
 | Check mark                 | At the end, white, on such glass of its own in the accent                                                                   | 2.5.7b, 2.13.7, 2.13.18    |
 | Check mark, switched off   | The gray tint and the color of a [button that is off](glass_buttons.md#the-values)                                          | 2.12.9 to 2.12.11, 2.13.16 |
 | Title                      | `title`, in the middle of the bar and of the row, never large                                                               | 2.14.9a, 2.14.9i           |
@@ -126,7 +128,7 @@ These are not known, and something stands in for them:
 - Whether all of the glass shrinks with a sheet. Here its blur, bend, shadow and edge light do, as what lies on it does (2.17.12).
 - A sheet on a phone on its side or on a tablet (G69). Here it follows the same rules, and never grows.
 - How a button looks while its sheet turns solid. Here it changes in one frame.
-- Whether a solid sheet has a shadow. Here that goes with the glass.
+- Whether a grown sheet has a shadow. Here that goes with the glass.
 - Whether a finger that turned a sheet back to glass lights it. Here only the next one does.
 - How a grown sheet closes by its X. Here it also gets its gaps back and turns to glass on the way.
 - Whether the scroll bar shows while a sheet grows. Here it does for a finger on the content.

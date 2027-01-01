@@ -50,6 +50,9 @@ class FlatGlassTest {
     )
 
     private var place by mutableStateOf(Place(Tone.Light, solid = null, listOf(0, 0, 0)))
+    // A solid one has grown.
+    private val turns = Turns(solid) { if (place.solid == true) 1f else 0f }
+    private val sheetGlass = Glass(::clearFace, answer = null, turns = turns)
 
     private fun Modifier.small() =
         graphicsLayer(place.scale, place.scale, transformOrigin = TransformOrigin(0f, 0f))
@@ -94,7 +97,7 @@ class FlatGlassTest {
             val sheet = place.solid?.let { Appearance(place.tone, it, below) }
             val room = Modifier.fillMaxSize().then(page).small()
             val rested = sheet?.let {
-                with(Floating(::clearFace)) { room.rest(RectangleShape, null, it) }
+                with(sheetGlass) { room.rest(RectangleShape, null, it) }
             }
             Box(rested ?: room) {
                 for ((row, button) in buttons.withIndex()) for (column in 0..2) {

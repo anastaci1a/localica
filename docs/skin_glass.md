@@ -11,7 +11,7 @@ Glass is one [material](ui_skin.md#purpose) for every size and shape. It shows t
 | The tab bar, which floats as a capsule               | Glass                                                                                                                                        |
 | A list that [floats](ui_spec.md#purpose) over a page | Glass, with the corners of the plain skin, which make one line a [pill](#the-small-player)                                                   |
 | A button that floats, or is in the header            | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                                        |
-| Such a button on a sheet, while that is glass        | [Flat glass](#glass-on-glass)                                                                                                                |
+| Such a button on a sheet that is not grown           | [Flat glass](#glass-on-glass)                                                                                                                |
 | The chosen tab                                       | The glass below it in other colors, so no second glass. Under a finger a [lens](glass_controls.md#the-mark-of-the-tab-bar) of clear glass    |
 | A dialog                                             | Glass, which lies and moves as [Apple's alert](glass_alert.md)                                                                               |
 | A sheet                                              | Glass, which lies and moves as [Apple's](glass_alert.md#a-sheet), and turns [solid](glass_alert.md#from-glass-to-solid) when it grows        |
@@ -61,11 +61,11 @@ Android scatters only the colors of a gradient, and nothing of a layer with a pr
 
 Two do not need it. The light of a page that is [loading](loading.md) is never still. The shadow of a slider's thumb is so narrow that no step is wide. `ScatterTest` finds a new gradient or program, but not a new shadow of Compose.
 
-All glass ends as in iOS, in soft corners, and is a circle only if it is round to its full height and as wide as high. The program draws them, and the mark of the chosen tab fills a path of the same outline.
+All glass ends as in iOS, in soft corners, and is a circle only if it is round to its full height and as wide as high. From Android 13 on solid surfaces have them too. The program draws them, and the mark of the chosen tab fills a path of the same outline.
 
 What cuts beside them is round, because Android cuts to a rounded rectangle in the shader, but to a path by a mask, anew in every frame. A round corner reaches up to 0.017 of its radius beyond a soft one: 1.9 pixels at 40 and a density of 2.8.
 
-So the gray of a pressed row reaches up to 0.4 beyond the glass of the small player. Solid surfaces are round as a whole, which is up to 0.5 at the tab bar.
+So the gray of a pressed row reaches up to 0.4 beyond the glass of the small player. Before Android 13 solid surfaces are round as a whole, which is up to 0.5 at the tab bar.
 
 A sheet has other corners at the bottom than at the top. The program is told both, and what lies on the sheet is cut twice, each time to a shape with four equal corners. So Android needs no mask there either.
 
@@ -83,7 +83,9 @@ Regular glass that lies in other glass is flat, as in iOS (1.4.11). The glass fi
 
 It is drawn in the same way with [other numbers](#where-the-values-come-from): one even blur and a weaker face. It bends nothing and has no edge light, and its shadow is not drawn at all. Its tint and what a finger does to it stay.
 
-On a page and on a solid sheet the same button is full glass. It changes when its sheet [turns](glass_alert.md#from-glass-to-solid). Menus and dialogs lie beside the sheet and not in it, so they are full glass too. A [lens](glass_controls.md#under-a-finger) stays a lens.
+On a page and on a grown sheet the same button is full glass. It changes when its sheet [turns](glass_alert.md#from-glass-to-solid).
+
+With [solid surfaces](#reduce-transparency) it is flat in the same places: in a color of its own, without shadow and edge light. Menus and dialogs lie beside the sheet and not in it, so they are full glass too. A [lens](glass_controls.md#under-a-finger) stays a lens.
 
 ### Clear and Tinted
 
@@ -97,15 +99,19 @@ Only the [face](#where-the-values-come-from) of regular glass follows the look. 
 
 iOS has a setting that hides more of the page below its glass, and so has this skin. It is off until it is switched on. The phone's own switch against blur does the same, and either is enough.
 
-All that would be glass is then solid, in [one color](#where-the-values-come-from) over every page, without shadow, edge light or the light of a finger. This has no look, so that choice is off meanwhile and keeps its value.
+All that would be glass is then solid, in [one color](#where-the-values-come-from) over every page. The shadow and the edge light stay, as in iOS, and only the light of a finger goes. This has no look, so that choice is off meanwhile and keeps its value.
 
 - A thumb still becomes a [lens](glass_controls.md#under-a-finger) (2.16.3a).
 - The [mark of the tab bar](glass_controls.md#the-mark-of-the-tab-bar) stays a pill.
-- A sheet has the same color when it is low as when it has grown, so it does not [turn](glass_alert.md#from-glass-to-solid). With [sections](#sections) it has that of a grown one.
+- A sheet has the same color at every height, with [sections](#sections) that of a grown one. Only its shadow and edge light go when it [turns](glass_alert.md#from-glass-to-solid).
+
+The program of the shadow draws such a surface: its color with the edge light inside the outline, the shadow outside. It runs only along the outline, and one rectangle fills the middle. Both end at whole pixels, or the page would show between them on the way.
+
+Before Android 13 there is no program, so no edge light either. Android 9 to 12 draw the shadow with the surface itself. It is a little lighter at round ends: 231 and not 226 below a button 44 high. Android 8 has such a shadow for words alone. [`SolidEdgeTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/SolidEdgeTest.kt) holds both ways to their colors.
 
 All surfaces change at once, as with another skin. The page stays in its place, and a thumb that is a lens stays one and lands as ever.
 
-The solid color is our own choice. iOS keeps a wide blur, the shadow and the edge light, and lets the hue of the page through (2.0.5, 2.1.21a). That would cost as much as glass, and a slow phone would gain nothing.
+The solid color is our own choice. iOS keeps a wide blur, and lets the hue of the page through (2.0.5, 2.1.21a). That would cost as much as glass, and a slow phone would gain nothing.
 
 On a phone that shows only solid surfaces both options change nothing. The skin does not know that and offers them all the same.
 
@@ -376,19 +382,21 @@ Two sources, and the second wins where they differ. "Model" is a row of the [mod
 
 "From 48 to 160" means that the value goes evenly from one to the other while M does, and stays there beyond.
 
-| What         | Value                                                                                                                                                                                                              | Source                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| Blur         | One Gaussian at half size, by density, 1 to 3 times as wide for M from 48 to 160                                                                                                                                   | Model: S1b for M = 48, growing as 2.1.2                             |
-| Inner bend   | 0.25 M high but at most 20, 0.8 M far but at most 60                                                                                                                                                               | Model: 2.1.3                                                        |
-| Outer bend   | 0.125 M high, 0.2 M far, a share of 0.3 in the outermost point only                                                                                                                                                | Model: 2.1.4, the share: reading                                    |
-| Face, fill   | By the [look](#clear-and-tinted). Multiplied into one line per tone, the same at every size, and then times 0.97                                                                                                   | Model: 2.1.5 to 2.1.7, 2.1.13a                                      |
-| Corners      | Soft on glass: each begins 1.53 times its radius along a side, or goes over to a part of a circle where there is no room for that. All that is not glass has parts of a circle, but for the mark of the chosen tab | Model: 2.21.1 to 2.21.6, 2.21.10                                    |
-| Edge light   | A line 1 wide that falls to 0.3, its colors, and two lights across from each other                                                                                                                                 | Reading, instead of 2.1.11                                          |
-| Its spread   | 90° to each side, and 160° for M from 166 to 201.3                                                                                                                                                                 | Reading                                                             |
-| Shadow       | 8 down, 48 around, at every size                                                                                                                                                                                   | Model: 2.1.8, S1b                                                   |
-| Its strength | 0.2 to 0.36, times 0.5 to 0.25, both for M from 48 to 160, and none in dark                                                                                                                                        | Model: 2.1.9, 2.1.13a                                               |
-| Scatter      | At most 0.43 of a level to either side, in a pattern of 0.753 across and 0.433 down                                                                                                                                | Own trial: the most that leaves a level as it is, in half precision |
-| Solid        | 0.9506 in light and 0.0776 in dark: 0.98 and 0.08, times 0.97                                                                                                                                                      | Model: 2.1.21a, 2.1.13a                                             |
+| What           | Value                                                                                                                                                                                                                                                  | Source                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Blur           | One Gaussian at half size, by density, 1 to 3 times as wide for M from 48 to 160                                                                                                                                                                       | Model: S1b for M = 48, growing as 2.1.2                             |
+| Inner bend     | 0.25 M high but at most 20, 0.8 M far but at most 60                                                                                                                                                                                                   | Model: 2.1.3                                                        |
+| Outer bend     | 0.125 M high, 0.2 M far, a share of 0.3 in the outermost point only                                                                                                                                                                                    | Model: 2.1.4, the share: reading                                    |
+| Face, fill     | By the [look](#clear-and-tinted). Multiplied into one line per tone, the same at every size, and then times 0.97                                                                                                                                       | Model: 2.1.5 to 2.1.7, 2.1.13a                                      |
+| Corners        | Soft on glass: each begins 1.53 times its radius along a side, or goes over to a part of a circle where there is no room for that. Solid surfaces have them too from Android 13 on. All else has parts of a circle, but for the mark of the chosen tab | Model: 2.21.1 to 2.21.6, 2.21.10                                    |
+| Edge light     | A line 1 wide that falls to 0.3, its colors, and two lights across from each other                                                                                                                                                                     | Reading, instead of 2.1.11                                          |
+| Its spread     | 90° to each side, and 160° for M from 166 to 201.3                                                                                                                                                                                                     | Reading                                                             |
+| Shadow         | 8 down, 48 around, at every size                                                                                                                                                                                                                       | Model: 2.1.8, S1b                                                   |
+| Its strength   | 0.2 to 0.36, times 0.5 to 0.25, both for M from 48 to 160, and none in dark                                                                                                                                                                            | Model: 2.1.9, 2.1.13a                                               |
+| Scatter        | At most 0.43 of a level to either side, in a pattern of 0.753 across and 0.433 down                                                                                                                                                                    | Own trial: the most that leaves a level as it is, in half precision |
+| Solid          | 0.9506 in light and 0.0776 in dark: 0.98 and 0.08, times 0.97                                                                                                                                                                                          | Model: 2.1.21a, 2.1.13a                                             |
+| Solid and flat | 215, in dark 15: what the face and the fill of [glass on glass](#glass-on-glass) make of 242 and 20                                                                                                                                                    | Model: 2.4.7a                                                       |
+| Solid, shadow  | That of glass. On Android 9 to 12 a Gaussian of 17 instead, at most 0.4% off on straight sides                                                                                                                                                         | Model: 2.1.8, the 17: fitted to it                                  |
 
 Each look has a face of its own. Where there are two values, the second is for dark, here and below.
 
@@ -485,6 +493,8 @@ Each of these has the plainest value until it is known:
 - In the look Tinted, iOS may give the edge of a page the tone of the page. Ours has that of what scrolls there, in both looks.
 - How iOS goes over to Reduce Transparency and back was not read. Ours does so in one frame.
 - With Reduce Transparency a grown sheet may be 255 in iOS, in dark 28 28 30, as without (2.17.9). Ours keeps the color of a low one.
+- With Reduce Transparency the shadow is as strong as without. That follows from the model (2.0.3d, 2.2.16b, 2.3.16) and was not read on a screen.
+- That a button on a low sheet is flat was read without Reduce Transparency (1.4.11). Its numbers with it are known (2.4.7a).
 - With sections such a sheet is 242 242 247, in dark 28 28 30, at every height. For a low one that was not read.
 - How strong the colors are in glass of the look Tinted that is half formed was not read. It follows from the law of the face.
 - Flat glass does not follow the settings of iOS for more contrast or less motion, and neither does other glass.
@@ -516,7 +526,7 @@ Each of these has the plainest value until it is known:
 - The menu of a choice near the middle of the window keeps to a side of its value. Apple centers it within 5% of the middle.
 - Whether iOS puts a gray capsule behind the value on a plain page is not known. Ours has none.
 - Beyond the edge of the window there is nothing to bend, so the last pixel goes on.
-- Flat and solid surfaces, and a gray up to the edge of glass, have [round corners](#how-glass-is-drawn). In iOS they are soft (2.21.10).
+- Flat surfaces, solid ones before Android 13, and a gray up to the edge of glass have [round corners](#how-glass-is-drawn). In iOS they are soft (2.21.10).
 - A picture has a [round corner](#how-glass-is-drawn) too, soft in iOS. At 8 the two are less than half a pixel apart.
 - The tiles of Music's start page have a corner of 7, and a line that is tertiaryLabel in dark. All tiles here are as in the library.
 - The tab bar goes smoothly from one width to the other, which is our own choice. In iOS it jumps.

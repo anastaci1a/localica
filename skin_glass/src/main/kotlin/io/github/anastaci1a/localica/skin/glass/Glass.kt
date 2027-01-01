@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -21,10 +22,11 @@ import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.DrawModifierNode
@@ -66,6 +69,9 @@ internal val solid =
         Color(red = 0.9506f, green = 0.9506f, blue = 0.9506f),
         Color(red = 0.0776f, green = 0.0776f, blue = 0.0776f),
     )
+// What a button has on a solid sheet that is low.
+private val flatSolid =
+    Shade(Color(red = 215, green = 215, blue = 215), Color(red = 15, green = 15, blue = 15))
 
 /**
  * Glass of any size and any shape with equal corners at an end. Its [face] is that of a look, by
@@ -109,11 +115,7 @@ internal open class Glass(
     fun outside(size: Size) = forming?.value?.outside(size) ?: Rect.Zero
 
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
-        if (!appearance.glassy)
-            with(plain) {
-                val whole = then(Marks).rest(shape, ground, appearance)
-                if (fill == null) whole else whole.rest(shape, fill, appearance)
-            }
+        if (!appearance.glassy) opaque(shape, fill, appearance.tone)
         else {
             val press = Ref<Press>()
             // Inside the clip, so that it takes no finger beside the glass.
@@ -126,6 +128,38 @@ internal open class Glass(
                     if (answer == null) Modifier else Finger(press, answer, goal, from, less, takes)
                 )
         }
+
+    /**
+     * Draws a solid surface in this [shape], in one color with its [fill]. It is flat as glass is,
+     * and a grown sheet has neither the shadow nor the edge light. Before Android 13 there is only
+     * the shadow.
+     */
+    private fun Modifier.opaque(shape: Shape, fill: Shade?, tone: Tone): Modifier {
+        val backing = Ref<Backing>()
+        return then(Marks)
+            .drawBehind {
+                val outline = shape.createOutline(size, layoutDirection, this)
+                if (outline !is Outline.Rounded) return@drawBehind
+                val flat = backing.value?.findNearestAncestor()?.clear == true
+                val rest = outline.roundRect.rim(density, flat || backing.value.turned == 1f)
+                val below = (if (flat) flatSolid else ground).at(tone)
+                val color = fill?.at(tone)?.compositeOver(below) ?: below
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                    shadow(rest.frame(Rect.Zero, fill, share = 1f), tone.dark, own = color)
+                else {
+                    val shade = rest.traits(density).shadow * (1 - tone.dark)
+                    val paint = Paint().also { it.color = color }
+                    val wide = radius(wide = 17 * density)
+                    val dark = Color.Black.copy(alpha = shade).toArgb()
+                    // Android 8 has this for words alone, and draws none here.
+                    if (shade > 0f)
+                        paint.asFrameworkPaint().setShadowLayer(wide, 0f, LOW * density, dark)
+                    drawContext.canvas.drawOutline(outline, paint)
+                }
+            }
+            .cut(shape)
+            .then(Backs(backing, turns))
+    }
 
     override fun touch(appearance: Appearance): Indication = Presses(pressed, appearance.tone)
 }
@@ -152,7 +186,10 @@ internal open class Button(
     }
 }
 
-/** The glass of what floats. A solid one has no light, so what lies on it answers more strongly. */
+/**
+ * The glass of what floats. A solid one has no light of a finger, so what lies on it answers more
+ * strongly.
+ */
 internal class Floating(face: (Float) -> Tones) : Button(face, ::swells, onGlass) {
     override fun touch(appearance: Appearance): Indication =
         if (appearance.glassy) super.touch(appearance) else filledButton.touch(appearance)
@@ -507,17 +544,15 @@ internal class Pane(
     ): DrawScope.() -> Unit {
         val tone = appearance().tone
         Programs.glass.colors(fill, tone)
-        Programs.glass.setFloatUniform("dark", tone.dark)
         Programs.glass.setFloatUniform("formed", formed)
         val traits = glass.traits(density)
+        Programs.lights(Programs.glass, traits, tone.dark, formed)
         Programs.glass.setFloatUniform(
             "face",
             face(tone.dark).face(formed * traits.face, tone.dark),
         )
         Programs.glass.setFloatUniform("inner", traits.inner.x, traits.inner.y)
         Programs.glass.setFloatUniform("outer", traits.outer.x, traits.outer.y)
-        Programs.glass.setFloatUniform("strong", minOf(formed, 1f) * traits.edge)
-        Programs.glass.setFloatUniform("spread", traits.spread)
         Programs.glass.setFloatUniform("least", traits.least)
         // As strong as the glass's own bend is now, and no higher than its middle is deep.
         val (high, far) = glass.lens
@@ -564,6 +599,9 @@ internal data class Clear(
 internal val overPage = Clear(high = 0.18f, far = -0.5f)
 internal val overBar = Clear(high = 0.1f, far = -0.25f, words = 0.16f, page = { 9 * it })
 
+// How far down the shadow of glass lies.
+private const val LOW = 8f
+
 // How far a corner reaches into the box of its glass, in its radii: 1 - sqrt(0.5), and some room.
 private const val CUTS = 0.32f
 
@@ -572,23 +610,34 @@ private const val MOVES = 1.5f
 
 /**
  * The shadow of regular glass [now] that has [formed] so far, if it has any in a tone so [dark].
- * There is none below the glass.
+ * There is none below the glass. A solid surface is drawn with it, in its [own] color.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun DrawScope.shadow(now: Frame, dark: Float, formed: Float, melted: Melted?) {
+private fun DrawScope.shadow(
+    now: Frame,
+    dark: Float,
+    formed: Float = 1f,
+    melted: Melted? = null,
+    own: Color = Color.Transparent,
+) {
     val share = minOf(formed, 1f)
-    val shade = now.glass.traits(density).shadow * (1 - dark) * share * share
-    if (shade == 0f) return
+    val traits = now.glass.traits(density)
+    val shade = traits.shadow * (1 - dark) * share * share
+    if (shade + own.alpha == 0f) return
+    Programs.lights(Programs.shadow, traits, dark, formed)
     val (x, y) = now.glass.grows(now.box)
     val corner = maxOf(now.glass.corner, now.glass.lower)
-    val edge = (CUTS * corner + MOVES * now.glass.melt) * maxOf(x, y) + 1
+    // The edge light takes 1 dp more.
+    val edge = (CUTS * corner + MOVES * now.glass.melt) * maxOf(x, y) + 1 + own.alpha * density
     val hole = now.menu.deflate(minOf(edge, now.menu.minDimension / 2))
-    shadow(now.glass, now.box, Color.Black, shade, wide = 24 * formed, hole = hole, melted = melted)
+    // Android cuts to whole pixels, these and those around them alike, so no page shows between.
+    if (own.alpha > 0f) clipRect(hole.left, hole.top, hole.right, hole.bottom) { drawRect(own) }
+    shadow(now.glass, now.box, Color.Black, shade, LOW, wide = 24 * formed, hole, melted, own)
 }
 
 /**
  * The shadow alone, so [low] and up to twice so [wide] around, but for a [hole]. What casts it lies
- * over it.
+ * over it, or has a color of its [own] here.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun DrawScope.shadow(
@@ -596,28 +645,33 @@ private fun DrawScope.shadow(
     box: Rect,
     color: Color,
     alpha: Float,
-    low: Float = 8f,
+    low: Float = LOW,
     wide: Float,
     hole: Rect = Rect(box.center, radius = 0f),
     melted: Melted? = null,
+    own: Color = Color.Transparent,
 ) {
     val grows = glass.grows(box)
     Programs.shadow.setFloatUniform("color", color.red, color.green, color.blue, alpha)
+    Programs.shadow.setFloatUniform("own", own.red, own.green, own.blue, own.alpha)
     Programs.shadow.setFloatUniform("low", low)
     Programs.shadow.setFloatUniform("wide", wide)
-    val shadow =
-        box.translate(0f, low * density * grows.y)
-            .inflate(2 * wide * density * maxOf(grows.x, grows.y))
-            .roundToIntRect()
-            .toRect()
+    val around =
+        if (alpha == 0f) box.inflate(1f)
+        else
+            box.translate(0f, low * density * grows.y)
+                .inflate(2 * wide * density * maxOf(grows.x, grows.y))
+    val shadow = around.roundToIntRect().toRect()
     val beside = shadow.copy(top = hole.top, bottom = hole.bottom)
     val from = if (melted == null) Offset.Zero else shadow.topLeft
     Programs.shadow.outline(glass, box.center - from, density, grows)
     Programs.shadow.reads(melted, down = 0f)
     val drawn: DrawScope.() -> Unit
     if (melted == null) {
-        val brush = ShaderBrush(Programs.shadow)
-        drawn = { drawRect(brush, shadow.topLeft, shadow.size) }
+        val paint = Paint().also { it.shader = Programs.shadow }
+        // With Android's own scatter beside ours a color that is a level would not stay as it is.
+        paint.asFrameworkPaint().isDither = own.alpha == 0f
+        drawn = { drawContext.canvas.drawRect(shadow, paint) }
     } else {
         // A brush cannot read a layer.
         val shade = melted.shade
@@ -679,10 +733,17 @@ private fun Press.lit(rest: Rim, now: Frame, corner: Offset, tone: Tone, density
 /** Every surface sets the values of its own before it draws, and Android then copies them. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private object Programs {
-    val glass = program(EDGE + BEHIND + OUTLINE + GLASS)
+    val glass = program(EDGE + BEHIND + OUTLINE + SHINE + GLASS)
     val page = program(EDGE + BEHIND + PAGE)
-    val shadow = program(EDGE + INPUT + OUTLINE + SHADOW)
+    val shadow = program(EDGE + INPUT + OUTLINE + SHINE + SHADOW)
     val light = program(EDGE + LIGHT)
+
+    /** Tells a [program] the edge light of glass with these [traits] that has [formed] so far. */
+    fun lights(program: RuntimeShader, traits: Traits, dark: Float, formed: Float) {
+        program.setFloatUniform("dark", dark)
+        program.setFloatUniform("strong", minOf(formed, 1f) * traits.edge)
+        program.setFloatUniform("spread", traits.spread)
+    }
 }
 
 /**
@@ -776,17 +837,46 @@ internal const val EDGE =
     }
     """
 
+/** The edge light. It reads the color that is ready below it. */
+private const val SHINE =
+    """
+    uniform float dark;
+    uniform float strong; // how strong it is, and how far it goes to each side
+    uniform float spread;
+
+    // Its color, and how much of that is there. The line loses what it `fades` to its inner side.
+    float4 shine(float3 color, float2 way, float depth, float one, float fades) {
+        float y = luma(color);
+        float3 lit = mix(
+            0.9 + 0.1 * y + 1.5 * (color - y), 2.5 * (0.06 + 0.54 * y + 1.2 * (color - y)), dark);
+        float line = depth < 1
+            ? clamp(depth / one + 0.5, 0, 1) * clamp((1 - depth) / one + 0.5, 0, 1)
+                * (1 - fades * clamp(depth, 0, 1))
+            : 0;
+        // Two lights across from each other, each wider on larger glass.
+        float wide = cos(spread);
+        float along = dot(way, float2(0.7071));
+        return float4(lit, line * (max(along - wide, 0) + max(-along - wide, 0)) / (1 - wide));
+    }
+    """
+
 private const val SHADOW =
     """
     uniform float4 color;
+    uniform float4 own; // the color of a solid surface, or none below glass
     uniform float low;
     uniform float wide;
 
     half4 drawn(float2 pixel) {
         float2 at = (pixel - middle) / dp;
-        at.y -= low;
-        float shadow = soft(outline(at, -1).z, wide);
-        return half4(half3(color.rgb), 1) * color.a * shadow;
+        float shadow = soft(outline(at - float2(0, low), -1).z, wide);
+        float4 shade = float4(color.rgb, 1) * color.a * shadow;
+        if (own.a == 0) return half4(shade);
+        float3 near = edge(at);
+        float one = dot(abs(near.xy), 1 / dp);
+        float4 light = shine(own.rgb, near.xy, near.z, one, 0.7);
+        float3 lit = mix(own.rgb, clamp(light.rgb, 0, 1), light.a * strong);
+        return half4(mix(shade, float4(lit, 1), clamp(near.z / one + 0.5, 0, 1)));
     }
     """
 
@@ -835,13 +925,10 @@ private const val GLASS =
     """
     uniform float2 inner; // how high each bend is, and how far it goes
     uniform float2 outer;
-    uniform float strong; // how strong the edge light is, and how far it goes to each side
-    uniform float spread;
     uniform float least; // the shorter side of clear glass
     uniform float2 over; // how high the lens of a flight is, and how far it bends
     uniform float2 whole; // the size of both pieces together
     uniform float2 beside; // how far this one lies from their middle
-    uniform float dark;
     uniform float4 clear; // how high and how far by now, the lift, and how high the words
     uniform float4 tint;
     uniform float formed;
@@ -935,28 +1022,17 @@ private const val GLASS =
         color = clamp(color, 0, 1);
         if (tint.a > 0) color = mix(color, clamp(tinted(color), 0, 1), tint.a);
 
-        float y = luma(color);
-        float3 lit = mix(
-            0.9 + 0.1 * y + 1.5 * (color - y), 2.5 * (0.06 + 0.54 * y + 1.2 * (color - y)), dark);
-        float line = depth < 1
-            ? inside * clamp((1 - depth) / one + 0.5, 0, 1)
-                * (1 - mix(0.7, 1, clear.z) * clamp(depth, 0, 1))
-            : 0;
-        // Two lights across from each other, each wider on larger glass.
-        float wide = cos(spread);
-        float along = dot(way, float2(0.7071));
-        float light = line * (max(along - wide, 0) + max(-along - wide, 0)) / (1 - wide);
+        float4 light = shine(color, way, depth, one, mix(0.7, 1, clear.z));
         if (clear.x > 0) {
-            if (along < 0) lit = 0.2 + 0.3 * y + 1.2 * (color - y);
+            float y = luma(color);
+            if (dot(way, float2(1)) < 0) light.rgb = 0.2 + 0.3 * y + 1.2 * (color - y);
             else {
-                lit = mix(float3(1), 0.75 + 0.5 * y + 1.5 * (color - y), dark);
-                light /= 1 + (1 - light) * (1 / mix(0.5, 0.25, clear.z) - 2);
+                light.rgb = mix(float3(1), 0.75 + 0.5 * y + 1.5 * (color - y), dark);
+                light.a /= 1 + (1 - light.a) * (1 / mix(0.5, 0.25, clear.z) - 2);
             }
-            light *= clear.z;
+            light.a *= clear.z;
         }
-        light *= strong;
-        lit = clamp(lit, 0, 1);
-        color = mix(color, lit, light);
+        color = mix(color, clamp(light.rgb, 0, 1), light.a * strong);
         if (clear.w > 0) {
             float2 bent = from + bend(depth, clear.w * least, clear.y * least) * outward;
             float4 words = blurred.eval(bent + float2(0, seen.y));

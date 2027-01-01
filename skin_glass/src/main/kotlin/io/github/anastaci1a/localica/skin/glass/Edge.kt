@@ -425,7 +425,10 @@ internal class EdgesNode(first: Edges) :
     }
 
     fun ask() {
-        glass = (findNearestAncestor(Backing) as Backing?)?.asked()
+        glass =
+            (findNearestAncestor(Backing) as Backing?)
+                ?.takeIf { now.bars.appearance.glassy }
+                ?.asked()
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
