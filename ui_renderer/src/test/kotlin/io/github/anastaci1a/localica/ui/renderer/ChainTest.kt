@@ -38,8 +38,7 @@ class ChainTest {
                 val inOrder = before.filter { it in pages } == pages.takeWhile { it in before }
                 val under = last.take(last.indexOfLast { it.goal == 1f }).filter { it.goal == 0f }
                 if (inOrder && under.places().none { it.first in pages }) {
-                    val seen = last.drop(maxOf(0, last.indexOfLast { it.stands })).places()
-                    val stay = seen.filter { it.second > 0f }
+                    val stay = last.seen().places().filter { it.second > 0f }
                     assertEquals(stay, now.places().filter { it in stay })
                 }
                 if (left > 1) change(now, left - 1)

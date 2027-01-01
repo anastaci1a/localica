@@ -5,9 +5,8 @@ import android.view.ViewTreeObserver
 import android.view.animation.AnimationUtils
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -184,8 +183,10 @@ internal class GlassBars(val appearance: Appearance, last: Bars?) : Bars(appeara
  * starts as [last].
  */
 internal class Ground(private val app: Tone, last: Tone = app) : Tone {
-    private val first = Look(veil = true, light = app.dark == 0f)
-    private var look = first
+    private var look = Look(veil = true, light = app.dark == 0f)
+
+    // The look once the page has rested, or null before its first measure.
+    private var settled: Look? = null
     private val veil = Animatable(1f)
     private val glass = Animatable(last.dark)
 
@@ -220,29 +221,32 @@ internal class Ground(private val app: Tone, last: Tone = app) : Tone {
             )
         }
 
-    /** Another page comes. */
-    fun clear() {
-        look = first
-        brightness = null
+    /** The page comes into view again. What turned or settled as it went has ended unseen. */
+    fun CoroutineScope.returns() {
+        look = settled ?: return
+        goes { snapTo(it) }
     }
 
     /**
-     * Turns by [way] to the look over a [page] of this brightness, or [found] null without an edge.
-     * If the page [rests] it counts at once. Only a [slow] page gets the veil back.
+     * Turns to the look over a [page] of this brightness, or [found] null without an edge. If the
+     * page [rests] it counts alone. Only a [slow] page gets the veil back.
      */
-    fun CoroutineScope.hears(
-        page: Color,
-        found: Float?,
-        rests: Boolean,
-        slow: Boolean,
-        way: AnimationSpec<Float>,
-    ) {
-        val before = brightness.takeUnless { rests }
-        brightness = found?.let { lerp(before ?: it, it, NEW) }
+    fun CoroutineScope.hears(page: Color, found: Float?, rests: Boolean, slow: Boolean) {
+        brightness = found?.let { if (rests) it else lerp(brightness ?: (1 - app.dark), it, NEW) }
         val own = luma(page.red, page.green, page.blue)
-        look = look.next(brightness ?: own, own, app.dark == 1f, slow || rests || found == null)
-        launch { veil.animateTo(if (look.veil) 1f else 0f, way) }
-        launch { glass.animateTo(if (look.light) 0f else 1f, way) }
+        fun next(from: Look, l: Float?, slow: Boolean) =
+            from.next(l ?: own, own, app.dark == 1f, slow || found == null)
+        look = next(look, brightness, slow || rests)
+        settled = next(look, found, slow = true)
+        goes { animateTo(it, turns) }
+    }
+
+    /** Started at once, so that the first frame of a page that returns has its look. */
+    private fun CoroutineScope.goes(
+        to: suspend Animatable<Float, AnimationVector1D>.(Float) -> Unit
+    ) {
+        launch(start = CoroutineStart.UNDISPATCHED) { veil.to(if (look.veil) 1f else 0f) }
+        launch(start = CoroutineStart.UNDISPATCHED) { glass.to(if (look.light) 0f else 1f) }
     }
 }
 
@@ -363,7 +367,6 @@ internal class EdgesNode(first: Edges) :
     // The glass alone, below what scrolls on it.
     private var glass: GraphicsLayer? = null
     private var frames: ViewTreeObserver.OnPreDrawListener? = null
-    private var new = true
 
     init {
         delegate(
@@ -424,10 +427,7 @@ internal class EdgesNode(first: Edges) :
     override fun onAttach() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         ask()
-        if (now.page != null) {
-            now.bars.header.clear()
-            now.bars.tabs.clear()
-        }
+        for (bar in listOf(now.bars.header, now.bars.tabs)) bar.run { coroutineScope.returns() }
         val view = requireView()
         view.viewTreeObserver.addOnPreDrawListener(Frames(view, ::measure).also { frames = it })
     }
@@ -471,9 +471,8 @@ internal class EdgesNode(first: Edges) :
                     Rect(0f, 0f, size.width, above).takeIf { top == 1f },
                     Rect(0f, size.height - below, size.width, size.height).takeIf { bottom == 1f },
                 )
-            bars.header.run { hears(color, header, rests, slow, if (new) snap() else turns) }
-            bars.tabs.run { hears(color, tabs, rests, slow, turns) }
-            new = false
+            bars.header.run { hears(color, header, rests, slow) }
+            bars.tabs.run { hears(color, tabs, rests, slow) }
         }
     }
 
@@ -504,7 +503,6 @@ internal class EdgesNode(first: Edges) :
         page?.let(requireGraphicsContext()::releaseGraphicsLayer)
         page = null
         requireView().viewTreeObserver.removeOnPreDrawListener(frames)
-        new = true
     }
 
     private fun goal(): Offset {

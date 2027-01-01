@@ -61,7 +61,7 @@ internal class Tabs(val all: List<Tab>, val front: Tab, val around: Stage)
  * them, or if it was among them, those that came over it leave.
  */
 internal fun change(last: List<Passing>, chosen: Screen): List<Passing> {
-    val seen = last.drop(maxOf(0, last.indexOfLast { it.stands }))
+    val seen = last.seen()
     val below = seen.takeWhile { it.shows.id != chosen.id }.filter { it.goal == 1f }
     val over = seen.find { it.shows.id == chosen.id }?.over.orEmpty()
     return passing(seen, below.map { it.shows } + chosen).map {
@@ -86,8 +86,9 @@ internal fun tabs(app: Id, chosen: Screen, stage: Stage, back: String): Tabs {
     val now =
         key(app) {
             kept({ checkNotNull(fade).moves(it) }, leaves = {}) {
-                change(if (fade == null) emptyList() else it, chosen)
-            }
+                    change(if (fade == null) emptyList() else it, chosen)
+                }
+                .seen()
         }
     val front = now.last { it.goal == 1f }
     val all = now.map {

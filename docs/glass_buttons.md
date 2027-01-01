@@ -138,14 +138,16 @@ Here l is the brightness of the page below one bar, and L that of the page's col
 
 Between two limits all stays as it is, so nothing flickers. The rest is the same in both:
 
-| What              | Value                                                                                                | Model           |
-| ----------------- | ---------------------------------------------------------------------------------------------------- | --------------- |
-| Speed             | The veil comes back only below 0.15 in a ms, by the speed that takes the blur                        | 2.18.7          |
-| Lag               | A new l counts 0.7 and the one before 0.3. 0.35 s after the last frame it counts alone               | 2.18.8          |
-| Way               | A spring of 0.6 s without a bounce. The header of a new page has the right look at its first measure | 2.18.8, 2.18.23 |
-| At first          | The veil, and glass in the tone of the phone. This is our own choice                                 | G85             |
-| Where l is taken  | The mean of the bar's whole height and the window's width, ten times a second. Our own choice        | G85             |
-| How it is weighed | By luma, on the encoded color. Our own choice                                                        | G45             |
+| What              | Value                                                                                                                                          | Model           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Speed             | The veil comes back only below 0.15 in a ms, by the speed that takes the blur                                                                  | 2.18.7          |
+| Lag               | A new l counts 0.7 and the one before 0.3, which at first is 1 in a light app and 0 in a dark one. 0.35 s after the last frame it counts alone | 2.18.8          |
+| Way               | A spring of 0.6 s without a bounce, also at the first measure                                                                                  | 2.18.8, 2.18.23 |
+| At first          | The veil, as in iOS. The tone of the phone in the glass is our own choice                                                                      | G85             |
+| Where l is taken  | The mean of the bar's whole height and the window's width, ten times a second. Our own choice                                                  | G85             |
+| How it is weighed | By luma, on the encoded color. Our own choice                                                                                                  | G45             |
+
+The look belongs to the page. While another page covers it, nothing is measured and nothing turns. It comes back with the look that it was turning to, already settled, in its first frame. What changed meanwhile turns it on the spring. A change of tab forgets the look, so a tab begins with the veil each time.
 
 ### How the page is measured
 
@@ -167,6 +169,8 @@ Android takes the surface of the measure away in the background, so each measure
 
 ## What is open
 
+- While pages slide, a measure can be left out, because the window may already count as changed. iOS measures then too.
+- A tab that goes keeps its look until it is out of view. In iOS it turns back to the veil under the new one.
 - How a tint's brightness is weighed for its words (G45) and in which color space it is laid on (G8) are not known. Here both use the encoded color.
 - The gray of a tint that is switched off is weighed in linear light, by our own choice of weights (G45).
 - The shade of iOS covers less than its veil. By calculation a white title on it falls below 2 to 1 over a bright gap between dark pictures.

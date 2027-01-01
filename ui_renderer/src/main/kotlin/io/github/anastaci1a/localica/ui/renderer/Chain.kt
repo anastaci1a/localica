@@ -77,13 +77,16 @@ internal fun passing(last: List<Passing>, pages: List<Screen>): List<Passing> {
     }
 }
 
+/** Those of these pages of which something is seen. */
+internal fun List<Passing>.seen() = drop(maxOf(0, indexOfLast { it.stands }))
+
 /** This screen, the page that it opens, the one that opens and so on. */
 internal val Screen.pages
     get() = generateSequence(this) { (it.opens as? Further)?.shows }.toList()
 
 /**
- * What is in view of the pages that [next] makes of the last ones. Each travels to its goal as
- * [moves] says, and one that is gone for good [leaves].
+ * The pages that [next] makes of the last ones. Each travels to its goal as [moves] says, and one
+ * that is gone for good [leaves].
  */
 @Composable
 internal fun kept(
@@ -104,7 +107,7 @@ internal fun kept(
         }
         for (id in last.map { it.shows.id } - now.map { it.shows.id }.toSet()) leaves(id)
     }
-    return now.drop(now.indexOfLast { it.stands })
+    return now
 }
 
 /**
@@ -140,13 +143,15 @@ internal fun chain(
         kept({ stage.skin.motion.passes }, { states.removeState(tab.id.value to it.value) }) {
             passing(it, tab.pages)
         }
-    val leaves = now.map {
+    // A covered page is not drawn, but keeps its bars with the look that they had.
+    val all = now.map {
         key(it.shows.id) {
             val slots = remember { Slots() }
             if (it.shows.id == tab.id) Leaf(it, stage, null, slots)
             else Leaf(it, stage.own(), back, slots)
         }
     }
+    val leaves = all.takeLast(now.seen().size)
     val front = leaves.last { it.page.goal == 1f }
     val around = if (leaves.size == 1) front.stage else stage.over().copy(bars = front.stage.bars)
     return Chain(tab.id, leaves, front, around, states, chosen)

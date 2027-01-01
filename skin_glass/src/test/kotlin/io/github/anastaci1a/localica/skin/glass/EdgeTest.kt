@@ -1,8 +1,15 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import io.github.anastaci1a.localica.ui.skin.Tone
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EdgeTest {
@@ -35,6 +42,40 @@ class EdgeTest {
         assertEquals(shade, shade.next(brightness = 1f, own = 1f, dark = false, slow = false))
         assertEquals(veil, shade.next(brightness = 1f, own = 1f, dark = false, slow = true))
         assertEquals(shade, veil.next(brightness = 0.6f, own = 1f, dark = false, slow = false))
+    }
+
+    /** The title of a white page in a light app is 1 on the shade. */
+    @Test
+    fun `a page comes back with its last look, and turns on its spring alone`() {
+        val clock = BroadcastFrameClock()
+        var time = 0L
+        fun Ground.runs(page: CoroutineScope, l: Float?, frames: Int, rests: Boolean = false) {
+            page.run { hears(Color.White, l, rests, slow = true) }
+            repeat(frames) {
+                val before = words.dark
+                time += 16_666_667
+                clock.sendFrame(time)
+                // At most 2 pi / 0.6 s / e, in the 17 ms that Compose makes of a frame.
+                assertEquals(before, words.dark, 0.066f)
+            }
+        }
+        fun Ground.comes() =
+            CoroutineScope(Dispatchers.Unconfined + clock).also { it.run { returns() } }
+        // Dark below it, a first measure that counts too little alone, and the end of the page.
+        for ((l, look) in listOf(0.1f to 1f, 0.6f to 1f, 0.9f to 0f, null to 0f)) {
+            val ground = Ground(Tone.Light, last = Tone.Dark)
+            val first = ground.comes()
+            assertEquals(0f, ground.words.dark)
+            assertEquals(1f, ground.dark)
+            ground.runs(first, l, frames = 5)
+            assertTrue("$l", ground.words.dark < 0.5f)
+            first.cancel()
+            val second = ground.comes()
+            assertEquals("$l", look, ground.words.dark)
+            // Its color changed while it was covered.
+            ground.runs(second, look, frames = 90, rests = true)
+            assertEquals("$l", 1 - look, ground.words.dark, 1e-2f)
+        }
     }
 
     @Test

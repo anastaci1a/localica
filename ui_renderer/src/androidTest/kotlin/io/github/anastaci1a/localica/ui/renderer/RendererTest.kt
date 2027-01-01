@@ -867,34 +867,59 @@ class BarsTest : Shown() {
         assertTrue(thumbAfter(-20f).bottom < end.bottom)
     }
 
+    private val all = mutableListOf<Bars>()
+
+    /** Glass that keeps the bars of each page in [all], over [rows] with this fill. */
+    private fun over(rows: Shade?) =
+        object :
+            Skin by GlassSkin.changed({ kind, _ ->
+                if (kind == Kind.Text) copy(fill = rows ?: fill) else this
+            }) {
+            override fun bars(appearance: Appearance, last: Bars?) =
+                GlassSkin.bars(appearance, last).also { all += it }
+        }
+
+    private val black = Shade(Color.Black, Color.Black)
+
     /** Needs Android 13, and a phone that does not ask for solid surfaces. */
     @Test
     @Category(Pixels::class)
     fun theWordsOfTheStatusBarTurnWithTheTitleAndBackAtTheTopAndOnAnotherPage() {
-        val black = Shade(Color.Black, Color.Black)
-        skin =
-            object :
-                Skin by GlassSkin.changed({ kind, _ ->
-                    if (kind == Kind.Text) copy(fill = black) else this
-                }) {
-                override fun bars(appearance: Appearance, last: Bars?) =
-                    GlassSkin.bars(appearance.copy(tone = Tone.Light), last)
-            }
+        skin = over(black)
         var name by mutableStateOf("page")
         show { Screen(Id(name), "Page", content = listOf(rows(0..99))) }
         val window = compose.activity.window
         val system = WindowCompat.getInsetsController(window, window.decorView)
-        fun waitForBlack(black: Boolean) =
-            compose.waitUntil(10_000) { system.isAppearanceLightStatusBars == black }
-        waitForBlack(true)
+        for (place in listOf(0, 50, 0, 50, null)) {
+            if (place == null) name = "another page" else scrollTo(place)
+            compose.waitUntil(10_000) { system.isAppearanceLightStatusBars == (place != 50) }
+        }
+    }
+
+    /** Compose stops what a page moves once it is covered. Needs what the test above needs. */
+    @Test
+    @Category(Pixels::class)
+    fun aPageComesBackWithTheLookItWasTurningTo() {
+        skin = over(black)
+        var covered by mutableStateOf(false)
+        show {
+            val opens = if (covered) further("Next") else null
+            Screen(Id("first"), "First", opens = Further(pageOf(rows(0..99), opens = opens)))
+        }
+        clock.autoAdvance = false
         scrollTo(50)
-        waitForBlack(false)
-        scrollTo(0)
-        waitForBlack(true)
-        scrollTo(50)
-        waitForBlack(false)
-        name = "another page"
-        waitForBlack(true)
+        val title = all.last().title
+        compose.waitUntil(10_000) {
+            nextFrame()
+            title.dark in 0.1f..0.9f
+        }
+        covered = true
+        clock.advanceTimeBy(1_000)
+        covered = false
+        repeat(60) {
+            nextFrame()
+            assertEquals(1f, title.dark)
+        }
     }
 
     /**
@@ -904,17 +929,14 @@ class BarsTest : Shown() {
     @Test
     @Category(Pixels::class)
     fun aBrightPageKeepsItsVeilWhilePagesPassAndAreDescribedAnew() {
-        val all = mutableListOf<Bars>()
-        skin =
-            object : Skin by GlassSkin {
-                override fun bars(appearance: Appearance, last: Bars?) =
-                    GlassSkin.bars(appearance, last).also { all += it }
-            }
+        skin = over(rows = null)
         var count by mutableStateOf(0)
         show {
             val opens = if (count / 40 % 2 == 0) null else further("Next")
-            val content = listOf(rows(0..99))
-            tabs("One", Screen(Id("page"), "Page $count", content = content, opens = opens))
+            tabs(
+                "One",
+                Screen(Id("page"), "Page $count", content = listOf(rows(0..99)), opens = opens),
+            )
         }
         scrollTo(50)
         clock.autoAdvance = false
