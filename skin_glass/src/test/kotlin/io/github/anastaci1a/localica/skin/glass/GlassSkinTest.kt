@@ -114,13 +114,14 @@ class GlassSkinTest {
     fun `a sheet has the height and the corners of iOS`() {
         fun seen(wide: Int, high: Int, top: Int, corner: Int, vararg sheets: Int): List<Float> {
             val low = GlassSkin.sheet(Window(DpSize(wide.dp, high.dp), top.dp, 34.dp, corner.dp))
+            // What is read is drawn smaller than it is laid out.
             val scale = 1 - 16f / wide
-            return listOf(low.most.value / scale) +
+            return listOf(low.most.value) +
                 sheets.map {
-                    val size = Size(wide - 16f, it * scale)
+                    val size = Size(wide.toFloat(), it.toFloat())
                     (low.shape as RoundedCornerShape).run {
-                        assertEquals(36.5f, topStart.toPx(size, Density(1f)), 0.1f)
-                        bottomStart.toPx(size, Density(1f))
+                        assertEquals(36.5f, topStart.toPx(size, Density(1f)) * scale, 0.1f)
+                        bottomStart.toPx(size, Density(1f)) * scale
                     }
                 }
         }

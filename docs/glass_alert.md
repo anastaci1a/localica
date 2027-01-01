@@ -36,15 +36,17 @@ The last column is a row in the [model of the glass](https://github.com/anastaci
 
 ## A sheet
 
-W and C are the width and the height of the window. T is the safe area at the top and 10 more, where a sheet of the whole height begins. B is the safe area at the bottom. H is the height of the sheet before the scale s.
+W and C are the width and the height of the window. T is the safe area at the top and 10 more, where a sheet of the whole height begins. B is the safe area at the bottom. H is the height of the sheet.
+
+The whole sheet is laid out as wide as the window and drawn smaller by s, with all that lies on it. So every length here is one before s, but for the gap and the way of a finger.
 
 | What                  | Value                                                                                       | Source           |
 | --------------------- | ------------------------------------------------------------------------------------------- | ---------------- |
 | Gap                   | 8 to the sides and the bottom                                                               | 2.17.12          |
-| Scale s               | 1 − 16 / W, for the height and the corners                                                  | 2.17.12, 2.17.13 |
+| Scale s               | 1 − 16 / W                                                                                  | 2.17.12          |
 | H at most             | 0.56 (C − T − B) + B, and 0.63 in place of 0.56 where C − T − B is at most 568              | 2.17.15a         |
-| Corners at the top    | 38 s                                                                                        | Reading          |
-| Corners at the bottom | s · max(X − 14 u, 20). X is the corner of the screen, and u is 1 − H / (C − T)              | Reading          |
+| Corners at the top    | 38                                                                                          | Reading          |
+| Corners at the bottom | max(X − 14 u, 20). X is the corner of the screen, and u is 1 − H / (C − T)                  | Reading          |
 | Spring                | 1 and 0.344, also to the size of new content, after a throw 0.8 and 0.344                   | 2.17.16, reading |
 | Gives upward          | At most 100, at first 0.55 of the finger's way                                              | Reading          |
 | Content below its bar | Weaker by 0.85 and softer, on the [edge of the page](glass_buttons.md#the-edge-of-the-page) | 2.18.2 to 2.18.9 |
@@ -94,6 +96,7 @@ These are simpler than in iOS:
 - Without buttons there are 21 below the last baseline, not 26 (2.17.1e).
 - The preferred button is medium, not semibold (2.9.4).
 - What has a tint keeps it below the black (2.17.35).
+- A finger on the content of a sheet leads it by its way in the window. Apple counts that before s, so there the sheet runs a little ahead.
 
 These are not known, and something stands in for them:
 
@@ -101,9 +104,12 @@ These are not known, and something stands in for them:
 - How iOS fits the color of the X to its glass (G43), and where exactly it cuts a long title (G88).
 - The bar with large text. Here the title makes its row higher, as in the header of a page.
 - That SwiftUI puts cancel at the start and tints confirm was read, not run (G113). That an X alone stands at the start too is our own choice.
+- How large a menu is that opens from a sheet. Here it keeps its size, and its button flies as large as it is seen.
+- Whether all of the glass shrinks with a sheet. Here its blur, bend, shadow and edge light do, as what lies on it does (2.17.12).
+- A sheet on a phone on its side or on a tablet (G69). Here it follows the same rules.
+- How far around a button of a sheet a finger finds it. Here the 48 shrink with it, to 46 in a window 402 wide.
 
 These are still missing from a sheet:
 
-- What lies on it keeps its size, where Apple scales it by s as well.
 - Its edge is always the veil, and never the [shade](glass_buttons.md#veil-or-shade).
 - Its gap stays 8 below a height of 100 too, where Apple's grows up to 28 (2.17.13).

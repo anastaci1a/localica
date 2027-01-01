@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -99,16 +101,21 @@ internal val sheets =
         val density = LocalDensity.current
         val safe = WindowInsets.safeDrawing
         val room = safe.asPaddingValues()
+        val window = LocalWindowInfo.current.containerDpSize
         val low =
             skin.sheet(
                 Window(
-                    LocalWindowInfo.current.containerDpSize,
+                    window,
                     room.calculateTopPadding(),
                     room.calculateBottomPadding(),
                     corner,
                 )
             )
-        val sliding = remember(density, skin) { Sliding(density, low, rests = held.goal() == 1f) }
+        // Laid out as wide as the window, and drawn so much smaller that the gaps are free.
+        val scale = 1 - low.gap * 2 / window.width
+        // A finger on it goes further in its own pixels than in those of the window.
+        val own = Density(density.density / scale)
+        val sliding = remember(own, skin) { Sliding(own, low, rests = held.goal() == 1f) }
         sliding.Goes(leaves = held.dismiss == null, skin.motion, held.gone)
         Lies(
             low.shape,
@@ -117,7 +124,11 @@ internal val sheets =
                     safe.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                 )
                 .wrapContentSize(Alignment.BottomCenter)
-                .padding(low.gap)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationY = size.height * (1 - scale) / 2 - low.gap.toPx()
+                }
                 .heightIn(max = low.most)
                 .widthIn(max = skin.spacing.sheet),
             // It stands at its place from the start, and its slide alone moves it.

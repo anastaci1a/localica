@@ -389,7 +389,12 @@ internal class EdgesNode(first: Edges) :
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         if (now.page == null)
-            now.bars.appearance.behind.topLeft = coordinates.positionInRoot().round()
+            now.bars.appearance.behind.run {
+                topLeft = coordinates.positionInRoot().round()
+                pivotOffset = Offset.Zero
+                scaleX = coordinates.scale
+                scaleY = scaleX
+            }
     }
 
     fun ask() {

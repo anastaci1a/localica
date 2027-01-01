@@ -310,7 +310,7 @@ class MeltTest {
                 drawn(IntSize(768, 384)) {
                     behind.record(window.size) { drawRect(Color.Gray) }
                     drawRect(Color.Blue)
-                    pane.run { recorded(now, Offset.Zero, sees(now, Offset.Zero), Part()) {} }()
+                    pane.run { recorded(now, sees(now), Part()) {} }()
                 }
             return List(64 * 256) { picture.getPixel(strip.left + it % 64, strip.top + it / 64) }
         }
@@ -336,11 +336,11 @@ class MeltTest {
         val now = Frame(glass, box, menu = box, grows = Offset(1f, 1f), fill = null, share = 1f)
         drawn(IntSize(768, 768)) {
             behind.record { drawRect(Color.Gray) }
-            val seen = pane.run { sees(now, Offset.Zero) }
+            val seen = pane.run { sees(now) }
             fun blurs(part: IntRect): Boolean {
                 val copy = made.first()
                 copy.record(IntSize(1, 1)) {}
-                pane.run { recorded(now, Offset.Zero, part, Part()) {} }
+                pane.run { recorded(now, part, Part()) {} }
                 return copy.size != IntSize(1, 1)
             }
             assertEquals(

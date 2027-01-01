@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -469,6 +470,15 @@ abstract class Shown {
 
     protected fun bounds(words: String) = compose.onNodeWithText(words).getUnclippedBoundsInRoot()
 
+    /** What shows these words, or a sign with this name, [alone] or as a part of its button. */
+    protected fun named(words: String, alone: Boolean = false) =
+        compose.onNode(hasText(words) or hasContentDescription(words), alone)
+
+    protected fun box() = pane.getUnclippedBoundsInRoot()
+
+    /** Where this is seen in the window, in pixels. */
+    protected fun SemanticsNodeInteraction.seen() = fetchSemanticsNode().boundsInRoot
+
     protected fun window() = compose.onRoot().getUnclippedBoundsInRoot()
 
     protected fun picture() = compose.onRoot().captureToImage().toPixelMap()
@@ -671,7 +681,7 @@ class BarsTest : Shown() {
         val title = compose.onNode(hasText("A title", true) and isHeading())
         val heading = compose.onNodeWithText("List title")
         val surface = compose.onAllNodesWithTag("${Kind.Bar}", true).onFirst()
-        fun boxes() = listOf(heading, title, surface).map { it.fetchSemanticsNode().boundsInRoot }
+        fun boxes() = listOf(heading, title, surface).map { it.seen() }
         val space = with(compose.density) { PlainSkin.spacing.edge.toPx() }
         for (side in LayoutDirection.entries) {
             direction = side
@@ -1007,7 +1017,7 @@ class BarsTest : Shown() {
     @Category(Pixels::class)
     fun theShadowOfAHeldSwitchHasItsHueAndFollowsIt() {
         show({ GlassSkin }) { page(Switch(Id("Switch"), "Switch", false)) }
-        val row = compose.onNodeWithText("Switch").fetchSemanticsNode().boundsInRoot
+        val row = compose.onNodeWithText("Switch").seen()
         fun below(): List<Color> {
             nextFrame()
             clock.advanceTimeBy(1000)
@@ -1113,12 +1123,7 @@ class BarsTest : Shown() {
         var left = 0
         compose.setContent {
             BackHandler { left++ }
-            Renderer(
-                Screen(Id("list"), "List", content = listOf(rows(0..99))),
-                PlainSkin,
-                pictures,
-                "Back",
-            ) {}
+            Renderer(pageOf(rows(0..99)), PlainSkin, pictures, "Back") {}
         }
         fun page() = compose.onNode(hasScrollToIndexAction()).getUnclippedBoundsInRoot()
         val whole = page()
@@ -1223,7 +1228,7 @@ class RendererTest : Shown() {
     @Test
     fun aRowStaysWhereItIsWhenRowsComeAboveIt() {
         var first by mutableStateOf(0)
-        show { Screen(Id("list"), "List", content = listOf(rows(first..99))) }
+        show { pageOf(rows(first..99)) }
         scrollTo(60)
         val before = bounds("Row 60")
         first = -5
@@ -1459,7 +1464,7 @@ class RendererTest : Shown() {
             }
         show({ Marked }) {
             val list = ElementList(Id("list"), rows, columns = Live(slider) { columns })
-            tabs("One", Screen(Id("long"), "Long", content = listOf(list)))
+            tabs("One", pageOf(list))
         }
         val page = compose.onNode(hasScrollToIndexAction())
         // What fits has nothing to scroll.
@@ -1521,7 +1526,7 @@ class RendererTest : Shown() {
                     .onAllNodesWithTag("${Kind.SliderThumb}", true)
                     .fetchSemanticsNodes()
                     .map {
-                        it.boundsInRoot.center.y - bar.fetchSemanticsNode().boundsInRoot.center.y
+                        it.boundsInRoot.center.y - bar.seen().center.y
                     }
                     .minBy(::abs)
             scrollBy(off())
@@ -2611,11 +2616,10 @@ class OpensTest : Shown() {
             val item = bounds(name)
             assertEquals(250f, item.width.value, 1f)
             assertEquals(high, item.height.value, 1f)
-            assertEquals(top, (item.top - pane.getUnclippedBoundsInRoot().top).value, 1f)
+            assertEquals(top, (item.top - box().top).value, 1f)
             assertEquals(before, (words(name).left - item.left).value, 1f)
         }
-        fun assertHigh(high: Float) =
-            assertEquals(high, pane.getUnclippedBoundsInRoot().height.value, 1f)
+        fun assertHigh(high: Float) = assertEquals(high, box().height.value, 1f)
         for (before in listOf(28f, 64f)) {
             touch("Row") { click() }
             assertLies("Copy", before, 10f)
@@ -2650,7 +2654,7 @@ class OpensTest : Shown() {
         show({ GlassSkin }) { page(owner("Row")) }
         touch("Row") { click() }
         touch("More") { click() }
-        val box = pane.getUnclippedBoundsInRoot()
+        val box = box()
         val picture = picture()
         fun step(x: Dp) =
             with(compose.density) {
@@ -3155,7 +3159,7 @@ class FrontTest : Shown() {
         val before = nodes()
         shows(groups("New", "Same"))
         frames(next, 60) {}
-        val tap = compose.onNodeWithText("New").fetchSemanticsNode().boundsInRoot.center
+        val tap = compose.onNodeWithText("New").seen().center
         shows(null)
         frames(next, 2) { lacks("New") }
         finger { click(tap) }
@@ -3251,7 +3255,7 @@ class ChangeTest : Shown() {
         val all = SemanticsMatcher("all") { true }
         fun nodes() = compose.onAllNodes(all, useUnmergedTree = true).fetchSemanticsNodes().size
         val before = nodes()
-        val row = compose.onNodeWithText("In One").fetchSemanticsNode().boundsInRoot.center
+        val row = compose.onNodeWithText("In One").seen().center
         val taps =
             listOf("The second tab", "One", "The second tab", "One").map {
                 // This finger does nothing more.
@@ -3299,13 +3303,7 @@ class SheetTest : Shown() {
         clock.autoAdvance = false
     }
 
-    private fun box() = pane.getUnclippedBoundsInRoot()
-
     private fun top() = box().top.value
-
-    /** What shows these words, or a sign with this name. */
-    private fun named(words: String) =
-        compose.onNode(hasText(words) or hasContentDescription(words))
 
     private fun settle() = repeat(90) { nextFrame() }
 
@@ -3365,16 +3363,43 @@ class SheetTest : Shown() {
         skin = GlassSkin
         open = words(1)
         showSheet()
-        val (box, title) = box() to bounds("S")
-        val (no, ok) = listOf("No", "OK").map { named(it).getUnclippedBoundsInRoot() }
-        val room = if (window().width > 402.dp) 20f else 16f
-        val middle = (title.top + title.bottom) / 2
-        val tops = listOf(no.top, ok.top, no.bottom - 44.dp, ok.bottom - 44.dp, middle - 22.dp)
-        val down = (tops + (bounds("Words on end").top - 54.dp)).map { it - box.top }
-        for (each in down + (no.left - box.left) + (box.right - ok.right)) {
-            assertEquals(room, each.value, 0.5f)
+        val (no, ok, title) = listOf("No", "OK", "S").map { named(it).seen() }
+        val window = compose.onRoot().seen()
+        val box = pane.seen()
+        val dp = compose.density.density
+        for (gap in listOf(box.left, window.right - box.right, window.bottom - box.bottom)) {
+            assertEquals(8 * dp, gap, 0.5f)
         }
-        assertEquals((box.left + box.right).value, (title.left + title.right).value, 1f)
+        // All of it is laid out as wide as the window, and drawn smaller.
+        val small = dp * box.width / window.width
+        val room = if (window.width > 402 * dp) 20 else 16
+        val tops =
+            listOf(
+                    no.top,
+                    ok.bottom - 44 * small,
+                    title.center.y - 22 * small,
+                    named("Words on end").seen().top - 54 * small,
+                )
+                .map { it - box.top }
+        for (each in tops + (no.left - box.left) + (box.right - ok.right)) {
+            assertEquals(room * small, each, 1f)
+        }
+        assertEquals(box.center.x, title.center.x, 1f)
+    }
+
+    /** Compose: a layer that draws smaller takes the finger to what is seen below it. */
+    @Test
+    fun aFingerMeetsASignOfASheetToItsEdges() {
+        skin = GlassSkin
+        showSheet()
+        val ok = named("OK").seen()
+        for (edge in listOf(ok.topCenter, ok.centerRight)) {
+            val inward = (ok.center - edge) / 20f
+            finger { click(edge + inward) }
+            heard(Tapped(Id("OK")))
+            finger { click(edge - inward * 5f) }
+            heard()
+        }
     }
 
     @Test
@@ -3594,7 +3619,10 @@ class SheetTest : Shown() {
         }
 
     /** The edge below the bar has its line where the buttons end. */
-    private fun line() = named("No").getUnclippedBoundsInRoot().bottom
+    private fun line() = named("No").end()
+
+    /** Where this ends as it is seen. Its unclipped bounds have the size from before its scale. */
+    private fun SemanticsNodeInteraction.end() = with(compose.density) { seen().bottom.toDp() }
 
     /** That the words are softer in the second of two pictures the nearer they are to the bar. */
     private fun List<PixelMap>.assertSofter() {
@@ -3610,7 +3638,7 @@ class SheetTest : Shown() {
     /** That in two pictures the glass beside the words is the same, but for a rounded level. */
     private fun List<PixelMap>.assertGlass() {
         val (sharp, soft) = this
-        for (y in rows(bounds("S").top, box().bottom)) {
+        for (y in rows(bounds("S").top, pane.end())) {
             for (x in sharp.width / 2..sharp.width * 3 / 4) {
                 assertEquals("$x $y", sharp[x, y].green, soft[x, y].green, 1.5f / 255)
             }
@@ -3630,7 +3658,7 @@ class SheetTest : Shown() {
         pictures.assertGlass()
         val (sharp, soft) =
             pictures.map { picture ->
-                rows(line + 17.dp, box().bottom).map { y ->
+                rows(line + 17.dp, pane.end()).map { y ->
                     List(picture.width / 4) { picture[it, y] }
                 }
             }
@@ -3712,11 +3740,7 @@ class GlassMenuTest : Shown() {
         repeat(count) { nextFrame() }
     }
 
-    private fun place(words: String) =
-        compose
-            .onNode(hasText(words) or hasContentDescription(words), useUnmergedTree = true)
-            .fetchSemanticsNode()
-            .boundsInRoot
+    private fun place(words: String) = named(words, alone = true).seen()
 
     /** How far the darkest pixel in this box is from the lightest. */
     private fun Rect.contrast(): Float {
@@ -3748,7 +3772,7 @@ class GlassMenuTest : Shown() {
                         count = it
                         List(40) {
                             frames(1)
-                            compose.onNodeWithTag("menu").fetchSemanticsNode().boundsInRoot
+                            compose.onNodeWithTag("menu").seen()
                         }
                     }
                 fun places(edge: (Rect) -> Float) = boxes.distinctBy(edge).size
@@ -3781,7 +3805,7 @@ class GlassMenuTest : Shown() {
         pressBack()
         touch("Option 15") { click() }
         slide("Option 15", -60)
-        val menu = compose.onNodeWithText("Option 15").getUnclippedBoundsInRoot()
+        val menu = bounds("Option 15")
         val before = barAt()
         assertTrue(bar.getUnclippedBoundsInRoot().right <= menu.right)
         touch("Option 15") { up() }
@@ -4005,6 +4029,16 @@ class GlassMenuTest : Shown() {
     }
 
     @Test
+    fun aMenuOfASheetStartsOnItsRowAsThatIsSeen() {
+        lateinit var way: Way
+        val own = Menus { way = it }
+        show({ own }) { pageOf(opens = opened()) }
+        val row = compose.onNodeWithText("Menu").seen()
+        touch("Menu") { click() }
+        compose.runOnIdle { assertEquals(row, way.other()) }
+    }
+
+    @Test
     fun aButtonClosesItsMenuThatHasHardlyLeftItAndOpensOneAgainThatCloses() {
         show({ GlassSkin }) { button }
         val at = place("Button").center
@@ -4042,8 +4076,7 @@ class GlassMenuTest : Shown() {
             val button = place("Button").center
             val rows =
                 (0..9).associate {
-                    Id("Row $it") to
-                        compose.onNodeWithText("Row $it").fetchSemanticsNode().boundsInRoot
+                    Id("Row $it") to compose.onNodeWithText("Row $it").seen()
                 }
             fun close() {
                 pressBack()

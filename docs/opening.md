@@ -27,6 +27,8 @@ The skin chooses once for each kind [where it rests](ui_skin.md#interface): besi
 
 A sheet lies at the bottom of the window in every skin. The skin says in which shape, how far from the edges and how high at most ([`Low`](ui_skin.md#interface)). It reaches below the system's bar, and its content ends above that.
 
+A sheet is laid out as wide as the window and drawn so much smaller that its gap is free. So its lines break as they would without one, and a button in it is smaller than one on the page.
+
 A notice is at the bottom too, and a dialog in the plain skin. In the glass skin a dialog is in the middle.
 
 All else stays a `spacing.edge` inside the safe area. But a notice has the sides of [what floats below it](ui_skin.md#purpose), and what lies over its source stays only inside the safe area.

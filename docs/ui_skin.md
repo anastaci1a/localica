@@ -50,7 +50,9 @@ It gives the narrowest and the widest a menu can be, and the most it can be high
 
 What opens has two places: its own, where it is laid out, and the one it comes from. A `Way` says where the other place is, which of the two it should be at, how far a finger has pulled it, and how far a submenu has `covered` it. The material draws everything between them with `appear`.
 
-The way of a menu can have a `source`, its button, which a material may draw as a part of it. While that is `taken`, the renderer draws the button only into its `picture`, one for each menu, without the surface, whose look the `recipe` tells. While it `leads`, a tap on it goes to the button.
+The way of a menu can have a `source`, its button, which a material may draw as a part of it. While that is `taken`, the renderer draws the button only into its `picture`, as large as it is seen. Each menu has one, without the surface, whose look the `recipe` tells.
+
+While it `leads`, a tap on it goes to the button.
 
 What comes and goes in its own place can have `forms`: the spring for both, how long it waits before it comes, and how much larger it comes. A material may then change its whole surface on that. The default only fades. Buttons get theirs from `spacing.header` and `spacing.floats`. Without one, those that float come and go at once.
 
@@ -338,7 +340,7 @@ val surface =
 | `Source`        | The button a menu came from, which the skin may draw on the way: its `picture`, its `recipe`, whether it is `taken`, and whether it `leads`                                                                                                                                                         |
 | `Place`         | Where a thing that opens rests: `Beside` its source, `Over` the whole box of it, or `Fixed` at a spot of the window                                                                                                                                                                                 |
 | `Window`        | What a sheet lies in: the size of the window, what the phone needs at its top and bottom, and the radius of its corner                                                                                                                                                                              |
-| `Low`           | How a sheet lies: its shape, the gap to the edges, how high it is at most, and how far it gives to a finger above its place                                                                                                                                                                         |
+| `Low`           | How a sheet lies: its shape, the gap to the edges, for which all of it is drawn smaller, how high it is at most before that, and how far it gives to a finger above its place                                                                                                                       |
 | `Shade`         | One color in its light and its dark value                                                                                                                                                                                                                                                           |
 | `Shapes`        | The outlines                                                                                                                                                                                                                                                                                        |
 | `TextStyles`    | The text styles, without a color                                                                                                                                                                                                                                                                    |

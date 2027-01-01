@@ -14,6 +14,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -39,10 +41,18 @@ private const val BUTTON = 44
 class FlatGlassTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    /** What a button samples, and its sheet if it has one. */
-    private data class Place(val tone: Tone, val solid: Boolean?, val grays: List<Int>)
+    /** What a button samples, and its sheet if it has one, with how large all of it is drawn. */
+    private data class Place(
+        val tone: Tone,
+        val solid: Boolean?,
+        val grays: List<Int>,
+        val scale: Float = 1f,
+    )
 
     private var place by mutableStateOf(Place(Tone.Light, solid = null, listOf(0, 0, 0)))
+
+    private fun Modifier.small() =
+        graphicsLayer(place.scale, place.scale, transformOrigin = TransformOrigin(0f, 0f))
 
     /**
      * Holds the middle of each button over each gray of the [next] place to its color in [rows].
@@ -50,7 +60,7 @@ class FlatGlassTest {
     private fun shows(next: Place, vararg rows: String) {
         place = next
         val drawn = compose.runOnIdle { compose.activity.picture() }
-        fun middle(at: Int) = ((at + 0.5f) * STEP * compose.density.density).toInt()
+        fun middle(at: Int) = ((at + 0.5f) * STEP * next.scale * compose.density.density).toInt()
         for ((row, colors) in rows.withIndex()) {
             for ((column, color) in colors.split(" / ").withIndex()) {
                 val parts = color.split(" ").map { it.toFloat() }
@@ -74,7 +84,7 @@ class FlatGlassTest {
         compose.setContent {
             val below = rememberGraphicsLayer()
             val page = Modifier.drawBehind {
-                val step = STEP.dp.toPx()
+                val step = STEP.dp.toPx() * place.scale
                 below.record {
                     for ((at, gray) in place.grays.withIndex()) {
                         drawRect(Color(gray, gray, gray), Offset(at * step, 0f))
@@ -82,7 +92,7 @@ class FlatGlassTest {
                 }
             }
             val sheet = place.solid?.let { Appearance(place.tone, it, below) }
-            val room = Modifier.fillMaxSize().then(page)
+            val room = Modifier.fillMaxSize().then(page).small()
             val rested = sheet?.let {
                 with(Floating(::clearFace)) { room.rest(RectangleShape, null, it) }
             }
@@ -105,6 +115,7 @@ class FlatGlassTest {
             "0 120 230 / 0 127 241 / 0 134 252",
             "170 / 186 / 202",
         )
+        shows(Place(Tone.Light, solid = false, listOf(179, 219, 255), 0.25f), "192 / 219 / 244")
         shows(
             Place(Tone.Dark, solid = false, listOf(31, 61, 92)),
             "31 / 39 / 48",

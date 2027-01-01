@@ -40,8 +40,10 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.roundToIntSize
+import androidx.compose.ui.unit.toIntSize
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.unit.toRect
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -199,10 +201,10 @@ private fun Modifier.glass(
     appearance: Appearance,
     press: Ref<Press>,
 ): Modifier {
-    var at by mutableStateOf(Offset.Zero)
+    var place by mutableStateOf(Offset.Zero to 1f)
     val backing = Ref<Backing>()
     val part = Ref<Part>()
-    return onGloballyPositioned { at = it.positionInRoot() }
+    return onGloballyPositioned { place = it.positionInRoot() to it.scale }
         .drawWithCache {
             val flat = backing.value?.findNearestAncestor() != null
             val pane =
@@ -222,12 +224,13 @@ private fun Modifier.glass(
                         ?: rest.frame(moved, fill, tinted(of.formed))
                 pane.fill = now.fill?.times(now.share)
                 pane.formed = of.formed
-                val seen = pane.run { sees(now, at) }
+                pane.place = place
+                val seen = pane.run { sees(now) }
                 if (seen.isEmpty) return@onDrawWithContent drawContent()
                 val words: DrawScope.() -> Unit = {
                     placed(now.menu.topLeft, now.grows) { this@onDrawWithContent.drawContent() }
                 }
-                val alone = pane.run { recorded(now, at, seen, part.value!!, words) }
+                val alone = pane.run { recorded(now, seen, part.value!!, words) }
                 shadow(now, appearance.tone.dark, of.formed, pane.melted)
                 backing.value?.layer?.record { back(now.menu.topLeft, now.grows, alone) }
                 val all: DrawScope.() -> Unit = {
@@ -246,7 +249,7 @@ private fun Modifier.glass(
                 val below: DrawScope.() -> Unit = {
                     back(now.menu.topLeft, now.grows) {
                         // The lens reaches beyond the glass.
-                        behind(appearance, at)
+                        behind(appearance, place.first, place.second)
                         drawn()
                     }
                 }
@@ -284,6 +287,9 @@ internal class Pane(
     /** How far the glass is there, above 0 and up to a little beyond 1. */
     var formed = 1f
 
+    /** Where it lies in the window, and how large it is drawn there, as a share of its own size. */
+    var place = Offset.Zero to 1f
+
     /** The outline of what was recorded, if two pieces melt in it. */
     var melted: Melted? = null
         private set
@@ -308,13 +314,19 @@ internal class Pane(
         return fitted * glass.traits(density).blur
     }
 
-    /** What glass shows [now] of the window, in which it lies [at] a place. */
-    fun Density.sees(now: Frame, at: Offset): IntRect =
-        now.box
+    /** What glass shows [now] of the window. */
+    fun Density.sees(now: Frame): IntRect {
+        val (at, scale) = place
+        return Rect(now.box.topLeft * scale, now.box.size * scale)
             .translate(at)
-            .inflate(BENDS * now.box.minDimension + BLURS * blur(now.glass))
+            .inflate((BENDS * now.box.minDimension + BLURS * blur(now.glass)) * scale)
             .roundToIntRect()
-            .intersect(appearance().behind.run { IntRect(topLeft, size) })
+            .intersect(
+                appearance().behind.run {
+                    IntRect(topLeft, (size.toSize() * scaleX).roundToIntSize())
+                }
+            )
+    }
 
     /**
      * Records it, and gives what draws it, also into another layer. In a flight the [words] and
@@ -323,14 +335,14 @@ internal class Pane(
      */
     fun DrawScope.recorded(
         now: Frame,
-        at: Offset,
         seen: IntRect,
         part: Part,
         words: DrawScope.() -> Unit,
     ): DrawScope.() -> Unit {
+        val (at, scale) = place
         melted = melt?.run { melted(now.glass) }
         val forms = formed < 1f
-        val blur = blur(now.glass) * formed
+        val blur = blur(now.glass) * formed * scale
         val blurred =
             if (now.both == null && now.glass.size.minDimension <= SMALL * density)
                 part.run { blurred(appearance().behind, seen, wide(blur)) }
@@ -340,15 +352,20 @@ internal class Pane(
             }
         val rows = if (now.both == null && !forms) 1 else 2
         Programs.glass.setFloatUniform("clear", 0f, 0f, 0f, if (now.both == null) 0f else 1f)
-        val lies = seen.toRect().translate(-at)
+        // Of whole pixels, for the program would read half of one at its end as darker.
+        val lies =
+            Rect(
+                (seen.topLeft.toOffset() - at) / scale,
+                (seen.size.toSize() / scale).toIntSize().toSize(),
+            )
         val both = flown(now, words)
         return shown(now.glass, now.box, lies, rows) {
             clipRect(right = lies.width, bottom = lies.height) {
-                scale(scale = 2f, Offset.Zero, blurred)
+                scale(2f / scale, Offset.Zero, blurred)
             }
             translate(0f, lies.height) {
                 clipRect(0f, 0f, lies.width, lies.height) {
-                    if (forms) behind(appearance(), seen.topLeft.toOffset())
+                    if (forms) behind(appearance(), seen.topLeft.toOffset(), scale)
                     translate(-lies.left, -lies.top, both)
                 }
             }
@@ -569,9 +586,13 @@ private fun DrawScope.shadow(
         }
 }
 
-/** What lies below the surfaces of the window, seen [from] a place in it. */
-internal fun DrawScope.behind(appearance: Appearance, from: Offset) =
-    translate(-from.x, -from.y) { drawLayer(appearance.behind) }
+/**
+ * What lies below the surfaces of the window, seen [from] a place in it that is drawn in [scale].
+ */
+internal fun DrawScope.behind(appearance: Appearance, from: Offset, scale: Float = 1f) =
+    scale(1 / scale, Offset.Zero) {
+        translate(-from.x, -from.y) { drawLayer(appearance.behind) }
+    }
 
 private operator fun Offset.times(by: Offset) = Offset(x * by.x, y * by.y)
 

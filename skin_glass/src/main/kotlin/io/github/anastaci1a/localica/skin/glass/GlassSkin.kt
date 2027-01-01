@@ -408,15 +408,15 @@ private const val HALF = 0.56f
 private const val MORE = 0.63f
 
 /**
- * A lower corner of a sheet in a [window], in which it is drawn at this [scale]. The higher the
- * sheet, the nearer is the corner to that of the screen. The source is in docs/skin_glass.md.
+ * A lower corner of a sheet in a [window]. The higher the sheet, the nearer is the corner to that
+ * of the screen. The source is in docs/skin_glass.md.
  */
-private data class Below(private val window: Window, private val scale: Float) : CornerSize {
+private data class Below(private val window: Window) : CornerSize {
     override fun toPx(shapeSize: Size, density: Density): Float =
         with(density) {
             val most = window.size.height - window.top - LOWER
-            val less = (1 - shapeSize.height.toDp() / scale / most).coerceIn(0f, 1f)
-            (maxOf(window.corner - 14.dp * less, 20.dp) * scale).toPx()
+            val less = (1 - shapeSize.height.toDp() / most).coerceIn(0f, 1f)
+            maxOf(window.corner - 14.dp * less, 20.dp).toPx()
         }
 }
 
@@ -582,16 +582,14 @@ private class Glassy(tinted: Boolean) : Skin by Plain {
         PaddingValues(top = if (wide > 402.dp) 15.dp else 11.dp, bottom = 5.dp)
 
     override fun sheet(window: Window): Low {
-        val gap = 8.dp
-        val scale = 1 - gap * 2 / window.size.width
         val free = window.size.height - window.top - LOWER - window.bottom
         val half = free * if (free > 568.dp) HALF else MORE
-        val upper = CornerSize(38.dp * scale)
-        val lower = Below(window, scale)
+        val upper = CornerSize(38.dp)
+        val lower = Below(window)
         return Low(
             RoundedCornerShape(upper, upper, lower, lower),
-            gap,
-            most = (half + window.bottom) * scale,
+            gap = 8.dp,
+            most = half + window.bottom,
             gives = 100.dp,
         )
     }

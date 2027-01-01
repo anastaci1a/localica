@@ -22,10 +22,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
@@ -203,7 +205,13 @@ internal data class Stage(
         return if (taking.none { it.taken }) box.surface(recipe, this@Stage)
         else
             box.drawWithContent {
-                for (source in taking) source.picture?.record { this@drawWithContent.drawContent() }
+                // The menu lies on no sheet, so its button is drawn for it as small as it is seen.
+                val seen = places.getValue(ids.first()).boundsInWindow(clipBounds = false)
+                for (source in taking) source.picture?.record {
+                    scale(seen.width / size.width, Offset.Zero) {
+                        this@drawWithContent.drawContent()
+                    }
+                }
             }
     }
 
