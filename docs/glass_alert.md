@@ -72,7 +72,7 @@ A sheet has an X, its title and a check mark at its top, and no button below. It
 | The edge comes and goes    | Only while content lies below the bar, in 0.35 s, and in 0.2 s under a finger                | 2.18.17, 2.18.18           |
 | From right to left         | The bar is mirrored, the signs are not                                                       | 2.13.19                    |
 
-The glass of the buttons shows the sheet as it is drawn: its glass, and on it the content with its edge. For this the two are recorded together once more, without the bar. They are drawn anew only when one of them changes, so never at rest.
+The glass of the buttons shows the sheet as it is drawn: its glass, and on it the content with its edge. For this a layer of its own holds the two, without the bar. Android draws it anew only when one of them changes, so never at rest. Glass without a bar has no such layer.
 
 The row is as high as the title with its room, 54. So `signs` leaves 11 (15) above it and 5 below. A finger finds 48 of each button.
 

@@ -439,6 +439,8 @@ abstract class Shown {
 
     protected fun bounds(words: String) = compose.onNodeWithText(words).getUnclippedBoundsInRoot()
 
+    protected fun window() = compose.onRoot().getUnclippedBoundsInRoot()
+
     protected fun picture() = compose.onRoot().captureToImage().toPixelMap()
 
     /** The rows of pixels between two heights. */
@@ -492,7 +494,7 @@ class BarsTest : Shown() {
             val (row, floats) = listOf("Row 99", "A row that floats").map(::bounds)
             val (first, last) = listOf("One", "Four").map(::bounds)
             val inset = own.spacing.tabs.inset
-            val window = compose.onRoot().getUnclippedBoundsInRoot()
+            val window = window()
             assertEquals(window.width.value / 10, row.left.value, 1f)
             val loose = bounds("Loose")
             assertTrue(row.bottom <= loose.top && loose.bottom <= floats.top)
@@ -528,7 +530,7 @@ class BarsTest : Shown() {
         assertEquals(before.top, bounds("Row 60").top)
         scrollTo(101)
         assertTrue(bounds("Row 99").bottom <= bounds("Tab 0").top - 4.dp)
-        val middle = compose.onRoot().getUnclippedBoundsInRoot().width.value / 2
+        val middle = window().width.value / 2
         fun assertLie(tabs: Int, above: PageGroup, width: Float, step: Float) {
             count = tabs
             floats = listOf(above)
@@ -1181,7 +1183,7 @@ class RendererTest : Shown() {
         val content = listOf(block, Section(Id("Next"), texts(3..3)))
         show({ GlassSkin }) { Screen(Id("page"), "Page", content = content) }
         val words = listOf("Title", "Row 1", "Row 2", "Description", "Row 3").map(::bounds)
-        val side = GlassSkin.spacing.page(compose.onRoot().getUnclippedBoundsInRoot().width)
+        val side = GlassSkin.spacing.page(window().width)
         for (it in words) assertEquals(2 * side.value, it.left.value, 1f)
         val between = words.zipWithNext { upper, lower -> (lower.top - upper.bottom).value }
         for ((asked, found) in listOf(25f, 30f, 23f, 38.5f).zip(between)) {
@@ -1256,7 +1258,7 @@ class RendererTest : Shown() {
     fun aButtonThatGoesUnderTheFingerPassesNoTapOn() {
         var names by mutableStateOf(listOf("One", "Two"))
         show { Screen(Id("page"), "Page", content = listOf(buttons(names))) }
-        compose.onNodeWithText("One").performTouchInput { down(center) }
+        touch("One") { down(center) }
         names = listOf("Two")
         finger { up() }
         assertEquals(emptyList<Event>(), events.toList())
@@ -2014,7 +2016,7 @@ class PastTest : Shown() {
             move(0, way)
         }
         nextFrame()
-        return followed(way.toFloat(), compose.onRoot().getUnclippedBoundsInRoot().height.value)
+        return followed(way.toFloat(), window().height.value)
     }
 
     private fun showStill(screen: () -> Screen) {
@@ -2131,7 +2133,7 @@ class TilesTest : Shown() {
             val list = ElementList(Id("tiles"), tiles, columns = Live(slider) { columns })
             Screen(Id("page"), "Page", content = listOf(list))
         }
-        val window = compose.onRoot().getUnclippedBoundsInRoot().width
+        val window = window().width
         for (side in LayoutDirection.entries) for (number in 2..3) {
             direction = side
             columns = number
@@ -2361,7 +2363,7 @@ class OpensTest : Shown() {
             compose.mainClock.autoAdvance = true
             assertTrue(thing().top > top)
             // The dialog keeps away from the edge of the window, and the sheet does not.
-            val window = compose.onRoot().getUnclippedBoundsInRoot()
+            val window = window()
             assertEquals(kind == Kind.Sheet, thing().bottom == window.bottom)
             // As far from the side as from below, so its corner shares a center (P2.9).
             val no = bounds("No")
@@ -2665,7 +2667,7 @@ class OpensTest : Shown() {
         fun choice(at: Int) =
             Choice(Id("Choice $at"), "Choice $at", List(options) { "$at-$it" }, options / 2)
         show({ skin }) { page(*Array(7, ::choice)) }
-        val (_, _, right) = compose.onRoot().getUnclippedBoundsInRoot()
+        val (_, _, right) = window()
         for ((at, side) in LayoutDirection.entries.flatMap { listOf(0 to it, 6 to it) }) {
             direction = side
             val value =
@@ -2692,7 +2694,7 @@ class OpensTest : Shown() {
     @Test
     fun aMenuRestsInsideTheWindowWhereTheSkinSays() {
         showOpen()
-        val (_, _, right) = compose.onRoot().getUnclippedBoundsInRoot()
+        val (_, _, right) = window()
         val low = (2..59).first { bounds("Row $it").bottom > bounds("One").top } - 1
         // A tab ends at the system's bar.
         val end = bounds("One").bottom
@@ -3176,7 +3178,7 @@ class FrontTest : Shown() {
         val tap = compose.onNodeWithText("New").fetchSemanticsNode().boundsInRoot.center
         shows(null)
         frames(next, 2) { lacks("New") }
-        compose.onRoot().performTouchInput { click(tap) }
+        finger { click(tap) }
         assertEquals(emptyList<Event>(), events.toList())
         // The page has left by now, and the button has not.
         frames(next, 28) {}
@@ -3387,7 +3389,7 @@ class SheetTest : Shown() {
         showSheet()
         val (box, title) = box() to bounds("S")
         val (no, ok) = listOf("No", "OK").map { named(it).getUnclippedBoundsInRoot() }
-        val room = if (compose.onRoot().getUnclippedBoundsInRoot().width > 402.dp) 20f else 16f
+        val room = if (window().width > 402.dp) 20f else 16f
         val middle = (title.top + title.bottom) / 2
         val tops = listOf(no.top, ok.top, no.bottom - 44.dp, ok.bottom - 44.dp, middle - 22.dp)
         val down = (tops + (bounds("Words on end").top - 54.dp)).map { it - box.top }
@@ -3617,6 +3619,18 @@ class SheetTest : Shown() {
         val (near, far) =
             pictures.last().run { ink(line - 16.dp, line) to ink(line + 54.dp, line + 70.dp) }
         assertTrue("$near $far", near > far + 0.2f)
+        // Compose tells an edge also of a finger that the list did not take. This one leads a sheet
+        // on its way back, and is still down in the picture.
+        pane.performTouchInput { down(center) }
+        pictures {
+            pane.performTouchInput { lift() }
+            drag("S", 60, up = true)
+            pane.performTouchInput {
+                down(center)
+                repeat(9) { move(0, 15) }
+            }
+        }
+            .assertSofter()
     }
 
     /** Compose measures and draws the glass anew, and has to show it in what the edge has kept. */

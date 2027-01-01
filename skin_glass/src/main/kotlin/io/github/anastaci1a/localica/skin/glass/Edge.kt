@@ -330,6 +330,12 @@ internal class EdgesNode(first: Edges) :
                 val above = edge(now.top() - inside, now.bars.header)
                 val below = edge(now.bottom(), now.bars.tabs)
                 val soften = if (now.bars.appearance.glassy) softened(layer) else null
+                // For the glass of the buttons over it.
+                if (now.page == null && now.top() > 0.dp)
+                    now.bars.appearance.behind.record {
+                        glass?.let { drawLayer(it) }
+                        drawLayer(whole)
+                    }
                 onDrawWithContent {
                     val (top, bottom) = shown.value
                     layer.record { this@onDrawWithContent.drawContent() }
@@ -341,11 +347,6 @@ internal class EdgesNode(first: Edges) :
                     }
                     if (now.page != null) return@onDrawWithContent all()
                     whole.record(block = all)
-                    // For the glass of the buttons over it.
-                    now.bars.appearance.behind.record {
-                        glass?.let { drawLayer(it) }
-                        drawLayer(whole)
-                    }
                     drawLayer(whole)
                 }
             }
@@ -359,7 +360,9 @@ internal class EdgesNode(first: Edges) :
                         source: NestedScrollSource,
                     ): Offset {
                         val time = AnimationUtils.currentAnimationTimeMillis()
-                        if (source == NestedScrollSource.UserInput) speed = finger
+                        // A finger that leads a whole sheet does not move the list in it.
+                        if (source == NestedScrollSource.UserInput)
+                            speed = if (consumed.y == 0f) 0f else finger
                         // A flight begins with a step of nothing.
                         else if (consumed.y != 0f)
                             speed =
@@ -468,7 +471,8 @@ internal class EdgesNode(first: Edges) :
     private fun CacheDrawScope.softened(page: GraphicsLayer): (DrawScope.() -> Unit)? {
         if (now.page == null && glass == null) return null
         val top = now.top() - inside
-        val bottom = now.bottom()
+        // So high that nothing is left of its strip, if there is no bar.
+        val bottom = now.bottom().takeIf { it > 0.dp } ?: -soft
         // Even, or the copy of half the size would not begin at a whole pixel of it.
         fun high(line: Dp) = 2 * ceil((line + soft).toPx() / 2)
         val cut = high(top)
@@ -480,7 +484,7 @@ internal class EdgesNode(first: Edges) :
             scattered(LinearGradientShader(from, to, radii), all.height + (top - bottom).toPx())
         fun DrawScope.strips(of: GraphicsLayer) {
             clipRect(bottom = cut) { drawLayer(of) }
-            clipRect(top = cut) { translate(top = -down) { drawLayer(of) } }
+            if (cut < all.height) clipRect(top = cut) { translate(top = -down) { drawLayer(of) } }
         }
         // It holds pixels, so a scroll does not run the program of the glass again.
         val under = glass?.let {
@@ -501,7 +505,7 @@ internal class EdgesNode(first: Edges) :
         return {
             val over = blur(left.value)
             clipRect(bottom = cut) { over() }
-            translate(top = down) { clipRect(top = cut) { over() } }
+            if (cut < all.height) translate(top = down) { clipRect(top = cut) { over() } }
         }
     }
 

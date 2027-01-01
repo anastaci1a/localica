@@ -278,6 +278,9 @@ internal class Pane(
     private val whole = layer()
     private val pair = if (melts) layer() else null
 
+    // What the copy shows of the page, and its blur.
+    private var copied: Pair<IntRect, Float>? = null
+
     /**
      * Android's radius for the blur of [glass], in pixels of the copy. The fit is for the smallest
      * glass.
@@ -351,9 +354,12 @@ internal class Pane(
 
     /** What draws the [seen] part of the page for glass that shares no copy. */
     private fun DrawScope.blurred(seen: IntRect, blur: Float): DrawScope.() -> Unit {
-        copy.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
-        copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
-            scale(scale = 0.5f, Offset.Zero) { behind(appearance(), seen.topLeft.toOffset()) }
+        if (copied != seen to blur) {
+            copied = seen to blur
+            copy.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
+            copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
+                scale(scale = 0.5f, Offset.Zero) { behind(appearance(), seen.topLeft.toOffset()) }
+            }
         }
         return { drawLayer(copy) }
     }

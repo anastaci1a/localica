@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
@@ -322,5 +323,30 @@ class MeltTest {
             listOf(AndroidColor::red, AndroidColor::green, AndroidColor::blue)) assertTrue(
             whole.indices.all { abs(color(whole[it]) - color(cut[it])) <= 1 }
         )
+    }
+
+    @Test
+    fun `a page is blurred again only for another part of it`() {
+        val made = mutableListOf<GraphicsLayer>()
+        val behind = layers.createGraphicsLayer()
+        val look = Appearance(Tone.Light, solid = false, behind)
+        val pane = Pane({ layers.createGraphicsLayer().also(made::add) }) { look }
+        val box = Rect(Offset(100f, 100f), Size(400f, 400f))
+        val glass = Rim(box.size, corner = 20f)
+        val now = Frame(glass, box, menu = box, grows = Offset(1f, 1f), fill = null, share = 1f)
+        drawn(IntSize(768, 768)) {
+            behind.record { drawRect(Color.Gray) }
+            val seen = pane.run { sees(now, Offset.Zero) }
+            fun blurs(part: IntRect): Boolean {
+                val copy = made.first()
+                copy.record(IntSize(1, 1)) {}
+                pane.run { recorded(now, Offset.Zero, part, Part()) {} }
+                return copy.size != IntSize(1, 1)
+            }
+            assertEquals(
+                listOf(true, false, true),
+                listOf(seen, seen, seen.deflate(1)).map(::blurs),
+            )
+        }
     }
 }

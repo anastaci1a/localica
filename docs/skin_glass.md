@@ -44,6 +44,8 @@ The renderer records [what lies behind](opening.md#what-lies-behind) each surfac
 2. A blurred copy of the page, as far as the glass bends and blurs. It has half the size, and may [share its blur](#one-blur-for-small-glass). A [held lens](glass_controls.md#the-way-to-glass) has none.
 3. The glass itself, by one program at full size. It bends the copy, colors it, lays the tint and the edge light on it and cuts the outline.
 
+A copy that is not shared is made anew only for another part of the page or another blur. So a sheet that a finger lights keeps it while its content scrolls.
+
 While something opens, or a finger slides a notice, the glass is drawn anew in every frame, in the outline and at the place of the moment. So it never lags behind them.
 
 A program is told the size, the corner and the tint of the glass, and the numbers that follow from its shorter side, which a [flight](glass_flight.md#the-rule) mixes. It works out everything else. Where a menu melts with its button, it reads the outline from [a picture](glass_flight.md#the-outline) that is made before the first step.

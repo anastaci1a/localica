@@ -114,9 +114,11 @@ What is drawn again goes to 18 outside the line. Android draws the end of a grad
 
 Both bars share one blur. The strip at the bottom is drawn right below the one at the top, blurred with it, and laid back in its place. Neither reads the other, because both end without a radius. So two bars cost as many passes as one, and a page that is fast, or has no band, costs none.
 
+Without a lower bar, as on a sheet, there is no lower strip.
+
 The speed is that of the finger, or of the page once it flies on. That of a finger is a fifth of its last way and four fifths of the one before, each in its own time.
 
-A scroll by code has none. A finger that stops leaves the blur as it is, because only a page that moves changes it, as in iOS.
+A scroll by code has none. A finger that stops leaves the blur as it is, because only a page that moves changes it, as in iOS. One that leads a whole sheet has no speed either.
 
 ### Veil or shade
 
