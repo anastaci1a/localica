@@ -40,7 +40,7 @@ data object Playing : Open
 internal fun opens(state: State): Presentation? =
     when (val open = state.open) {
         null -> null
-        is View -> Sheet(view(open, changed = open.draft != state.values))
+        is View -> view(open, changed = open.draft != state.values)
         is More ->
             sheet(
                 id = "more",
@@ -64,12 +64,8 @@ internal fun opens(state: State): Presentation? =
         Playing -> playing(state.values)
     }
 
-private fun sheet(id: String, title: String, vararg groups: PageGroup): Sheet {
-    val done = Action(Id("close"), "Done", role = Role.Primary)
-    return Sheet(
-        Screen(Id(id), title, content = listOf(*groups, Toolbar(Id("$id.done"), listOf(done))))
-    )
-}
+private fun sheet(id: String, title: String, vararg groups: PageGroup) =
+    Sheet(Screen(Id(id), title, content = groups.asList()), cancel = "Close")
 
 /** A question whose answer [yes] has an [id] of its own. */
 private fun question(title: String, words: String, no: String, yes: String, id: String) =
@@ -78,18 +74,10 @@ private fun question(title: String, words: String, no: String, yes: String, id: 
             Id("question"),
             title,
             content =
-                listOf(
-                    ElementList(Id("question.words"), listOf(Text(Id("question.text"), words))),
-                    Toolbar(
-                        id = Id("question.answers"),
-                        elements =
-                            listOf(
-                                Action(Id("back.question"), no),
-                                Action(Id(id), yes, role = Role.Destructive),
-                            ),
-                    ),
-                ),
-        )
+                listOf(ElementList(Id("question.words"), listOf(Text(Id("question.text"), words)))),
+        ),
+        cancel = no,
+        confirm = Action(Id(id), yes, role = Role.Destructive),
     )
 
 private fun Map<String, Float>.switch(id: String, label: String, subtitle: String? = null) =
@@ -109,47 +97,42 @@ private fun percent(slider: Slider) =
     )
 
 /** Every plain control. Only the first group has an effect. */
-private fun view(open: View, changed: Boolean): Screen {
+private fun view(open: View, changed: Boolean): Sheet {
     val draft = open.draft
     val columns = draft.slider("columns", "Columns", Sort.Value, STEPS)
-    return Screen(
-        id = Id("view"),
-        title = "View",
-        content =
-            listOf(
-                Section(
-                    id = Id("view.items"),
-                    elements =
-                        listOf(
-                            columns,
-                            Following(
-                                Live(columns) {
-                                    Text(Id("columns.text"), "Columns: ${columns(it)}")
-                                }
+    val screen =
+        Screen(
+            id = Id("view"),
+            title = "View",
+            content =
+                listOf(
+                    Section(
+                        id = Id("view.items"),
+                        elements =
+                            listOf(
+                                columns,
+                                Following(
+                                    Live(columns) {
+                                        Text(Id("columns.text"), "Columns: ${columns(it)}")
+                                    }
+                                ),
+                                draft.switch("slow", "Slow pictures"),
                             ),
-                            draft.switch("slow", "Slow pictures"),
-                        ),
+                    ),
+                    Section(Id("view.controls"), controls(draft), title = "Without effect"),
                 ),
-                Section(Id("view.controls"), controls(draft), title = "Without effect"),
-                Toolbar(
-                    id = Id("view.actions"),
-                    elements =
-                        listOf(
-                            Action(Id("back"), "Cancel"),
-                            Action(Id("apply"), "Apply", role = Role.Primary, enabled = changed),
-                        ),
-                ),
-            ),
-        opens =
-            question(
-                    title = "Are you sure?",
-                    words = "Your changes are not applied.",
-                    no = "Keep editing",
-                    yes = "Discard",
-                    id = "close",
-                )
-                .takeIf { open.asks },
-    )
+            opens =
+                question(
+                        title = "Are you sure?",
+                        words = "Your changes are not applied.",
+                        no = "Keep editing",
+                        yes = "Discard",
+                        id = "close",
+                    )
+                    .takeIf { open.asks },
+        )
+    val apply = Action(Id("apply"), "Apply", role = Role.Primary, enabled = changed)
+    return Sheet(screen, cancel = "Cancel", confirm = apply)
 }
 
 private fun controls(draft: Map<String, Float>): List<Element> {

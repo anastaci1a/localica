@@ -13,7 +13,10 @@ fun problems(screen: Screen): List<String> = buildList {
         it.header + it.content + it.floats + listOfNotNull(it.navigation)
     }
     val items = groups.flatMap { it.elements }.filterIsInstance<Action>().flatMap { it.menu }
-    val last = items.flatMap { it.menu } + listOfNotNull(screen.notice?.action)
+    val last =
+        items.flatMap { it.menu } +
+            listOfNotNull(screen.notice?.action) +
+            opened.mapNotNull { it.confirm }
     val elements = groups.flatMap { it.elements } + items + last
     val titles =
         screens.map { it.id to it.title } + listOfNotNull(screen.notice?.run { id to title })
@@ -71,6 +74,7 @@ private fun MutableList<String>.opened(each: Presentation) {
     if (each is Further) return rule(shows.navigation == null, "The page $name has a tab bar.")
     val next = shows.opens
     val sheet = each is Sheet
+    val confirm = each.confirm?.role
     val elements = shows.content.flatMap { it.elements }
     rule(
         (shows.header + shows.floats).isEmpty() && shows.navigation == null,
@@ -84,9 +88,14 @@ private fun MutableList<String>.opened(each: Presentation) {
         sheet || elements.none { it is Choice || it is Action && it.menu.any() },
         "An element in the dialog $name has a menu.",
     )
+    rule(!each.cancel.isNullOrBlank(), "What cancels the opened screen $name has no name.")
     rule(
-        elements.dropLast(1).none { it is Action && it.role == Role.Primary },
-        "The opened screen $name has a primary action that is not its last element.",
+        confirm != Role.Normal && !(sheet && confirm == Role.Destructive),
+        "What confirms the opened screen $name is not primary, or destroys from a sheet.",
+    )
+    rule(
+        elements.none { it is Action && it.role == Role.Primary },
+        "The opened screen $name holds a primary action, which only confirms it.",
     )
 }
 

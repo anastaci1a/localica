@@ -55,10 +55,14 @@ fun Renderer(
     val screens = around + shown
     val over = stage.over(scrolls = { true })
     val (above, top) = List(2) { stage.over() }
-    val sheet = (shown.opens as? Sheet)?.let { Opened(Kind.Sheet, it.shows, skin, sheets) }
+    val sheet =
+        (shown.opens as? Sheet)?.let {
+            Opened(Kind.Sheet, it.shows, skin, sheets, Kind.Page, it.cancel, it.confirm)
+        }
+    val on = sheet?.kind ?: Kind.Page
     val dialog =
         ((sheet?.shows ?: shown).opens as? Dialog)?.let {
-            Opened(Kind.Dialog, it.shows, skin, dialogs, sheet?.kind ?: Kind.Page)
+            Opened(Kind.Dialog, it.shows, skin, dialogs, on, it.cancel, it.confirm)
         }
     val innermost = dialog ?: sheet
     val open = menu?.under(innermost?.let { listOf(it.shows) } ?: screens, stage.live)

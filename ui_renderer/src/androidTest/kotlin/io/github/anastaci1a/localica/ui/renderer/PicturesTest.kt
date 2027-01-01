@@ -74,7 +74,7 @@ class PicturesTest : Shown() {
             val rows =
                 List(200) { Action(Id("$it"), "Row $it", Picture("$it", previews.getOrNull(it))) }
             val list = Screen(Id(page), "List", content = listOf(ElementList(Id(view), rows)))
-            if (page == "dialog") Screen(Id("below"), "", opens = Dialog(list)) else list
+            if (page == "dialog") Screen(Id("below"), "", opens = Dialog(list, "Close")) else list
         }
         compose.mainClock.autoAdvance = false
     }

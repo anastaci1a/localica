@@ -36,7 +36,6 @@ import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Notice
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Text
-import io.github.anastaci1a.localica.ui.spec.Toolbar
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -96,9 +95,8 @@ internal fun Noticed(
         }
     val shown = notice?.run {
         val words = if (answers) Action(id, title) else Text(id, title)
-        val button = action?.let { Toolbar(id, listOf(it)) }
-        val content = listOfNotNull(ElementList(id, listOf(words)), button)
-        Opened(Kind.Notice, Screen(id, title, content = content), skin, manner)
+        val screen = Screen(id, title, content = listOf(ElementList(id, listOf(words))))
+        Opened(Kind.Notice, screen, skin, manner, confirm = action)
     }
     val over = stage.over(scrolls = { true })
     Box(Modifier.recorded(over.appearance.behind).fillMaxSize(), propagateMinConstraints = true) {

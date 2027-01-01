@@ -67,6 +67,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -223,16 +224,17 @@ private val slider = Slider(Id("Slider"), "Slider", 0.5f, Sort.Level)
 private val sliders =
     page(*Array(60) { slider.copy(id = Id("a$it"), value = 1f, sort = Sort.Value) })
 
+private fun Screen.opens(kind: Kind, confirm: Action? = action("OK")) =
+    if (kind == Kind.Sheet) Sheet(this, "No", confirm) else Dialog(this, "No", confirm)
+
 private fun opened(
     kind: Kind = Kind.Sheet,
     rows: Int = 0,
     name: String = "$kind",
     opens: Presentation? = null,
 ): Presentation {
-    val ends = toolbar(listOf(action("OK"), owner("Menu")))
-    val content = listOf(list(texts(100..99 + rows) + slider), ends)
-    val shows = Screen(Id(name), name, content = content, opens = opens)
-    return if (kind == Kind.Sheet) Sheet(shows) else Dialog(shows)
+    val content = listOf(list(texts(100..99 + rows) + owner("Menu") + slider))
+    return Screen(Id(name), name, content = content, opens = opens).opens(kind)
 }
 
 private fun further(name: String, opens: Presentation? = null): Presentation {
@@ -390,8 +392,12 @@ abstract class Shown {
     protected fun scrollTo(place: Int) = front.performScrollToIndex(place)
 
     /** Lets the page travel by [way] pixels. */
-    protected fun scrollBy(way: Float) =
-        front.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, way) }
+    protected fun scrollBy(way: Float, list: Int = 0) =
+        compose.onAllNodes(hasScrollToIndexAction())[list].performSemanticsAction(
+            SemanticsActions.ScrollBy
+        ) {
+            it(0f, way)
+        }
 
     /** The thumb of the scroll bar, where the skin is [Marked] or [Glassy]. */
     protected val bar = compose.onNodeWithTag("${Kind.ScrollThumb}", true)
@@ -1708,7 +1714,7 @@ class RendererTest : Shown() {
     @Category(Pixels::class)
     fun aSwitchIsALensWithoutAnEdgeOfItsPictureOnThePageAndOnGlass() {
         fun list(name: String) = listOf(list(listOf(Switch(Id(name), name, false))))
-        val sheet = Sheet(Screen(Id("Sheet"), "Sheet", content = list("On glass")))
+        val sheet = Screen(Id("Sheet"), "Sheet", content = list("On glass")).opens(Kind.Sheet)
         var opens by mutableStateOf<Presentation?>(null)
         show({ GlassSkin }) {
             Screen(Id("page"), "Page", content = list("On the page"), opens = opens)
@@ -2356,9 +2362,9 @@ class OpensTest : Shown() {
             val window = compose.onRoot().getUnclippedBoundsInRoot()
             assertEquals(kind == Kind.Sheet, thing().bottom == window.bottom)
             // As far from the side as from below, so its corner shares a center (P2.9).
-            val ok = bounds("OK")
-            val below = minOf(thing().bottom, end) - ok.bottom
-            assertEquals((ok.left - thing().left).value, below.value, 1f)
+            val no = bounds("No")
+            val below = minOf(thing().bottom, end) - no.bottom
+            assertEquals((no.left - thing().left).value, below.value, 1f)
         }
     }
 
@@ -2387,12 +2393,10 @@ class OpensTest : Shown() {
     @Test
     fun aThingWithFinalActionsAloneIsAsWideAsOneWithRows() {
         showOpen()
-        val shows = Screen(Id("alone"), "Alone", content = listOf(buttons(listOf("OK"))))
-        for ((alone, rows) in
-            listOf(Sheet(shows) to opened(), Dialog(shows) to opened(Kind.Dialog))) {
-            open = alone
+        for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
+            open = Screen(Id("alone"), "Alone").opens(kind)
             val width = thing().width
-            open = rows
+            open = opened(kind)
             assertEquals(thing().width, width)
         }
     }
@@ -2400,17 +2404,13 @@ class OpensTest : Shown() {
     @Test
     fun finalActionsShareARowOrAreStackedWithTheLastOnTop() {
         showOpen()
-        open = Dialog(Screen(Id("none"), "None", content = listOf(buttons(emptyList()))))
-        compose.onNodeWithText("None").assertExists()
-        val long = "Words that are too long for one half"
-        for (names in listOf(listOf("No", "Yes"), listOf("No", long), listOf("No", "Or", "Yes"))) {
-            open = Dialog(Screen(Id("ask"), "Ask", content = listOf(buttons(names))))
-            val pills = names.map(::bounds)
-            val (first, last) = pills.first() to pills.last()
-            for (pill in pills) assertEquals(first.width.value, pill.width.value, 1f)
+        for (yes in listOf("Yes", "Words that are too long for one half")) {
+            open = Screen(Id("ask"), "Ask").opens(Kind.Dialog, action(yes))
+            val (first, last) = listOf("No", yes).map(::bounds)
+            assertEquals(first.width.value, last.width.value, 1f)
             val room = listOf(first.left - thing().left, thing().right - last.right)
             for (side in room) assertEquals(skin.spacing.edge.value, side.value, 1f)
-            assertEquals(names == listOf("No", "Yes"), first.right < last.left)
+            assertEquals(yes == "Yes", first.right < last.left)
             assertEquals(first.left == last.left, last.bottom < first.top)
         }
     }
@@ -2430,7 +2430,7 @@ class OpensTest : Shown() {
                 val room = if (kind == Kind.Sheet) minOf(widest, 19.5f) else widest
                 val name = "H $kind $room $answers".uppercase()
                 val text = ElementList(Id("Text"), texts(0..0))
-                val content = listOf(text, rows(1..2), buttons(listOf("OK")))
+                val content = listOf(text, rows(1..2))
                 val shows = Screen(Id(name), name, content = content)
                 screen =
                     if (kind == Kind.Notice)
@@ -2439,12 +2439,7 @@ class OpensTest : Shown() {
                             "Page",
                             notice = Notice(Id(name), name, answers = answers),
                         )
-                    else
-                        Screen(
-                            Id("page"),
-                            "Page",
-                            opens = if (kind == Kind.Sheet) Sheet(shows) else Dialog(shows),
-                        )
+                    else Screen(Id("page"), "Page", opens = shows.opens(kind))
                 val node = compose.onNodeWithText(name, useUnmergedTree = true)
                 val pixels = node.captureToImage().toPixelMap()
                 val inked =
@@ -2842,9 +2837,10 @@ class RoamingTest : Shown() {
         return lit() != null
     }
 
-    private fun ask(content: List<Element>, names: List<String>) {
-        val asks = Screen(Id("ask"), "Ask", content = listOf(list(content), buttons(names)))
-        open = Dialog(asks)
+    private fun ask(content: List<Element>) {
+        open =
+            Screen(Id("ask"), "Ask", content = listOf(list(content)))
+                .opens(Kind.Dialog, action("Yes"))
         show({ roams }) { Screen(Id("page"), "Page", opens = open) }
         compose.waitForIdle()
     }
@@ -2871,7 +2867,7 @@ class RoamingTest : Shown() {
     /** A touch that a child takes reaches no `clickable` around it, but the box around that. */
     @Test
     fun aFingerChoosesWhatItLiftsFromWhereverItStarted() {
-        ask(texts(0..0), listOf("No", "Yes"))
+        ask(texts(0..0))
         hold("Row 0")
         told()
         slide("No")
@@ -2887,7 +2883,7 @@ class RoamingTest : Shown() {
         hold("Yes")
         finger { cancel() }
         told(Press::class, Cancel::class)
-        assertEquals(listOf("Yes", "No").map { Tapped(Id(it)) }, events.toList())
+        assertEquals(listOf(Tapped(Id("Yes")), Dismissed(Id("ask"))), events.toList())
     }
 
     /** A scroll starts from a touch that was taken, and takes up a finger that was kept from it. */
@@ -2953,7 +2949,7 @@ class RoamingTest : Shown() {
 
     @Test
     fun whatLiesInTheContentKeepsItsFinger() {
-        ask(listOf(slider, action("Row")), listOf("No", "Yes"))
+        ask(listOf(slider, action("Row")))
         touch("Slider") {
             land()
             pull(-18)
@@ -2971,9 +2967,8 @@ class RoamingTest : Shown() {
     /** Pointer input that starts anew hears no more of a finger that is down. */
     @Test
     fun whatClosesOrChangesUnderAFingerLetsGoOfItAtOnce() {
-        ask(texts(0..0), listOf("No", "Yes"))
-        val next = Screen(Id("next"), "Next", content = listOf(buttons(listOf("No", "Yes"))))
-        for (after in listOf(Dialog(next), null)) {
+        ask(texts(0..0))
+        for (after in listOf(Screen(Id("next"), "Next").opens(Kind.Dialog, action("Yes")), null)) {
             hold("Yes")
             told(Press::class)
             pressBack()
@@ -3320,14 +3315,20 @@ class SheetTest : Shown() {
 
     private val pane = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
 
-    private fun top() = pane.getUnclippedBoundsInRoot().top.value
+    private fun box() = pane.getUnclippedBoundsInRoot()
+
+    private fun top() = box().top.value
+
+    /** What shows these words, or a sign with this name. */
+    private fun named(words: String) =
+        compose.onNode(hasText(words) or hasContentDescription(words))
 
     private fun settle() = repeat(90) { nextFrame() }
 
     /** Slides a finger on [words] past the slop and then by each of [steps], in dp. */
     private fun drag(words: String, vararg steps: Int, up: Boolean = false) {
         val start = slop.roundToInt() * steps.first().sign
-        touch(words) {
+        named(words).performTouchInput {
             down(center)
             for (step in listOf(start) + steps.asList()) move(0, step)
             if (up) lift()
@@ -3369,6 +3370,47 @@ class SheetTest : Shown() {
         assertMoves(60, "Row 103", 60)
         scrollTo(20)
         assertMoves(60, "Sheet", 60)
+        skin = GlassSkin
+        settle()
+        for (words in listOf("No", "Sheet", "OK")) assertMoves(60, words, 60)
+        assertEquals(emptyList<Event>(), events.toList())
+    }
+
+    @Test
+    fun theBarOfASheetHasItsSignsItsTitleAndWhatFollowsAtTheirPlaces() {
+        skin = GlassSkin
+        open = words(1)
+        showSheet()
+        val (box, title) = box() to bounds("S")
+        val (no, ok) = listOf("No", "OK").map { named(it).getUnclippedBoundsInRoot() }
+        val room = if (compose.onRoot().getUnclippedBoundsInRoot().width > 402.dp) 20f else 16f
+        val middle = (title.top + title.bottom) / 2
+        val tops = listOf(no.top, ok.top, no.bottom - 44.dp, ok.bottom - 44.dp, middle - 22.dp)
+        val down = (tops + (bounds("Words on end").top - 54.dp)).map { it - box.top }
+        for (each in down + (no.left - box.left) + (box.right - ok.right)) {
+            assertEquals(room, each.value, 0.5f)
+        }
+        assertEquals((box.left + box.right).value, (title.left + title.right).value, 1f)
+    }
+
+    @Test
+    fun whateverClosesASheetIsOneEventAndTheCheckMarkConfirms() {
+        skin = GlassSkin
+        open = opened()
+        showSheet()
+        named("No").performClick()
+        pressBack()
+        pane.performSemanticsAction(SemanticsActions.Dismiss)
+        finger { click(topCenter + Offset(0f, 50.dp.toPx())) }
+        drag("Sheet", box().height.value.roundToInt() / 2 + 9, up = true)
+        assertEquals(List(5) { Dismissed(Id("Sheet")) }, events.toList())
+        settle()
+        named("OK").performClick()
+        assertEquals(Tapped(Id("OK")), events.last())
+        open = opened().shows.opens(Kind.Sheet, action("OK").copy(enabled = false))
+        nextFrame()
+        named("OK").assertIsNotEnabled().performClick()
+        assertEquals(6, events.size)
     }
 
     @Test
@@ -3399,7 +3441,7 @@ class SheetTest : Shown() {
     fun aSheetClosesPastItsHalfAndComesBackIfItIsStillDescribed() {
         showSheet()
         val (rest, row) = top() to bounds("Row 101").top
-        val half = (pane.getUnclippedBoundsInRoot().height.value / 2).roundToInt()
+        val half = (box().height.value / 2).roundToInt()
         drag("Sheet", half - 9, up = true)
         assertEquals(emptyList<Event>(), events.toList())
         settle()
@@ -3465,18 +3507,18 @@ class SheetTest : Shown() {
     fun whatScrollsFadesBelowTheEndsOfASheetAndIsCutInADialog() {
         val ink = "\u2588".repeat(4000)
         val solid = Text(Id("solid"), ink)
-        val content = listOf(ElementList(Id("List"), listOf(solid)), buttons(listOf("No", "Yes")))
-        val shows = Screen(Id("S"), "S", content = content)
+        val shows = Screen(Id("S"), "S", content = listOf(ElementList(Id("List"), listOf(solid))))
         showSheet()
-        val each = listOf(PlainSkin, GlassSkin).flatMap { listOf(it to false, it to true) }
-        for ((own, dark) in each) for (kind in listOf(Kind.Sheet, Kind.Dialog)) {
+        val each =
+            listOf(PlainSkin to Kind.Sheet, PlainSkin to Kind.Dialog, GlassSkin to Kind.Dialog)
+        for ((own, kind) in each) for (dark in listOf(false, true)) {
             skin = own
             night = dark
-            open = if (kind == Kind.Sheet) Sheet(shows) else Dialog(shows)
+            open = shows.opens(kind, action("Yes"))
             settle()
             fun seen(x: Float): List<Float> {
                 val title = bounds("S")
-                val (button, box) = bounds("Yes") to pane.getUnclippedBoundsInRoot()
+                val (button, box) = bounds("Yes") to box()
                 val middle = (title.bottom + button.top) / 2
                 val all = picture()
                 return listOf(
@@ -3504,14 +3546,16 @@ class SheetTest : Shown() {
             // The last line is clear of the buttons, and as strong as any.
             val gap = if (kind == Kind.Sheet) seen(0.03f)[2] else still[2]
             assertEquals(name, listOf(gap, middle), seen(0.5f).drop(2))
+            open = null
+            settle()
         }
     }
 
     /** A sheet with this many lines of words, which leave most of the glass free. */
-    private fun words(lines: Int): Sheet {
-        val words = Text(Id("words"), List(lines) { "Words on" }.joinToString("\n"))
-        val content = listOf(list(listOf(words)), buttons(listOf("OK")))
-        return Sheet(Screen(Id("S"), "S", content = content))
+    private fun words(lines: Int): Presentation {
+        val words = Text(Id("words"), List(lines) { "Words on end" }.joinToString("\n"))
+        return Screen(Id("S"), "S", content = listOf(ElementList(Id("List"), listOf(words))))
+            .opens(Kind.Sheet)
     }
 
     /** The pictures with sharp edges and with soft ones, each after it was made [ready]. */
@@ -3524,20 +3568,24 @@ class SheetTest : Shown() {
             picture()
         }
 
-    /** Of two pictures, that at the [line] of an edge the words are softer in the second. */
-    private fun List<PixelMap>.assertSofter(line: Dp, inward: Int) {
-        val (near, far) =
-            listOf(-inward, inward).map { side ->
-                val end = line + 16.dp * side
-                left(minOf(line, end), maxOf(line, end))
-            }
+    /** The edge below the bar has its line where the buttons end. */
+    private fun line() = named("No").getUnclippedBoundsInRoot().bottom
+
+    /** That the words are softer in the second of two pictures the nearer they are to the bar. */
+    private fun List<PixelMap>.assertSofter() {
+        val line = line()
+        val (near, far) = left(line - 16.dp, line) to left(line, line + 16.dp)
         assertTrue("$near $far", near < far && far < 1)
     }
+
+    /** How light the darkest of the words is between two heights, beside the button. */
+    private fun PixelMap.ink(from: Dp, to: Dp) =
+        rows(from, to).minOf { y -> (width / 6 until width / 4).minOf { this[it, y].green } }
 
     /** That in two pictures the glass beside the words is the same, but for a rounded level. */
     private fun List<PixelMap>.assertGlass() {
         val (sharp, soft) = this
-        for (y in rows(bounds("S").top, bounds("OK").top)) {
+        for (y in rows(bounds("S").top, box().bottom)) {
             for (x in sharp.width / 2..sharp.width * 3 / 4) {
                 assertEquals("$x $y", sharp[x, y].green, soft[x, y].green, 1.5f / 255)
             }
@@ -3547,41 +3595,24 @@ class SheetTest : Shown() {
     /** Needs what a blur by pixel needs: Android 13, and no wish for solid surfaces. */
     @Test
     @Category(Pixels::class)
-    fun wordsInASheetAreSofterTheNearerTheyAreToItsEndsAndTheGlassIsNot() {
+    fun wordsInASheetAreSofterAndWeakerAtItsBarAndTheGlassIsNot() {
         open = words(500)
         showSheet(rows(0..99))
         scrollBy(2000f)
         val pictures = pictures {}
-        // The room of the title goes on for 8 below it, and the line lies 10 inside that.
-        val (top, low) = bounds("S").bottom - 2.dp to bounds("OK").top - 16.dp
-        pictures.assertSofter(top, 1)
-        pictures.assertSofter(low, -1)
+        val line = line()
+        pictures.assertSofter()
         pictures.assertGlass()
         val (sharp, soft) =
             pictures.map { picture ->
-                rows(top + 17.dp, low - 17.dp).map { y ->
+                rows(line + 17.dp, box().bottom).map { y ->
                     List(picture.width / 4) { picture[it, y] }
                 }
             }
         assertEquals(sharp, soft)
-    }
-
-    /** Compose tells an edge of a list also of the way of a finger that the list did not take. */
-    @Test
-    @Category(Pixels::class)
-    fun aFingerThatLeadsAWholeSheetLeavesItsEdgeSoft() {
-        open = words(500)
-        showSheet()
-        front.performTouchInput { down(center) }
-        val pictures = pictures {
-            // Another skin lays the sheet back, and only a new touch leads it again.
-            front.performTouchInput {
-                lift()
-                down(center)
-                repeat(4) { move(0, 15) }
-            }
-        }
-        pictures.assertSofter(bounds("OK").top - 16.dp, -1)
+        val (near, far) =
+            pictures.last().run { ink(line - 16.dp, line) to ink(line + 54.dp, line + 70.dp) }
+        assertTrue("$near $far", near > far + 0.2f)
     }
 
     /** Compose measures and draws the glass anew, and has to show it in what the edge has kept. */
@@ -3593,17 +3624,13 @@ class SheetTest : Shown() {
             open = words(3)
             settle()
             open = words(500)
+            settle()
+            scrollBy(2000f)
         }
-        val low = bounds("OK").top
-        pictures.assertSofter(low - 16.dp, -1)
+        pictures.assertSofter()
         pictures.assertGlass()
         // Without the glass below them, the soft words would not hide the sharp ones.
-        val (sharp, soft) =
-            pictures.map { picture ->
-                rows(low - 16.dp, low).minOf { y ->
-                    (0 until picture.width / 4).minOf { picture[it, y].green }
-                }
-            }
+        val (sharp, soft) = pictures.map { it.ink(line() - 16.dp, line()) }
         assertTrue("$sharp $soft", sharp < soft)
     }
 }
@@ -4115,6 +4142,17 @@ class NoticeTest : Shown() {
             assertFalse(Tapped(Id("Undo")) in events)
             open = null
         }
+    }
+
+    @Test
+    fun theButtonOfANoticeStaysWhileItsWordsScroll() {
+        val words = "word ".repeat(2000)
+        notice = Notice(deleted.id, words, deleted.action)
+        showNotice()
+        val button = bounds("Undo")
+        scrollBy(100f, list = 1)
+        assertTrue(bounds(words).top < said().top)
+        assertEquals(button, bounds("Undo"))
     }
 
     @Test

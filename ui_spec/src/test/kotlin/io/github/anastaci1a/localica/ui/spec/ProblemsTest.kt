@@ -24,6 +24,9 @@ class ProblemsTest {
         navigation: TabBar? = null,
     ) = Screen(Id("outer"), "Outer", listOfNotNull(header), listOfNotNull(content), navigation)
 
+    private val sheet = { shows: Screen -> Sheet(shows, "Cancel") }
+    private val dialog = { shows: Screen -> Dialog(shows, "Cancel") }
+
     private fun count(expected: Int, screen: Screen) =
         assertEquals(problems(screen).toString(), expected, problems(screen).size)
 
@@ -78,19 +81,18 @@ class ProblemsTest {
 
     @Test
     fun whatOpens() {
-        fun over(shows: Screen, opens: (Screen) -> Presentation = ::Dialog) =
+        fun over(shows: Screen, opens: (Screen) -> Presentation = dialog) =
             Screen(Id("outer"), "Outer", opens = opens(shows))
-        val sheet = ::Sheet
-        val dialog = Screen(Id("dialog"), "Dialog", content = listOf(toolbar))
+        val next = Screen(Id("next"), "Next", content = listOf(toolbar))
         for ((first, second, faults) in
             listOf(
-                Triple(sheet, Dialog(dialog), 0),
-                Triple(sheet, Sheet(dialog), 1),
-                Triple(::Dialog, Dialog(dialog), 1),
-                Triple(::Further, Further(dialog), 0),
-                Triple(::Further, Sheet(dialog), 0),
-                Triple(sheet, Further(dialog), 1),
-                Triple(::Dialog, Further(dialog), 1),
+                Triple(sheet, dialog(next), 0),
+                Triple(sheet, sheet(next), 1),
+                Triple(dialog, dialog(next), 1),
+                Triple(::Further, Further(next), 0),
+                Triple(::Further, sheet(next), 0),
+                Triple(sheet, Further(next), 1),
+                Triple(dialog, Further(next), 1),
             )) {
             count(faults, over(Screen(Id("first"), "First", opens = second), first))
         }
@@ -99,14 +101,30 @@ class ProblemsTest {
         count(1, over(Screen(Id("dialog"), "Dialog", floats = listOf(toolbar))))
         count(1, over(Screen(Id("outer"), "Outer")))
         count(1, over(Screen(Id("further"), "Further", navigation = tabs()), ::Further))
-        val main = List(2) { Action(Id("$it"), "Main", role = Role.Primary) }
-        for ((faults, actions) in
-            listOf(main.take(1), main, main.take(1) + toolbar.elements).withIndex()) {
-            val ends = Toolbar(Id("ends"), actions)
-            count(minOf(faults, 1), over(Screen(Id("dialog"), "Dialog", content = listOf(ends))))
-        }
+        val main = list(Action(Id("main"), "Main", role = Role.Primary))
+        count(1, over(Screen(Id("dialog"), "Dialog", content = listOf(main))))
         val opens = over(Screen(Id("dialog"), "Dialog")).opens
         count(1, Screen(Id("outer"), "Outer", navigation = tabs(), opens = opens))
+    }
+
+    @Test
+    fun whatCancelsAndConfirms() {
+        fun check(faults: Int, opens: Presentation) =
+            count(faults, Screen(Id("outer"), "Outer", opens = opens))
+        val shows = Screen(Id("shows"), "Shows")
+        for ((role, inSheet, inDialog) in
+            listOf(
+                Triple(Role.Normal, 1, 1),
+                Triple(Role.Primary, 0, 0),
+                Triple(Role.Destructive, 1, 0),
+            )) {
+            val confirm = Action(Id("confirm"), "Confirm", role = role)
+            check(inSheet, Sheet(shows, "Cancel", confirm))
+            check(inDialog, Dialog(shows, "Cancel", confirm))
+        }
+        check(1, Sheet(shows, " "))
+        val main = Action(Id("shows"), " ", menu = toolbar.elements, role = Role.Primary)
+        check(3, Dialog(shows, "Cancel", main))
     }
 
     @Test
@@ -115,8 +133,8 @@ class ProblemsTest {
         fun rows(vararg menu: Action) = list(item("owner", *menu))
         val deep = rows(item("item"), item("more", item("deep")))
         val over = Screen(Id("over"), "Over", content = listOf(deep))
-        count(0, Screen(Id("outer"), "Outer", opens = Sheet(over)))
-        count(1, Screen(Id("outer"), "Outer", opens = Dialog(over)))
+        count(0, Screen(Id("outer"), "Outer", opens = sheet(over)))
+        count(1, Screen(Id("outer"), "Outer", opens = dialog(over)))
         count(1, outer(content = rows(item("more", item("deep", item("deeper"))))))
         count(2, outer(content = rows(item("owner", item("owner"), item(" ")))))
     }
@@ -130,7 +148,7 @@ class ProblemsTest {
                 content = listOf(list(Choice(Id("choice"), "Choice", listOf("A", " "), 0))),
             )
         count(1, choices)
-        count(2, Screen(Id("outer"), "Outer", opens = Dialog(choices)))
+        count(2, Screen(Id("outer"), "Outer", opens = dialog(choices)))
     }
 
     @Test

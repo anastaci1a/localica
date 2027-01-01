@@ -21,7 +21,7 @@ data class Changed(override val source: Id, val value: Float) : Event
 data class Chosen(override val source: Id, val place: Int) : Event
 
 /**
- * An opened screen was asked to close, by a tap beside it or by Back, or a notice is to go, because
- * its time is up or someone sent it away. It stays until the description no longer holds it (P3.1).
+ * An opened screen was asked to close, in whichever way, or a notice is to go, because its time is
+ * up or someone sent it away. It stays until the description no longer holds it (P3.1).
  */
 data class Dismissed(override val source: Id) : Event

@@ -38,7 +38,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScrollModifierNode
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.node.Ref
@@ -50,6 +53,7 @@ import androidx.compose.ui.node.requireView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.roundToIntSize
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
@@ -104,6 +108,9 @@ internal fun blurred(mask: Float) =
 /** How much of the blur is there at this [speed], in dp in a millisecond. */
 internal fun remains(speed: Float) =
     floor((NONE - speed) / (NONE - LESS) * STEPS).coerceIn(0f, STEPS.toFloat()) / STEPS
+
+/** How an edge and its blur come and go, by themselves and while a page is [held] by a finger. */
+private fun <T> way(held: Boolean) = swing<T>(response = if (held) 0.2f else 0.35f)
 
 /** The speed of a finger, from the [new] way between two touches and the one [before]. */
 internal fun smooth(new: Offset, before: Offset) = lerp(before, new, fraction = 0.2f)
@@ -285,18 +292,19 @@ internal data class Edges(
     }
 }
 
-internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierNode {
+internal class EdgesNode(first: Edges) :
+    DelegatingNode(), PointerInputModifierNode, GlobalPositionAwareModifierNode {
     var now by mutableStateOf(first)
     private var held = false
 
     // How much is there of the edge at the top, as x, and of the one at the bottom, as y.
-    private val shown = Follows(this, Offset.VectorConverter, ::goal) { way() }
+    private val shown = Follows(this, Offset.VectorConverter, ::goal) { way(held) }
 
     // How fast the page moves, in dp in a millisecond. One that code moves counts as still.
     private var speed by mutableFloatStateOf(0f)
 
     // How much of the blur the speed leaves.
-    private val left = Follows(this, Float.VectorConverter, { remains(speed) }) { way() }
+    private val left = Follows(this, Float.VectorConverter, { remains(speed) }) { way(held) }
 
     // How fast the finger is, its last way in a millisecond, and when the page last moved.
     private var finger = 0f
@@ -331,11 +339,14 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
                         above(top)
                         rotate(degrees = 180f) { below(bottom) }
                     }
-                    if (now.page != null || shown.value == Offset.Zero) all()
-                    else {
-                        whole.record(block = all)
+                    if (now.page != null) return@onDrawWithContent all()
+                    whole.record(block = all)
+                    // For the glass of the buttons over it.
+                    now.bars.appearance.behind.record {
+                        glass?.let { drawLayer(it) }
                         drawLayer(whole)
                     }
+                    drawLayer(whole)
                 }
             }
         )
@@ -348,9 +359,7 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
                         source: NestedScrollSource,
                     ): Offset {
                         val time = AnimationUtils.currentAnimationTimeMillis()
-                        // A finger that leads a whole sheet does not move the list in it.
-                        if (source == NestedScrollSource.UserInput)
-                            speed = if (consumed.y == 0f) 0f else finger
+                        if (source == NestedScrollSource.UserInput) speed = finger
                         // A flight begins with a step of nothing.
                         else if (consumed.y != 0f)
                             speed =
@@ -373,6 +382,11 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
         }
         val view = requireView()
         view.viewTreeObserver.addOnPreDrawListener(Frames(view, ::measure).also { frames = it })
+    }
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        if (now.page == null)
+            now.bars.appearance.behind.topLeft = coordinates.positionInRoot().round()
     }
 
     fun ask() {
@@ -436,9 +450,6 @@ internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierN
         requireView().viewTreeObserver.removeOnPreDrawListener(frames)
         new = true
     }
-
-    /** How an edge and its blur come and go, by themselves and under a finger. */
-    private fun <T> way() = swing<T>(response = if (held) 0.2f else 0.35f)
 
     private fun goal(): Offset {
         val scroll = now.scroll

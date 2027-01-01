@@ -76,7 +76,7 @@ A page has a large title in its own room, which scrolls away with it like a row.
 | Large title         | As far from the side as the page, its letters 16 above the end of the room, which lies right below the buttons        | 2.14.9, 2.14.9h  |
 | Pulled past the top | It is larger by the share of the way in 0.66 of the window's height, at most 1.1 times, and never wider than its room | 2.14.12          |
 | Small title         | In the middle of the bar, or at the start of its room if it would come too near the buttons on either side            | 2.14.9a, 2.14.9c |
-| Its room            | From the margin of the page to 12 before the first button                                                             | 2.14.9b          |
+| Its room            | From the margin of the page, or 12 after Back or the X, to 12 before the first button                                 | 2.14.9b          |
 | Too long            | One line, which ends in "…"                                                                                           | 2.14.9g, G88     |
 | Gone                | With a room of less than 75                                                                                           | 2.14.9f          |
 | They change places  | When all of the large title's room has passed                                                                         | 2.14.10          |
@@ -106,7 +106,7 @@ Both bars have one rule, and the band at the bottom is the one at the top turned
 
 The color is two rectangles in the drawing of the page. The page is recorded in a layer of its own below them, so that it can be blurred, and measured without them.
 
-In [a sheet](glass_alert.md#a-sheet) the color is that of the glass, so it is taken out of the content instead. The header there ends with the room of its title.
+In [a sheet](glass_alert.md#a-sheet) the color is that of the glass, so it is taken out of the content instead. The [bar](glass_alert.md#its-bar) there is its header.
 
 The blur is [one of the skin](skin_glass.md#a-blur-by-pixel), and the page goes softer pixel by pixel toward the bar. It begins 16 outside the line. With solid surfaces, so also before Android 13, there is none (2.18.10).
 
@@ -116,7 +116,7 @@ Both bars share one blur. The strip at the bottom is drawn right below the one a
 
 The speed is that of the finger, or of the page once it flies on. That of a finger is a fifth of its last way and four fifths of the one before, each in its own time.
 
-A scroll by code has none. A finger that stops leaves the blur as it is, because only a page that moves changes it, as in iOS. One that leads a whole sheet has no speed either.
+A scroll by code has none. A finger that stops leaves the blur as it is, because only a page that moves changes it, as in iOS.
 
 ### Veil or shade
 

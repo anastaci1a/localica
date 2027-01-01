@@ -15,7 +15,6 @@ import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.unit.Dp
-import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.spec.Dismissed
@@ -156,7 +155,8 @@ internal fun chain(
 /** What the header of this page bears. Back has no id, so its key is null. */
 private fun Leaf.bears(on: Stage): Map<Id?, @Composable (Stage) -> Unit> = buildMap {
     val shown = page.shows
-    if (back != null) put(null) { Leaves(back, it) { it.onEvent(Dismissed(shown.id)) } }
+    if (back != null)
+        put(null) { Leaves(back, on.skin.shapes.leaves, it) { it.onEvent(Dismissed(shown.id)) } }
     putAll(shown.header.bears(on.skin.spacing.header, on, Modifier.early()))
 }
 
@@ -184,12 +184,4 @@ internal fun Pages(chain: Chain, room: PaddingValues, tabs: State<Dp>?, closes: 
             }
         }
     }
-}
-
-/** This stage for a page whose bars have a tone of their own, after the bars of the [last]. */
-@Composable
-internal fun Stage.own(last: Bars? = null): Stage {
-    val own = over()
-    val bars = remember(skin, own.appearance) { skin.bars(own.appearance, last) }
-    return remember(own, bars) { own.copy(bars = bars) }
 }

@@ -47,16 +47,23 @@ class Notice(
 )
 
 /**
- * A screen that is open over the screen that names it. Back and a tap beside it report [Dismissed]
- * with the id of [shows], and the app decides. See docs/ui_spec.md.
+ * A screen that is open over the screen that names it. Whatever asks it to close reports
+ * [Dismissed] with the id of [shows], and the app decides. What does so in the screen itself is
+ * called [cancel], and [confirm] is the main action there. See docs/ui_spec.md.
  */
-sealed class Presentation(val shows: Screen)
+sealed class Presentation(
+    val shows: Screen,
+    val cancel: String? = null,
+    val confirm: Action? = null,
+)
 
 /** A large one. */
-class Sheet(shows: Screen) : Presentation(shows)
+class Sheet(shows: Screen, cancel: String, confirm: Action? = null) :
+    Presentation(shows, cancel, confirm)
 
 /** A small one. */
-class Dialog(shows: Screen) : Presentation(shows)
+class Dialog(shows: Screen, cancel: String, confirm: Action? = null) :
+    Presentation(shows, cancel, confirm)
 
 /** A further page, in the place of the screen that names it. It may open the next. */
 class Further(shows: Screen) : Presentation(shows)

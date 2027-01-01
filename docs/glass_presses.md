@@ -61,7 +61,7 @@ What has a keyboard's focus or a pointer over it has the color of the text at 0.
 These are our own choices. iOS has no such thing, or it was not read, or we differ on purpose:
 
 - The gray of a menu is still there below the finger in light, where iOS loses it ([its limit](skin_glass.md#under-a-finger), G95).
-- A button in a sheet is a pill of an alert, because the final actions stand there (G32). In iOS a sheet has gray buttons too (2.19.14).
+- A button in the content of a sheet is a pill of an alert, as in a dialog (G32). In iOS a sheet has gray buttons too (2.19.14).
 - A button in a notice is such a pill too, and a row on glass that floats is one of a sheet.
 - A button on a solid surface that floats is a filled button, also a plain one. In iOS without glass a plain one is a gray button (2.7.2).
 - The gray of a row on the page fades after a tap. In iOS it stays while a page opens, and fades with the way back (2.19.9).

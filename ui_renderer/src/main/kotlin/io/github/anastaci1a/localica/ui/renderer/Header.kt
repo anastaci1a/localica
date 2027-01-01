@@ -127,7 +127,7 @@ internal fun Header(
             val empty = slots.takeIf { floor.on == Kind.Page }
             if (back != null) {
                 if (empty != null) Slot(empty, key = null)
-                else Leaves(back, own) { stage.onEvent(Dismissed(shown.id)) }
+                else Leaves(back, shapes.leaves, own) { stage.onEvent(Dismissed(shown.id)) }
             }
             val place = Modifier.weight(1f)
             val small = title?.invoke(place, true, stage.room, past, goal)
@@ -176,7 +176,7 @@ internal fun Large(
 
 /** The title of [shown], on one line, as [far] as that on its way from its [style] to another. */
 @Composable
-private fun Heading(
+internal fun Heading(
     shown: Screen,
     style: TextStyle,
     stage: Stage,
@@ -202,7 +202,7 @@ private fun Heading(
  * What floats at one [side] of the window, over the page, which gets no touch through it (P6.5).
  * Its surface reaches under the system's bar, unless the skin lets the tabs float. It holds the
  * tabs, and lies behind the buttons of the header, where [modifier] moves it alone. If it has none,
- * the buttons keep the margin themselves. The [content] is given the stage on it.
+ * the row keeps the margin. The [content] is given the stage on it.
  */
 @Composable
 internal fun Bar(
@@ -229,7 +229,7 @@ internal fun Bar(
         if (!holds) Box(Modifier.matchParentSize().then(surface))
         FlowRow(
             Modifier.windowInsetsPadding(insets)
-                .padding(end = if (recipe.material == null) margin else 0.dp),
+                .padding(horizontal = if (recipe.material == null) margin else 0.dp),
             Arrangement.spacedBy(buttons.apart, Alignment.End),
             Arrangement.spacedBy(buttons.apart),
             itemVerticalAlignment = Alignment.CenterVertically,
@@ -295,7 +295,7 @@ internal fun Floats(
     val empty = slots.takeIf { buttons.forms != null }
     val groups = screens.flatMap { it.floats }.filterIsInstance<Toolbar>()
     val shown = if (empty == null) emptyMap() else groups.bears(buttons, stage)
-    slots.Front(stage, buttons.forms, shown, margin * 2, over = true) {
+    slots.Front(stage, buttons.forms, shown, margin, over = true) {
         Column(Modifier.onPlaced { slots.page = it }) {
             val room = Modifier.weight(1f, fill = false).windowInsetsPadding(sides)
             val gap = Arrangement.spacedBy(buttons.apart)

@@ -19,6 +19,7 @@ import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Further
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.Sheet
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -79,5 +80,15 @@ class ReadingTest : Shown() {
             compose.waitForIdle()
             assertEquals(names, order(names.reversed()))
         }
+    }
+
+    @Test
+    fun theBarOfASheetIsReadBeforeWhatItShows() {
+        val rows = ElementList(Id("List"), List(2) { Action(Id("$it"), "Row $it") })
+        val shows = Screen(Id("Sheet"), "Title", content = listOf(rows))
+        val sheet = Sheet(shows, "Cancel", Action(Id("Apply"), "Apply"))
+        show({ GlassSkin }) { Screen(Id("page"), "Page", opens = sheet) }
+        val names = listOf("Cancel", "Title", "Apply", "Row 0", "Row 1")
+        assertEquals(names, order(names.reversed()))
     }
 }

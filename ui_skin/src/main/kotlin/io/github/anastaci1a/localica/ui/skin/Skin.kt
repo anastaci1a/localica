@@ -6,6 +6,7 @@ import androidx.compose.animation.core.FloatAnimationSpec
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -71,10 +72,10 @@ interface Skin {
     fun Modifier.passes(shape: Shape, at: () -> Float): Modifier = shift(at)
 
     /**
-     * The large title in its room at the top of the page, or the small one beside the buttons of
-     * the bar, with the margin of the page. The goal is how much of that room has passed as the
-     * scroll moves the page, and below 0 while the page is pulled past its top. Null, as by
-     * default, if the skin has one title, which [travel] carries. See docs/ui_skin.md.
+     * The large title in its room at the top of the page, with the margin of the page, or the small
+     * one beside the buttons of the bar. The goal is how much of that room has passed as the scroll
+     * moves the page, and below 0 while the page is pulled past its top. Null, as by default, if
+     * the skin has one title, which [travel] carries. See docs/ui_skin.md.
      */
     val title:
         (Modifier.(
@@ -84,6 +85,12 @@ interface Skin {
             goal: () -> Float,
         ) -> Modifier)?
         get() = null
+
+    /**
+     * The room around the bar at the top of a sheet in a window so [wide], where signs cancel and
+     * confirm it, or null if it has words at its bottom, as a dialog.
+     */
+    fun signs(wide: Dp): PaddingValues? = null
 
     /** How a sheet lies at the bottom of the [window]. */
     fun sheet(window: Window): Low = Low(shapes.sheet)
@@ -250,8 +257,8 @@ data class Shade(val light: Color, val dark: Color) {
 /**
  * The outline of a control and of its parts, of the bars at the top and bottom, of each thing that
  * opens, of the marks: those that lead into a [submenu] and [back], the [arrows] beside the value
- * of a choice, the [check] before the chosen item of its menu, and the one that [leaves] a page,
- * and of a [picture].
+ * of a choice, the [check] before the chosen item of its menu, which also confirms a sheet, the one
+ * that [cancels] a sheet, and the one that [leaves] a page, and of a [picture].
  */
 data class Shapes(
     val control: Shape,
@@ -263,6 +270,7 @@ data class Shapes(
     val back: Shape,
     val arrows: Shape,
     val check: Shape,
+    val cancels: Shape,
     val picture: Shape,
     val leaves: Shape = back,
 )

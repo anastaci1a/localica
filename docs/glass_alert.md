@@ -38,22 +38,43 @@ The last column is a row in the [model of the glass](https://github.com/anastaci
 
 W and C are the width and the height of the window. T is the safe area at the top and 10 more, where a sheet of the whole height begins. B is the safe area at the bottom. H is the height of the sheet before the scale s.
 
-| What                                 | Value                                                                                       | Source           |
-| ------------------------------------ | ------------------------------------------------------------------------------------------- | ---------------- |
-| Gap                                  | 8 to the sides and the bottom                                                               | 2.17.12          |
-| Scale s                              | 1 − 16 / W, for the height and the corners                                                  | 2.17.12, 2.17.13 |
-| H at most                            | 0.56 (C − T − B) + B, and 0.63 in place of 0.56 where C − T − B is at most 568              | 2.17.15a         |
-| Corners at the top                   | 38 s                                                                                        | Reading          |
-| Corners at the bottom                | s · max(X − 14 u, 20). X is the corner of the screen, and u is 1 − H / (C − T)              | Reading          |
-| Spring                               | 1 and 0.344, also to the size of new content, after a throw 0.8 and 0.344                   | 2.17.16, reading |
-| Gives upward                         | At most 100, at first 0.55 of the finger's way                                              | Reading          |
-| Content at the title and the buttons | Weaker by 0.85 and softer, on the [edge of the page](glass_buttons.md#the-edge-of-the-page) | Reading          |
+| What                  | Value                                                                                       | Source           |
+| --------------------- | ------------------------------------------------------------------------------------------- | ---------------- |
+| Gap                   | 8 to the sides and the bottom                                                               | 2.17.12          |
+| Scale s               | 1 − 16 / W, for the height and the corners                                                  | 2.17.12, 2.17.13 |
+| H at most             | 0.56 (C − T − B) + B, and 0.63 in place of 0.56 where C − T − B is at most 568              | 2.17.15a         |
+| Corners at the top    | 38 s                                                                                        | Reading          |
+| Corners at the bottom | s · max(X − 14 u, 20). X is the corner of the screen, and u is 1 − H / (C − T)              | Reading          |
+| Spring                | 1 and 0.344, also to the size of new content, after a throw 0.8 and 0.344                   | 2.17.16, reading |
+| Gives upward          | At most 100, at first 0.55 of the finger's way                                              | Reading          |
+| Content below its bar | Weaker by 0.85 and softer, on the [edge of the page](glass_buttons.md#the-edge-of-the-page) | 2.18.2 to 2.18.9 |
 
 The content takes the whole of B inside the sheet. A notice has the same edge, at its button.
 
-The edge is taken out of the content, in one layer of its size. That layer is there only while an edge shows.
+The edge is taken out of the content, in one layer of its size.
 
 The content is blurred together with the glass below it, as in iOS, so what is soft hides what is sharp. For this the glass is recorded once more, without what lies on it, and the edge keeps its pixels until the glass is drawn anew. Glass that flies offers none, and glass without an edge records nothing more.
+
+### Its bar
+
+A sheet has an X, its title and a check mark at its top, and no button below. It is whole in the first and the last frame, moves with the sheet, and never forms or fades (2.17.16, 2.17.17). Buttons and title are those of the [header](glass_buttons.md). In brackets is what holds in windows wider than 402.
+
+| What                       | Value                                                                                        | Model                      |
+| -------------------------- | -------------------------------------------------------------------------------------------- | -------------------------- |
+| Buttons                    | Round, 44, from 16 to 60 (20 to 64) below the sheet's upper edge, and 16 (20) from its sides | 2.12.7, 2.14.9e, 2.17.43   |
+| X                          | At the start, in the color of text, on regular glass without a tint                          | 2.13.1, 2.13.17, 2.13.19   |
+| Check mark                 | At the end, white, on glass of its own in the accent                                         | 2.5.7b, 2.13.7, 2.13.18    |
+| Check mark, switched off   | The gray tint and the color of a [button that is off](glass_buttons.md#the-values)           | 2.12.9 to 2.12.11, 2.13.16 |
+| Title                      | `title`, in the middle of the bar and of the row, never large                                | 2.14.9a, 2.14.9i           |
+| Title too near to a button | 12 after the X. It is cut, never smaller, and gone below 75                                  | 2.14.9b to g, 2.17.44      |
+| Content                    | Begins at 70 (74), and goes on below the bar when scrolled                                   | 2.17.43                    |
+| Line of the edge           | At 60 (64), so 10 above the lower edge of the bar                                            | 2.18.12, 2.18.13           |
+| The edge comes and goes    | Only while content lies below the bar, in 0.35 s, and in 0.2 s under a finger                | 2.18.17, 2.18.18           |
+| From right to left         | The bar is mirrored, the signs are not                                                       | 2.13.19                    |
+
+The glass of the buttons shows the sheet as it is drawn: its glass, and on it the content with its edge. For this the two are recorded together once more, without the bar. They are drawn anew only when one of them changes, so never at rest.
+
+The row is as high as the title with its room, 54. So `signs` leaves 11 (15) above it and 5 below. A finger finds 48 of each button.
 
 ## What is open
 
@@ -73,6 +94,14 @@ These are simpler than in iOS:
 - Without buttons there are 21 below the last baseline, not 26 (2.17.1e).
 - The preferred button is medium, not semibold (2.9.4).
 - What has a tint keeps it below the black (2.17.35).
+
+These are not known, and something stands in for them:
+
+- What glass on a sheet of glass shows in iOS, and whether it is drawn at all (G66). Here it lies, regular, over the finished picture of the sheet.
+- The outline, size and stroke of Apple's two signs (G46). Here they are Material's `Close` and `Check` in a box of 24.
+- How iOS fits the color of the X to its glass (G43), and where exactly it cuts a long title (G88).
+- The bar with large text. Here the title makes its row higher, as in the header of a page.
+- That SwiftUI puts cancel at the start and tints confirm was read, not run (G113). That an X alone stands at the start too is our own choice.
 
 These are still missing from a sheet:
 

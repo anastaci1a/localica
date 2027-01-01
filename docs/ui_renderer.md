@@ -215,6 +215,7 @@ Every element looks as the [recipe](ui_skin.md#purpose) of its kind says for its
 | Thing                                        | Drawn with                                                                                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | The title in the header                      | `text.title` in `colors.text`, scaled to the size of `text.largeTitle` in its large place. A large title of its own is in `text.largeTitle` |
+| The title in the bar of a sheet              | `text.title` in `colors.text`                                                                                                               |
 | What dims the page under a sheet or a dialog | `materials.veil`, below a sheet as strong as that has come                                                                                  |
 
 ### Past the end

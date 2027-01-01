@@ -55,8 +55,10 @@ import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Source
 import io.github.anastaci1a.localica.ui.skin.Way
+import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Id
+import io.github.anastaci1a.localica.ui.spec.Role
 import io.github.anastaci1a.localica.ui.spec.Screen
 import kotlin.math.sqrt
 
@@ -110,8 +112,9 @@ internal class Lies(
 
 /**
  * A screen that is open [on] a thing of that kind, with its look in [skin] and its [manner]. It
- * keeps them while it closes, when what it lay on may be gone. Its surface tells which element is
- * its [source], if any.
+ * keeps them while it closes, when what it lay on may be gone. It is answered by what is called
+ * [cancel] and by what [confirm]s it, if any. Its surface tells which element is its [source], if
+ * any.
  */
 internal class Opened(
     val kind: Kind,
@@ -119,12 +122,27 @@ internal class Opened(
     val skin: Skin,
     val manner: Manner,
     on: Kind = Kind.Page,
+    val cancel: String? = null,
+    val confirm: Action? = null,
     source: (Material) -> Id? = { null },
 ) {
     val recipe = skin.recipe(kind, Context(shows.ground, on))
 
     /** Where it lies is kept under this id, for that of its screen may be that of its source. */
     val box = Id("${shows.id.value}.box")
+
+    /**
+     * Its final actions. What cancels it has the id of its screen, and is the main one if it stands
+     * alone (P2.11).
+     */
+    val answers =
+        listOfNotNull(
+            cancel?.let {
+                val role = if (confirm == null) Role.Primary else Role.Normal
+                Action(shows.id, it, role = role)
+            },
+            confirm,
+        )
 
     /** What lies on it lies on this. */
     val surface = recipe.material ?: skin.materials.content

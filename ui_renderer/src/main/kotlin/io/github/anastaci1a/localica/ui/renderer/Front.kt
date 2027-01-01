@@ -77,8 +77,8 @@ internal fun List<Toolbar>.bears(
 }
 
 /**
- * The [page], and in these slots of it what is [shown] on [stage], this far from the [sides] of the
- * window in all. That lies over the page, unless the page lies [over] it. So a button that two
+ * The [page], and in these slots of it what is [shown] on [stage], with this [margin] to the sides
+ * of the window. That lies over the page, unless the page lies [over] it. So a button that two
  * pages have stays where it is, and the others come and go in their places as [forms] says. One
  * that goes takes every touch, does nothing and is not read (P6.3).
  */
@@ -87,7 +87,7 @@ internal fun Slots.Front(
     stage: Stage,
     forms: Forms?,
     shown: Map<Id?, @Composable (Stage) -> Unit>,
-    sides: Dp = stage.room,
+    margin: Dp = stage.room,
     over: Boolean = false,
     page: @Composable () -> Unit,
 ) {
@@ -119,7 +119,7 @@ internal fun Slots.Front(
         }
     Layout(things, Follows(this)) { all, constraints ->
         val beside = insets.getLeft(this, layoutDirection) + insets.getRight(this, layoutDirection)
-        val most = constraints.maxWidth - beside - sides.roundToPx()
+        val most = constraints.maxWidth - beside - (margin * 2).roundToPx()
         val room = Constraints(maxWidth = most.coerceAtLeast(0))
         val boxes = all.drop(1).map { it.measure(room) }
         // The slots read them while they are measured, so nothing beside them moves a frame late.

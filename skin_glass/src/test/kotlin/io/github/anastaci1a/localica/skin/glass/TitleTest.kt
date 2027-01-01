@@ -12,8 +12,12 @@ class TitleTest {
         assertEquals(listOf(110, 110, 0), listOf(370, 260, 259).map { start(it) })
         // Cut to its room.
         assertEquals(listOf(0, null), listOf(75, 74).map { start(it, words = it) })
-        // Beside a button that leads back, up to a room that starts beyond the middle place.
-        assertEquals(listOf(50, 0, 0), listOf(60, 110, 111).map { start(200, after = it) })
+        // Beside Back, with 44 and with 120 of buttons at the end: the example of 2.14.9c.
+        val after = 44 + 12
+        assertEquals(
+            listOf(126, 72),
+            listOf(44, 120).map { 16 + after + start(370 - after - 12 - it, after = after)!! },
+        )
     }
 
     @Test

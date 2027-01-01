@@ -80,7 +80,7 @@ private fun LazyGridState.fits() =
     !canScrollForward && !canScrollBackward && layoutInfo.totalItemsCount > 0
 
 /**
- * The groups in the [content] of [screen], as rows or as tiles, scrolled as [past] says: the page,
+ * The groups in the content of [screen], as rows or as tiles, scrolled as [past] says: the page,
  * and what scrolls in a sheet, a dialog and a notice. It leaves [room] around them, and [top], if
  * any, comes first. While it [passes], no line in view stays. Its rows may be the [first] or the
  * [last] of a thing.
@@ -93,20 +93,18 @@ internal fun Page(
     room: PaddingValues,
     modifier: Modifier,
     passes: () -> Boolean = { false },
-    content: List<PageGroup> = screen.content,
     first: Boolean = false,
     last: Boolean = false,
     top: (@Composable () -> Unit)? = null,
 ) {
     val skin = stage.skin
     val list = past.state
+    val content = screen.content
     // Derived, so a finger on a slider lays the page out only when it changes the number.
     val columns by
         remember(screen) {
             derivedStateOf {
-                screen.content
-                    .firstNotNullOfOrNull { (it as? ElementList)?.columns }
-                    ?.now(stage.live) ?: 1
+                content.firstNotNullOfOrNull { (it as? ElementList)?.columns }?.now(stage.live) ?: 1
             }
         }
     val arrival = arrival(list, skin, stage.appearance, passes, content)

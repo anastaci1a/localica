@@ -45,8 +45,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import io.github.anastaci1a.localica.ui.skin.GroupKind
+import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Window
+import io.github.anastaci1a.localica.ui.spec.Dismissed
+import io.github.anastaci1a.localica.ui.spec.Tapped
 import io.github.anastaci1a.localica.ui.spec.Toolbar
 
 /**
@@ -149,7 +152,7 @@ internal val dialogs =
 
 /**
  * What lies in a sheet, a dialog and a notice, [thing]: its title if it shows one, what scrolls,
- * and its final actions.
+ * and its final actions, or the bar of a sheet that has signs for both.
  */
 // Kotlin 2.1 takes no reference to a composable function.
 @OptIn(ExperimentalFoundationApi::class)
@@ -159,7 +162,12 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
     val cuts = thing.manner.cuts
     val skin = stage.skin
     val edge = skin.spacing.edge
-    val last = (screen.content.lastOrNull() as? Toolbar)?.takeIf { it.elements.any() }
+    val wide = LocalWindowInfo.current.containerDpSize.width
+    val signs = if (thing.kind == Kind.Sheet) skin.signs(wide) else null
+    val last = Toolbar(thing.box, thing.answers.takeIf { signs == null }.orEmpty())
+    val own = stage.own()
+    val (cancels, dismissed) = Tapped(screen.id) to Dismissed(screen.id)
+    val answers = stage.copy(onEvent = { stage.onEvent(if (it == cancels) dismissed else it) })
     val list = key(screen.id.value) { rememberLazyGridState() }
     val past = list.past(skin.motion)
     // The room that the title and the final actions take from what goes on below them.
@@ -177,20 +185,23 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
                     past,
                     stage,
                     room,
-                    with(stage.bars) {
+                    with(own.bars) {
                         if (cuts) Modifier.cut { with(density) { list.left().toDp() } }
                         else {
-                            val foot = { if (last == null) 0.dp else bottom }
+                            val foot = { if (last.elements.any()) bottom else 0.dp }
                             Modifier.fade(null, { top }, foot, past)
                         }
                     },
-                    content = screen.content - listOfNotNull(last),
                     first = title == null,
-                    last = last == null,
+                    last = last.elements.isEmpty(),
                 )
             }
             Box {
-                if (title != null)
+                if (signs != null) {
+                    // Its buttons look as those over a page.
+                    val bar = own.at(room = skin.spacing.page(wide)).on(Kind.Page, stage.surface)
+                    Signed(thing, signs, past, bar)
+                } else if (title != null)
                     Words(
                         screen.title,
                         title,
@@ -216,14 +227,14 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
             }
             val safe = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
             Box(Modifier.windowInsetsPadding(safe)) {
-                if (last != null) {
+                if (last.elements.any()) {
                     val scroll = rememberScrollState()
                     Layout(
                         {
                             for (at in last.elements.indices) {
                                 key(last.elements[at].id) {
                                     val place = stage.asks(GroupKind.Toolbar)
-                                    ElementView(last, at, place, stage)
+                                    ElementView(last, at, place, answers)
                                 }
                             }
                         },

@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.shape.CircleShape
@@ -565,6 +566,10 @@ object GlassSkin : Skin by Plain {
 
     override val dialog = Place.Fixed(BiasAlignment(0f, 0f))
 
+    // The row is as high as the title with its room, and its buttons lie in the middle of that.
+    override fun signs(wide: Dp) =
+        PaddingValues(top = if (wide > 402.dp) 15.dp else 11.dp, bottom = 5.dp)
+
     override fun sheet(window: Window): Low {
         val gap = 8.dp
         val scale = 1 - gap * 2 / window.size.width
@@ -652,9 +657,9 @@ object GlassSkin : Skin by Plain {
             val edge = spacing.edge
             // Below the letters of the large title there are 8 more in its line.
             val room =
-                if (small) padding(start = side, top = edge, bottom = edge)
+                if (small) padding(vertical = edge)
                 else padding(start = side, end = side, bottom = 8.dp)
-            room.then(Title(small, side, scroll, goal))
+            room.then(Title(small, scroll, goal))
         }
 
     override fun Modifier.mark(

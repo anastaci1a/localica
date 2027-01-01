@@ -31,16 +31,16 @@ A screen says with `opens` what lies open over it or which page comes next. How 
 
 A screen with a tab bar says in `floats` what is there on every tab, such as a small player. The screen inside says what floats on its own tab alone.
 
-| Contract line    | What a screen opens: `Presentation`                                                                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say which screen lies over this one, or takes its place                                                                                                                             |
-| Given            | The screen it `shows`. In a sheet or a dialog a toolbar at the end of its content holds the [final actions](opening.md#title-content-and-final-actions), the main one last          |
-| Can be           | A `Sheet`, a `Dialog` or a `Further` page. Where the first two rest is the skin's choice                                                                                            |
-| Reports          | `Dismissed` with the id of the opened screen when it is asked to close: by a tap beside a sheet or a dialog, by Back, by the button for it on a further page, or by a screen reader |
-| Always true      | It is open for as long as it is described, and nothing else closes it (P3.1). A screen opens one thing at most, and what a screen opens goes with it (P3.4)                         |
-| Relies on        | The app: it answers `Dismissed` by the id, for the same one can come twice. If it does not, the thing stays and Back does nothing else                                              |
-| How it is proven | By the types and by the rules of `problems` below                                                                                                                                   |
-| How it is judged | By reading a screen                                                                                                                                                                 |
+| Contract line    | What a screen opens: `Presentation`                                                                                                                                                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say which screen lies over this one, or takes its place                                                                                                                                                                                                                      |
+| Given            | The screen it `shows`. For a sheet or a dialog also its [final actions](opening.md#title-content-and-final-actions): the word for what closes it without a result, `cancel`, and the action that gives one, `confirm`, if there is one                                       |
+| Can be           | A `Sheet`, a `Dialog` or a `Further` page. Where the first two rest is the skin's choice                                                                                                                                                                                     |
+| Reports          | `Dismissed` with the id of the opened screen when it is asked to close: by its `cancel`, by a tap beside a sheet or a dialog, by a finger that pulls a sheet down, by Back, by the button for it on a further page, or by a screen reader. `Tapped` with the id of `confirm` |
+| Always true      | It is open for as long as it is described, and nothing else closes it (P3.1). A screen opens one thing at most, and what a screen opens goes with it (P3.4)                                                                                                                  |
+| Relies on        | The app: it answers `Dismissed` by the id, for the same one can come twice. If it does not, the thing stays and Back does nothing else                                                                                                                                       |
+| How it is proven | By the types and by the rules of `problems` below                                                                                                                                                                                                                            |
+| How it is judged | By reading a screen                                                                                                                                                                                                                                                          |
 
 The outermost screen says with `notice` that something worked. It is not one of the things a screen `opens`, because it blocks nothing and can be there together with one of them.
 
@@ -105,9 +105,9 @@ A slider with `steps` is one of these with that many steps from 0 to 1, and not 
 6. Only one list of a screen has columns.
 7. A screen with a tab bar opens nothing. The one inside does.
 8. A sheet or a dialog holds only content: no header, no tab bar and nothing that floats. A further page has no tab bar.
-9. A sheet opens only a dialog, and a dialog opens nothing. In both, only the very last element may be primary.
+9. A sheet opens only a dialog, a dialog nothing. In both, `cancel` is not blank and no element is primary. `confirm` is primary, or destroys in a dialog.
 10. Only the outermost screen holds a notice.
-11. An item of a submenu has no menu, and neither has an action in a dialog or a notice. A dialog holds no choice.
+11. An item of a submenu has no menu, and neither has an action in a dialog or a notice, or a `confirm`. A dialog holds no choice.
 12. In one menu every item has an icon, or none has an image.
 13. The id a group gives for a place is the id of the element there.
 

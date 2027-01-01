@@ -21,7 +21,6 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -65,7 +64,6 @@ internal fun grown(past: Float, window: Int, words: Int, room: Int): Float =
  */
 internal data class Title(
     val small: Boolean,
-    val margin: Dp,
     val scroll: ScrollableState,
     val goal: () -> Float,
 ) : ModifierNodeElement<TitleNode>() {
@@ -110,13 +108,11 @@ internal class TitleNode(first: Title) : Modifier.Node(), LayoutModifierNode {
         return layout(room, words.height) {
             val own = coordinates ?: return@layout
             val row = own.parentLayoutCoordinates ?: return@layout
-            val margin = now.margin.roundToPx()
-            val bar = row.size.width - margin
             val from = row.localPositionOf(own, Offset.Zero).x.roundToInt()
             val start =
                 if (layoutDirection == LayoutDirection.Ltr) from else row.size.width - from - room
             val left =
-                if (now.small) start(words.width, room, start - margin, bar, least.roundToPx())
+                if (now.small) start(words.width, room, start, row.size.width, least.roundToPx())
                 else 0
             val window = own.findRootCoordinates().size.height
             val edge = if (layoutDirection == LayoutDirection.Ltr) 0f else 1f

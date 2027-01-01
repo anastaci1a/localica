@@ -32,7 +32,11 @@ class CatalogueTest {
             .flatMap { it.header + it.content + it.floats + listOfNotNull(it.navigation) }
             .flatMap { it.elements }
             .map { if (it is Following) it.live.of(it.live.rest) else it }
-            .plus(listOfNotNull(catalogue(state).notice?.action))
+            .plus(
+                screens(state)
+                    .flatMap { listOf(it.opens?.confirm, it.notice?.action) }
+                    .filterNotNull()
+            )
 
     private fun find(state: State, id: String): Action? {
         val actions = elements(state).filterIsInstance<Action>()
@@ -102,12 +106,9 @@ class CatalogueTest {
 
     @Test
     fun cancelAsksOnlyWithChangesAndKeepsWhatIsInForce() {
-        assertEquals(first, view.after("back"))
         assertEquals(first, view.dismissed())
-        val asks = changed.after("back")
-        assertEquals(asks, changed.dismissed())
+        val asks = changed.dismissed()
         assertEquals("Are you sure?", screens(asks).last().title)
-        assertEquals(changed, asks.after("back.question"))
         assertEquals(changed, asks.dismissed())
         assertEquals(first, asks.after("close"))
     }
