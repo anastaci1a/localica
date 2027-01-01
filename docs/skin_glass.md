@@ -219,6 +219,7 @@ These are Apple's, read from iOS 26 and 27, which agree. Those marked "text" gro
 | Arrow of a submenu | In the color of the words, [as large as that of a row](#marks), text. The middle of its column is 31 from the edge              |
 | Check mark         | In the color of the words, [a path of our own](#marks), text. Its center is 27.67 from the edge, and all words then start at 43 |
 | Value of a choice  | Gray, at 17. Its [two arrows](#marks) are 4 after it, in the same color                                                         |
+| Its button         | 12 before the value with its arrows, 7 above and below, none of it from the row. Its corner is 17, at most half its height      |
 | Height             | At most 520                                                                                                                     |
 | Width              | 250 whatever the words are, with arrows or without, and in a submenu. A smaller window makes it narrower                        |
 | Ends               | 10 free above the first item and below the last (2.14.7), in a submenu too. Its title lies above them                           |
@@ -527,7 +528,7 @@ Each of these has the plainest value until it is known:
 - New items of an open menu are there at once. Apple's fade in on the spring of the size, while the old ones fade out.
 - A submenu fades in and out as a whole. Apple's glass and title are whole from the start, and only the shadow and the other items fade.
 - The menu behind a submenu keeps its shadow. Apple's has half of it.
-- What a submenu or a row's menu opens from fades. Apple hides it at once and lets the menu draw it, as ours does with a [button](glass_flight.md).
+- What a submenu or a row's menu opens from fades. Apple hides it at once and the menu draws it, as ours does with a [button or value](glass_flight.md).
 - The menu of a choice near the middle of the window keeps to a side of its value. Apple centers it within 5% of the middle.
 - Whether iOS puts a gray capsule behind the value on a plain page is not known. Ours has none.
 - Beyond the edge of the window there is nothing to bend, so the last pixel goes on.

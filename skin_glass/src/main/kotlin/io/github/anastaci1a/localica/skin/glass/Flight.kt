@@ -276,11 +276,14 @@ internal fun kick(size: Size, button: Rect, density: Float): Float {
     return side * KICK * high.coerceIn(LEAST, 1f)
 }
 
-/** The glass for a [menu] and a [button] that rest at these sizes. A button may have no glass. */
+/**
+ * The glass for a [menu] and a [button] that rest at these sizes. A button may have no glass, and a
+ * menu that opens out of that begins as none.
+ */
 internal fun Moment.glass(menu: Size, button: Size?, density: Float) =
     Traits(
         menu.minDimension / density to asMenu,
-        button?.run { minDimension / density } to asButton,
+        if (button == null) null to 1 - way else button.minDimension / density to asButton,
     )
 
 /** How strong the lens over a flight gets that goes to a piece of this [size], in dp. */
@@ -463,7 +466,7 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) : Modifier
         val grows = Offset(menu.width / size.width, tall)
         val zoom = now.zoomed(size.height / density)
         val weak = if (plain) null else soft(SOFT * now.way * density)
-        val share = now.asButton.coerceIn(0f, 1f)
+        val share = (if (plain) 1 - now.way else now.asButton).coerceIn(0f, 1f)
         val blur = SOFT * maxOf(now.zoom, 0f) * density
         return Frame(glass, box, menu, grows, recipe.fill, share, blur) { words ->
             cut(menu, first.corner, zoom, words)

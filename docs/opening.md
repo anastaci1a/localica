@@ -33,7 +33,9 @@ A notice is at the bottom too, and a dialog in the plain skin. In the glass skin
 
 All else stays a `spacing.edge` inside the safe area. But a notice has the sides of [what floats below it](ui_skin.md#purpose), and what lies over its source stays only inside the safe area.
 
-A menu is as wide as its widest item, between the two widths that the skin gives, and all else as wide as the skin says. Each is as tall as its content, but at least as large as a source it lies over, where the window allows it. One that takes its source along has its own size.
+A menu is as wide as its widest item, between the two widths that the skin gives, and all else as wide as the skin says.
+
+Each is as tall as its content, but at least as large as a source it lies over, where the window allows it. One that takes a button of a `Toolbar` along has its own size.
 
 A dialog or a menu can lie over a sheet, and all three over a notice. What an item opens lies over its menu, which still closes. Behind a sheet and a dialog lies a veil that dims. A menu and a notice dim nothing.
 
@@ -188,7 +190,7 @@ Over its owner it covers the whole box and grows toward the middle of the window
 
 If neither fits, it is as near as the safe area allows. The two edges it hangs from are chosen once, when it opens, and stay where they are then. New items change its size from there, and what does not fit beyond an edge scrolls. Only a smaller safe area moves it, as far as it must.
 
-The owner of a choice's menu is the value with its arrows, though the whole row opens it. A long value takes half of the row at most, so the label keeps the rest.
+The owner of a choice's menu is the value with its arrows and the [room around them](ui_skin.md#purpose), though the whole row opens it. A long value takes half of the row at most, so the label keeps the rest.
 
 Its rows share three columns: the check mark of the chosen option, icons and words. One that no row needs takes no room. An item that has a menu of its own ends with an arrow, and the words of the others take that room too.
 
@@ -219,9 +221,9 @@ The surface of a menu says whether what it grows out of is drawn meanwhile (`hid
 
 A menu grows out of a button or the value of a choice, and a submenu out of its item. The menu of any other row lies beside that, so the row stays as it is.
 
-The menu of a button in a `Toolbar` takes that along instead, if its surface hides it. Then the skin gets a [`Source`](ui_skin.md#purpose), and says from when to when it draws the button. If icons share a surface, that and all on it are the button.
+The menu of a button in a `Toolbar` takes that along instead, and that of a choice its value, if its surface hides it. Then the skin gets a [`Source`](ui_skin.md#purpose), and says from when to when it draws the button or the value. If icons share a surface, that and all on it are the button.
 
-The `Source` is made with the menu and ends with it. So the button is back whatever else changes, such as the page, the skin or the tone. Where the skin does not take it, it fades.
+The `Source` is made with the menu and ends with it. So what it took is back whatever else changes, such as the page, the skin or the tone. Where the skin does not take it, it fades.
 
 Only the drawing goes, with the glass or the fill that is the owner's own. A surface that the owner of a fading menu shares with others, its block and the line below it stay. It keeps its place, its size, its touches and what a screen reader finds.
 
@@ -229,7 +231,7 @@ The owner is looked for at its last place, and from there up to 200 places away.
 
 ## Touches
 
-For a touch a box is the one it has at that moment, or that at rest for a menu that takes its button along (P6.3). The veil belongs to what lies below, but takes its touches while the thing is open. That of a menu does the same unseen.
+For a touch a box is the one it has at that moment, or that at rest for a menu that takes its source along (P6.3). The veil belongs to what lies below, but takes its touches while the thing is open. That of a menu does the same unseen.
 
 | The finger lands | While it opens or is open                                                                            | While it closes                                                        |
 | ---------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -240,7 +242,7 @@ A menu that closes is no obstacle from its first frame on: a tap, a press with i
 
 Until then nothing in it takes a finger, and its glass lets go of the one it had. To share the touches would not do: Compose would end a drag on the page with the menu. A screen reader finds the same under a finger.
 
-Where a menu lies over the button it takes along, a tap on that closes it for the first half of its way out, as one beside it does.
+Where a menu lies over the source it takes along, a tap on that closes it for the first half of its way out, as one beside it does.
 
 A skin can let a finger [slide](ui_skin.md#purpose) among the final actions of a sheet or a dialog, or the items of a menu (P6.1). Here all of these are actions. The finger can also start on words, or where there is nothing:
 
@@ -280,7 +282,7 @@ The renderer alone holds which menu is open and at which submenu, and the app he
 | Its owner moves while it opens or closes                              | The closed end follows it in every frame                                                                                                                                 |
 | Its owner leaves the view while it opens or closes                    | The closed end stays where it was until the travel ends                                                                                                                  |
 | Its owner lies under a bar                                            | It counts as in view. The menu travels over the bar                                                                                                                      |
-| Its owner was out of view before it begins to close                   | It fades where it is, or [closes in its own middle](glass_flight.md#the-rule) if it takes its button along. From a fixed spot it also goes toward the edge it rests near |
+| Its owner was out of view before it begins to close                   | It fades where it is, or [closes in its own middle](glass_flight.md#the-rule) if it takes its source along. From a fixed spot it also goes toward the edge it rests near |
 | A sheet or a dialog is described, or another tab or page              | It closes, below the sheet or the dialog, and over the page                                                                                                              |
 | The sheet it was opened in closes                                     | It closes with it                                                                                                                                                        |
 | Its owner is tapped while it closes                                   | It turns round where it is                                                                                                                                               |

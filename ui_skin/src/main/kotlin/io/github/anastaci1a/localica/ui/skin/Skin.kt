@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -380,9 +381,10 @@ data class Buttons(
  * An icon is [gap] from the words, and so are the column of the arrows into a submenu, which is
  * [arrow] wide, and that of the check mark, which is [check] wide. With letters that many times as
  * large, the mark lies [past] the middle of its column. In the row of a choice the arrows are
- * [value] from the value, in a column that is [arrows] wide. A menu is [behind] times its size
- * under its submenu, which starts a [step] above its item, but at least as far from the end at
- * which the menu opened.
+ * [value] from the value, in a column that is [arrows] wide. Both are a [button] that goes so far
+ * [around] them, to the start and above and below. A menu is [behind] times its size under its
+ * submenu, which starts a [step] above its item, but at least as far from the end at which the menu
+ * opened.
  */
 data class Menu(
     val height: Dp,
@@ -395,6 +397,8 @@ data class Menu(
     val past: (Float) -> Dp = { 0.dp },
     val value: Dp = gap,
     val arrows: Dp = arrow,
+    val around: DpSize = DpSize.Zero,
+    val button: Shape = RectangleShape,
     val step: Dp = 0.dp,
     val behind: Float = 1f,
 )

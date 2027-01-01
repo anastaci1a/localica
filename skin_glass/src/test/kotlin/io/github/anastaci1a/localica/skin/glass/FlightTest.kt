@@ -331,9 +331,15 @@ class FlightTest {
                 1.57 1.57 1.57 1.57 1.57 1.57 1.57 1.57 1.57 1.57 1.57
                 """
             )
-        val ends = checkNotNull(flight(open = false).at(1000 * MILLIS))
-        ends.glass(menu, button = null, density = 1f).run {
-            assertEquals(0f, face + shadow + inner.y + outer.y, 0.01f)
+    }
+
+    @Test
+    fun `a flight has no glass at a button without glass`() {
+        for ((open, at) in listOf(true to 0, false to 1000)) {
+            val now = checkNotNull(flight(open).at(at * MILLIS))
+            now.glass(menu, button = null, density = 1f).run {
+                assertEquals("$open", 0f, face + shadow + inner.y + outer.y, 0.01f)
+            }
         }
     }
 

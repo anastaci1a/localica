@@ -134,14 +134,15 @@ class WordsTest {
             tileMode = TileMode.Mirror,
         )
 
-    /** Shows a menu and its button, both of glass over a [page], with [words] and a [sign]. */
+    /** Shows a menu of glass and its [own] button over a [page], with [words] and a [sign]. */
     private fun flies(
         page: Brush,
         words: @Composable (Modifier) -> Unit,
         sign: @Composable (Modifier) -> Unit,
-    ) {
+        own: Recipe = Recipe(Floating(::clearFace), shape = CircleShape),
+    ): Source {
         val source = Source()
-        source.recipe = Recipe(Floating(::clearFace), shape = CircleShape)
+        source.recipe = own
         val density = compose.density.density
         val from = Rect(button.topLeft * density, button.size * density)
         val way = Way(other = { from }, goal = { goal }, onRest = { rests = true }, source = source)
@@ -163,9 +164,8 @@ class WordsTest {
                             picture.record { this@drawWithContent.drawContent() }
                         }
                     else
-                        with(Floating(::clearFace)) {
-                            Modifier.rest(CircleShape, fill = null, look)
-                        }
+                        own.material?.run { Modifier.rest(own.shape, fill = null, look) }
+                            ?: Modifier
                 val at = Modifier.offset(button.left.dp, button.top.dp).size(button.width.dp)
                 sign(at.then(drawn))
                 val appears =
@@ -175,6 +175,7 @@ class WordsTest {
                 words(Modifier.size(menu.width.dp, menu.height.dp).then(appears))
             }
         }
+        return source
     }
 
     private fun Bitmap.colors() =
@@ -203,6 +204,21 @@ class WordsTest {
             compose.mainClock.advanceTimeByFrame()
             assertArrayEquals("$to", picture().colors(), last.colors(), 1f)
         }
+    }
+
+    @Test
+    fun `the first frame of a flight out of a button without glass has the pixels of rest`() {
+        val source =
+            flies(
+                SolidColor(Color.Cyan),
+                { BasicText("Select", it.padding(24.dp)) },
+                { BasicText("Go", it.padding(12.dp)) },
+                Recipe(),
+            )
+        val rest = picture().colors()
+        goal = 1f
+        while (!source.taken) compose.mainClock.advanceTimeByFrame()
+        assertArrayEquals(rest, picture().colors(), 1f)
     }
 
     /** What lies on a piece of this [size] when it is so [strong]: what a [brush] fills it with. */

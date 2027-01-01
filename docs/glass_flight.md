@@ -14,7 +14,7 @@ The button is one piece with the icons beside it if they share their glass. It i
 
 The menu is laid out once, where it rests, and only its drawing flies. So it has its touches there from the first frame (P6.3). It flies home from the size it has then. It is at rest when every spring has ended. From then on it is drawn as any other glass, and costs no more.
 
-A menu flies only out of a button of a `Toolbar`. That of a row or a value grows, and so does a submenu. So does every menu where the phone draws no glass.
+A menu flies out of a button of a `Toolbar`, and out of the value of a choice. A value is a button without glass, a little [larger than its words and arrows](skin_glass.md#a-menu): these go along, and the row stays. Any other menu grows, and so does every one where the phone draws no glass.
 
 ## The outline
 
@@ -82,6 +82,7 @@ The zoom, its blur and the lens come at once and go soon after, also when the me
 | Weights of the glass of the menu and of the button                      | From rest 0 and 0. Opening to 1 and 0, closing to 0 and 1, on the spring of the size                                                                                                          | Reading                        |
 | Glass without a size                                                    | Blur 1 time as wide, no bends, a shadow of 0.2 times 0.5, light 90° to each side, the full face                                                                                               | Reading                        |
 | A button without glass                                                  | 0 for each number, also for the line of light                                                                                                                                                 | Reading, the light: own choice |
+| Weight of a button without glass, and of its fill                       | What is left of the way. So a menu opens out of no glass                                                                                                                                      | Reading, in part               |
 | The tint of the button                                                  | Its weight, and so much of the light at a finger                                                                                                                                              | Reading, the light: own choice |
 | The lens gets                                                           | 75 high and 75 far, times the shorter side of the piece it goes to over 250, at most 1. On the spring of the size                                                                             | Model: 7                       |
 | It begins                                                               | Flat, but 20 high when a menu opens from rest                                                                                                                                                 | Model: 7                       |
@@ -114,7 +115,9 @@ The outline has these:
 
 [`FlightTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/FlightTest.kt) holds the flight to numbers of the model's twin, `model/twin/reference-twin.js`, with the reading's two changes: a full kick, and a button that ends anywhere inside the menu. So are the zoom, the blurs and the lens, and the glass to the frames of the reading. In a turn no number jumps, and without animations it ends at once.
 
-[`WordsTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/WordsTest.kt) finds the pixels of rest in the last frame of a flight, within 1 of 255. It also draws steps 1 to 5 plainly for a frame in the middle of a flight, and looks up each pixel where the lens and then the glass bend it to. The skin has the same colors, within 4 of 255.
+[`WordsTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/WordsTest.kt) finds the pixels of rest in the last frame of a flight, within 1 of 255, and in the first one out of a button without glass.
+
+It also draws steps 1 to 5 plainly for a frame in the middle of a flight, and looks up each pixel where the lens and then the glass bend it to. The skin has the same colors, within 4 of 255.
 
 [`MeltTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/MeltTest.kt) sums up the passes of 6.5 once more, plainly. It holds that sum to the outline of the twin in five frames, within 0.02, and our neck to that sum in every frame of three flights, within 0.15.
 
@@ -127,8 +130,7 @@ The outline has these:
 - When a menu begins to close, the blur of the page falls to a third in one frame. Two readings of iOS say so, but no film shows it.
 - By the second one the blur below the edge may be half as wide in the first frames. That is not read to its end, and not drawn.
 - The way of the tint, and that a button without glass counts as none, were read in part only.
-- iOS was not read for the point that each zoom starts from (Z1), nor for the cut to the piece (UC). Both are as the model proposes.
+- iOS was not read for the point that each zoom starts from (Z1). It is as the model proposes.
 - Nor for its blurs: that a radius is the width of a Gaussian (G24), and that one below 0 is none (G23).
-- In iOS the value of a row flies too. Here it [grows](opening.md#a-menu) as before.
 - In iOS a tap on the button closes an opening menu. Here an item comes to rest there, so a hand must judge how long the button leads.
 - iOS puts a menu in a bar 8 from the side of the window. Ours keeps to the edge of its button.

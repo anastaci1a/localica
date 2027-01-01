@@ -48,6 +48,8 @@ A button takes a finger on what it lies on, as far as half of `spacing.cell` fro
 
 The items of a menu lie as `spacing.menu` says: how high they are at least, how far an icon is from the words, and how wide the arrows and the column of the check mark are. It also says how the arrows of a choice lie beside its value.
 
+The value of a choice and its arrows are one button. `spacing.menu` says its shape and how far it goes around them. That takes no room in the row, but the menu lies over it.
+
 The check mark can lie past the middle of its column, by a length that follows the size of the text.
 
 A row that leads to a further page ends with the mark of a submenu, in a column that is `spacing.further` wide. By default there is none, and the row keeps no room for it.

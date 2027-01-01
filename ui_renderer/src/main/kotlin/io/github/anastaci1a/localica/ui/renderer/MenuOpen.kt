@@ -68,7 +68,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The menu the renderer holds open: its [owner], at a [place] of a [group], and the item whose
- * [submenu] it shows. That of a [button] can take it along.
+ * [submenu] it shows. That of a [button], as a value is too, can take it along.
  */
 internal data class MenuOpen(
     val owner: Element,
@@ -133,7 +133,8 @@ internal fun MenuOpen.under(screens: List<Screen>, live: Map<Id, Float>): MenuOp
     val near = (0..NEAR).asSequence().flatMap { listOf(place - it, place + it) }
     val at = near.find { it in elements.indices && holds?.idAt(it) == owner.id } ?: return null
     val now = elements[at].now(live)
-    return MenuOpen(now, group, at, now.leads(submenu)?.id, holds is Toolbar).takeIf {
+    val button = holds is Toolbar || now is Choice
+    return MenuOpen(now, group, at, now.leads(submenu)?.id, button).takeIf {
         now.items.isNotEmpty()
     }
 }
@@ -238,9 +239,9 @@ private class Lying(
         get() = stage.seen(opened.source)
 
     /**
-     * That of a choice lies over its value in every skin, and one that flies with the glass of its
-     * button over that. The edges of the safe area hold off only one that lies beside its source or
-     * at a spot.
+     * That of a choice covers its value in every skin, and one that flies with the glass of its
+     * button lies over that. The edges of the safe area hold off only one that lies beside its
+     * source or at a spot.
      */
     @Composable
     fun lies(open: MenuOpen, held: Held): Lies {
@@ -258,7 +259,7 @@ private class Lying(
         return Lies(
             opened.recipe.shape,
             if (place is Place.Fixed) room.wrapContentSize(place.spot)
-            else room.at(spot, over, covers = over && !flies),
+            else room.at(spot, over, covers = over && (open.owner is Choice || !flies)),
             held.goal,
             place = place,
             end = { density.end(closed) },

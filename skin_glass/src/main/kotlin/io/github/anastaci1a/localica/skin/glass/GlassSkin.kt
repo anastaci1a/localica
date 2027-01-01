@@ -518,6 +518,8 @@ private class Glassy(tinted: Boolean, override val solid: Boolean) : Skin by Pla
                     past = { 6.dp * it - 1.83.dp },
                     value = 4.dp,
                     arrows = 12.33.dp,
+                    around = DpSize(12.dp, 7.dp),
+                    button = RoundedCornerShape(17.dp),
                     step = 12.dp,
                     behind = 0.97f,
                 ),

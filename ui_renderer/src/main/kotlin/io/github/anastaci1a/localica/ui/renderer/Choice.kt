@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -56,17 +57,23 @@ internal fun End(element: Element, lettering: Lettering, context: Context, stage
 
 /**
  * The chosen option of [choice] and the arrows that say there are more. Its menu comes from here. A
- * long one leaves half of the row to the label.
+ * long one leaves half of the row to the label. The room around them takes none in the row.
  */
 @Composable
 private fun Value(choice: Choice, lettering: Lettering, context: Context, stage: Stage) {
     val lies = stage.skin.spacing.menu
     val half = Modifier.layout { row, room ->
-        val value = row.measure(room.copy(maxWidth = room.maxWidth / 2))
-        layout(value.width, value.height) { value.place(0, 0) }
+        val before = lies.around.width.roundToPx()
+        val above = lies.around.height.roundToPx()
+        val value = row.measure(room.copy(maxWidth = room.maxWidth / 2 + before))
+        layout(value.width - before, value.height - 2 * above) {
+            value.placeRelative(-before, -above)
+        }
     }
     Row(
-        with(stage) { half.placed(choice.id) },
+        with(stage) { half.placed(choice.id).bears(listOf(choice), Recipe(shape = lies.button)) }
+            .padding(vertical = lies.around.height)
+            .padding(start = lies.around.width),
         Arrangement.spacedBy(lies.value),
         Alignment.CenterVertically,
     ) {
