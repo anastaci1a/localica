@@ -528,6 +528,8 @@ private class Glassy(tinted: Boolean, override val solid: Boolean) : Skin by Pla
             blocks = 17.5.dp,
             bar = 3.dp,
             reach = 20.dp,
+            // From the middle of an icon to that of the next in one glass.
+            cell = 54.dp,
             pulled = 7.dp,
             further = 14.dp,
             grown = { 17.sp.toDp() / 17.dp },

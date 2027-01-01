@@ -322,7 +322,8 @@ data class Colors(
  * is its column. A section keeps [blocks] above it if it has no title, and below it if it has no
  * description. The thumb of a scroll bar keeps [bar] to the side and to the ends of its way.
  * Without one it lies in the middle of [edge], and keeps [gap] there. A finger can take it up to
- * [reach] above and below it. A page past its end shortens the thumb, but not below [pulled].
+ * [reach] above and below it. A page past its end shortens the thumb, but not below [pulled]. A
+ * button that floats takes a finger in its [cell], on what it lies on.
  */
 data class Spacing(
     val edge: Dp,
@@ -340,6 +341,7 @@ data class Spacing(
     val sheet: Dp,
     val dialog: Dp,
     val notice: Dp,
+    val cell: Dp = touch,
     val floatPicture: Dp = picture,
     val ends: Dp = thumb.width / 2,
     val row: Dp = gap,

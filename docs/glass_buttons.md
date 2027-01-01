@@ -22,6 +22,7 @@ Where there are two values, the first is for the header and the second for what 
 | Between two icons in one glass | 8 and 4 more, so 30 in all                                     | Measures               |
 | Beside words                   | 16                                                             | Measures               |
 | Between two pieces             | 12                                                             | Measures               |
+| Takes a finger                 | In the box of its glass, and to the middle between two in one  | 2.13.10                |
 | To the sides of the window     | 16, or 20 above a width of 402, and 28, or 21 above a tab bar  | 2.14.9e, 2.13.11       |
 | To what is below               | 28 to the bottom of the window, 8 to a tab bar                 | 2.13.11, reading       |
 | Words                          | `label`, and `heading` for the primary action                  | 2.13.4                 |
@@ -195,7 +196,7 @@ Android takes the surface of the measure away in the background, so each measure
 - The header goes on in lines 12 apart, which is our own choice.
 - What floats above a tab bar has the sides of the bar, as in iOS 26. In iOS 27 it is 28 from the sides.
 - A glass that icons share also answers under one that is switched off. In iOS it does not (2.12.11).
-- The gap between two icons in one glass takes no tap. In iOS each reaches to its middle (2.13.10).
+- A button lets go of a finger 5 or less outside its glass. In iOS that is 15 ([issue 185](https://github.com/anastaci1a/localica/issues/185)).
 - The words of the primary action dim under a finger. In iOS they do not.
 - An icon with words shows the icon alone, and an icon is 24 high (G46), as in the plain skin.
 - The words of what deletes are systemRed, as in a menu. Apple names no color for them on glass (G50).

@@ -101,7 +101,7 @@ A sheet has an X, its title and a check mark at its top, and no button below. It
 
 The glass of the buttons shows the sheet as it is drawn: its glass, and on it the content with its edge. For this a layer of its own holds the two, without the bar. Android draws it anew only when one of them changes, so never at rest. Glass without a bar has no such layer.
 
-The row is as high as the title with its room, 54. So `signs` leaves 11 (15) above it and 5 below. A finger finds 48 of each button.
+The row is as high as the title with its room, 54. So `signs` leaves 11 (15) above it and 5 below.
 
 ## What is open
 
@@ -140,7 +140,6 @@ These are not known, and something stands in for them:
 - Whether a finger that turned a sheet back to glass lights it. Here only the next one does.
 - How a grown sheet closes by its X. Here it also gets its gaps back and turns to glass on the way.
 - Whether the scroll bar shows while a sheet grows. Here it does for a finger on the content.
-- How far around a button of a sheet a finger finds it. Here the 48 shrink with it, to 46 in a window 402 wide.
 
 These are still missing from a sheet:
 

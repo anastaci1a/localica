@@ -1,13 +1,13 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -21,6 +21,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -93,22 +95,36 @@ internal fun Piece(group: Toolbar, piece: IntRange, buttons: Buttons, stage: Sta
         if (piece.first < piece.last) buttons.side
         else if (first.image is Icon) buttons.alone else skin.spacing.edge
     val own = remember(floor, side) { floor.copy(button = DpSize(side, buttons.height)) }
-    // A lower button takes a finger as far as this room, as Compose has it.
-    val room = Modifier.heightIn(skin.spacing.touch).wrapContentHeight()
     val shares = stage.on == Kind.Page && !alone(first, skin, floor.on)
     val lying = if (shares) group.elements.slice(piece) else emptyList()
-    val surface = with(stage) { room.bears(lying, if (shares) bed else Recipe()) }
-    FlowRow(
-        // The page gets no touch through it (P6.5).
-        surface.pointerInput(Unit) {},
-        Arrangement.spacedBy(buttons.gap),
-        Arrangement.spacedBy(skin.spacing.gap),
-    ) {
-        for (at in piece) key(group.elements[at].id) {
-            ElementView(group, at, floor.asks(GroupKind.Toolbar), own)
+    val surface = with(stage) { Modifier.bears(lying, if (shares) bed else Recipe()) }
+    Area(skin) {
+        FlowRow(
+            surface,
+            Arrangement.spacedBy(buttons.gap),
+            Arrangement.spacedBy(skin.spacing.gap),
+        ) {
+            for (at in piece) key(group.elements[at].id) {
+                ElementView(group, at, floor.asks(GroupKind.Toolbar), own)
+            }
         }
     }
 }
+
+/** What floats has every touch in its box, and the nearest button whose [Spacing.cell] it hits. */
+@Composable
+internal fun Area(skin: Skin, content: @Composable () -> Unit) {
+    val cell = DpSize(skin.spacing.cell, skin.spacing.cell)
+    val reach = Reach(LocalViewConfiguration.current, cell)
+    CompositionLocalProvider(LocalViewConfiguration provides reach) {
+        Box(Modifier.pointerInput(Unit) {}) { content() }
+    }
+}
+
+private data class Reach(
+    val phone: ViewConfiguration,
+    override val minimumTouchTargetSize: DpSize,
+) : ViewConfiguration by phone
 
 /** The room left for the buttons that [Front] shows, by a key for each. */
 internal class Slots {

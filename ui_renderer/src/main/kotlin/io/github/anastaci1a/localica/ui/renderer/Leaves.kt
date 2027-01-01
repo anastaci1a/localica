@@ -2,13 +2,12 @@ package io.github.anastaci1a.localica.ui.renderer
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -47,26 +46,26 @@ internal fun Leaves(
     val look = skin.recipe(Kind.Action, place)
     val mark = Recipe(null, sign, look.parts?.title?.color)
     val lies = skin.spacing.header
-    Box(
-        Modifier.heightIn(skin.spacing.touch)
-            .wrapContentHeight()
-            .surface(if (look.material == null) stage.bed else look, stage)
-            .clickable(
-                null,
-                floor.surface.touch(stage.appearance),
-                enabled,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .semantics {
-                contentDescription = name
-                traversalIndex = -1f
-            }
-            .height(lies.height)
-            .padding(horizontal = lies.alone),
-        Alignment.Center,
-    ) {
-        Box(Modifier.requiredSize(skin.spacing.icon).surface(mark, stage))
+    Area(skin) {
+        Box(
+            Modifier.surface(if (look.material == null) stage.bed else look, stage)
+                .clickable(
+                    null,
+                    floor.surface.touch(stage.appearance),
+                    enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .semantics {
+                    contentDescription = name
+                    traversalIndex = -1f
+                }
+                .height(lies.height)
+                .padding(horizontal = lies.alone),
+            Alignment.Center,
+        ) {
+            Box(Modifier.requiredSize(skin.spacing.icon).surface(mark, stage))
+        }
     }
 }
 
@@ -83,7 +82,7 @@ internal fun Stage.own(last: Bars? = null): Stage {
  * title, and what confirms it, if anything, at the end.
  */
 @Composable
-internal fun Signed(
+internal fun BoxScope.Signed(
     thing: Opened,
     room: PaddingValues,
     past: Past<LazyGridState>,
@@ -91,7 +90,9 @@ internal fun Signed(
 ) {
     val skin = stage.skin
     val shown = thing.shows
-    Box(Modifier.pointerInput(Unit) {}.early().padding(room)) {
+    // Below the buttons, so that it has every touch beside them.
+    Box(Modifier.matchParentSize().pointerInput(Unit) {})
+    Box(Modifier.early().padding(room)) {
         Bar(WindowInsetsSides.Top, GroupKind.Toolbar, stage, Modifier) { floor ->
             Leaves(thing.cancel.orEmpty(), skin.shapes.cancels, floor) {
                 stage.onEvent(Dismissed(shown.id))

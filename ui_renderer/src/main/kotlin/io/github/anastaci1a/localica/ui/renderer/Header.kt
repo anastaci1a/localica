@@ -222,9 +222,9 @@ internal fun Bar(
             Modifier.windowInsetsPadding(insets.union(WindowInsets(bottom = margin)))
                 .padding(horizontal = margin)
                 .wrapContentWidth()
-    val surface = modifier.surface(recipe, stage)
+    val surface = Modifier.pointerInput(Unit) {}.then(modifier).surface(recipe, stage)
     val buttons = stage.skin.spacing.header
-    val whole = floats.pointerInput(Unit) {}.then(if (holds) surface else Modifier)
+    val whole = if (holds) floats.then(surface) else floats
     Box(whole, propagateMinConstraints = true) {
         if (!holds) Box(Modifier.matchParentSize().then(surface))
         FlowRow(

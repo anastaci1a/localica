@@ -10,6 +10,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.Interaction
@@ -51,6 +53,8 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.platform.AccessibilityManager
@@ -131,6 +135,7 @@ import io.github.anastaci1a.localica.ui.skin.Low
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Place
+import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Shapes
 import io.github.anastaci1a.localica.ui.skin.Skin
@@ -186,8 +191,13 @@ import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 
-private fun pageOf(vararg content: PageGroup, opens: Presentation? = null) =
-    Screen(Id("page"), "Page", content = content.asList(), opens = opens)
+private fun pageOf(
+    vararg content: PageGroup,
+    bar: Toolbar? = null,
+    floats: List<PageGroup> = emptyList(),
+    opens: Presentation? = null,
+    notice: Notice? = null,
+) = Screen(Id("page"), "Page", listOfNotNull(bar), content.asList(), null, floats, opens, notice)
 
 private fun page(vararg elements: Element) = pageOf(list(elements.asList() + texts(0..99)))
 
@@ -204,6 +214,10 @@ private fun texts(places: IntRange) = places.map { Text(Id("$it"), "Row $it") }
 private fun rows(places: IntRange) = list(texts(places))
 
 private fun actions(places: IntRange) = places.map { action("Row $it") }
+
+private val bin = Icon(android.R.drawable.ic_delete)
+
+private fun sign(name: String) = Action(Id(name), name, bin)
 
 private val choice = Choice(Id("Choice"), "Choice", (0..29).map { "Option $it" }, chosen = 15)
 
@@ -307,17 +321,19 @@ private fun TouchInjectionScope.pull(x: Int) =
 private fun TouchInjectionScope.move(x: Int, y: Int, finger: Int = 0) =
     moveBy(finger, Offset(x.dp.toPx(), y.dp.toPx()))
 
-private class Tagged(val own: Material, val tag: String) : Material by own {
+private class Tagged(val own: Material, val tag: Modifier) : Material by own {
+    constructor(own: Material, tag: String) : this(own, Modifier.testTag(tag))
+
     override fun Modifier.appear(
         shape: Shape,
         fill: Shade?,
         appearance: Appearance,
         motion: Motion,
         way: Way,
-    ) = with(own) { this@appear.appear(shape, fill, appearance, motion, way) }.testTag(tag)
+    ) = with(own) { this@appear.appear(shape, fill, appearance, motion, way) }.then(tag)
 
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
-        with(own) { this@rest.rest(shape, fill, appearance) }.testTag(tag)
+        with(own) { this@rest.rest(shape, fill, appearance) }.then(tag)
 }
 
 /**
@@ -388,6 +404,12 @@ internal object Marked : Skin by PlainSkin {
         }
 }
 
+private fun Skin.changed(change: Recipe.(Kind, Context) -> Recipe): Skin =
+    object : Skin by this {
+        override fun recipe(kind: Kind, context: Context) =
+            this@changed.recipe(kind, context).change(kind, context)
+    }
+
 /** The JVM leaves out a test of this category. Each kind says why. */
 interface Phone
 
@@ -398,16 +420,13 @@ interface Pixels : Phone
 interface LinesAhead : Phone
 
 /** The glass skin, with the thumbs of its scroll bar and of a switch and its check mark tagged. */
-private object Glassy : Skin by GlassSkin {
-    override fun recipe(kind: Kind, context: Context) =
-        GlassSkin.recipe(kind, context).let {
-            when (kind) {
-                Kind.ScrollThumb,
-                Kind.ChoiceMark -> it.copy(material = Marked.recipe(kind, context).material)
-                Kind.SwitchThumb -> it.copy(material = Tagged(it.material!!, "$kind"))
-                else -> it
-            }
-        }
+private val Glassy = GlassSkin.changed { kind, context ->
+    when (kind) {
+        Kind.ScrollThumb,
+        Kind.ChoiceMark -> copy(material = Marked.recipe(kind, context).material)
+        Kind.SwitchThumb -> copy(material = Tagged(material!!, "$kind"))
+        else -> this
+    }
 }
 
 /** The glass skin, with edges that do not blur. */
@@ -513,7 +532,7 @@ abstract class Shown {
     protected fun finger(act: TouchInjectionScope.() -> Unit) =
         compose.onRoot().performTouchInput(act)
 
-    protected fun touch(words: String, act: TouchInjectionScope.() -> Unit) {
+    protected fun touch(words: String, act: TouchInjectionScope.() -> Unit = { click() }) {
         compose.onNodeWithText(words).performTouchInput(act)
     }
 
@@ -584,17 +603,17 @@ class BarsTest : Shown() {
             tabs(chosen, inside, names, floats)
         }
         fun player() =
-            compose.onNodeWithText("A row that floats").run {
+            named("A row that floats").run {
                 fetchSemanticsNode().id to getUnclippedBoundsInRoot()
             }
         scrollTo(60)
         val before = bounds("Row 60") to player()
-        compose.onNodeWithText("The second tab").performClick()
+        touch("The second tab")
         compose.onAllNodesWithText("In The second tab").assertCountEquals(1)
         assertEquals(before.second, player())
         scrollTo(101)
         assertTrue(bounds("Row 99").bottom <= bounds("A row that floats").top)
-        compose.onNodeWithText("One").performClick()
+        touch("One")
         assertEquals(before, bounds("Row 60") to player())
         for (own in listOf(PlainSkin, GlassSkin)) {
             skin =
@@ -627,7 +646,7 @@ class BarsTest : Shown() {
         var floats by mutableStateOf(emptyList<PageGroup>())
         compose.setContent {
             val own = listOf(ElementList(Id("Own"), listOf(action("Only on this tab"))))
-            val inside = Screen(Id("page"), "Page", content = listOf(rows(0..99)), floats = own)
+            val inside = pageOf(rows(0..99), floats = own)
             Box(Modifier.requiredWidth(402.dp)) {
                 val shown = tabs("Tab 0", inside, List(count) { "Tab $it" }, floats)
                 Renderer(shown, skin, pictures, "Back") {}
@@ -658,14 +677,14 @@ class BarsTest : Shown() {
         assertLie(3, player, width = 124f, step = 114f)
         assertLie(5, player, width = 77f, step = 68.75f)
         count = 9
-        assertEquals(1, compose.onNodeWithText("Tab 8").fetchSemanticsNode().words().lineCount)
+        assertEquals(1, named("Tab 8").fetchSemanticsNode().words().lineCount)
     }
 
     @Test
     fun aGroupGoesToTheNextLineAsAWhole() {
         val names = listOf("First", "Second", "Third")
         val group = Toolbar(Id("group"), names.map(::action))
-        val shown = Screen(Id("page"), "Page", floats = listOf(buttons(listOf("Alone")), group))
+        val shown = pageOf(floats = listOf(buttons(listOf("Alone")), group))
         compose.setContent {
             Box(Modifier.requiredWidth(360.dp)) {
                 Renderer(shown, GlassSkin, pictures, "Back") {}
@@ -747,7 +766,7 @@ class BarsTest : Shown() {
             Screen(Id("page"), title, listOf(header), listOf(rows(0..99)))
         }
         val title = compose.onNode(hasText("A title", true) and isHeading())
-        val heading = compose.onNodeWithText("List title")
+        val heading = named("List title")
         val surface = compose.onAllNodesWithTag("${Kind.Bar}", true).onFirst()
         fun boxes() = listOf(heading, title, surface).map { it.seen() }
         val space = with(compose.density) { PlainSkin.spacing.edge.toPx() }
@@ -821,14 +840,14 @@ class BarsTest : Shown() {
         scrollTo(50)
         val top = bounds("Row 48").top
         assertTrue(bounds("Row 47").top < bounds("Page").bottom)
-        touch("Page") { click() }
+        touch("Page")
         // Between two tabs.
         touch("The second tab") { click(centerLeft - Offset(4.dp.toPx(), 0f)) }
         heard()
-        compose.onNodeWithText("Row 47").requestFocus()
+        named("Row 47").requestFocus()
         assertEquals(top, bounds("Row 47").top)
         val low = (48..99).first { bounds("Row $it").bottom > bounds("One").top }
-        compose.onNodeWithText("Row $low").requestFocus()
+        named("Row $low").requestFocus()
         assertNear(bounds("One").top, bounds("Row $low").bottom)
     }
 
@@ -854,12 +873,10 @@ class BarsTest : Shown() {
     fun theWordsOfTheStatusBarTurnWithTheTitleAndBackAtTheTopAndOnAnotherPage() {
         val black = Shade(Color.Black, Color.Black)
         skin =
-            object : Skin by GlassSkin {
-                override fun recipe(kind: Kind, context: Context) =
-                    GlassSkin.recipe(kind, context).run {
-                        if (kind == Kind.Text) copy(fill = black) else this
-                    }
-
+            object :
+                Skin by GlassSkin.changed({ kind, _ ->
+                    if (kind == Kind.Text) copy(fill = black) else this
+                }) {
                 override fun bars(appearance: Appearance, last: Bars?) =
                     GlassSkin.bars(appearance.copy(tone = Tone.Light), last)
             }
@@ -1127,7 +1144,7 @@ class BarsTest : Shown() {
     @Category(Pixels::class)
     fun aSwitchHasNoHardEdgeInItsLensOnTheWayAndLeavesNothingBehind() {
         show({ GlassSkin }) { page(Switch(Id("Switch"), "Switch", true)) }
-        fun row() = compose.onNodeWithText("Switch").captureToImage()
+        fun row() = named("Switch").captureToImage()
         val rest = row().toPixelMap().buffer
         holdSwitch()
         nextFrame()
@@ -1257,7 +1274,7 @@ class RendererTest : Shown() {
         waitFor("${rows.lastIndex}")
         scrollTo(places.last())
         // The owner of an open menu is looked for nearby too, also when its place changes.
-        touch("${places.last() + 5}") { click() }
+        touch("${places.last() + 5}")
         rows = Rows(1)
         has("Copy")
         rows = Rows(1000)
@@ -1298,12 +1315,10 @@ class RendererTest : Shown() {
 
     @Test
     fun eachThingIsReadWithItsRoleAndReportsATapOnce() {
-        val icon = Icon(android.R.drawable.ic_delete)
-        val header = Toolbar(Id("bar"), listOf(Action(Id("Reset"), "Reset", icon)))
-        val save = Action(Id("Save"), "Save", icon)
+        val header = Toolbar(Id("bar"), listOf(sign("Reset")))
         val content =
-            listOf(
-                toolbar(listOf(save, Action(Id("Off"), "Off", enabled = false))),
+            arrayOf(
+                toolbar(listOf(sign("Save"), Action(Id("Off"), "Off", enabled = false))),
                 list(
                     listOf(
                         Switch(Id("Wi-Fi"), "Wi-Fi", selected = true),
@@ -1312,7 +1327,7 @@ class RendererTest : Shown() {
                     )
                 ),
             )
-        show { tabs("One", Screen(Id("page"), "Page", listOf(header), content)) }
+        show { tabs("One", pageOf(*content, bar = header)) }
         fun tap(words: String, role: Role, state: SemanticsMatcher) =
             compose
                 .onNode(
@@ -1823,7 +1838,7 @@ class RendererTest : Shown() {
                 List(40) {
                     if (it == 20) touch(name) { up() }
                     nextFrame()
-                    val row = compose.onNodeWithText(name).captureToImage()
+                    val row = named(name).captureToImage()
                     val end = row.width / 4
                     row.toPixelMap(row.width - end, width = end).buffer.minOf { Color(it).green }
                 }
@@ -1899,7 +1914,7 @@ class NotAvailableTest : Shown() {
             val line = slider.copy(sort = Sort.Value, enabled = enabled)
             page(Text(Id("Text"), "Text"), line, *switches.toTypedArray())
         }
-        fun rows() = names.map { compose.onNodeWithText(it).captureToImage().toPixelMap() }
+        fun rows() = names.map { named(it).captureToImage().toPixelMap() }
         for (own in listOf(PlainSkin, GlassSkin)) for (dark in listOf(false, true)) {
             skin = own
             night = dark
@@ -2185,9 +2200,9 @@ class PastTest : Shown() {
             touch(words) { cancel() }
             settle()
         }
-        touch("Row") { click() }
+        touch("Row")
         assertStays("Copy")
-        compose.onNodeWithText("Copy").performClick()
+        touch("Copy")
         settle()
         open = opened(Kind.Dialog)
         assertStays("OK")
@@ -2239,7 +2254,7 @@ class TilesTest : Shown() {
         show({ GlassSkin }) {
             pageOf(ElementList(Id("tiles"), names.map(::action), columns = Live(slider) { 2 }))
         }
-        val (first, beside, below) = names.map { compose.onNodeWithText(it).seen() }
+        val (first, beside, below) = names.map { named(it).seen() }
         for (gap in
             listOf(
                 first.centerRight + beside.centerLeft,
@@ -2279,7 +2294,7 @@ class OpensTest : Shown() {
         val rows = (1..59).map { owner("Row $it") }
         val list = ElementList(Id("page list"), listOf(Following(at)) + rows)
         val bar = toolbar(listOf(owner("Bar")))
-        tabs("One", Screen(Id("page"), "Page", listOf(bar), listOf(list), opens = open))
+        tabs("One", pageOf(list, bar = bar, opens = open))
     }
 
     private fun describe(next: Presentation?, frames: Int = 1) {
@@ -2347,10 +2362,10 @@ class OpensTest : Shown() {
         for (kind in bothKinds) {
             describe(opened(kind), 4)
             // Both are whole from the start, but a dialog answers only once it stands.
-            touch("OK") { click() }
+            touch("OK")
             if (kind == Kind.Sheet) heard(Tapped(Id("OK"))) else heard()
             describe(open, 60)
-            touch("OK") { click() }
+            touch("OK")
             heard(Tapped(Id("OK")))
             // From above it, but below the bar, which would keep the finger.
             finger {
@@ -2369,7 +2384,7 @@ class OpensTest : Shown() {
             tap { DpOffset(left + 24.dp, top + 8.dp) }
             heard()
             assertEquals(before, bounds("Row 1"))
-            touch("Row 0") { click() }
+            touch("Row 0")
             heard(Tapped(Id("Row 0")))
             describe(null, 60)
         }
@@ -2390,7 +2405,7 @@ class OpensTest : Shown() {
             heard(Dismissed(Id(name)), Dismissed(Id(name)))
         }
         clock.autoAdvance = true
-        touch("Menu") { click() }
+        touch("Menu")
         lacks("OK")
         pressBack()
         has("OK")
@@ -2405,7 +2420,7 @@ class OpensTest : Shown() {
         // The covered page is seen beside the one that comes.
         finger { click(centerLeft + Offset(8.dp.toPx(), 0f)) }
         heard()
-        touch("Row 3") { click() }
+        touch("Row 3")
         heard(Tapped(Id("Row 3")))
         describe(open, 60)
         describe(null, 2)
@@ -2449,7 +2464,7 @@ class OpensTest : Shown() {
             assertEquals(before, ends())
             assertTrue(bounds("OK").bottom <= end)
             assertTrue(bounds("Slider").bottom <= bounds("OK").top)
-            touch("OK") { click() }
+            touch("OK")
             heard(Tapped(Id("OK")))
             // Another in its place starts at its own top, and its size travels.
             open = opened(kind, 40, "Next")
@@ -2472,13 +2487,7 @@ class OpensTest : Shown() {
     @Test
     fun aPullAtTheTopMovesNoRowOfAThing() {
         // The title of a sheet would be room above its first row.
-        skin =
-            object : Skin by skin {
-                override fun recipe(kind: Kind, context: Context) =
-                    defaultRecipe(this, kind, context).run {
-                        copy(parts = parts.takeIf { kind != Kind.Sheet })
-                    }
-            }
+        skin = skin.changed { kind, _ -> copy(parts = parts.takeIf { kind != Kind.Sheet }) }
         showOpen()
         val place = { (bounds("Row 100").top - thing().top).value }
         for (kind in bothKinds) {
@@ -2535,11 +2544,7 @@ class OpensTest : Shown() {
                 val shows = Screen(Id(name), name, content = content)
                 screen =
                     if (kind == Kind.Notice)
-                        Screen(
-                            Id("page"),
-                            "Page",
-                            notice = Notice(Id(name), name, answers = answers),
-                        )
+                        pageOf(notice = Notice(Id(name), name, answers = answers))
                     else pageOf(opens = shows.opens(kind))
                 val node = named(name, alone = true)
                 val pixels = node.captureToImage().toPixelMap()
@@ -2585,30 +2590,30 @@ class OpensTest : Shown() {
         touch("Row 2") { up() }
         lacks("Row 2")
         compose.onNodeWithTag("veil").assertDoesNotExist()
-        touch("More") { click() }
+        touch("More")
         lacks("Copy")
         pressBack()
         has("Copy")
-        touch("More") { click() }
-        touch("Move") { click() }
+        touch("More")
+        touch("Move")
         heard(Tapped(Id("Row 2 move")))
     }
 
     @Test
     fun theTitleOfASubmenuAndTheMenuLeadBackAndATapBesideBothClosesThem() {
         showOpen()
-        touch("Row 2") { click() }
-        val onTitle = { touch("More") { click() } }
+        touch("Row 2")
+        val onTitle = { touch("More") }
         val onMenu = { tap { DpOffset(left + 8.dp, top + 8.dp) } }
         for (back in listOf(onTitle, onMenu)) {
-            touch("More") { click() }
+            touch("More")
             lacks("Copy")
             val title = named("More").fetchSemanticsNode()
             assertEquals("Back", title.config[SemanticsActions.OnClick].label)
             back()
             has("Copy")
         }
-        touch("More") { click() }
+        touch("More")
         tap { DpOffset(left, top - 8.dp) }
         has("Row 2")
         heard()
@@ -2645,7 +2650,7 @@ class OpensTest : Shown() {
                 assertEquals(18.3f, abs(gap), 1f)
                 assertEquals(words(other).at(start = true), words(marked).at(start = true))
             }
-            touch("Row") { click() }
+            touch("Row")
             val item = bounds("More")
             assertColumns("More", "Copy")
             expand()
@@ -2670,7 +2675,7 @@ class OpensTest : Shown() {
             assertNear(PlainSkin.spacing.icon * 0.5f, width)
             assertNear(bounds("Leads").right - PlainSkin.spacing.edge, right)
         }
-        touch("Row") { click() }
+        touch("Row")
         mark.assertExists()
     }
 
@@ -2681,7 +2686,7 @@ class OpensTest : Shown() {
             val leads = action(label).copy(menu = listOf(action("B")))
             page(action("Row").copy(menu = listOf(action("A"), leads)))
         }
-        touch("Row") { click() }
+        touch("Row")
         val most = PlainSkin.spacing.menu.width.endInclusive
         assertTrue(bounds("A").width < most)
         assertNear(bounds("A").height, bounds(label).height)
@@ -2689,7 +2694,7 @@ class OpensTest : Shown() {
         assertNear(most, bounds("A").width)
         val item = bounds(label)
         assertTrue(item.height > bounds("A").height)
-        touch(label) { click() }
+        touch(label)
         assertNear(item.width, bounds(label).width)
         assertNear(item.height, bounds(label).height)
     }
@@ -2712,7 +2717,7 @@ class OpensTest : Shown() {
         }
         fun assertHigh(high: Float) = assertNear(high, box().height)
         for (before in listOf(28f, 64f)) {
-            touch("Row") { click() }
+            touch("Row")
             assertLies("Copy", before, 10f)
             assertLies("More", before, 52f)
             assertHigh(104f)
@@ -2729,9 +2734,9 @@ class OpensTest : Shown() {
             assertHigh(166f)
             touch("More") { click(percentOffset(0.5f, 0.03f)) }
             pressBack()
-            icon = Icon(android.R.drawable.ic_delete)
+            icon = bin
         }
-        touch("Choice") { click() }
+        touch("Choice")
         assertLies("Option 14", 43f, 197f)
         assertHigh(520f)
     }
@@ -2748,7 +2753,7 @@ class OpensTest : Shown() {
             large = size
             for (side in LayoutDirection.entries) {
                 direction = side
-                touch("Choice") { click() }
+                touch("Choice")
                 val row = bounds("Option 15")
                 val edge = row.at(start = true)
                 listOf(
@@ -2768,8 +2773,8 @@ class OpensTest : Shown() {
     @Category(Pixels::class)
     fun theLineBelowTheTitleOfASubmenuLiesInTheRoomAboveItsItems() {
         show({ GlassSkin }) { page(owner("Row")) }
-        touch("Row") { click() }
-        touch("More") { click() }
+        touch("Row")
+        touch("More")
         val box = box()
         val picture = picture()
         fun step(x: Dp) =
@@ -2794,7 +2799,7 @@ class OpensTest : Shown() {
         for ((at, side) in LayoutDirection.entries.flatMap { listOf(0 to it, 6 to it) }) {
             direction = side
             val value = named("$at-2", alone = true).getUnclippedBoundsInRoot()
-            touch("Choice $at") { click() }
+            touch("Choice $at")
             val box = thing()
             val end = if (side == LayoutDirection.Ltr) right - box.right else box.left
             assertNear(PlainSkin.spacing.edge, end)
@@ -2802,12 +2807,12 @@ class OpensTest : Shown() {
             val option = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
             compose.onNode(option and isSelected()).performClick()
             heard()
-            touch("Choice $at") { click() }
-            touch("$at-0") { click() }
+            touch("Choice $at")
+            touch("$at-0")
             heard(Chosen(Id("Choice $at"), 0))
         }
         options = 40
-        touch("Choice 0") { click() }
+        touch("Choice 0")
         val (chosen, box) = bounds("0-20") to thing()
         assertEquals((box.top + box.bottom).value, (chosen.top + chosen.bottom).value, 2f)
     }
@@ -2823,7 +2828,7 @@ class OpensTest : Shown() {
             direction = side
             for (name in listOf("Bar", "Row 2", "Row $low")) {
                 val by = bounds(name)
-                touch(name) { click() }
+                touch(name)
                 val box = thing()
                 val beside = box.top >= by.bottom || box.bottom <= by.top
                 assertTrue("$name $box", beside)
@@ -2857,7 +2862,7 @@ class OpensTest : Shown() {
     private fun openHeld() =
         bounds("Row 6").top.also {
             finger { down(1, Offset(centerX, it.toPx())) }
-            touch("Row 2") { click() }
+            touch("Row 2")
         }
 
     @Test
@@ -2919,7 +2924,7 @@ class RoamingTest : Shown() {
 
     private fun menu(owner: Element) {
         show({ roams }) { page(owner) }
-        touch(owner.id.value) { click() }
+        touch(owner.id.value)
         compose.waitForIdle()
         clock.autoAdvance = false
     }
@@ -3369,7 +3374,7 @@ class ChangeTest : Shown() {
         assertEquals(before, nodes())
         // Its button was in two tabs, and Compose does not say again where the one that stays lies.
         clock.autoAdvance = true
-        touch("Menu") { click() }
+        touch("Menu")
         has("Copy")
     }
 
@@ -3494,18 +3499,39 @@ class SheetTest : Shown() {
         assertEquals(box.center.x, title.center.x, 1f)
     }
 
-    /** Compose: a layer that draws smaller takes the finger to what is seen below it. */
+    /**
+     * Compose: a layer that draws smaller takes the finger to what is seen below it, and one that
+     * cuts leaves its corners to what it would meet if that were larger, the nearest first.
+     */
     @Test
-    fun aFingerMeetsASignOfASheetToItsEdges() {
-        skin = GlassSkin
-        showSheet()
-        val ok = named("OK").seen()
-        for (edge in listOf(ok.topCenter, ok.centerRight)) {
-            val inward = (ok.center - edge) / 20f
-            finger { click(edge + inward) }
-            heard(Tapped(Id("OK")))
-            finger { click(edge - inward * 5f) }
-            heard()
+    fun aButtonThatFloatsTakesAFingerInAllOfItsGlassAndNowhereElse() {
+        val glass = Tapped(Id("Glass"))
+        val hears =
+            Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(false, PointerEventPass.Initial)
+                    events += glass
+                }
+            }
+        skin = GlassSkin.changed { kind, _ ->
+            if (kind == Kind.Float) copy(material = Tagged(material!!, hears)) else this
+        }
+        fun icons(vararg names: String) = toolbar(names.map(::sign))
+        show {
+            pageOf(rows(0..99), bar = icons("A", "B"), floats = listOf(icons("C")), opens = open)
+        }
+        for ((one, other) in listOf("OK" to "OK", "A" to "B", "C" to "C")) {
+            val all = Rect(named(one).seen().topLeft, named(other).seen().bottomRight)
+            fun around(vararg edges: Float) = edges.flatMap { listOf(it - 1, it + 1) }
+            val xs = around(all.left, all.center.x, all.right)
+            val points =
+                around(all.top, all.center.y, all.bottom).flatMap { y -> xs.map { Offset(it, y) } }
+            for (at in points) {
+                finger { click(at) }
+                val button = Tapped(Id(if (at.x < all.center.x) one else other))
+                if (at in all) heard(glass, button) else heard()
+            }
+            open = null
         }
     }
 
@@ -3993,14 +4019,14 @@ class GlassMenuTest : Shown() {
             val menu = List(count) { action("Item $it".repeat(1 + 9 / count)) }
             val rows = List(13) { action("Row $it").copy(menu = menu) }
             val bar = Toolbar(Id("Bar"), rows.take(1))
-            Screen(Id("page"), "Page", listOf(bar), listOf(list(rows.drop(1))))
+            pageOf(list(rows.drop(1)), bar = bar)
         }
         for (own in listOf(PlainSkin, GlassSkin)) for (side in LayoutDirection.entries) {
             skin = Watched(own = own)
             direction = side
             // Below its button or over it, moved into the window, and above it.
             for (place in listOf(0, 6, 12)) {
-                touch("Row $place") { click() }
+                touch("Row $place")
                 val boxes =
                     listOf(9, 2, 30, 9).flatMap {
                         count = it
@@ -4029,13 +4055,13 @@ class GlassMenuTest : Shown() {
             }
             frames(1)
         }
-        touch("Row") { click() }
+        touch("Row")
         slide("Copy", -60)
         bar.assertDoesNotExist()
         touch("Copy") { up() }
         clock.autoAdvance = true
         pressBack()
-        touch("Option 15") { click() }
+        touch("Option 15")
         slide("Option 15", -60)
         val menu = bounds("Option 15")
         val before = barAt()
@@ -4051,9 +4077,9 @@ class GlassMenuTest : Shown() {
     @Test
     @Category(Pixels::class)
     fun aMenuOfTheGlassSkinHidesWhatItGrowsOutOfButNoRow() {
-        val content = listOf(toolbar(listOf(owner("Button"))), list(listOf(owner("Row"), choice)))
-        val bars = listOf(Toolbar(Id("Bar"), listOf(owner("In the header"))))
-        show({ unseen }) { Screen(Id("page"), "Page", bars, content) }
+        val buttons = toolbar(listOf(owner("Button")))
+        val bar = Toolbar(Id("Bar"), listOf(owner("In the header")))
+        show({ unseen }) { pageOf(buttons, list(listOf(owner("Row"), choice)), bar = bar) }
         for (name in listOf("In the header", "Button", "Row", "Option 15")) {
             val place = place(name)
             val before = place.contrast()
@@ -4101,8 +4127,8 @@ class GlassMenuTest : Shown() {
     fun theGrayOfAHeldTitleIsThatOfAHeldItem() {
         skin = Watched(solid = true)
         show { page(owner("Row")) }
-        touch("Row") { click() }
-        touch("More") { click() }
+        touch("Row")
+        touch("More")
         /** The color in the middle, and where it begins and ends at [x], below the top. */
         fun gray(words: String, x: Dp) =
             with(compose.density) {
@@ -4143,7 +4169,7 @@ class GlassMenuTest : Shown() {
             names: List<String> = listOf("Button", "Other"),
             opens: Presentation? = null,
         ): Screen {
-            val buttons = names.map { owner(it).copy(image = Icon(android.R.drawable.ic_delete)) }
+            val buttons = names.map { owner(it).copy(image = bin) }
             val bar = listOf(toolbar(buttons)).filter { names.isNotEmpty() }
             val content = bar.filterNot { inHeader } + rows(0..99)
             val header = bar.filter { inHeader }
@@ -4262,7 +4288,7 @@ class GlassMenuTest : Shown() {
         skin = Watched { way = it }
         show { pageOf(opens = opened()) }
         val row = named("Menu").seen()
-        touch("Menu") { click() }
+        touch("Menu")
         compose.runOnIdle { assertEquals(row, way.other()) }
     }
 
@@ -4303,7 +4329,7 @@ class GlassMenuTest : Shown() {
             val button = place("Button").center
             val rows =
                 (0..9).associate {
-                    Id("Row $it") to compose.onNodeWithText("Row $it").seen()
+                    Id("Row $it") to named("Row $it").seen()
                 }
             fun close() {
                 pressBack()
@@ -4362,7 +4388,7 @@ class GlassMenuTest : Shown() {
     fun theGlassOfAMenuThatClosesLetsGoOfTheFingerThatWasOnIt() {
         show({ GlassSkin }) { button }
         val at = place("Button").center
-        touch("Button") { click() }
+        touch("Button")
         compose.waitForIdle()
         val before = picture().buffer
         val copy = place("Copy").center
@@ -4389,7 +4415,7 @@ class GlassMenuTest : Shown() {
         val (grew, flew) =
             listOf(Watched(alone = true), Watched()).map {
                 skin = it
-                touch("Button") { click() }
+                touch("Button")
                 compose.waitForIdle()
                 val pixels = picture().buffer
                 pressBack()
@@ -4411,7 +4437,7 @@ class GlassMenuTest : Shown() {
             listOf(2, 9).map {
                 clock.autoAdvance = true
                 count = it
-                touch("Button") { click() }
+                touch("Button")
                 compose.waitForIdle()
                 count = 2
                 compose.waitForIdle()
@@ -4428,7 +4454,7 @@ class GlassMenuTest : Shown() {
         skin = Watched(solid = true)
         show { button }
         val at = place("Button").center
-        touch("Button") { click() }
+        touch("Button")
         finger { click(at) }
         heard(Tapped(Id("Button copy")))
     }
@@ -4441,10 +4467,10 @@ class GlassMenuTest : Shown() {
         }
         val place = place("Option 15")
         val before = place.contrast()
-        touch("Choice") { click() }
+        touch("Choice")
         compose.waitForIdle()
         clock.autoAdvance = false
-        touch("Option 14") { click() }
+        touch("Option 14")
         nextFrame()
         assertEquals(0f, place.contrast(), before / 4)
         clock.autoAdvance = true
@@ -4550,22 +4576,21 @@ class NoticeTest : Shown() {
     fun aNoticeBlocksNothingAndHidesNeitherTheTabsNorTheEndOfThePage() {
         showNotice()
         assertTrue(said().bottom < bounds("One").top)
-        touch("One") { click() }
+        touch("One")
         scrollBy(100_000f)
         assertTrue(bounds("Row 59").bottom <= said().top)
         assertTrue(barBox().bottom <= said().top)
         // Back brings the page to its top.
         pressBack()
-        touch("Undo") { click() }
-        touch("Row 1") { click() }
+        touch("Undo")
+        touch("Row 1")
         has("Copy")
         heard(Tapped(Id("One")), Tapped(Id("Undo")))
     }
 
     @Test
     fun aNoticeHasTheSidesOfWhatFloatsBelowItInEachSkin() {
-        val page =
-            Screen(Id("page"), "Page", floats = listOf(list(actions(0..0))), notice = deleted)
+        val page = pageOf(floats = listOf(list(actions(0..0))), notice = deleted)
         val app =
             Screen(Id("app"), "App", navigation = tabs("One", page).navigation, notice = deleted)
         var screen by mutableStateOf(page)
@@ -4590,7 +4615,7 @@ class NoticeTest : Shown() {
                 "Copy" to
                     {
                         scrollBy(100_000f)
-                        touch("Row 59") { click() }
+                        touch("Row 59")
                     },
             )
         for ((name, opens) in ways) {
@@ -4625,7 +4650,7 @@ class NoticeTest : Shown() {
         pass(stays * 3)
         open = null
         pass(stays)
-        touch("Row 1") { click() }
+        touch("Row 1")
         pass(stays * 3)
         pressBack()
         pass(stays / 2)
@@ -4673,8 +4698,7 @@ class NoticeTest : Shown() {
         val high = action("High").copy(subtitle = "word ".repeat(100))
         val notice = Notice(Id("Notice"), "Notice", action("Undo"), answers = true)
         show {
-            val content = listOf(list(listOf(high) + texts(0 until rows)))
-            Screen(Id("page"), "Page", content = content, notice = notice)
+            pageOf(list(listOf(high) + texts(0 until rows)), notice = notice)
         }
         fun assertShows(atOnce: Boolean, words: String) {
             compose.waitForIdle()
@@ -4737,7 +4761,7 @@ class NoticeTest : Shown() {
     fun aNoticeCanAnswerATapAndAScreenReaderCanSendItAway() {
         notice = answers
         showNotice()
-        for (name in listOf("Deleted", "Undo")) touch(name) { click() }
+        for (name in listOf("Deleted", "Undo")) touch(name)
         spoken.performSemanticsAction(SemanticsActions.Dismiss)
         val taps = listOf("Deleted", "Undo").map { Tapped(Id(it)) }
         assertEquals(taps + Dismissed(deleted.id), events.toList())

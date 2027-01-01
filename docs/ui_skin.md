@@ -44,6 +44,8 @@ Buttons in the header lie as `spacing.header` says, and those that float over a 
 
 Else they lie on the page, as those that float do. One whose recipe has a `material` on `floating` lies on that alone. The others next to each other share one surface, that of `Float`. So the skin alone says which share one, and in the default recipe all of a toolbar do.
 
+A button takes a finger on what it lies on, as far as half of `spacing.cell` from its middle. That is `spacing.touch`, unless a skin needs more for two in one glass to meet.
+
 The items of a menu lie as `spacing.menu` says: how high they are at least, how far an icon is from the words, and how wide the arrows and the column of the check mark are. It also says how the arrows of a choice lie beside its value.
 
 The check mark can lie past the middle of its column, by a length that follows the size of the text.

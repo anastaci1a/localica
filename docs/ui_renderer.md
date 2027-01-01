@@ -14,7 +14,9 @@ Both bars are always there and reach under the system's bars, unless the [skin](
 
 What floats on [every tab](ui_spec.md#purpose) lies on lines of its own, below what floats on one tab alone. So it is the same thing in the same place while tabs change (P4.1).
 
-The page passes under all of these, and its first and last row still end clear of them and of a notice. A touch on them never reaches the page, and a button lower than `spacing.touch` takes a finger that high. A row that is focused with a keyboard comes to rest clear of the bars.
+The page passes under all of these, and its first and last row still end clear of them and of a notice. A row that is focused with a keyboard comes to rest clear of the bars.
+
+A touch on them never reaches the page. A button takes a finger on all of what it lies on, as far as its [cell](ui_skin.md#purpose) goes, and nowhere else.
 
 The header bar holds the screen's buttons, and its title once the page is scrolled. The status bar is black or white as the title is, and turns when that is halfway. Without tabs the tab bar is only as tall as the system's, or not seen if it floats. A group in a bar shows no title.
 
