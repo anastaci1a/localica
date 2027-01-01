@@ -3,6 +3,7 @@ package io.github.anastaci1a.localica.ui.renderer
 import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -18,7 +19,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Skin
@@ -28,7 +28,6 @@ import io.github.anastaci1a.localica.ui.spec.Dialog
 import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
-import io.github.anastaci1a.localica.ui.spec.Further
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Sheet
@@ -50,9 +49,10 @@ fun Renderer(
     var menu by remember { mutableStateOf<MenuOpen?>(null) }
     val stage = stage(skin, pictures, onEvent) { on, group, at -> menu = MenuOpen(on, group, at) }
     val outer = generateSequence(screen) { it.navigation?.inside }.toList()
-    val pages = generateSequence(outer.last()) { (it.opens as? Further)?.shows }.toList()
+    val pages = outer.last().pages
     val shown = pages.last()
-    val screens = outer.dropLast(1) + shown
+    val around = outer.dropLast(1)
+    val screens = around + shown
     val over = stage.over(scrolls = { true })
     val (above, top) = List(2) { stage.over() }
     val sheet = (shown.opens as? Sheet)?.let { Opened(Kind.Sheet, it.shows, skin, sheets) }
@@ -69,7 +69,6 @@ fun Renderer(
     val covered = listOfNotNull(open, innermost).any()
     // What something covers is not read.
     val read = if (covered) Modifier.clearAndSetSemantics {} else Modifier
-    val tabs = remember { mutableStateOf(0.dp) }
     val hears: (Event) -> Unit = { event ->
         menu?.after(event)?.let { (next, heard) ->
             menu = next
@@ -78,16 +77,17 @@ fun Renderer(
     }
     val margin = skin.spacing.margin(screens)
     val floor = innermost?.kind ?: Kind.Page
-    val chain = chain(pages, stage, back)
+    val tabs = tabs(screen.id, outer.last(), stage, back)
+    val low = tabs.front.low
+    val rests = remember(margin, low) { Room(PaddingValues(margin), bottom = low::value) }
     Box {
         Box(Modifier.recorded(top.appearance.behind)) {
             // It stands still, and so sees each move of a finger. Compose drops one that nothing
             // sees, and a sheet and a notice move with the finger: RendererTest.
             Box(Modifier.recorded(above.appearance.behind).pointerInput(Unit) {}) {
                 Box(read.recorded(over.appearance.behind)) {
-                    Noticed(screen.notice, stage, margin, waits = covered) { room ->
-                        Pages(chain, room, tabs.takeIf { screens.size > 1 }, closes)
-                        Floats(screens, chain.id, chain.around, margin, tabs)
+                    Noticed(screen.notice, stage, rests, waits = covered) { room ->
+                        Tabbed(tabs, around, room, margin, closes)
                     }
                 }
                 Opening(sheet, over, covered = menu != null || dialog != null, inside = Thing)
@@ -109,7 +109,7 @@ private fun stage(
 ): Stage {
     val appearance = appearance()
     val live = remember { mutableStateMapOf<Id, Float>() }
-    val spots = remember { mutableMapOf<Id, LayoutCoordinates>() }
+    val spots = remember { mutableMapOf<Any, Pair<Id, LayoutCoordinates>>() }
     val fades = remember { mutableStateMapOf<Id, State<Float>>() }
     val sources = remember { mutableStateMapOf<Id, Source>() }
     val bars = remember(skin, appearance) { skin.bars(appearance) }

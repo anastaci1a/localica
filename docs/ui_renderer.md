@@ -275,7 +275,7 @@ A button that goes takes every touch, does nothing and is not read (P6.3). A new
 
 A new page comes in front of all others. It is in its place at once only where another covers it. A page that is gone stays as it is below one that covers it.
 
-A tab bar has the tones of the last page, and its glass shows all pages on their way. Each tab has a chain of its own, and one takes the place of the other at once.
+A tab bar has the tones of the last page, and its glass shows all pages on their way. Each tab has a chain of its own.
 
 These rare faults are known and left:
 
@@ -285,6 +285,34 @@ These rare faults are known and left:
 - So can one that leaves and is described again after another came.
 - A large title of its own is read with the page it lies in, after the buttons.
 - Between a light and a dark page, the tone of a button that stays changes at once.
+
+### From tab to tab
+
+Another tab takes the place of the last one at once, or [fades in over it](ui_skin.md#from-tab-to-tab) if the skin says how. The tab bar, what floats on every tab and a notice stay still.
+
+| Contract line    | The tabs                                                                                                                                                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Show the chosen tab, and let the one before give way to it                                                                                                                                                                                                                            |
+| Given            | The described tab, and what was seen of the tabs before                                                                                                                                                                                                                               |
+| Can be           | At rest, or with any number of tabs on their way, each turned round at any moment                                                                                                                                                                                                     |
+| Reports          | The events of the chosen tab                                                                                                                                                                                                                                                          |
+| Always true      | No tab in view jumps: each goes on from what is seen, at the same pace (P5.1). The chosen one takes every finger and is read from the first frame on (P6.3). One that leaves stays whole until it is gone, so a closing menu still has its button. Then only its scroll place is kept |
+| Relies on        | Compose: a finger goes to the box that is placed on top, whatever is drawn in front, and a travel ends in its first frame if the phone shows no animations                                                                                                                            |
+| How it is proven | [`TabsTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/TabsTest.kt): every four changes among three tabs, each at any moment, the way back, and no animations. `RendererTest`: taps on the way, and that the old tab is gone                           |
+| How it is judged | By hand in the glass skin: quick taps on two and three tabs, a menu that closes, a header, and two long lists                                                                                                                                                                         |
+
+A tab is one picture: its pages, header, toolbar and what floats on it alone. Its glass is drawn in full, and only the finished picture fades and changes its size. So neither a layout nor glass is made anew for the fade.
+
+The tab bar and what floats on every tab see the same mixture, of the pages alone. The glass of a tab sees only its own pages, which is our own choice.
+
+A tab that comes lies in front. One that is chosen again while it leaves comes back from where it is, and those that came over it leave.
+
+While two tabs are on their way, both are laid out and drawn. Of a long list that is what is in view. At rest there is no layer more than with one tab.
+
+These faults are known and left:
+
+- If two tabs have a button of the same id, a menu that closes on the old one hides both.
+- On a quick way back, the tone of the glass in the tab bar can jump.
 
 ## Usage
 

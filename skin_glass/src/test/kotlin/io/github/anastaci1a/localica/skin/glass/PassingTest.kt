@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.red
+import kotlin.time.DurationUnit
 import org.junit.Assert.assertArrayEquals
 import org.junit.Rule
 import org.junit.Test
@@ -59,6 +60,25 @@ class PassingTest {
                     rows.map { 255 - seen.getPixel(x, it).red }.average().toFloat()
                 }
             assertArrayEquals("$way $found", levels, found.toFloatArray(), 0.15f)
+        }
+    }
+
+    @Test
+    fun `a tab is full before the one below it starts to fade`() {
+        for ((time, expected) in
+            listOf(
+                // Opacity and scale of the new tab, then of the old one, by steps of the springs.
+                0f to floatArrayOf(0f, 0.9933f, 1f, 1f),
+                0.05f to floatArrayOf(0f, 0.9933f, 1f, 0.99688f),
+                0.1165f to floatArrayOf(0.8210f, 0.99453f, 1f, 0.99410f),
+                0.183f to floatArrayOf(0.9864f, 0.99694f, 1f, 0.99344f),
+                0.2495f to floatArrayOf(0.9992f, 0.99853f, 0.1790f, 0.99332f),
+                0.316f to floatArrayOf(1f, 0.99934f, 0.0136f, 0.9933f),
+                0.467f to floatArrayOf(1f, 0.99991f, 0f, 0.9933f),
+            )) {
+            val new = time / fade.lasts.toDouble(DurationUnit.SECONDS).toFloat()
+            val seen = listOf(new, 1 + new).flatMap { listOf(fade.alpha(it), fade.scale(it)) }
+            assertArrayEquals("$time", expected, seen.toFloatArray(), 1e-4f)
         }
     }
 }

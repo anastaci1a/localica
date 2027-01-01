@@ -345,7 +345,8 @@ private object Glassy : Skin by GlassSkin {
 
 /** The glass skin, with edges that do not blur. */
 private object Sharp : Skin by GlassSkin {
-    override fun bars(appearance: Appearance) = GlassSkin.bars(appearance.copy(solid = true))
+    override fun bars(appearance: Appearance, last: Bars?) =
+        GlassSkin.bars(appearance.copy(solid = true), last)
 }
 
 /** A renderer on the screen, what it reported, and the ways to look at it and touch it. */
@@ -741,8 +742,8 @@ class BarsTest : Shown() {
                         if (kind == Kind.Text) copy(fill = black) else this
                     }
 
-                override fun bars(appearance: Appearance) =
-                    GlassSkin.bars(appearance.copy(tone = Tone.Light))
+                override fun bars(appearance: Appearance, last: Bars?) =
+                    GlassSkin.bars(appearance.copy(tone = Tone.Light), last)
             }
         var name by mutableStateOf("page")
         show({ skin }) { Screen(Id(name), "Page", content = listOf(rows(0..99))) }
@@ -771,8 +772,8 @@ class BarsTest : Shown() {
         val all = mutableListOf<Bars>()
         val skin =
             object : Skin by GlassSkin {
-                override fun bars(appearance: Appearance) =
-                    GlassSkin.bars(appearance).also { all += it }
+                override fun bars(appearance: Appearance, last: Bars?) =
+                    GlassSkin.bars(appearance, last).also { all += it }
             }
         var count by mutableStateOf(0)
         show({ skin }) {
@@ -3255,6 +3256,55 @@ class FrontTest : Shown() {
         for (y in 0 until before.height) for (x in 0 until before.width) {
             assertEquals("$x $y", before[x, y], after[x, y])
         }
+    }
+}
+
+class ChangeTest : Shown() {
+    private var chosen by mutableStateOf("One")
+
+    /** Each tab has a row of its own in the same place, and the same button with a menu. */
+    private fun showTabs() =
+        show({ GlassSkin }) {
+            val menu = listOf(toolbar(listOf(owner("Menu"))))
+            val content = listOf(list(listOf(action("In $chosen"))))
+            tabs(chosen, Screen(Id("page of $chosen"), "Page", menu, content))
+        }
+
+    private fun goTo(tab: String, frames: Int) {
+        compose.mainClock.autoAdvance = false
+        chosen = tab
+        repeat(frames) { nextFrame() }
+    }
+
+    /** Compose gives a finger to the box that is placed on top, not to the one drawn last. */
+    @Test
+    fun aTapDuringAChangeReachesTheNewTabOnlyAndTheOldOneIsGoneInTheEnd() {
+        showTabs()
+        val all = SemanticsMatcher("all") { true }
+        fun nodes() = compose.onAllNodes(all, useUnmergedTree = true).fetchSemanticsNodes().size
+        val before = nodes()
+        val row = compose.onNodeWithText("In One").fetchSemanticsNode().boundsInRoot.center
+        val taps =
+            listOf("The second tab", "One", "The second tab").map {
+                goTo(it, frames = 5)
+                assertTrue(nodes() > before)
+                finger { click(row) }
+                Tapped(Id("In $it"))
+            }
+        goTo(chosen, frames = 40)
+        assertEquals(taps, events.toList())
+        assertEquals(before, nodes())
+    }
+
+    /** Compose does not say again where the other one lies, which stays. */
+    @Test
+    fun aMenuOpensFromAButtonThatWasInTwoTabsAtOnce() {
+        showTabs()
+        goTo("The second tab", frames = 5)
+        goTo("One", frames = 40)
+        compose.mainClock.autoAdvance = true
+        touch("Menu") { click() }
+        compose.onNodeWithText("Copy").assertExists()
     }
 }
 

@@ -94,8 +94,11 @@ interface Skin {
      */
     fun roams(kind: Kind): Slides? = null
 
-    /** What the page and its bars make of each other, for as long as [appearance] stays. */
-    fun bars(appearance: Appearance): Bars = Bars(appearance.tone)
+    /**
+     * What the page and its bars make of each other, for as long as [appearance] stays. The tab bar
+     * goes on from the tone that it had in [last].
+     */
+    fun bars(appearance: Appearance, last: Bars? = null): Bars = Bars(appearance.tone)
 
     /**
      * Marks the chosen one of the tabs that this draws. The [goal] is the box of that tab, or where
@@ -423,6 +426,10 @@ interface Motion {
     val passes: FiniteAnimationSpec<Float>
         get() = move()
 
+    /** How a tab gives way to another. Null is at once. */
+    val tabs: Fade?
+        get() = null
+
     /** How a switch goes over to its other side without a finger. */
     fun <T> cross(): FiniteAnimationSpec<T> = move()
 
@@ -456,6 +463,13 @@ interface Motion {
     val back: FloatAnimationSpec?
         get() = null
 }
+
+/**
+ * How a tab looks on its way, which [lasts] so long at an even pace: its [alpha] and its [scale]
+ * where it is at 0 before it comes, at 1 when it rests, and at 2 when it is gone below another. See
+ * docs/ui_skin.md.
+ */
+class Fade(val lasts: Duration, val alpha: (at: Float) -> Float, val scale: (at: Float) -> Float)
 
 /**
  * What a surface is drawn for: its [tone], whether the phone asks for [solid] surfaces, and what

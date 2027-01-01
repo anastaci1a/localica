@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,13 +12,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.SaveableStateHolder
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.unit.Dp
+import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.spec.Dismissed
+import io.github.anastaci1a.localica.ui.spec.Further
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
 import kotlinx.coroutines.launch
@@ -76,6 +78,36 @@ internal fun passing(last: List<Passing>, pages: List<Screen>): List<Passing> {
     }
 }
 
+/** This screen, the page that it opens, the one that opens and so on. */
+internal val Screen.pages
+    get() = generateSequence(this) { (it.opens as? Further)?.shows }.toList()
+
+/**
+ * What is in view of the pages that [next] makes of the last ones. Each travels to its goal as
+ * [moves] says, and one that is gone for good [leaves].
+ */
+@Composable
+internal fun kept(
+    moves: (Passing) -> AnimationSpec<Float>,
+    leaves: (Id) -> Unit,
+    next: (last: List<Passing>) -> List<Passing>,
+): List<Passing> {
+    val kept = remember { Ref<List<Passing>>() }
+    val scope = rememberCoroutineScope()
+    val last = kept.value.orEmpty()
+    val now = next(last)
+    SideEffect {
+        kept.value = now
+        for (page in now) {
+            // Started beside the old travel, which it ends: ended first, its speed is lost.
+            if (page.way.targetValue != page.goal)
+                scope.launch { page.way.animateTo(page.goal, moves(page)) }
+        }
+        for (id in last.map { it.shows.id } - now.map { it.shows.id }.toSet()) leaves(id)
+    }
+    return now.drop(now.indexOfLast { it.stands })
+}
+
 /**
  * A [page] on the [stage] that it has. If it is not the first, a button called [back] leaves it.
  * Its header may have only [slots] for its buttons.
@@ -83,9 +115,9 @@ internal fun passing(last: List<Passing>, pages: List<Screen>): List<Passing> {
 internal class Leaf(val page: Passing, val stage: Stage, val back: String?, val slots: Slots)
 
 /**
- * What is drawn of the chain that is called [id], from back to front, and which of it is in
+ * What is drawn of the chain of the tab called [id], from back to front, and which of it is in
  * [front]. What floats over all of it does so on the stage [around] it. What [states] keeps of a
- * page goes with that.
+ * page goes with that. Only the [chosen] tab is read and answers Back.
  */
 internal class Chain(
     val id: Id,
@@ -93,39 +125,32 @@ internal class Chain(
     val front: Leaf,
     val around: Stage,
     val states: SaveableStateHolder,
+    val chosen: Boolean,
 )
 
-/** The chain of [pages] on [stage]. The first of them names it. */
+/** The chain of the pages of [tab] on [stage]. */
 @Composable
-internal fun chain(pages: List<Screen>, stage: Stage, back: String): Chain {
-    val first = pages.first().id
-    val states = rememberSaveableStateHolder()
-    val kept = remember(first) { Ref<List<Passing>>() }
-    val scope = rememberCoroutineScope()
-    val last = kept.value.orEmpty()
-    val now = passing(last, pages)
-    SideEffect {
-        kept.value = now
-        for (page in now) {
-            // Started beside the old travel, which it ends: ended first, its speed is lost.
-            if (page.way.targetValue != page.goal)
-                scope.launch { page.way.animateTo(page.goal, stage.skin.motion.passes) }
+internal fun chain(
+    tab: Screen,
+    stage: Stage,
+    back: String,
+    states: SaveableStateHolder,
+    chosen: Boolean,
+): Chain {
+    val now =
+        kept({ stage.skin.motion.passes }, { states.removeState(tab.id.value to it.value) }) {
+            passing(it, tab.pages)
         }
-        for (id in last.map { it.shows.id } - now.map { it.shows.id }.toSet()) {
-            states.removeState(id.value)
+    val leaves = now.map {
+        key(it.shows.id) {
+            val slots = remember { Slots() }
+            if (it.shows.id == tab.id) Leaf(it, stage, null, slots)
+            else Leaf(it, stage.own(), back, slots)
         }
     }
-    val slots = remember { Slots() }
-    val leaves =
-        now.drop(now.indexOfLast { it.stands }).map {
-            key(it.shows.id) {
-                if (it.shows.id == first) Leaf(it, stage, null, slots)
-                else Leaf(it, stage.own(), back, remember { Slots() })
-            }
-        }
     val front = leaves.last { it.page.goal == 1f }
     val around = if (leaves.size == 1) front.stage else stage.over().copy(bars = front.stage.bars)
-    return Chain(first, leaves, front, around, states)
+    return Chain(tab.id, leaves, front, around, states, chosen)
 }
 
 /** What the header of this page bears. Back has no id, so its key is null. */
@@ -143,16 +168,16 @@ internal fun Pages(chain: Chain, room: PaddingValues, tabs: State<Dp>?, closes: 
     val bar = stage.skin.recipe(Kind.Bar, stage.asks(GroupKind.Toolbar))
     // A bar with a surface bears its buttons itself.
     val shown = if (bar.material == null) chain.front.bears(stage) else emptyMap()
-    chain.front.slots.Front(chain.id, stage, stage.skin.spacing.header.forms, shown) {
+    chain.front.slots.Front(stage, stage.skin.spacing.header.forms, shown) {
         Box(
             if (alone) Modifier else Modifier.recorded(chain.around.appearance.behind),
             propagateMinConstraints = true,
         ) {
             for (leaf in chain.leaves) {
-                // The first page of each tab takes over what that of another had.
-                key(leaf.back?.let { leaf.page.shows.id }) {
+                val id = leaf.page.shows.id
+                key(id) {
                     // Compose keeps the scroll place of a page that is not drawn: RendererTest.
-                    chain.states.SaveableStateProvider(leaf.page.shows.id.value) {
+                    chain.states.SaveableStateProvider(chain.id.value to id.value) {
                         Whole(leaf, chain, room, tabs, closes)
                     }
                 }
@@ -161,9 +186,10 @@ internal fun Pages(chain: Chain, room: PaddingValues, tabs: State<Dp>?, closes: 
     }
 }
 
-/** This stage for a further page, whose bars have a tone of their own. */
+/** This stage for a page whose bars have a tone of their own, after the bars of the [last]. */
 @Composable
-private fun Stage.own(): Stage {
+internal fun Stage.own(last: Bars? = null): Stage {
     val own = over()
-    return remember(own) { own.copy(bars = skin.bars(own.appearance)) }
+    val bars = remember(skin, own.appearance) { skin.bars(own.appearance, last) }
+    return remember(own, bars) { own.copy(bars = bars) }
 }

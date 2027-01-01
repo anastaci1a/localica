@@ -27,7 +27,12 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.util.lerp
+import io.github.anastaci1a.localica.ui.skin.Fade
+import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.time.Duration.Companion.seconds
 
 // The source of every value here is in docs/skin_glass.md.
 
@@ -78,6 +83,34 @@ private fun CacheDrawScope.shadow(outline: Outline): DrawScope.() -> Unit {
         drawContext.canvas.drawRect(box, still)
     }
 }
+
+// How long tabs change, in seconds, and how large one is that is not in view.
+private const val CHANGE = 0.467f
+private const val AWAY = 0.9933f
+
+/** How far a spring of this [response] is when it has gone since [start], all in seconds. */
+private fun gone(time: Float, start: Float, response: Float): Float {
+    val turned = 2 * PI.toFloat() * (time - start).coerceAtLeast(0f) / response
+    return 1 - (1 + turned) * exp(-turned)
+}
+
+/** How a tab fades into another that lies over it. */
+internal val fade =
+    Fade(
+        CHANGE.toDouble().seconds,
+        alpha = {
+            val time = it * CHANGE
+            if (it < 1) gone(time, start = 0.05f, response = 0.133f)
+            else 1 - gone(time - CHANGE, start = 0.183f, response = 0.133f)
+        },
+        scale = {
+            val time = it * CHANGE
+            val small =
+                if (it < 1) 1 - gone(time, start = 0.067f, response = 0.4f)
+                else gone(time - CHANGE, start = 0f, response = 0.2f)
+            lerp(1f, AWAY, small)
+        },
+    )
 
 /**
  * Moves a page of a chain: in over its whole width, and on by less below the next. That one cuts

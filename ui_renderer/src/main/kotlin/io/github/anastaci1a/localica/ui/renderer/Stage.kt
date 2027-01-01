@@ -86,7 +86,7 @@ internal data class Stage(
     val bars: Bars,
     val pictures: Pictures,
     private val held: MutableMap<Id, Float>,
-    private val lies: MutableMap<Id, LayoutCoordinates>,
+    private val lies: MutableMap<Any, Pair<Id, LayoutCoordinates>>,
     private val fades: MutableMap<Id, State<Float>>,
     private val sources: MutableMap<Id, Source>,
     val onEvent: (Event) -> Unit,
@@ -115,8 +115,9 @@ internal data class Stage(
     /** The value of each control that a finger has, and only as long as it has it (P3.3). */
     val live: Map<Id, Float> = held
 
-    /** Where each element in view lies, for what opens from it. */
-    val places: Map<Id, LayoutCoordinates> = lies
+    /** Where each element in view lies, for what opens from it. Of two with one id the last one. */
+    val places: Map<Id, LayoutCoordinates>
+        get() = lies.values.toMap()
 
     /** What the skin is asked with for what lies here. */
     fun asks(container: GroupKind, tile: Boolean = false) = Context(container, on, tile = tile)
@@ -162,12 +163,18 @@ internal data class Stage(
     @Composable
     fun Modifier.placed(id: Id, stays: Boolean = false): Modifier {
         val own = remember(id) { Ref<LayoutCoordinates>() }
-        // While one of two with this id leaves, the other keeps the place.
-        DisposableEffect(id) { onDispose { lies.remove(id, own.value) } }
-        if (way?.goal?.invoke() == 1f) SideEffect { own.value?.let { lies[id] = it } }
+        // The one that is placed or chosen last is the last one.
+        val counts = {
+            own.value?.let {
+                lies -= own
+                lies[own] = id to it
+            }
+        }
+        DisposableEffect(id) { onDispose { lies -= own } }
+        if (way?.goal?.invoke() == 1f) SideEffect { counts() }
         return onPlaced {
             own.value = it
-            lies[id] = it
+            counts()
         }
             .faded { if (stays || sources[id]?.taken == true) 1f else fades[id]?.value ?: 1f }
     }

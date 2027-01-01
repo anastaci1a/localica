@@ -60,7 +60,7 @@ internal fun Whole(
     val trail = remember { Trail() }
     val list = rememberLazyGridState(prefetchStrategy = trail)
     val past = list.past(stage.skin.motion)
-    val front = leaf == chain.front
+    val front = chain.chosen && leaf == chain.front
     if (front) {
         Back(list, stage.skin, closes)
         Status(stage.bars.title)

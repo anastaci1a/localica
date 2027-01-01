@@ -79,12 +79,11 @@ internal fun List<Toolbar>.bears(
 /**
  * The [page], and in these slots of it what is [shown] on [stage], this far from the [sides] of the
  * window in all. That lies over the page, unless the page lies [over] it. So a button that two
- * pages of the chain [id] have stays where it is, and the others come and go in their places as
- * [forms] says. One that goes takes every touch, does nothing and is not read (P6.3).
+ * pages have stays where it is, and the others come and go in their places as [forms] says. One
+ * that goes takes every touch, does nothing and is not read (P6.3).
  */
 @Composable
 internal fun Slots.Front(
-    id: Id,
     stage: Stage,
     forms: Forms?,
     shown: Map<Id?, @Composable (Stage) -> Unit>,
@@ -92,7 +91,7 @@ internal fun Slots.Front(
     over: Boolean = false,
     page: @Composable () -> Unit,
 ) {
-    val kept = remember(id) { Ref<List<Borne>>() }
+    val kept = remember { Ref<List<Borne>>() }
     val last = kept.value?.filterNot { it.gone }
     val new = shown.keys - last.orEmpty().map { it.key }.toSet()
     val now = last.orEmpty() + new.map { Borne(it, last == null, forms) }

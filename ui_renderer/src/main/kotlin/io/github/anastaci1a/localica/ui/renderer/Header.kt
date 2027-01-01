@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -32,7 +30,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -41,7 +38,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -50,7 +46,6 @@ import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.spec.Dismissed
-import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.PageGroup
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Toolbar
@@ -283,26 +278,24 @@ private fun Beside(groups: List<PageGroup>, stage: Stage, slots: Slots?) {
 
 /**
  * What rests at the bottom of [screens], with this [margin]: what floats, that of the outermost
- * lowest, and below it the tab bar, which gets its height first and tells it to [tabs]. If the skin
- * lets the buttons form, [Front] of the [chain] shows them.
+ * lowest, and so far [apart] from it what lies [below], which gets its height first. If the skin
+ * lets the buttons form, [Front] shows them.
  */
 @Composable
 internal fun Floats(
     screens: List<Screen>,
-    chain: Id,
     stage: Stage,
     margin: Dp,
-    tabs: MutableState<Dp>,
+    apart: Dp,
+    below: @Composable () -> Unit,
 ) {
-    val skin = stage.skin
-    val bar = skin.spacing.tabs
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-    val buttons = skin.spacing.floats
+    val buttons = stage.skin.spacing.floats
     val slots = remember { Slots() }
     val empty = slots.takeIf { buttons.forms != null }
     val groups = screens.flatMap { it.floats }.filterIsInstance<Toolbar>()
     val shown = if (empty == null) emptyMap() else groups.bears(buttons, stage)
-    slots.Front(chain, stage, buttons.forms, shown, margin * 2, over = true) {
+    slots.Front(stage, buttons.forms, shown, margin * 2, over = true) {
         Column(Modifier.onPlaced { slots.page = it }) {
             val room = Modifier.weight(1f, fill = false).windowInsetsPadding(sides)
             val gap = Arrangement.spacedBy(buttons.apart)
@@ -312,31 +305,8 @@ internal fun Floats(
                     if (screen.floats.isNotEmpty()) Beside(screen.floats, stage, empty)
                 }
             }
-            val below =
-                when {
-                    !bar.floats -> margin
-                    screens.size == 1 -> 0.dp
-                    else -> skin.spacing.gap
-                }
-            if (screens.any { it.floats.isNotEmpty() }) Spacer(Modifier.height(below))
-            val density = LocalDensity.current
-            val measured = Modifier.onSizeChanged {
-                tabs.value = with(density) { it.height.toDp() }
-            }
-            Box(measured.fillMaxWidth(), propagateMinConstraints = true) {
-                val own = stage.at(stage.bars.tabs, margin)
-                Bar(WindowInsetsSides.Bottom, GroupKind.TabBar, own, Modifier) { floor ->
-                    // Without the text size of the phone.
-                    CompositionLocalProvider(LocalDensity provides Density(density.density)) {
-                        Column {
-                            for (screen in screens) {
-                                val attached = screen.floats.any { it !is Toolbar }
-                                screen.navigation?.let { Strip(it, floor, attached) }
-                            }
-                        }
-                    }
-                }
-            }
+            if (screens.any { it.floats.isNotEmpty() }) Spacer(Modifier.height(apart))
+            below()
         }
     }
 }

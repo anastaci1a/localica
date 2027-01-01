@@ -136,9 +136,9 @@ internal data class Look(val veil: Boolean, val light: Boolean) {
 }
 
 /** The bars in glass, each in the tone that the page below it asks for. */
-internal class GlassBars(val appearance: Appearance) : Bars(appearance.tone) {
+internal class GlassBars(val appearance: Appearance, last: Bars?) : Bars(appearance.tone) {
     override val header = Ground(appearance.tone)
-    override val tabs = Ground(appearance.tone)
+    override val tabs = Ground(appearance.tone, last?.tabs ?: appearance.tone)
     override val title = header.words
 
     override fun Modifier.fade(
@@ -169,12 +169,15 @@ internal class GlassBars(val appearance: Appearance) : Bars(appearance.tone) {
     }
 }
 
-/** The page below one bar in an app of the tone [app]. It is the tone of the glass there. */
-internal class Ground(private val app: Tone) : Tone {
+/**
+ * The page below one bar in an app of the tone [app]. It is the tone of the glass there, which
+ * starts as [last].
+ */
+internal class Ground(private val app: Tone, last: Tone = app) : Tone {
     private val first = Look(veil = true, light = app.dark == 0f)
     private var look = first
     private val veil = Animatable(1f)
-    private val glass = Animatable(app.dark)
+    private val glass = Animatable(last.dark)
 
     // Null without an edge.
     private var brightness by mutableStateOf<Float?>(null)

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -173,6 +175,26 @@ internal class Room(
 
     override fun calculateBottomPadding() = bottom()
 }
+
+/**
+ * A page and what rests at its lower edge, both by [content]. That tells its height to [low] first,
+ * for the page reads it while it is measured: RendererTest.
+ */
+@Composable
+internal fun Resting(
+    low: MutableState<Dp>,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) =
+    Layout(content, modifier) { (page, rests), constraints ->
+        val below = rests.measure(constraints.copy(minHeight = 0))
+        low.value = below.height.toDp()
+        val whole = page.measure(constraints)
+        layout(whole.width, whole.height) {
+            whole.place(0, 0)
+            below.place(0, whole.height - below.height)
+        }
+    }
 
 /** The radius of the corners of the screen, which are alike. */
 internal val corner: Dp
