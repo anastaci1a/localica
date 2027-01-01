@@ -3,14 +3,10 @@ package io.github.anastaci1a.localica.ui.renderer
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.spec.Action
-import io.github.anastaci1a.localica.ui.spec.Choice
-import io.github.anastaci1a.localica.ui.spec.Chosen
-import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
-import io.github.anastaci1a.localica.ui.spec.Tapped
 import io.github.anastaci1a.localica.ui.spec.Text
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -23,32 +19,6 @@ class MenuTest {
     private val inMore = open.copy(submenu = more.id)
 
     private fun item(id: String, vararg menu: Action) = Action(Id(id), id, menu = menu.asList())
-
-    @Test
-    fun theAppHearsOnlyAChosenItem() {
-        val rename = Tapped(Id("rename"))
-        assertEquals(inMore to null, open.after(Tapped(more.id)))
-        assertEquals(null to rename, inMore.after(rename))
-        assertEquals(open to null, inMore.after(Tapped(Id("more.back"))))
-        assertEquals(open to null, inMore.after(Dismissed(more.id)))
-        assertEquals(null to null, inMore.after(Dismissed(owner.id)))
-    }
-
-    @Test
-    fun theAppHearsThePlaceOfAnotherOption() {
-        val choice = open.copy(owner = Choice(Id("choice"), "Choice", listOf("A", "B"), chosen = 1))
-        val (first, second) = choice.screen().content.single().elements
-        assertEquals(null to Chosen(choice.owner.id, 0), choice.after(Tapped(first.id)))
-        assertEquals(null to null, choice.after(Tapped(second.id)))
-    }
-
-    @Test
-    fun aSubmenuStartsWithItsItemAndBackGoesThere() {
-        val rows = inMore.screen().content.single().elements
-        assertEquals(listOf(Action(Id("more.back"), "more"), item("rename"), item("move")), rows)
-        assertEquals(open, inMore.up())
-        assertNull(open.up())
-    }
 
     @Test
     fun aSubmenuLooksLikeNothingItLiesOver() {

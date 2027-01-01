@@ -290,8 +290,8 @@ internal open class Surface : DelegatingNode(), TraversableNode {
  * What a finger has done to the glass: how far each edge of its [box] is from rest, in pixels, the
  * strength of the [broad] light, and the [lights] around this finger and the ones before it. It
  * also [arrives] once at its size at rest, when its [goal] is first 1, and never goes back. Glass
- * that comes [from] a button hangs there, and is [less] of its size smaller toward it. While it
- * [takes] none only a finger that is [on] it stays. The node holds it, so the skin holds nothing
+ * that comes [from] a button hangs there, and is [less] of its size smaller toward it. Once it
+ * [takes] none it lets go of the finger it has (P6.3). The node holds it, so the skin holds nothing
  * (P2.3).
  */
 internal class Press(
@@ -306,12 +306,10 @@ internal class Press(
     val lights = mutableStateListOf<Light>()
     private val arrives = Animatable(goal())
     private var button: Rect? = null
-    private var on by mutableStateOf(false)
 
     override fun onAttach() {
         coroutineScope.launch {
-            snapshotFlow { on || takes() }
-                .collect { if (it) delegate(finger) else undelegate(finger) }
+            snapshotFlow(takes).collect { if (it) delegate(finger) else undelegate(finger) }
         }
         coroutineScope.launch {
             snapshotFlow { goal() }.first { it == 1f }
@@ -348,7 +346,6 @@ internal class Press(
             SuspendingPointerInputModifierNode {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
-                    on = true
                     val size = size.toSize()
                     val answer = answer(size / density)
                     val light = Light(down.position)
@@ -362,35 +359,43 @@ internal class Press(
                     val follows = Job(coroutineScope.coroutineContext.job)
                     var at = down.position
                     var spreads = false
-                    while (true) {
-                        light.at =
-                            Offset(at.x.coerceIn(0f, size.width), at.y.coerceIn(0f, size.height))
-                        val travel = at - down.position
-                        val inside = light.at - down.position
-                        if (menu == null) answer.go(answer.edges(size, travel, inside, density))
-                        else if (
-                            coroutineScope.coroutineContext[MotionDurationScale]?.scaleFactor != 0f
-                        )
-                            coroutineScope.launch(follows) {
-                                height.animateTo(travel.y, evens) {
-                                    answer.go(answer.edges(menu, travel, inside, density, velocity))
+                    try {
+                        while (true) {
+                            light.at =
+                                Offset(
+                                    at.x.coerceIn(0f, size.width),
+                                    at.y.coerceIn(0f, size.height),
+                                )
+                            val travel = at - down.position
+                            val inside = light.at - down.position
+                            if (menu == null) answer.go(answer.edges(size, travel, inside, density))
+                            else if (
+                                coroutineScope.coroutineContext[MotionDurationScale]?.scaleFactor !=
+                                    0f
+                            )
+                                coroutineScope.launch(follows) {
+                                    height.animateTo(travel.y, evens) {
+                                        answer.go(
+                                            answer.edges(menu, travel, inside, density, velocity)
+                                        )
+                                    }
                                 }
+                            if (!spreads && travel.getDistance() > far.toPx()) {
+                                spreads = true
+                                spread(light, answer.local / 2, scale = 2f)
                             }
-                        if (!spreads && travel.getDistance() > far.toPx()) {
-                            spreads = true
-                            spread(light, answer.local / 2, scale = 2f)
+                            val now = awaitPointerEvent(PointerEventPass.Initial).changes
+                            at = now.find { it.id == down.id && it.pressed }?.position ?: break
                         }
-                        val now = awaitPointerEvent(PointerEventPass.Initial).changes
-                        at = now.find { it.id == down.id && it.pressed }?.position ?: break
+                    } finally {
+                        follows.cancel()
+                        answer.go(Rect.Zero, answer.free)
+                        val fades = coroutineScope.launch { broad.animateTo(0f, leaves) }
+                        val ends = spread(light, 0f, scale = 4f)
+                        coroutineScope
+                            .launch { joinAll(fades, ends) }
+                            .invokeOnCompletion { lights -= light }
                     }
-                    on = false
-                    follows.cancel()
-                    answer.go(Rect.Zero, answer.free)
-                    val fades = coroutineScope.launch { broad.animateTo(0f, leaves) }
-                    val ends = spread(light, 0f, scale = 4f)
-                    coroutineScope
-                        .launch { joinAll(fades, ends) }
-                        .invokeOnCompletion { lights -= light }
                 }
             }
         )

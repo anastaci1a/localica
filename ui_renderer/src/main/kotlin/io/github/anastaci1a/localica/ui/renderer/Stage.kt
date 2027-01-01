@@ -181,7 +181,8 @@ internal data class Stage(
 
     /**
      * The surface of [recipe] with all that lies on it, the [buttons]. While the menu of one of
-     * them has it taken, that menu draws what lies on it, and nothing is drawn here.
+     * them has it taken, nothing is drawn here. Each such menu draws what lies on it, in a picture
+     * of its own, because each flies and fades by itself.
      */
     @Composable
     fun Modifier.bears(buttons: List<Element>, recipe: Recipe): Modifier {
@@ -189,16 +190,18 @@ internal data class Stage(
         var box = this
         for (id in ids) key(id) { box = box.placed(id) }
         val taking = ids.mapNotNull { sources[it] }
-        if (taking.isEmpty()) return box.surface(recipe, this@Stage)
-        val picture = rememberGraphicsLayer()
-        SideEffect {
-            for (source in taking) {
+        for (source in taking) key(source) {
+            val picture = rememberGraphicsLayer()
+            SideEffect {
                 source.picture = picture
                 source.recipe = recipe
             }
         }
         return if (taking.none { it.taken }) box.surface(recipe, this@Stage)
-        else box.drawWithContent { picture.record { this@drawWithContent.drawContent() } }
+        else
+            box.drawWithContent {
+                for (source in taking) source.picture?.record { this@drawWithContent.drawContent() }
+            }
     }
 
     /**

@@ -10,7 +10,7 @@ The skin draws both in one piece of glass, with one shadow and one line of light
 
 The glass depends on [the shorter side](skin_glass.md#where-the-values-come-from), so it is mixed out of that of the menu and that of the button. Each has a weight on a spring, and each number is that of glass without a size, plus each weight times what that piece's has more. So a turn changes no number at once.
 
-The button is one piece with the icons beside it if they share their glass. It is where the button is now, also when the page scrolls. If it is gone, the menu closes into an empty box in its own middle.
+The button is one piece with the icons beside it if they share their glass. It is where the button is now, also when the page scrolls. If it goes, the menu goes on to its last place. If it was gone before the menu begins to close, that closes into an empty box in its own middle.
 
 The menu is laid out once, where it rests, and only its drawing flies. So it has its touches there from the first frame (P6.3). It flies home from the size it has then. It is at rest when every spring has ended. From then on it is drawn as any other glass, and costs no more.
 
@@ -112,7 +112,7 @@ The outline has these:
 | What the shadow leaves out under the menu     | All that is 1.5 melts inside. A melt moves an edge by at most 1.253                                     | Own choice, not seen                         |
 | A distance in three colors                    | −512 to 512, in steps of 1/16384                                                                        | Own choice                                   |
 
-[`FlightTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/FlightTest.kt) holds the flight to numbers of the model's twin, `model/twin/reference-twin.js`, with the reading's two changes: a full kick, and a button that ends anywhere inside the menu. The zoom, the blurs and the lens are held to it too, and the glass to the frames of the reading. In a turn none of its numbers jumps.
+[`FlightTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/FlightTest.kt) holds the flight to numbers of the model's twin, `model/twin/reference-twin.js`, with the reading's two changes: a full kick, and a button that ends anywhere inside the menu. So are the zoom, the blurs and the lens, and the glass to the frames of the reading. In a turn no number jumps, and without animations it ends at once.
 
 [`WordsTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/WordsTest.kt) finds the pixels of rest in the last frame of a flight, within 1 of 255. It also draws steps 1 to 5 plainly for a frame in the middle of a flight, and looks up each pixel where the lens and then the glass bend it to. The skin has the same colors, within 4 of 255.
 
@@ -132,4 +132,3 @@ The outline has these:
 - In iOS the value of a row flies too. Here it [grows](opening.md#a-menu) as before.
 - In iOS a tap on the button closes an opening menu. Here an item comes to rest there, so a hand must judge how long the button leads.
 - iOS puts a menu in a bar 8 from the side of the window. Ours keeps to the edge of its button.
-- Two menus of one shared glass that fly at the same time share its one picture, and so its strength.

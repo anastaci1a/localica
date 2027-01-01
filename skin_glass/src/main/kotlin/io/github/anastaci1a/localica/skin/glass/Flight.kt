@@ -398,7 +398,10 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) : Modifier
 
     private suspend fun fly(open: Boolean) {
         val pace = coroutineScope.coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-        if (pace == 0f) return
+        if (pace == 0f) {
+            moment = null
+            return
+        }
         var begun = false
         do {
             val flies = withFrameNanos { nanos ->

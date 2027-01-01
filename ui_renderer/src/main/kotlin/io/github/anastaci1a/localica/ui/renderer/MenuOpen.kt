@@ -247,6 +247,8 @@ private class Lying(
         val place = if (open.owner is Choice || flies) Place.Over else opened.skin.menu
         val source = stage.source(opened.source.takeIf { flies })
         val closed = remember { Ref<Origin>() }
+        // In the frame in which a button goes it still lies there, and its menu closes to that.
+        if (held.dismiss == null) closed.value = closed.value ?: origin(null, opened.source, from)
         val spot = remember(stage.skin.menu) { Ref<Spot>() }
         val density = LocalDensity.current
         val over = menu != null || place == Place.Over

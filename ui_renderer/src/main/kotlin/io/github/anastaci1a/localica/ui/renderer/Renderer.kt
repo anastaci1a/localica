@@ -54,7 +54,7 @@ fun Renderer(
     val around = outer.dropLast(1)
     val screens = around + shown
     val over = stage.over(scrolls = { true })
-    val (above, top) = List(2) { stage.over() }
+    val above = stage.over()
     val sheet =
         (shown.opens as? Sheet)?.let {
             Opened(Kind.Sheet, it.shows, skin, sheets, Kind.Page, it.cancel, it.confirm)
@@ -80,27 +80,48 @@ fun Renderer(
         }
     }
     val margin = skin.spacing.margin(screens)
-    val floor = innermost?.kind ?: Kind.Page
     val tabs = tabs(screen.id, outer.last(), stage, back)
     val low = tabs.front.low
     val rests = remember(margin, low) { Room(PaddingValues(margin), bottom = low::value) }
-    Box {
-        Box(Modifier.recorded(top.appearance.behind)) {
-            // It stands still, and so sees each move of a finger. Compose drops one that nothing
-            // sees, and a sheet and a notice move with the finger: RendererTest.
-            Box(Modifier.recorded(above.appearance.behind).pointerInput(Unit) {}) {
-                Box(read.recorded(over.appearance.behind)) {
-                    Noticed(screen.notice, stage, rests, waits = covered) { room ->
-                        Tabbed(tabs, around, room, margin, closes)
+    // It stands still, and so sees each move of a finger. Compose drops one that nothing sees, and
+    // a sheet and a notice move with the finger: RendererTest.
+    Box(Modifier.pointerInput(Unit) {}) {
+        Box(Modifier.recorded(above.appearance.behind)) {
+            stage.Bears(open.takeIf { sheet != null }, back, Kind.Sheet, hears) {
+                Box(Modifier.recorded(over.appearance.behind)) {
+                    stage.Bears(open.takeIf { sheet == null }, back, Kind.Page, hears) {
+                        Box(read) {
+                            Noticed(screen.notice, stage, rests, waits = covered) { room ->
+                                Tabbed(tabs, around, room, margin, closes)
+                            }
+                        }
                     }
                 }
                 Opening(sheet, over, covered = menu != null || dialog != null, inside = Thing)
             }
-            above.Menus(open?.copy(submenu = null), back, floor, open?.submenu != null, hears)
         }
-        top.Menus(open?.takeIf { it.submenu != null }, back, floor, onEvent = hears)
         Opening(dialog, above, covered = menu != null, inside = Thing)
     }
+}
+
+/**
+ * A thing of this [kind] by [content], under the menus from it: the [open] one with its submenu,
+ * and those that still close. So what opens next lies over them.
+ */
+@Composable
+private fun Stage.Bears(
+    open: MenuOpen?,
+    back: String,
+    kind: Kind,
+    hears: (Event) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val (above, top) = List(2) { over() }
+    Box(Modifier.recorded(top.appearance.behind)) {
+        Box(Modifier.recorded(above.appearance.behind)) { content() }
+        above.Menus(open?.copy(submenu = null), back, kind, open?.submenu != null, hears)
+    }
+    top.Menus(open?.takeIf { it.submenu != null }, back, kind, onEvent = hears)
 }
 
 /** The stage of a page, with the margin that it has in this window. */

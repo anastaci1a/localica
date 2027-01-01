@@ -1,20 +1,37 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.graphics.Color
+import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Fade
+import io.github.anastaci1a.localica.ui.skin.Motion
+import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
+import io.github.anastaci1a.localica.ui.spec.TabBar
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class TabsTest {
+class TabsTest : Shown() {
     private fun List<Passing>.places() = associate { it.shows.id.value to it.at() }
 
     /** Goes through every four changes among three tabs, each at any moment of the one before. */
@@ -43,7 +60,7 @@ class TabsTest {
     }
 
     private val one = change(emptyList(), Screen(Id("One"), "One"))
-    private val clock = BroadcastFrameClock()
+    private val time = BroadcastFrameClock()
 
     /** Lets the last tab travel, and says how far in it is at these [times], in ms. */
     private suspend fun CoroutineScope.ways(of: List<Passing>, vararg times: Int): List<Float> {
@@ -52,7 +69,7 @@ class TabsTest {
         launch(start = CoroutineStart.UNDISPATCHED) { tab.way.animateTo(tab.goal, moves) }
         yield()
         return times.map {
-            clock.sendFrame(it * 1_000_000L)
+            time.sendFrame(it * 1_000_000L)
             yield()
             tab.way.value
         }
@@ -60,7 +77,7 @@ class TabsTest {
 
     @Test
     fun aTabTurnsRoundWhereItIsAndGoesBackAtTheSamePace() =
-        runBlocking(clock) {
+        runBlocking(time) {
             val comes = change(one, Screen(Id("Two"), "Two"))
             assertEquals(listOf(0f, 0.25f, 0.5f), ways(comes, 0, 100, 200))
             val back = change(comes, Screen(Id("One"), "One"))
@@ -76,6 +93,46 @@ class TabsTest {
                 override val scaleFactor = 0f
             }
         val comes = change(one, Screen(Id("Two"), "Two"))
-        runBlocking(clock + still) { assertEquals(listOf(1f), ways(comes, 0)) }
+        runBlocking(time + still) { assertEquals(listOf(1f), ways(comes, 0)) }
+    }
+
+    @Test
+    fun eachTabIsDrawnAsStrongAndAsLargeAsItsSkinSays() {
+        var chosen by mutableStateOf("One")
+        // The one that comes is half as large as the one below it.
+        val skin =
+            object : Skin by PlainSkin {
+                override val motion =
+                    object : Motion by PlainSkin.motion {
+                        override val tabs =
+                            Fade(
+                                1.seconds,
+                                { if (it < 1) 0.6f else 0.4f },
+                                { if (it < 1) 0.5f else 1f },
+                            )
+                    }
+            }
+        compose.setContent {
+            val bar = TabBar(Id("Bar"), emptyList(), Screen(Id(chosen), chosen))
+            Box(Modifier.background(Color.Red)) {
+                Renderer(Screen(Id("Tabs"), "Tabs", navigation = bar), skin, pictures, "Back") {}
+            }
+        }
+        clock.autoAdvance = false
+        chosen = "Two"
+        compose.waitForIdle()
+        clock.advanceTimeBy(300)
+        val seen = compose.runOnIdle {
+            val window = compose.activity.window
+            window.decorView
+                .run { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) }
+                .also { PixelCopy.request(window, it, {}, Handler(Looper.getMainLooper())) }
+        }
+        // How much of the page lies on the red beside the smaller one, below it, and in it.
+        val found =
+            listOf(0.1f to 0.5f, 0.5f to 0.9f, 0.5f to 0.5f).map { (x, y) ->
+                Color(seen.getPixel((seen.width * x).toInt(), (seen.height * y).toInt())).blue
+            }
+        assertArrayEquals(floatArrayOf(0.4f, 0.4f, 0.76f), found.toFloatArray(), 0.02f)
     }
 }

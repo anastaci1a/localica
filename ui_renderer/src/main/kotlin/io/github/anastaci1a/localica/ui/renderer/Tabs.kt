@@ -165,10 +165,9 @@ internal fun Tabbed(
                                 picture.record { this@drawWithContent.drawContent() }
                             }
                             .graphicsLayer()
-                val read =
-                    if (tab == tabs.front) Modifier.zIndex(1f)
-                    else Modifier.dead(deaf = true).clearAndSetSemantics {}
-                Resting(tab.low, read.then(drawn)) {
+                val front = tab == tabs.front
+                val read = if (front) Modifier.zIndex(1f) else Modifier.clearAndSetSemantics {}
+                Resting(tab.low, Modifier.dead(!front).then(read).then(drawn)) {
                     Pages(tab.chain, own, bar.takeIf { screens.isNotEmpty() }, closes)
                     Floats(listOf(tab.chain.front.page.shows), tab.chain.around, margin, between) {
                         Spacer(Modifier.padding(below))

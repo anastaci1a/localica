@@ -50,7 +50,7 @@ It gives the narrowest and the widest a menu can be, and the most it can be high
 
 What opens has two places: its own, where it is laid out, and the one it comes from. A `Way` says where the other place is, which of the two it should be at, how far a finger has pulled it, and how far a submenu has `covered` it. The material draws everything between them with `appear`.
 
-The way of a menu can have a `source`, its button, which a material may draw as a part of it. While that is `taken`, the renderer draws the button only into its `picture`, without the surface, whose look the `recipe` tells. While it `leads`, a tap on it goes to the button and not to the menu.
+The way of a menu can have a `source`, its button, which a material may draw as a part of it. While that is `taken`, the renderer draws the button only into its `picture`, one for each menu, without the surface, whose look the `recipe` tells. While it `leads`, a tap on it goes to the button.
 
 What comes and goes in its own place can have `forms`: the spring for both, how long it waits before it comes, and how much larger it comes. A material may then change its whole surface on that. The default only fades. Buttons get theirs from `spacing.header` and `spacing.floats`. Without one, those that float come and go at once.
 

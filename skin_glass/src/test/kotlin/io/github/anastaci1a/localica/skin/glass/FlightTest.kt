@@ -1,15 +1,43 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.node.Ref
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
+import io.github.anastaci1a.localica.ui.skin.Source
+import io.github.anastaci1a.localica.ui.skin.Way
 import kotlin.math.abs
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 // The numbers are those of the twin that docs/glass_flight.md names, for a round button of 44 dp.
+@RunWith(RobolectricTestRunner::class)
 class FlightTest {
+    private val pace =
+        object : MotionDurationScale {
+            override var scaleFactor = 1f
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>(pace)
+
     private val menu = Size(width = 254f, height = 238f)
     private val button = Rect(left = 201f, top = 1f, right = 245f, bottom = 45f)
     private val round = 26 / menu.width
@@ -323,6 +351,26 @@ class FlightTest {
                 val expected = flight(open, turns.dropLast(1)).numbers(at)
                 assertArrayEquals("$turns", expected, flight(open, turns).numbers(at), 0.001f)
             }
+        }
+    }
+
+    @Test
+    fun `a menu stands at once if the phone stops its animations on the way`() {
+        var goal by mutableFloatStateOf(0f)
+        val flying = Ref<Flying>()
+        compose.setContent {
+            val way = Way(other = { button }, goal = { goal })
+            Box(Modifier.size(200.dp).then(Flies(flying, RectangleShape, way, Source())))
+        }
+        compose.mainClock.autoAdvance = false
+        for ((speed, flies) in listOf(1f to true, 0f to false)) {
+            pace.scaleFactor = speed
+            goal = 1 - goal
+            repeat(5) {
+                compose.waitForIdle()
+                compose.mainClock.advanceTimeByFrame()
+            }
+            assertEquals(flies, flying.value!!.moment != null)
         }
     }
 }
