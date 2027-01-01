@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -54,6 +55,8 @@ fun Renderer(
     val around = outer.dropLast(1)
     val screens = around + shown
     val over = stage.over(scrolls = { true })
+    // Or Android would draw the page anew for the glass and for the window: docs/opening.md.
+    over.appearance.behind.compositingStrategy = CompositingStrategy.Offscreen
     val above = stage.over()
     val sheet =
         (shown.opens as? Sheet)?.let {

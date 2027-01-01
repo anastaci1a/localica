@@ -1053,17 +1053,22 @@ class BarsTest : Shown() {
         assertEquals(emptySet<Color>(), bands.toSet() - Color.White)
     }
 
-    /** Compose moves a layer without drawing anew what it holds. */
+    /** Compose moves a layer, and draws all around it, without drawing anew what it holds. */
     @Test
     @Category(Pixels::class)
     fun whatIsRecordedGoesAsFarAsWhatHoldsIt() {
         var way by mutableStateOf(0f)
         compose.setContent {
-            Box(
-                Modifier.fillMaxSize().background(Color.White).graphicsLayer { translationX = way }
-            ) {
-                val square = Modifier.recorded(rememberGraphicsLayer()).size(20.dp)
-                Box(square.background(Color.Red))
+            val kept = rememberGraphicsLayer()
+            val around = Modifier.drawWithContent {
+                kept.record {}
+                drawContent()
+                // If it is recorded again, this shows it on the left.
+                kept.translationX = -2 * way
+                drawLayer(kept)
+            }
+            Box(Modifier.fillMaxSize().graphicsLayer { translationX = way }.then(around)) {
+                Box(Modifier.recorded(kept).size(20.dp).background(Color.Red))
             }
         }
         for (goal in listOf(0, 30)) {

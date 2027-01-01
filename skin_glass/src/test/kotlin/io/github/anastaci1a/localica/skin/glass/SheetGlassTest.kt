@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -26,6 +27,7 @@ import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.Way
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +43,7 @@ class SheetGlassTest {
     private var grown by mutableStateOf(0f)
     private var look by mutableStateOf(Tone.Light as Tone to GroupKind.List)
     private var reduced by mutableStateOf(false)
+    private var page by mutableStateOf(Color.Gray)
 
     /** The colors of a sheet, of a button and of a block on it, after so many [frames]. */
     private fun seen(frames: Int): String {
@@ -57,6 +60,7 @@ class SheetGlassTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             val below = rememberGraphicsLayer()
+            below.compositingStrategy = CompositingStrategy.Offscreen
             val (tone, holds) = look
             val sheet = GlassSkin.recipe(Kind.Sheet, Context(holds, Kind.Page))
             val button = GlassSkin.recipe(Kind.Action, Context(GroupKind.Toolbar, Kind.Float))
@@ -64,8 +68,7 @@ class SheetGlassTest {
             val appearance = Appearance(tone, reduced, below)
             val way = Way({ null }, { 1f }, grown = { grown })
             val shape = RoundedCornerShape(38.dp)
-            val sized =
-                Modifier.drawBehind { below.record { drawRect(Color.Gray) } }.size((3 * PLACE).dp)
+            val sized = Modifier.drawBehind { below.record { drawRect(page) } }.size((3 * PLACE).dp)
             key(look) {
                 Box(
                     with(sheet.material!!) {
@@ -118,6 +121,16 @@ class SheetGlassTest {
             grown = 0.49f
             assertEquals(glass, seen(60))
         }
+    }
+
+    @Test
+    fun `the glass of a sheet shows its page of the same frame`() {
+        shows()
+        val gray = seen(60)
+        page = Color.Black
+        val black = seen(1)
+        assertNotEquals(gray, black)
+        assertEquals(black, seen(60))
     }
 
     @Test

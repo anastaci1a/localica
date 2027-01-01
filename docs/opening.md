@@ -47,9 +47,13 @@ A surface can show [what lies behind it](ui_skin.md#purpose), so the renderer re
 | A sheet, a dialog and a menu | The page with its bars, what floats over it, a notice, and the veil of the thing. For the last two also an open sheet with its veil, and for the first two the menus that still close |
 | A notice                     | The page with its bars, and what floats over it                                                                                                                                       |
 
-A layer keeps commands and no pixels, so the same page can be in several of them. Glass is drawn once more for each other glass that shows it. A submenu also shows its menu. The menus of two owners that travel at once do not show each other.
+A layer keeps commands and no pixels, but for the page under a sheet. So the same page can be in several of them. Glass is drawn once more for each other glass that shows it. A submenu also shows its menu. The menus of two owners that travel at once do not show each other.
 
-What moves such a page moves its layer and draws nothing anew. So the drawing of a page never holds its place.
+What moves such a page moves its layer and draws nothing anew. So the drawing of a page never holds its place. Nor is it recorded anew while a sheet beside it grows.
+
+The page under a sheet keeps its pixels, because each frame shows it in the window and in the glass of the sheet, each in a cut of its own. Android keeps what a program drew, such as the glass of a bar, for one cut only. So both would run every program of the page anew.
+
+The pixels take 4 bytes each, 10 MB in a window of 1080 × 2340, and only while the sheet shows the page. When the page changes, it is drawn into them first, which is one large pass more.
 
 ## Title, content and final actions
 

@@ -67,7 +67,7 @@ What cuts beside them is round, because Android cuts to a rounded rectangle in t
 
 So the gray of a pressed row reaches up to 0.4 beyond the glass of the small player. Before Android 13 solid surfaces are round as a whole, which is up to 0.5 at the tab bar.
 
-A sheet has other corners at the bottom than at the top. The program is told both, and what lies on the sheet is cut twice, each time to a shape with four equal corners. So Android needs no mask there either.
+A sheet has other corners at the bottom than at the top. The program is told both, and what lies on the sheet is cut twice, each time to a shape with four equal corners. But Android joins the two into one shape, for which it needs a mask, anew whenever the sheet is drawn.
 
 The third step is clipped to the glass, or Android runs the program over the whole window. The copy ends at the window, so a surface that is partly outside costs only the part in view.
 

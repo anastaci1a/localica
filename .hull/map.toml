@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 61917
+budget = 62043
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -84,7 +84,7 @@ names = ["GlassSkin", "glassSkin"]
 deps = ["skin_android", "ui_skin", "ui_spec"]
 public = ["name:GlassSkin", "name:glassSkin"]
 uses = ["name:Appearance", "name:Bars", "name:Buttons", "name:Choice", "name:Colors", "name:Context", "name:Fade", "name:GroupKind", "name:Id", "name:Kind", "name:Low", "name:Material", "name:Motion", "name:Offer", "name:Place", "name:PlainSkin", "name:Recipe", "name:Role", "name:Shade", "name:Skin", "name:Slides", "name:Source", "name:Switch", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:Window", "name:defaultRecipe", "name:faded", "name:mark"]
-budget = 36053
+budget = 36109
 page = "docs/skin_glass.md"
 stamp = "54a75278bc7bbf7d6893e01e024d5e7770a3be8a556824f8ef814cb12635d03f"
 
@@ -99,7 +99,7 @@ names = ["Pictures", "Renderer"]
 deps = ["skin_android", "skin_glass", "ui_skin", "ui_spec"]
 public = ["name:Pictures", "name:Renderer"]
 uses = ["name:Action", "name:Appearance", "name:Bars", "name:Buttons", "name:Changed", "name:Choice", "name:Chosen", "name:Context", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Fade", "name:Flow", "name:Following", "name:Further", "name:GlassSkin", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Image", "name:Kind", "name:Layout", "name:Lettering", "name:Live", "name:Low", "name:Material", "name:Motion", "name:Notice", "name:Pick", "name:Picture", "name:Place", "name:PlainSkin", "name:Presentation", "name:Recipe", "name:Screen", "name:Shade", "name:Sheet", "name:Skin", "name:Slider", "name:Slides", "name:Sort", "name:Source", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Tone", "name:Toolbar", "name:Way", "name:Window", "name:defaultRecipe", "name:faded"]
-budget = 44614
+budget = 44645
 testexcess = 299
 page = "docs/ui_renderer.md"
-stamp = "a5826a15ff5afd191e83b024eb988ea6542a2935b9e0dbb4b85be699b4f7cc23"
+stamp = "75eaee74e24b40665fc21393f53a4975c5c20858c012699ec2f81f5cc8e0a193"

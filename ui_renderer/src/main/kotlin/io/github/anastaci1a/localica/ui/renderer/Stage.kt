@@ -268,11 +268,13 @@ internal fun Stage.at(tone: Tone = appearance.tone, room: Dp = this.room): Stage
 
 /**
  * Keeps in [layer] all that this draws, and its place in the window. A layer that moves is not
- * drawn anew, so what is drawn here does not know the place.
+ * drawn anew, so what is drawn here does not know the place. Nor is it recorded anew with what lies
+ * beside it.
  */
 internal fun Modifier.recorded(layer: GraphicsLayer): Modifier = onGloballyPositioned {
     layer.topLeft = it.positionInRoot().round()
 }
+    .graphicsLayer()
     .drawWithContent {
         layer.record { this@drawWithContent.drawContent() }
         drawContent()
