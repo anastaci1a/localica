@@ -184,12 +184,15 @@ private object Beside {
     val blur = program(GAUSS + BESIDE, end = "").twice().asComposeRenderEffect()
 }
 
-/** Blurs each part for itself. Beyond it there is nothing, so its last pixel goes on. */
+/**
+ * Blurs each part for itself. Beyond it there is nothing, so its last pixel goes on. Some phones go
+ * on in 16 bits with what a picture gives, unless it becomes a whole number. So what is told does.
+ */
 private const val BESIDE =
     """
     float told(float2 pixel, float row) {
-        float2 color = floor(255 * float2(picture.eval(float2(pixel.x, row + 0.5)).rg) + 0.5);
-        return $LEVELS * color.x + color.y;
+        int2 color = int2(255 * float2(picture.eval(float2(pixel.x, row + 0.5)).rg) + 0.5);
+        return float($LEVELS * color.x + color.y);
     }
 
     half4 main(float2 pixel) {
