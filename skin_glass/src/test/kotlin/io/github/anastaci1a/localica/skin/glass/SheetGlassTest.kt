@@ -40,6 +40,7 @@ class SheetGlassTest {
 
     private var grown by mutableStateOf(0f)
     private var look by mutableStateOf(Tone.Light as Tone to GroupKind.List)
+    private var reduced by mutableStateOf(false)
 
     /** The colors of a sheet, of a button and of a block on it, after so many [frames]. */
     private fun seen(frames: Int): String {
@@ -60,7 +61,7 @@ class SheetGlassTest {
             val sheet = GlassSkin.recipe(Kind.Sheet, Context(holds, Kind.Page))
             val button = GlassSkin.recipe(Kind.Action, Context(GroupKind.Toolbar, Kind.Float))
             val block = GlassSkin.recipe(Kind.Group, Context(GroupKind.Section, Kind.Sheet))
-            val appearance = Appearance(tone, solid = false, below)
+            val appearance = Appearance(tone, reduced, below)
             val way = Way({ null }, { 1f }, grown = { grown })
             val shape = RoundedCornerShape(38.dp)
             val sized =
@@ -116,6 +117,26 @@ class SheetGlassTest {
             assertEquals(solid, seen(60))
             grown = 0.49f
             assertEquals(glass, seen(60))
+        }
+    }
+
+    @Test
+    fun `with the switch a sheet is as solid when it is low as when it is grown`() {
+        reduced = true
+        shows()
+        val colors =
+            listOf(
+                (Tone.Light to GroupKind.List) to "242 242 242",
+                (Tone.Light to GroupKind.Section) to "242 242 247",
+                (Tone.Dark to GroupKind.List) to "20 20 20",
+                (Tone.Dark to GroupKind.Section) to "28 28 30",
+            )
+        for ((sheet, color) in colors) {
+            look = sheet
+            for (far in listOf(0.49f, 0.51f)) {
+                grown = far
+                assertEquals("$sheet $far", color, seen(60).substringBefore(" / "))
+            }
         }
     }
 }

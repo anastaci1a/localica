@@ -48,6 +48,10 @@ interface Skin {
     val dialog: Place.Fixed
     val notice: Place.Fixed
 
+    /** Whether it asks for solid surfaces, as a phone can. */
+    val solid: Boolean
+        get() = false
+
     /** How [kind] looks in [context]. A skin replaces this only where the default is not enough. */
     fun recipe(kind: Kind, context: Context): Recipe = defaultRecipe(this, kind, context)
 
@@ -493,9 +497,9 @@ interface Motion {
 class Fade(val lasts: Duration, val alpha: (at: Float) -> Float, val scale: (at: Float) -> Float)
 
 /**
- * What a surface is drawn for: its [tone], whether the phone asks for [solid] surfaces, and what
- * lies [behind] this one, recorded where `topLeft` has it in the window. The renderer fills it in;
- * a screen never sees it.
+ * What a surface is drawn for: its [tone], whether the phone or the skin asks for [solid] surfaces,
+ * and what lies [behind] this one, recorded where `topLeft` has it in the window. The renderer
+ * fills it in; a screen never sees it.
  */
 data class Appearance(val tone: Tone, val solid: Boolean, val behind: GraphicsLayer)
 

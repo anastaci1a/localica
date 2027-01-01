@@ -35,7 +35,9 @@ import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.node.TraversableNode
+import androidx.compose.ui.node.TraversableNode.Companion.TraverseDescendantsAction.ContinueTraversal
 import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.node.traverseDescendants
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
@@ -56,7 +58,7 @@ import kotlinx.coroutines.launch
 
 // The source of every value here is in docs/skin_glass.md, and of an alert in docs/glass_alert.md.
 
-/** Whether a surface is glass: the phone can draw it and does not ask for a solid one. */
+/** Whether a surface is glass: the phone can draw it and no solid one is asked for. */
 @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
 internal val Appearance.glassy
     get() = !solid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -283,12 +285,31 @@ internal data class Finger(
     }
 }
 
+/** What lies on a [Surface] and has a mark there. It can [join] the one that is there now. */
+internal interface Lies : TraversableNode {
+    override val traverseKey
+        get() = Lies
+
+    fun join()
+
+    companion object
+}
+
 /** What draws the [marks] of what lies on it above all of that. */
 internal open class Surface : DelegatingNode(), TraversableNode {
     override val traverseKey = Surface
 
     /** Each is given what draws the surface below it. */
     val marks = mutableStateSetOf<DrawScope.(DrawScope.() -> Unit) -> Unit>()
+
+    // Glass that turns solid, or back, is a new surface below the same lenses. They would find the
+    // old one until all changes are done.
+    override fun onAttach() = sideEffect {
+        traverseDescendants(Lies) {
+            (it as Lies).join()
+            ContinueTraversal
+        }
+    }
 
     companion object
 }
@@ -316,6 +337,7 @@ internal class Press(
     private var button: Rect? = null
 
     override fun onAttach() {
+        super.onAttach()
         coroutineScope.launch {
             snapshotFlow { takes() }
                 .collect {

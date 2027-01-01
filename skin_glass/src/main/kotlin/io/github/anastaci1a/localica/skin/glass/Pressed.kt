@@ -120,13 +120,14 @@ internal object Paper : Flat(row) {
         }
 }
 
-private data object Marks : ModifierNodeElement<MarksNode>() {
+/** Draws the lenses that lie on a surface which is no glass. */
+internal data object Marks : ModifierNodeElement<MarksNode>() {
     override fun create() = MarksNode()
 
     override fun update(node: MarksNode) = Unit
 }
 
-private class MarksNode : Surface(), DrawModifierNode {
+internal class MarksNode : Surface(), DrawModifierNode {
     override fun ContentDrawScope.draw() {
         drawContent()
         for (mark in marks) mark { this@draw.drawContent() }

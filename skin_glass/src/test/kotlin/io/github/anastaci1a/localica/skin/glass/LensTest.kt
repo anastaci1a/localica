@@ -1,9 +1,31 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import androidx.activity.ComponentActivity
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.Context
+import io.github.anastaci1a.localica.ui.skin.GroupKind
+import io.github.anastaci1a.localica.ui.skin.Kind
+import io.github.anastaci1a.localica.ui.skin.Tone
+import java.nio.ByteBuffer
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
@@ -11,9 +33,52 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class LensTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun `a thumb that is held stays the same lens when the solid surface below it turns glass`() {
+        val source = MutableInteractionSource()
+        var solid by mutableStateOf(true)
+        val touches = mutableSetOf<Indication>()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val look = Appearance(Tone.Light, solid, rememberGraphicsLayer())
+            val thumb = GlassSkin.recipe(Kind.SwitchThumb, Context(GroupKind.List, Kind.Float))
+            val (below, pill) = GlassSkin.materials.floating to thumb.material!!
+            val touch = pill.touch(look).also(touches::add)
+            Box(with(below) { Modifier.size(200.dp).rest(CircleShape, null, look) }) {
+                val lies = Modifier.offset(80.dp, 80.dp).indication(source, touch)
+                Box(with(pill) { lies.size(37.dp, 24.dp).rest(CircleShape, thumb.fill, look) })
+            }
+        }
+        fun drawn(): ByteArray {
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(3000)
+            val shown = compose.runOnIdle { compose.activity.picture() }
+            return ByteBuffer.allocate(shown.byteCount).also(shown::copyPixelsToBuffer).array()
+        }
+        val rest = drawn()
+        val drag = DragInteraction.Start()
+        source.tryEmit(drag)
+        val held = drawn()
+        solid = false
+        drawn()
+        solid = true
+        assertArrayEquals(held, drawn())
+        source.tryEmit(DragInteraction.Stop(drag))
+        assertArrayEquals(rest, drawn())
+        assertFalse(rest.contentEquals(held))
+        assertEquals(1, touches.size)
+    }
+
     @Test
     fun `a finger keeps the time of the clock, and only animations off stops both`() {
         for (phone in listOf(0.5f, 1f, 3f)) {

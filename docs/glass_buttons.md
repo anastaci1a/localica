@@ -185,7 +185,7 @@ Android takes the surface of the measure away in the background, so each measure
 - While the small title has no room, a scrolled page shows no title.
 - The band also springs when the page changes without a scroll. In iOS it is then there at once (2.18.18).
 - The band at the top comes with the first pixel, not once the page has moved by 10 (2.18.13).
-- Where the phone asks for solid surfaces, the band stays soft. In iOS it is then an even surface (2.18.10).
+- With solid surfaces the band stays soft. In iOS it is then an even surface (2.18.10).
 - The page keeps 20 above a width of 402 also with a safe area at both sides. In iOS it then keeps 16.
 - A button that stays changes its size or place at once. What iOS does is open (G49), but with Prefer Cross-Fade it goes out and comes back (2.13.14b).
 - That the glass takes the size as well as its words is inferred (G78).

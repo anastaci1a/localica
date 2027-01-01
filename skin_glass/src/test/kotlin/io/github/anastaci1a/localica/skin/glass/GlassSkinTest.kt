@@ -17,6 +17,7 @@ import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Window
 import io.github.anastaci1a.localica.ui.spec.Choice
+import io.github.anastaci1a.localica.ui.spec.Switch
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -26,13 +27,25 @@ class GlassSkinTest {
     fun `the look that was kept gives the glass its face, and any other value is Clear`() {
         fun look(vararg kept: Pair<String, Float>) =
             glassSkin(mapOf(*kept)).run {
-                (options.single() as Choice).chosen to (skin.materials.floating as Glass).face
+                (options.first() as Choice).chosen to (skin.materials.floating as Glass).face
             }
         assertEquals(1 to ::tintedFace, look("glass.look" to 1f))
         for (kept in listOf("glass.look" to 0f, "glass.look" to 7f, "gone" to 1f)) {
             assertEquals("$kept", 0 to ::clearFace, look(kept))
         }
         assertEquals(0 to ::clearFace, look())
+    }
+
+    @Test
+    fun `the switch that was kept makes the skin solid, and its look is no choice then`() {
+        for ((kept, solid) in listOf(null to false, 0f to false, 7f to false, 1f to true)) {
+            val offer = glassSkin(kept?.let { mapOf("glass.solid" to it) }.orEmpty())
+            val (look, reduce) = offer.options
+            assertEquals("$kept", solid, offer.skin.solid)
+            assertEquals("$kept", solid, (reduce as Switch).selected)
+            assertEquals("$kept", solid, !(look as Choice).enabled)
+            assertEquals("glass.solid", reduce.id.value)
+        }
     }
 
     @Test

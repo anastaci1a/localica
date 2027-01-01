@@ -75,6 +75,7 @@ import io.github.anastaci1a.localica.ui.skin.fits
 import io.github.anastaci1a.localica.ui.spec.Choice
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Role
+import io.github.anastaci1a.localica.ui.spec.Switch
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -382,7 +383,9 @@ private class Pill(private val thumb: Thumb, private val tint: Shade) : Material
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         with(PlainSkin.materials.content) { then(Tint(tint)).rest(shape, fill, appearance) }
 
-    override fun touch(appearance: Appearance): Indication = Lens(thumb, appearance)
+    // Also on a solid surface, and the same one when a surface turns solid under a finger.
+    override fun touch(appearance: Appearance): Indication =
+        Lens(thumb, appearance.copy(solid = false))
 }
 
 private val pill = Pill(ofSlider, iosColors.accent)
@@ -473,7 +476,7 @@ private fun Glasses.section(recipe: Recipe, kind: Kind, context: Context): Recip
 }
 
 /** The plain skin in Inter and in the colors of iOS, with glass for what floats or opens. */
-private class Glassy(tinted: Boolean) : Skin by Plain {
+private class Glassy(tinted: Boolean, override val solid: Boolean) : Skin by Plain {
     private val glasses = Glasses(if (tinted) ::tintedFace else ::clearFace)
 
     override val materials =
@@ -722,12 +725,14 @@ private class Glassy(tinted: Boolean) : Skin by Plain {
 }
 
 /** The glass skin as it is without any choice. See docs/skin_glass.md. */
-val GlassSkin: Skin = Glassy(tinted = false)
+val GlassSkin: Skin = Glassy(tinted = false, solid = false)
 
 /** The glass skin with the choices in [kept], and what it offers. See docs/skin_glass.md. */
 fun glassSkin(kept: Map<String, Float>): Offer {
     val tinted = kept["glass.look"] == 1f
+    val solid = kept["glass.solid"] == 1f
     val looks = listOf("Clear", "Tinted")
-    val look = Choice(Id("glass.look"), "Look", looks, if (tinted) 1 else 0)
-    return Offer(Glassy(tinted), listOf(look))
+    val look = Choice(Id("glass.look"), "Look", looks, if (tinted) 1 else 0, enabled = !solid)
+    val reduce = Switch(Id("glass.solid"), "Reduce transparency", solid)
+    return Offer(Glassy(tinted, solid), listOf(look, reduce))
 }

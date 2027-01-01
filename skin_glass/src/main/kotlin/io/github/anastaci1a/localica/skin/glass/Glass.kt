@@ -63,17 +63,17 @@ import kotlin.math.pow
 private val plain = PlainSkin.materials.floating
 internal val solid =
     Shade(
-        Color(red = 0.98f, green = 0.98f, blue = 0.98f),
-        Color(red = 0.08f, green = 0.08f, blue = 0.08f),
+        Color(red = 0.9506f, green = 0.9506f, blue = 0.9506f),
+        Color(red = 0.0776f, green = 0.0776f, blue = 0.0776f),
     )
 
 /**
  * Glass of any size and any shape with equal corners at an end. Its [face] is that of a look, by
- * how dark its tone is, until it lies on other glass. It is solid where the phone asks for that or
- * is too old. Under a finger it does what [answer] says for its size in dp, or nothing, and what
- * lies on it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu comes
- * [from] the box of its button, is [less] of its size smaller under its submenu, and [takes] a
- * finger or, while it closes, none. A fill is its tint, and [ground] its color where it is solid.
+ * how dark its tone is, until it lies on other glass. It is solid where that is asked for or the
+ * phone is too old. Under a finger it does what [answer] says for its size in dp, or nothing, and
+ * what lies on it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu
+ * comes [from] the box of its button, is [less] of its size smaller under its submenu, and [takes]
+ * a finger or, while it closes, none. A fill is its tint, and [ground] its color where it is solid.
  * Its edge has the soft corners of iOS, while its shape cuts what lies on it round: Android cuts to
  * a path only with a mask, anew in every frame. A menu may be [flying], and a button [forming]. A
  * sheet [turns] solid.
@@ -111,7 +111,7 @@ internal open class Glass(
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         if (!appearance.glassy)
             with(plain) {
-                val whole = rest(shape, ground, appearance)
+                val whole = then(Marks).rest(shape, ground, appearance)
                 if (fill == null) whole else whole.rest(shape, fill, appearance)
             }
         else {

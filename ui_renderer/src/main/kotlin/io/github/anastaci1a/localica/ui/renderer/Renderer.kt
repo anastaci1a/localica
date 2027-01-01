@@ -132,7 +132,7 @@ private fun stage(
     onEvent: (Event) -> Unit,
     opens: (Element, Id, Int) -> Unit,
 ): Stage {
-    val appearance = appearance()
+    val appearance = appearance(skin)
     val live = remember { mutableStateMapOf<Id, Float>() }
     val spots = remember { mutableMapOf<Any, Pair<Id, LayoutCoordinates>>() }
     val fades = remember { mutableStateMapOf<Id, State<Float>>() }
@@ -159,14 +159,14 @@ private fun stage(
     }
 }
 
-/** What the phone is set to, with room to record the page. */
+/** What the phone and the [skin] are set to, with room to record the page. */
 @Composable
-private fun appearance(): Appearance {
+private fun appearance(skin: Skin): Appearance {
     val phone = LocalContext.current.contentResolver
     return Appearance(
         if (isSystemInDarkTheme()) Tone.Dark else Tone.Light,
         // What the phone's switch against blur sets.
-        solid = Settings.Global.getInt(phone, "disable_window_blurs", 0) == 1,
+        solid = skin.solid || Settings.Global.getInt(phone, "disable_window_blurs", 0) == 1,
         rememberGraphicsLayer(),
     )
 }

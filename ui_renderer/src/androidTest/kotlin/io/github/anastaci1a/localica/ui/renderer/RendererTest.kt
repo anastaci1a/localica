@@ -318,12 +318,12 @@ private class Tagged(val own: Material, val tag: String) : Material by own {
 }
 
 /**
- * The skin [own], but what it shows of these [kinds] is tagged, and not [drawn], or [solid], or
- * grows [alone]. What it is shown with is [told].
+ * The skin [own], but what it shows of these [kinds] is tagged, and not [drawn], or grows [alone].
+ * It may ask for [solid] surfaces. What it is shown with is [told].
  */
 private class Watched(
     val drawn: Boolean = true,
-    val solid: Boolean = false,
+    override val solid: Boolean = false,
     val alone: Boolean = false,
     val own: Skin = GlassSkin,
     val kinds: List<Kind> = listOf(Kind.Menu),
@@ -338,11 +338,12 @@ private class Watched(
             way: Way,
         ): Modifier {
             val shown = if (drawn) this else drawWithContent {}
-            val look = appearance.copy(solid = solid)
             if (alone) way.source?.taken = true
             told(way)
             val goes = if (alone) Way(way.other, way.goal, onRest = way.onRest) else way
-            return with(own) { shown.testTag("watched").appear(shape, fill, look, motion, goes) }
+            return with(own) {
+                shown.testTag("watched").appear(shape, fill, appearance, motion, goes)
+            }
         }
     }
 

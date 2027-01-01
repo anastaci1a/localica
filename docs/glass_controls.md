@@ -10,7 +10,7 @@ Under a finger the pill grows and turns into a lens of clear glass. The lens ben
 
 A tap on a switch does the same: the thumb crosses as glass and lands as a pill. A switch that anything but a finger changes only slides.
 
-All of this is the same on every surface, also on the glass of a sheet or a dialog. On a phone that draws no glass, or asks for solid surfaces, the pill stays a pill.
+All of this is the same on every surface, also on the glass of a sheet or a dialog. It also is on a [solid surface](skin_glass.md#reduce-transparency), but on a phone that draws no glass the pill stays a pill.
 
 ## The values
 
@@ -85,7 +85,7 @@ The words lie in the same layer, below that picture, because they bend in their 
 
 The gray is one path with the [soft ends](skin_glass.md#how-glass-is-drawn) of the bar. It is blended, so it may lie nowhere twice. As a rounded rectangle it could: Skia draws the upper and the lower corners apart, and at half the height rounding lets them overlap in one row.
 
-On a phone that draws no glass the flat mark slides, and each word keeps its color until a tab is chosen.
+On a bar that is solid the flat mark slides, and each word keeps its color until a tab is chosen. With Reduce Transparency iOS keeps the lens, whose words then do not bend (2.3.27).
 
 ### Clear glass
 

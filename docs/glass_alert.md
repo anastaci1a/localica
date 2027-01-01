@@ -56,7 +56,7 @@ The whole sheet is laid out as wide as the window and drawn smaller by s, with a
 
 ### From glass to solid
 
-A sheet that has [grown](opening.md#a-sheet) is no glass any more. It turns once L passes 0.5, under a finger, and from the lift on if it goes there by itself. One that closes turns back from the start of its way (2.17.9, 2.17.11).
+A sheet that has [grown](opening.md#a-sheet) is no glass any more. It turns once L passes 0.5, under a finger, and from the lift on if it goes there by itself. One that closes turns back from the start of its way (2.17.9, 2.17.11). With [Reduce transparency](skin_glass.md#reduce-transparency) it is solid at every height.
 
 | What                        | Value                                                                   | Source          |
 | --------------------------- | ----------------------------------------------------------------------- | --------------- |

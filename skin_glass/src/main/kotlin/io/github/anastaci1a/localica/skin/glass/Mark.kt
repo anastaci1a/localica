@@ -65,7 +65,6 @@ internal data class Mark(
         node.goal = goal
         node.held = held
         node.appearance = appearance
-        node.join()
     }
 }
 
@@ -145,7 +144,9 @@ internal class Marked(
         super.onAttach()
         coroutineScope.launch {
             // Only a finger lifts it, and it stays so until it is near its tab.
-            snapshotFlow { (held() || moves.lift.targetValue == 1f && isFar()) && surface != null }
+            snapshotFlow {
+                    (held() || moves.lift.targetValue == 1f && isFar()) && appearance.glassy
+                }
                 .collectLatest(moves::hold)
         }
         coroutineScope.launch {

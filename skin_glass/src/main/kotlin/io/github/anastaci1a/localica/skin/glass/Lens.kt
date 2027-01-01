@@ -151,7 +151,7 @@ private const val RATE = 120
 private val even = Offset(1f, 1f)
 
 /** What has a lens while it is lifted. The [surface] on which it lies draws that. */
-internal abstract class Lifts : DelegatingNode(), GlobalPositionAwareModifierNode {
+internal abstract class Lifts : DelegatingNode(), GlobalPositionAwareModifierNode, Lies {
     abstract val appearance: Appearance
     protected abstract val moves: Held
     protected var surface: Surface? = null
@@ -196,7 +196,7 @@ internal abstract class Lifts : DelegatingNode(), GlobalPositionAwareModifierNod
         layers.clear()
     }
 
-    fun join() {
+    override fun join() {
         surface = findNearestAncestor(Surface) as Surface?
         surface?.marks += lens
     }
