@@ -376,10 +376,11 @@ data class Buttons(
  * How a menu lies: as wide as its widest item, but within [width]. It leaves its [ends] free above
  * and below its items, which are at least [height] high, and scrolls if it were higher than [most].
  * An icon is [gap] from the words, and so are the column of the arrows into a submenu, which is
- * [arrow] wide, and that of the check mark, which is [check] wide. In the row of a choice the
- * arrows are [value] from the value, in a column that is [arrows] wide. A menu is [behind] times
- * its size under its submenu, which starts a [step] above its item, but at least as far from the
- * end at which the menu opened.
+ * [arrow] wide, and that of the check mark, which is [check] wide. With letters that many times as
+ * large, the mark lies [past] the middle of its column. In the row of a choice the arrows are
+ * [value] from the value, in a column that is [arrows] wide. A menu is [behind] times its size
+ * under its submenu, which starts a [step] above its item, but at least as far from the end at
+ * which the menu opened.
  */
 data class Menu(
     val height: Dp,
@@ -389,6 +390,7 @@ data class Menu(
     val ends: Dp = 0.dp,
     val most: Dp = Dp.Infinity,
     val check: Dp = arrow,
+    val past: (Float) -> Dp = { 0.dp },
     val value: Dp = gap,
     val arrows: Dp = arrow,
     val step: Dp = 0.dp,

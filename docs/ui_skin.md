@@ -46,6 +46,8 @@ Else they lie on the page, as those that float do. One whose recipe has a `mater
 
 The items of a menu lie as `spacing.menu` says: how high they are at least, how far an icon is from the words, and how wide the arrows and the column of the check mark are. It also says how the arrows of a choice lie beside its value.
 
+The check mark can lie past the middle of its column, by a length that follows the size of the text.
+
 A row that leads to a further page ends with the mark of a submenu, in a column that is `spacing.further` wide. By default there is none, and the row keeps no room for it.
 
 Each mark in a row or a menu is `spacing.grown` times as large, and so is its column. The skin is given the density for that, so they can follow the size of the text. By default they do not.

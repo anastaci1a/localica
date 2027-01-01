@@ -208,7 +208,7 @@ private class Titled(submenu: Material) : Material by submenu {
 private val menuItem = Modifier.paddingFromBaseline(top = 27.sp, bottom = 15.sp)
 private val item = Modifier.padding(horizontal = 28.dp).then(menuItem)
 private val titleRoom = Modifier.padding(vertical = 10.dp).then(item)
-private val option = Modifier.padding(start = 24.33.dp, end = 28.dp).then(menuItem)
+private val option = Modifier.padding(start = 16.dp, end = 28.dp).then(menuItem)
 
 /** An item of a menu in this [style], which keeps [room] around its words and marks. */
 private fun hanging(recipe: Recipe, room: Modifier, style: TextStyle = Plain.text.body) =
@@ -228,6 +228,11 @@ private const val ARROWS =
         "-3.19,3.08a.68,.68 0 0 1 -.95,-.97z" +
         "M.47,6.13a.68,.68 0 0 1 -.94,0l-3.67,-3.54a.68,.68 0 0 1 .95,-.97l3.19,3.08 " +
         "3.19,-3.08a.68,.68 0 0 1 .95,.97z"
+private const val CHECK =
+    "M-5.06,.69a.86,.86 0 0 1 1.35,-1.06l2.55,3.31 4.82,-7.62a.86,.86 0 0 1 1.45,.92" +
+        "l-5.37,8.38a1,1 0 0 1 -1.63,.08z"
+
+private val check = mark(CHECK)
 
 /** The arrow of a row that leads on and of a submenu. */
 private val arrow = mark(ARROW, turned = LayoutDirection.Rtl)
@@ -503,7 +508,8 @@ private class Glassy(tinted: Boolean, override val solid: Boolean) : Skin by Pla
                     width = 250.dp..250.dp,
                     ends = 10.dp,
                     most = 520.dp,
-                    check = 6.67.dp,
+                    check = 15.dp,
+                    past = { 6.dp * it - 1.83.dp },
                     value = 4.dp,
                     arrows = 12.33.dp,
                     step = 12.dp,
@@ -647,10 +653,14 @@ private class Glassy(tinted: Boolean, override val solid: Boolean) : Skin by Pla
             else -> null
         }
 
-    /** The color of an arrow: that of the words in a menu, and a weaker one in a row. */
-    private fun leads(context: Context) =
-        if (context.on == Kind.Menu) recipe(Kind.Action, context).parts?.title?.color
-        else colors.disabled
+    /** An arrow has the color of the words in a menu, and a weaker one in a row. */
+    private fun marked(recipe: Recipe, kind: Kind, context: Context) =
+        when {
+            kind == Kind.ChoiceMark -> if (context.selected) recipe.copy(shape = check) else recipe
+            context.on == Kind.Menu ->
+                recipe.copy(fill = recipe(Kind.Action, context).parts?.title?.color)
+            else -> recipe.copy(fill = colors.disabled)
+        }
 
     override fun recipe(kind: Kind, context: Context): Recipe {
         val recipe = defaultRecipe(this, kind, context)
@@ -666,7 +676,8 @@ private class Glassy(tinted: Boolean, override val solid: Boolean) : Skin by Pla
             Kind.Float ->
                 if (context.container == GroupKind.List) recipe.copy(materials.opened) else recipe
             Kind.Menu -> recipe.copy(glasses.hanging(context.on))
-            Kind.SubmenuMark -> recipe.copy(fill = leads(context))
+            Kind.SubmenuMark,
+            Kind.ChoiceMark -> marked(recipe, kind, context)
             Kind.Picture -> picture(recipe, context)
             Kind.Dialog ->
                 recipe.copy(

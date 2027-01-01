@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -357,6 +358,9 @@ private class Watched(
  * Tags a tile, a thumb that is dragged, the track of a switch that is on, a bar, a mark, a notice.
  */
 internal object Marked : Skin by PlainSkin {
+    private val tagged =
+        setOf(Kind.Bar, Kind.SliderThumb, Kind.ScrollThumb, Kind.SubmenuMark, Kind.ChoiceMark)
+
     override val spacing =
         PlainSkin.spacing.run {
             copy(menu = menu.copy(ends = 10.dp), further = icon, grown = { 0.5f })
@@ -372,12 +376,7 @@ internal object Marked : Skin by PlainSkin {
     override fun recipe(kind: Kind, context: Context) =
         PlainSkin.recipe(kind, context).let {
             val marked =
-                context.tile ||
-                    kind == Kind.Bar ||
-                    kind == Kind.SliderThumb ||
-                    kind == Kind.ScrollThumb ||
-                    kind == Kind.SubmenuMark ||
-                    kind == Kind.SwitchTrack && context.selected
+                context.tile || kind in tagged || kind == Kind.SwitchTrack && context.selected
             when {
                 marked -> it.copy(material = Mark("$kind"))
                 kind == Kind.Notice ->
@@ -396,12 +395,13 @@ interface Pixels : Phone
 /** Compose builds no line ahead of the page in Robolectric. */
 interface LinesAhead : Phone
 
-/** The glass skin, with the thumbs of its scroll bar and of a switch tagged. */
+/** The glass skin, with the thumbs of its scroll bar and of a switch and its check mark tagged. */
 private object Glassy : Skin by GlassSkin {
     override fun recipe(kind: Kind, context: Context) =
         GlassSkin.recipe(kind, context).let {
             when (kind) {
-                Kind.ScrollThumb -> it.copy(material = Marked.recipe(kind, context).material)
+                Kind.ScrollThumb,
+                Kind.ChoiceMark -> it.copy(material = Marked.recipe(kind, context).material)
                 Kind.SwitchThumb -> it.copy(material = Tagged(it.material!!, "$kind"))
                 else -> it
             }
@@ -436,6 +436,9 @@ abstract class Shown {
     /** Also the day is set here, or what a test sees would depend on the phone. */
     protected var night by mutableStateOf(false)
 
+    /** How many times as large the phone's letters are. */
+    protected var large by mutableFloatStateOf(1f)
+
     private lateinit var input: InputModeManager
 
     /** Only with keys Compose gives a button the focus. */
@@ -453,6 +456,7 @@ abstract class Shown {
         CompositionLocalProvider(
             LocalConfiguration provides phone,
             LocalLayoutDirection provides direction,
+            LocalDensity provides Density(LocalDensity.current.density, large),
             // Android's stretch is only drawn, and never idle under a finger.
             LocalOverscrollFactory provides null,
         ) {
@@ -479,6 +483,12 @@ abstract class Shown {
 
     /** The thumb of the scroll bar, where the skin is [Marked] or [Glassy]. */
     protected val bar = compose.onNodeWithTag("${Kind.ScrollThumb}", true)
+
+    protected fun pullBar(y: Int) = bar.performTouchInput {
+        down(center)
+        advanceEventTime(200)
+        move(0, y)
+    }
 
     /** The middle of the thumb. Its length follows the lines in view and moves it a little. */
     protected fun barAt() = bar.getUnclippedBoundsInRoot().run { top + bottom }.value / 2
@@ -534,6 +544,15 @@ abstract class Shown {
     /** The rows of pixels between two heights. */
     protected fun rows(from: Dp, to: Dp) =
         with(compose.density) { from.roundToPx() until to.roundToPx() }
+
+    /** That two pictures have the same words between two heights. */
+    protected fun List<PixelMap>.assertSame(from: Dp, to: Dp) {
+        val (one, other) =
+            map { picture ->
+                rows(from, to).map { y -> List(picture.width / 4) { picture[it, y] } }
+            }
+        assertEquals(one, other)
+    }
 
     /** How much the second of two pictures leaves of the steps between the pixels in a row. */
     protected fun List<PixelMap>.left(from: Dp, to: Dp): Double {
@@ -909,13 +928,7 @@ class BarsTest : Shown() {
         val near = pictures.left(top - 24.dp, top)
         val far = listOf(pictures.left(top, top + 16.dp), pictures.left(low - 16.dp, low))
         assertTrue("$near $far", far.all { near < it && it < 1 })
-        val (before, after) =
-            pictures.map { picture ->
-                rows(top + 17.dp, low - 17.dp).map { y ->
-                    List(picture.width / 4) { picture[it, y] }
-                }
-            }
-        assertEquals(before, after)
+        pictures.assertSame(top + 17.dp, low - 17.dp)
         // Where the blur ends it has hardly a radius. A pixel there is that of the page, or of its
         // copy of half the size, which is scaled up evenly.
         val ends = rows(top + 6.dp, top + 18.dp) + rows(low - 18.dp, low - 6.dp)
@@ -1056,6 +1069,11 @@ class BarsTest : Shown() {
         }
     }
 
+    private fun holdSwitch() {
+        clock.autoAdvance = false
+        touch("Switch") { down(centerRight - Offset(40.dp.toPx(), 0f)) }
+    }
+
     /** The colors that the shadow of iOS gives the page 4 and 10 below a lens. */
     @Test
     @Category(Pixels::class)
@@ -1077,8 +1095,7 @@ class BarsTest : Shown() {
             listOf(0xEDEDED, 0xF7F7F7, 0xEBEFEC, 0xF7F8F7, 0x0D0D10, 0x060607, 0x0C110D, 0x050706)
         val found =
             shades.indices.chunked(4).flatMap {
-                clock.autoAdvance = false
-                touch("Switch") { down(centerRight - Offset(40.dp.toPx(), 0f)) }
+                holdSwitch()
                 val off = below()
                 touch("Switch") { moveBy(Offset(40.dp.toPx(), 0f)) }
                 val all = off + below()
@@ -1099,18 +1116,10 @@ class BarsTest : Shown() {
     @Test
     @Category(Pixels::class)
     fun aSwitchHasNoHardEdgeInItsLensOnTheWayAndLeavesNothingBehind() {
-        compose.setContent {
-            val light = Configuration(LocalConfiguration.current)
-            light.uiMode = Configuration.UI_MODE_NIGHT_NO
-            CompositionLocalProvider(LocalConfiguration provides light) {
-                val page = page(Switch(Id("Switch"), "Switch", true))
-                Renderer(page, GlassSkin, pictures, "Back") {}
-            }
-        }
+        show({ GlassSkin }) { page(Switch(Id("Switch"), "Switch", true)) }
         fun row() = compose.onNodeWithText("Switch").captureToImage()
         val rest = row().toPixelMap().buffer
-        clock.autoAdvance = false
-        touch("Switch") { down(centerRight - Offset(40.dp.toPx(), 0f)) }
+        holdSwitch()
         nextFrame()
         clock.advanceTimeBy(1000)
         touch("Switch") { cancel() }
@@ -2600,20 +2609,27 @@ class OpensTest : Shown() {
     private fun words(name: String) =
         compose.onAllNodesWithText(name, useUnmergedTree = true).onLast().getUnclippedBoundsInRoot()
 
+    /** Opens the submenu, whose title the first frame measures. */
+    private fun expand() {
+        clock.autoAdvance = false
+        compose.onNodeWithText("More").performSemanticsAction(SemanticsActions.Expand)
+        nextFrame()
+    }
+
+    private fun mark(kind: Kind) =
+        compose.onAllNodesWithTag("$kind", true).onLast().getUnclippedBoundsInRoot()
+
+    private fun DpRect.at(start: Boolean) =
+        if (start == (direction == LayoutDirection.Ltr)) left else right
+
     @Test
     fun aMenuStandsInColumnsAndTheTitleOfASubmenuLiesWhereItsItemWas() {
         show({ Marked }) { page(owner("Row")) }
         val icon = PlainSkin.spacing.icon * 0.5f
         for (side in LayoutDirection.entries) {
             direction = side
-            fun DpRect.at(start: Boolean) =
-                if (start == (side == LayoutDirection.Ltr)) left else right
             fun assertColumns(marked: String, other: String) {
-                val mark =
-                    compose
-                        .onAllNodesWithTag("${Kind.SubmenuMark}", true)
-                        .onLast()
-                        .getUnclippedBoundsInRoot()
+                val mark = mark(Kind.SubmenuMark)
                 assertNear(icon, mark.width)
                 val gap = (bounds(marked).at(start = false) - mark.at(start = false)).value
                 // The room in a corner of 24 dp.
@@ -2623,10 +2639,7 @@ class OpensTest : Shown() {
             touch("Row") { click() }
             val item = bounds("More")
             assertColumns("More", "Copy")
-            clock.autoAdvance = false
-            compose.onNodeWithText("More").performSemanticsAction(SemanticsActions.Expand)
-            // The first frame measures the title.
-            nextFrame()
+            expand()
             repeat(60) {
                 nextFrame()
                 assertNear(item.top, bounds("More").top)
@@ -2695,10 +2708,8 @@ class OpensTest : Shown() {
             assertLies("More", before, 52f)
             assertHigh(104f)
             val item = words("More").top
-            clock.autoAdvance = false
-            compose.onNodeWithText("More").performSemanticsAction(SemanticsActions.Expand)
-            // The first frame measures the title.
-            repeat(2) { nextFrame() }
+            expand()
+            nextFrame()
             assertNear(item, words("More").top)
             clock.autoAdvance = true
             assertLies("More", before, 0f, high = 62f)
@@ -2714,6 +2725,26 @@ class OpensTest : Shown() {
         touch("Choice") { click() }
         assertLies("Option 14", 43f, 197f)
         assertHigh(520f)
+    }
+
+    /** Compose moves a mark past its column to the other side from right to left. */
+    @Test
+    fun aCheckMarkAndTheWordsBesideItLieAsInIosWithLargeLettersToo() {
+        show({ Glassy }) { page(choice) }
+        // Android makes 23.5 of 17 there.
+        for ((size, grown) in listOf(1f to 1f, 1.5f to 23.5f / 17)) {
+            large = size
+            for (side in LayoutDirection.entries) {
+                direction = side
+                touch("Choice") { click() }
+                val edge = bounds("Option 15").at(start = true)
+                val words = words("Option 15").at(start = true)
+                val middle = mark(Kind.ChoiceMark).run { left + right } / 2
+                assertEquals(28 + 15 * grown, abs((words - edge).value), 0.5f)
+                assertEquals(14 + 13.5f * grown, abs((middle - edge).value), 0.5f)
+                pressBack()
+            }
+        }
     }
 
     /** Compose does not cut what a row draws below itself. */
@@ -2806,14 +2837,19 @@ class OpensTest : Shown() {
             it.boundsInRoot.top / it.layoutInfo.density.density
         }
 
+    /** Opens a menu while another finger holds the page at the row that is given back. */
+    private fun openHeld() =
+        bounds("Row 6").top.also {
+            finger { down(1, Offset(centerX, it.toPx())) }
+            touch("Row 2") { click() }
+        }
+
     @Test
     fun aMenuStaysWhereItOpenedWhenAnotherFingerScrollsThePage() {
         showOpen()
         // Another row takes over the layout of its owner.
         for (place in listOf(30, 0)) scrollTo(place)
-        val low = bounds("Row 6").top
-        finger { down(1, Offset(centerX, low.toPx())) }
-        touch("Row 2") { click() }
+        val low = openHeld()
         val rest = tops()
         finger { repeat(9) { move(0, -5, finger = 1) } }
         // Another skin lays it out anew.
@@ -2836,9 +2872,7 @@ class OpensTest : Shown() {
     fun aMenuOverItsRowKeepsItsSizeWhenTheRowLeavesTheView() {
         showOpen()
         skin = Found(Place.Over)
-        val low = bounds("Row 6").top
-        finger { down(1, Offset(centerX, low.toPx())) }
-        touch("Row 2") { click() }
+        openHeld()
         val wide = thing().right
         finger { repeat(60) { move(0, -8, finger = 1) } }
         // Another skin lays it out anew.
@@ -3484,11 +3518,7 @@ class SheetTest : Shown() {
             fun end() = bar.getUnclippedBoundsInRoot().top
             val thumb = end()
             assertTrue(thumb >= bounds("Sheet").bottom)
-            bar.performTouchInput {
-                down(center)
-                advanceEventTime(200)
-                move(0, 90)
-            }
+            pullBar(90)
             nextFrame()
             assertEquals(90f, (end() - thumb).value, 2f)
             assertEquals(rest, top)
@@ -3760,8 +3790,7 @@ class SheetTest : Shown() {
     private fun PixelMap.pale(top: Dp, bottom: Dp, x: Float): Float {
         val middle = (width * x).toInt()
         val ink = if (night) 1f else 0f
-        val high = with(compose.density) { top.roundToPx() until bottom.roundToPx() }
-        return high.minOf { y ->
+        return rows(top, bottom).minOf { y ->
             (middle - 4..middle + 4).minOf { abs(this[it, y].luminance() - ink) }
         }
     }
@@ -3769,16 +3798,13 @@ class SheetTest : Shown() {
     @Test
     @Category(Pixels::class)
     fun whatScrollsFadesBelowTheEndsOfASheetAndIsCutInADialog() {
-        val ink = "\u2588".repeat(4000)
-        val solid = Text(Id("solid"), ink)
-        val shows = Screen(Id("S"), "S", content = listOf(ElementList(Id("List"), listOf(solid))))
         showSheet()
         val each =
             listOf(PlainSkin to Kind.Sheet, PlainSkin to Kind.Dialog, GlassSkin to Kind.Dialog)
         for ((own, kind) in each) for (dark in listOf(false, true)) {
             skin = own
             night = dark
-            open = shows.opens(kind, action("Yes"))
+            open = filled("\u2588".repeat(4000)).opens(kind, action("Yes"))
             settle()
             fun seen(x: Float): List<Float> {
                 val title = bounds("S")
@@ -3816,11 +3842,15 @@ class SheetTest : Shown() {
     }
 
     /** A sheet with this many lines of words, which leave most of the glass free. */
-    private fun words(lines: Int): Presentation {
-        val words = Text(Id("words"), List(lines) { "Words on end" }.joinToString("\n"))
-        return Screen(Id("S"), "S", content = listOf(ElementList(Id("List"), listOf(words))))
-            .opens(Kind.Sheet)
-    }
+    private fun words(lines: Int) =
+        filled(List(lines) { "Words on end" }.joinToString("\n")).opens(Kind.Sheet)
+
+    private fun filled(words: String) =
+        Screen(
+            Id("S"),
+            "S",
+            content = listOf(ElementList(Id("List"), listOf(Text(Id("words"), words)))),
+        )
 
     /** The pictures with sharp edges and with soft ones, each after it was made [ready]. */
     private fun pictures(ready: () -> Unit) =
@@ -3870,13 +3900,7 @@ class SheetTest : Shown() {
         val line = line()
         pictures.assertSofter()
         pictures.assertGlass()
-        val (sharp, soft) =
-            pictures.map { picture ->
-                rows(line + 17.dp, pane.end()).map { y ->
-                    List(picture.width / 4) { picture[it, y] }
-                }
-            }
-        assertEquals(sharp, soft)
+        pictures.assertSame(line + 17.dp, pane.end())
         val (near, far) =
             pictures.last().run { ink(line - 16.dp, line) to ink(line + 54.dp, line + 70.dp) }
         assertTrue("$near $far", near > far + 0.2f)
@@ -3989,11 +4013,7 @@ class GlassMenuTest : Shown() {
         val before = barAt()
         assertTrue(bar.getUnclippedBoundsInRoot().right <= menu.right)
         touch("Option 15") { up() }
-        bar.performTouchInput {
-            down(center)
-            advanceEventTime(200)
-            move(0, 40)
-        }
+        pullBar(40)
         frames(1)
         // The finger has the entries, so the thumb goes the other way.
         assertTrue(barAt() < before)

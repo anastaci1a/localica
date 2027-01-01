@@ -188,7 +188,7 @@ The owner of a choice's menu is the value with its arrows, though the whole row 
 
 Its rows share three columns: the check mark of the chosen option, icons and words. One that no row needs takes no room. An item that has a menu of its own ends with an arrow, and the words of the others take that room too.
 
-All are `spacing.menu.gap` apart, and lie [the room](#the-room-inside) from the edge. The column of the icons is `spacing.icon` wide, and the marks are as wide as `spacing.menu` says, times `spacing.grown`. A larger mark reaches over both sides evenly.
+All are `spacing.menu.gap` apart, and lie [the room](#the-room-inside) from the edge. The column of the icons is `spacing.icon` wide, and the marks are as wide as `spacing.menu` says, times `spacing.grown`. A larger mark reaches over both sides evenly, but for a check mark that the skin puts past the middle.
 
 The items touch each other, so a finger between two of them always finds one, however low they are.
 

@@ -211,21 +211,21 @@ Large text or a longer label makes the list higher, and so do more rows. It then
 
 These are Apple's, read from iOS 26 and 27, which agree. Those marked "text" grow with the size of the text, and the others do not.
 
-| What               | Value                                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Item               | 42 high: 27 from its top to the baseline and 15 below the last one, text. More lines are 19 apart, text            |
-| Words              | 28 from both sides, and 64 from the start where a column of icons is                                               |
-| Icon               | Its center is 40 from the edge                                                                                     |
-| Arrow of a submenu | In the color of the words, [as large as that of a row](#marks), text. The middle of its column is 31 from the edge |
-| Check mark         | In the color of the words, text. Its center is 27.67 from the edge, and all words then start at 43                 |
-| Value of a choice  | Gray, at 17. Its [two arrows](#marks) are 4 after it, in the same color                                            |
-| Height             | At most 520                                                                                                        |
-| Width              | 250 whatever the words are, with arrows or without, and in a submenu. A smaller window makes it narrower           |
-| Ends               | 10 free above the first item and below the last (2.14.7), in a submenu too. Its title lies above them              |
-| Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                             |
-| New items          | Its size goes to theirs on a spring of 1 and 0.4, given as damping and response in seconds                         |
+| What               | Value                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Item               | 42 high: 27 from its top to the baseline and 15 below the last one, text. More lines are 19 apart, text                         |
+| Words              | 28 from both sides, and 64 from the start where a column of icons is                                                            |
+| Icon               | Its center is 40 from the edge                                                                                                  |
+| Arrow of a submenu | In the color of the words, [as large as that of a row](#marks), text. The middle of its column is 31 from the edge              |
+| Check mark         | In the color of the words, [a path of our own](#marks), text. Its center is 27.67 from the edge, and all words then start at 43 |
+| Value of a choice  | Gray, at 17. Its [two arrows](#marks) are 4 after it, in the same color                                                         |
+| Height             | At most 520                                                                                                                     |
+| Width              | 250 whatever the words are, with arrows or without, and in a submenu. A smaller window makes it narrower                        |
+| Ends               | 10 free above the first item and below the last (2.14.7), in a submenu too. Its title lies above them                           |
+| Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                                          |
+| New items          | Its size goes to theirs on a spring of 1 and 0.4, given as damping and response in seconds                                      |
 
-With letters 1.5 times as large, the arrow of a submenu is 32.5 from the edge, and the words beside a check mark start at 46.3.
+With letters g times as large, the words beside a check mark start at 28 + 15g, and its center is 14.17 + 13.5g from the edge. At 1.5 that is 50.5 and 34.42, and the arrow of a submenu is 32.5 from the edge.
 
 A [submenu](opening.md#a-menu) is a second glass over the menu. The places in it, the width and the check mark were read from iOS 26.6.2 ([issue 155](https://github.com/anastaci1a/localica/issues/155)). A spring is given as damping and response in seconds:
 
@@ -242,18 +242,20 @@ A [submenu](opening.md#a-menu) is a second glass over the menu. The places in it
 
 ### Marks
 
-The arrow of a row that [leads to a further page](ui_spec.md#purpose) and the two arrows of a choice are our own paths. Their sizes, angles and lines were read from iOS 26.6.2 ([issue 179](https://github.com/anastaci1a/localica/issues/179), [issue 181](https://github.com/anastaci1a/localica/issues/181)) at 17, the default size of the text. Marks and columns grow evenly with the text, and the room between them does not.
+The arrow of a row that [leads to a further page](ui_spec.md#purpose), the two arrows of a choice and the check mark of a menu are our own paths. Their sizes, angles and lines were read from iOS 26.6.2 ([issue 179](https://github.com/anastaci1a/localica/issues/179), [issue 181](https://github.com/anastaci1a/localica/issues/181), [issue 183](https://github.com/anastaci1a/localica/issues/183)) at 17, the default size of the text.
 
-| What                           | Arrow of a row                                              | Arrows of a choice              |
-| ------------------------------ | ----------------------------------------------------------- | ------------------------------- |
-| Drawn, up to whole pixels      | 7 x 12                                                      | 9 x 12.67, both together        |
-| Line, with round ends          | 1.92                                                        | 1.36                            |
-| Middle of the line, each arrow | 5 x 10, legs at 45°                                         | 7.33 x 3.54, legs at 44°        |
-| Between the two                |                                                             | 2.89                            |
-| Column                         | 14, the arrow 0.83 past its middle                          | 12.33, the arrows in its middle |
-| Before the column              | 8                                                           | 4                               |
-| After it                       | The margin of the row: 16, or 20 in a window wider than 402 | The same                        |
-| Color                          | tertiaryLabel: 60 60 67 @0.3, in dark 235 235 245 @0.3      | That of the value               |
+Marks and columns grow evenly with the text, and the room between them does not.
+
+| What                           | Arrow of a row                                              | Arrows of a choice              | Check mark                             |
+| ------------------------------ | ----------------------------------------------------------- | ------------------------------- | -------------------------------------- |
+| Drawn, up to whole pixels      | 7 x 12                                                      | 9 x 12.67, both together        | 10.67 x 10.33                          |
+| Line, with round ends          | 1.92                                                        | 1.36                            | 1.72                                   |
+| Middle of the line, each arrow | 5 x 10, legs at 45°                                         | 7.33 x 3.54, legs at 44°        | Legs of 5.3 at 52° and 10.2 at 57.5°   |
+| Between the two                |                                                             | 2.89                            |                                        |
+| Column                         | 14, the arrow 0.83 past its middle                          | 12.33, the arrows in its middle | 15, the mark 6g - 1.83 past its middle |
+| Before the column              | 8                                                           | 4                               | 16                                     |
+| After it                       | The margin of the row: 16, or 20 in a window wider than 402 | The same                        | 12                                     |
+| Color                          | tertiaryLabel: 60 60 67 @0.3, in dark 235 235 245 @0.3      | That of the value               | That of the words                      |
 
 The arrow of a row looks the other way from right to left. It stays as it is where the row is switched off or held, in a sheet too.
 
@@ -513,8 +515,9 @@ Each of these has the plainest value until it is known:
 - The covered page is cut along the round corners of the new one. In iOS the cut is a straight line.
 - The mark of the Back button is that of the plain skin.
 - The arrow of a submenu is that of a row, 7 x 12. Apple's is drawn for text of 15 there, and is 6.33 x 10.67.
-- The check mark is that of the plain skin. Apple's is 10.67 wide and 10.33 high.
-- With letters 1.5 times as large, the words beside a check mark start at 46.3, and Apple's at 50.67.
+- The long leg of the check mark is 10.2, and Apple's was read as 10.3. The mark is as wide and as high as Apple's.
+- Whether Apple's check mark looks the other way from right to left was not read. Ours does not.
+- Icons in a menu, and the column they stand in, do not grow with the text. Whether Apple's do was not read.
 - Where Apple's arrow of a submenu lies beside larger letters was not read.
 - Apple may treat the color of an arrow on glass as it does that of words there. Ours lies flat on it, as our words do.
 - Whether iOS shows an arrow in a row that floats was not read. Ours does if the row leads on.

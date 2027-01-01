@@ -443,7 +443,7 @@ private fun Rows(group: PageGroup, back: String?, stage: Stage, modifier: Modifi
                         last = flush && at == items.lastIndex,
                         gap = lies.gap,
                         before = {
-                            if (chosen != null) Mark(marked, context, lies.check, stage)
+                            if (chosen != null) Mark(marked, context, lies.check, stage, lies.past)
                         },
                         after = {
                             if (title || leads) Mark(Kind.SubmenuMark, context, lies.arrow, stage)

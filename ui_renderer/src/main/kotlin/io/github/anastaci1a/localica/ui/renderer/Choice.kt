@@ -3,6 +3,7 @@ package io.github.anastaci1a.localica.ui.renderer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
@@ -83,14 +85,25 @@ private fun Leads(context: Context, stage: Stage) {
 }
 
 /**
- * The mark of [kind], or its place alone without one, in the middle of a [column]. Both grow as the
- * skin says.
+ * The mark of [kind], or its place alone without one, in the middle of a [column] or that far
+ * [past] it. Both grow as the skin says.
  */
 @Composable
-internal fun Mark(kind: Kind?, context: Context, column: Dp, stage: Stage) {
+internal fun Mark(
+    kind: Kind?,
+    context: Context,
+    column: Dp,
+    stage: Stage,
+    past: (Float) -> Dp = { 0.dp },
+) {
     val drawn =
         if (kind == null) Modifier else Modifier.surface(stage.skin.recipe(kind, context), stage)
     val spacing = stage.skin.spacing
     val grown = spacing.grown(LocalDensity.current)
-    Box(Modifier.width(column * grown).requiredSize(spacing.icon * grown).then(drawn))
+    Box(
+        Modifier.width(column * grown)
+            .offset(past(grown))
+            .requiredSize(spacing.icon * grown)
+            .then(drawn)
+    )
 }
