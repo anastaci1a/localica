@@ -356,7 +356,10 @@ private class Watched(
  * Tags a tile, a thumb that is dragged, the track of a switch that is on, a bar, a mark, a notice.
  */
 internal object Marked : Skin by PlainSkin {
-    override val spacing = PlainSkin.spacing.run { copy(menu = menu.copy(ends = 10.dp)) }
+    override val spacing =
+        PlainSkin.spacing.run {
+            copy(menu = menu.copy(ends = 10.dp), further = icon, grown = { 0.5f })
+        }
 
     private class Mark(private val name: String) : Material by PlainSkin.materials.content {
         override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance) =
@@ -2599,7 +2602,7 @@ class OpensTest : Shown() {
     @Test
     fun aMenuStandsInColumnsAndTheTitleOfASubmenuLiesWhereItsItemWas() {
         show({ Marked }) { page(owner("Row")) }
-        val icon = PlainSkin.spacing.icon
+        val icon = PlainSkin.spacing.icon * 0.5f
         for (side in LayoutDirection.entries) {
             direction = side
             fun DpRect.at(start: Boolean) =
@@ -2632,6 +2635,20 @@ class OpensTest : Shown() {
             pressBack()
             pressBack()
         }
+    }
+
+    @Test
+    fun aRowThatLeadsToAFurtherPageEndsWithAMarkAndAnItemOfAMenuThatDoesShowsNone() {
+        val leads = action("Leads").copy(further = true)
+        val item = leads.copy(id = Id("Item"))
+        show({ Marked }) { page(leads, action("Row").copy(menu = listOf(item))) }
+        val mark = compose.onNodeWithTag("${Kind.SubmenuMark}", true)
+        mark.getUnclippedBoundsInRoot().run {
+            assertNear(PlainSkin.spacing.icon * 0.5f, width)
+            assertNear(bounds("Leads").right - PlainSkin.spacing.edge, right)
+        }
+        touch("Row") { click() }
+        mark.assertExists()
     }
 
     @Test

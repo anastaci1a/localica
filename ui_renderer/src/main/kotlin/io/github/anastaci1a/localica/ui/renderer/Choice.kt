@@ -9,12 +9,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import io.github.anastaci1a.localica.ui.skin.Context
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Lettering
 import io.github.anastaci1a.localica.ui.skin.Recipe
+import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Choice
 import io.github.anastaci1a.localica.ui.spec.Element
 
@@ -43,10 +45,11 @@ internal fun Modifier.bears(
     return with(stage) { bears(own.orEmpty(), recipe) }
 }
 
-/** The value of a choice in its [lettering], or the control of another element. */
+/** The value of a choice in its [lettering], the mark of a row that leads on, or a control. */
 @Composable
 internal fun End(element: Element, lettering: Lettering, context: Context, stage: Stage) =
     if (element is Choice) Value(element, lettering, context, stage)
+    else if (element is Action && element.further) Leads(context, stage)
     else Control(element, context, stage)
 
 /**
@@ -71,10 +74,23 @@ private fun Value(choice: Choice, lettering: Lettering, context: Context, stage:
     }
 }
 
-/** The mark of [kind], or its place alone without one, in the middle of a [column]. */
+/** The mark of a row that leads to a further page, if the skin has one. */
+@Composable
+private fun Leads(context: Context, stage: Stage) {
+    val column = stage.skin.spacing.further ?: return
+    if (context.on != Kind.Menu && context.container != GroupKind.Toolbar && !context.tile)
+        Mark(Kind.SubmenuMark, context, column, stage)
+}
+
+/**
+ * The mark of [kind], or its place alone without one, in the middle of a [column]. Both grow as the
+ * skin says.
+ */
 @Composable
 internal fun Mark(kind: Kind?, context: Context, column: Dp, stage: Stage) {
     val drawn =
         if (kind == null) Modifier else Modifier.surface(stage.skin.recipe(kind, context), stage)
-    Box(Modifier.width(column).requiredSize(stage.skin.spacing.icon).then(drawn))
+    val spacing = stage.skin.spacing
+    val grown = spacing.grown(LocalDensity.current)
+    Box(Modifier.width(column * grown).requiredSize(spacing.icon * grown).then(drawn))
 }

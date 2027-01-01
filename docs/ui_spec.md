@@ -57,6 +57,10 @@ The outermost screen says with `notice` that something worked. It is not one of 
 
 An `Action` may have a `menu`: a list of actions. A tap on it then opens the menu, and the app hears only the item that was chosen. It cannot open the menu or see that it is open (P3.1).
 
+An `Action` says `further` if a tap leads to a further page. That is a statement about the tap, as its menu is. The app still opens the page itself, and only its own tests can tell if it does.
+
+The [skin](ui_skin.md#purpose) decides whether a row shows it. A tile, a button and an item of a menu never do.
+
 An item may have a menu of its own, a submenu. The [renderer](opening.md#a-menu) decides where a menu lies and how it changes.
 
 A `Choice` is one value of several, as in settings: its `options`, and the place of the `chosen` one. The app hears `Chosen` with the place of another option, and nothing if the same one is chosen again. How the options are offered is not said, so it names no look (P1.1).
@@ -202,7 +206,7 @@ A group's elements may be any `List`. For many thousand things an app gives one 
 | `Toolbar`      | Actions, in the header, in the content or over it                                                                                                              |
 | `TabBar`       | Picks, and the screen of the chosen one inside                                                                                                                 |
 | `Element`      | One thing in a group: one of the seven below                                                                                                                   |
-| `Action`       | Something to tap, perhaps with a menu. Reports `Tapped`                                                                                                        |
+| `Action`       | Something to tap, perhaps with a menu, or leading to a further page. Reports `Tapped`                                                                          |
 | `Switch`       | On or off by itself. Reports `Switched`                                                                                                                        |
 | `Pick`         | One of its group. Reports `Tapped`                                                                                                                             |
 | `Choice`       | One of several options, with a label. Reports `Chosen`                                                                                                         |

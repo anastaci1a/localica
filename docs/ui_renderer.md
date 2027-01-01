@@ -268,6 +268,8 @@ A list that a page itself lets float changes at once. The page's buttons there c
 | How it is proven | [`ChainTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/ChainTest.kt): what is drawn and where, on the way and at rest. `RendererTest`: the touches on the way, the scroll place, a page that comes anew, and the buttons in every frame. [`ReadingTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/ReadingTest.kt): the order of reading |
 | How it is judged | By hand in both skins: a chain of three and back, quick taps on rows and on Back, another tab on the way, the header and the glass of the tab bar, and a screen reader                                                                                                                                                                                                                                  |
 
+A row that says it leads to a further page ends with the [mark](ui_skin.md#purpose) of the skin, if it has one. It is a part of the row, so it comes, fades and travels with it, and it is not read aloud.
+
 The [skin](ui_skin.md#from-page-to-page) draws the way. A page that is alone is not moved, cut or recorded for one.
 
 The Back button stands at the start of the header of each further page. It is as high as an icon there, has the skin's mark, and is read as the app calls it.

@@ -111,6 +111,16 @@ class GlassSkinTest {
     }
 
     @Test
+    fun `the arrow of a row has the color of iOS wherever it lies, and marks grow with the text`() {
+        val row = Context(GroupKind.Section, Kind.Page)
+        for (place in listOf(row, row.copy(enabled = false), row.copy(on = Kind.Sheet))) {
+            assertEquals(iosColors.disabled, GlassSkin.recipe(Kind.SubmenuMark, place).fill)
+        }
+        // Android makes 23.5 of 17 there.
+        assertEquals(23.5f / 17, GlassSkin.spacing.grown(Density(1f, fontScale = 1.5f)), 0.001f)
+    }
+
+    @Test
     fun `a sheet has the height and the corners of iOS`() {
         fun seen(wide: Int, high: Int, top: Int, corner: Int, vararg sheets: Int): List<Float> {
             val low = GlassSkin.sheet(Window(DpSize(wide.dp, high.dp), top.dp, 34.dp, corner.dp))

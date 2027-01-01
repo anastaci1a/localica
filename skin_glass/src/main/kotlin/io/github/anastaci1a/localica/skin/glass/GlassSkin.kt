@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
+import io.github.anastaci1a.localica.skin.android.mark
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.Buttons
@@ -217,9 +218,22 @@ private fun hanging(recipe: Recipe, room: Modifier, style: TextStyle = Plain.tex
             }
     )
 
-/** The arrow of an item, turned to point down in both directions of reading. */
+// Our own paths, from the sizes, angles and widths of lines in docs/skin_glass.md.
+private const val ARROW =
+    "M-.99,-5.68l5,5a.96,.96 0 0 1 0,1.36l-5,5a.96,.96 0 0 1 -1.36,-1.36l4.32,-4.32 " +
+        "-4.32,-4.32a.96,.96 0 0 1 1.36,-1.36z"
+private const val ARROWS =
+    "M-.47,-6.13a.68,.68 0 0 1 .94,0l3.67,3.54a.68,.68 0 0 1 -.95,.97l-3.19,-3.08 " +
+        "-3.19,3.08a.68,.68 0 0 1 -.95,-.97z" +
+        "M.47,6.13a.68,.68 0 0 1 -.94,0l-3.67,-3.54a.68,.68 0 0 1 .95,-.97l3.19,3.08 " +
+        "3.19,-3.08a.68,.68 0 0 1 .95,.97z"
+
+/** The arrow of a row that leads on and of a submenu. */
+private val arrow = mark(ARROW, turned = LayoutDirection.Rtl)
+
+/** That arrow, turned to point down in both directions of reading. */
 private val down = GenericShape { size, _ ->
-    addOutline(PlainSkin.shapes.submenu.createOutline(size, LayoutDirection.Ltr, Density(1f)))
+    addOutline(arrow.createOutline(size, LayoutDirection.Ltr, Density(1f)))
     translate(-size.center)
     transform(Matrix().apply { rotateZ(degrees = 90f) })
     translate(size.center)
@@ -488,7 +502,7 @@ private class Glassy(tinted: Boolean) : Skin by Plain {
                     most = 520.dp,
                     check = 6.67.dp,
                     value = 4.dp,
-                    arrows = 9.dp, // as wide as they are drawn
+                    arrows = 12.33.dp,
                     step = 12.dp,
                     behind = 0.97f,
                 ),
@@ -500,6 +514,8 @@ private class Glassy(tinted: Boolean) : Skin by Plain {
             bar = 3.dp,
             reach = 20.dp,
             pulled = 7.dp,
+            further = 14.dp,
+            grown = { 17.sp.toDp() / 17.dp },
             page = { if (it > 402.dp) 20.dp else 16.dp },
             tiles = {
                 DpSize(if (it < 375.dp) 10.dp else if (it < 727.dp) 12.dp else 20.dp, 20.dp)
@@ -543,7 +559,9 @@ private class Glassy(tinted: Boolean) : Skin by Plain {
     override val shapes =
         PlainSkin.shapes.copy(
             menu = RoundedCornerShape(32.dp),
+            submenu = arrow,
             back = down,
+            arrows = mark(ARROWS),
             picture = RoundedCornerShape(5.dp),
         )
 
@@ -626,6 +644,11 @@ private class Glassy(tinted: Boolean) : Skin by Plain {
             else -> null
         }
 
+    /** The color of an arrow: that of the words in a menu, and a weaker one in a row. */
+    private fun leads(context: Context) =
+        if (context.on == Kind.Menu) recipe(Kind.Action, context).parts?.title?.color
+        else colors.disabled
+
     override fun recipe(kind: Kind, context: Context): Recipe {
         val recipe = defaultRecipe(this, kind, context)
         val tabs = context.container == GroupKind.TabBar
@@ -640,7 +663,7 @@ private class Glassy(tinted: Boolean) : Skin by Plain {
             Kind.Float ->
                 if (context.container == GroupKind.List) recipe.copy(materials.opened) else recipe
             Kind.Menu -> recipe.copy(glasses.hanging(context.on))
-            Kind.SubmenuMark -> recipe.copy(fill = recipe(Kind.Action, context).parts?.title?.color)
+            Kind.SubmenuMark -> recipe.copy(fill = leads(context))
             Kind.Picture -> picture(recipe, context)
             Kind.Dialog ->
                 recipe.copy(

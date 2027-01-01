@@ -53,6 +53,7 @@ internal fun settings(state: State, options: List<Element>): Screen {
             "Skin settings",
             subtitle = if (options.isEmpty()) "This skin has none" else null,
             enabled = options.isNotEmpty(),
+            further = true,
         )
     val appearances = Appearance.entries.map { it.name }
     val appearance = Choice(Id("appearance"), "Theme", appearances, state.appearance.ordinal)

@@ -10,8 +10,9 @@ import io.github.anastaci1a.localica.ui.spec.Sort
 
 /**
  * What a recipe is for: the six elements, the parts of a switch, a slider and a scroll bar, the
- * marks of a submenu and of a choice, a picture, the line between two rows of a section, and the
- * surfaces of the page, of a group on it, of a bar, of a group that floats and of what opens.
+ * marks of a submenu or a further page and of a choice, a picture, the line between two rows of a
+ * section, and the surfaces of the page, of a group on it, of a bar, of a group that floats and of
+ * what opens.
  */
 enum class Kind {
     Action,

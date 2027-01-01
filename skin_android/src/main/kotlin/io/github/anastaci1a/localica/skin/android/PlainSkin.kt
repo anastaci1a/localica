@@ -111,8 +111,11 @@ private const val CLOSE =
     "M7,-5.59L5.59,-7 0,-1.41 -5.59,-7 -7,-5.59 -1.41,0 -7,5.59 -5.59,7 0,1.41 5.59,7 7,5.59 1.41,0z"
 private const val MARK_SIZE = 24
 
-/** The mark that [path] draws, which looks the other way in the direction [turned]. */
-private fun mark(path: String, turned: LayoutDirection? = null) = GenericShape { size, now ->
+/**
+ * The mark that [path] draws around the middle of a square of 24, which looks the other way in the
+ * direction [turned].
+ */
+fun mark(path: String, turned: LayoutDirection? = null): Shape = GenericShape { size, now ->
     val unit = size.width / MARK_SIZE
     addPath(addPathNodes(path).toPath())
     transform(Matrix().apply { scale(if (now == turned) -unit else unit, unit) })

@@ -39,7 +39,7 @@ A few buttons float over the list, and a made-up mini player over both tabs, for
 
 Settings holds what is real. All of it and "Slow pictures" are kept when the app is closed. The skin is the plain one at first, called "Default". "Theme" follows the phone at first, or is always light or always dark. The window that Android shows while the app starts follows the phone all the same.
 
-"Skin settings" below the skin leads to a page with what this skin [offers](ui_skin.md#what-a-skin-offers). If it offers nothing, the row says so and is off. What is chosen there shows at once and is kept too, for each skin by itself.
+"Skin settings" below the skin leads to a page with what this skin [offers](ui_skin.md#what-a-skin-offers). If it offers nothing, the row says so and is off, but still says that it leads on. So does each row that opens the page of an item. What is chosen there shows at once and is kept too, for each skin by itself.
 
 "Use the phone's animation speed" is off at first. The slider below it, at 1x at first, then sets how long animations take, from half to five times the time that the skin gives them. The phone's setting has no say, also when it turns animations off.
 

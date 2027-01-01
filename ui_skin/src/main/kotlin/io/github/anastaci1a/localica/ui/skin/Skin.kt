@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.lerp
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
@@ -265,9 +266,9 @@ data class Shade(val light: Color, val dark: Color) {
 
 /**
  * The outline of a control and of its parts, of the bars at the top and bottom, of each thing that
- * opens, of the marks: those that lead into a [submenu] and [back], the [arrows] beside the value
- * of a choice, the [check] before the chosen item of its menu, which also confirms a sheet, the one
- * that [cancels] a sheet, and the one that [leaves] a page, and of a [picture].
+ * opens, of the marks: those that lead into a [submenu] or a further page and [back], the [arrows]
+ * beside the value of a choice, the [check] before the chosen item of its menu, which also confirms
+ * a sheet, the one that [cancels] a sheet, and the one that [leaves] a page, and of a [picture].
  */
 data class Shapes(
     val control: Shape,
@@ -312,11 +313,12 @@ data class Colors(
  * and what lies above it has the same sides. A [sheet], [dialog] and [notice] are that wide where
  * the window allows. In a list that floats a picture is [floatPicture] large. The track of a slider
  * leaves its [ends] free, by default as far as the middle of the [thumb] goes. The words in a row
- * of a section keep [row] above and below them. A section keeps [blocks] above it if it has no
- * title, and below it if it has no description. The thumb of a scroll bar keeps [bar] to the side
- * and to the ends of its way. Without one it lies in the middle of [edge], and keeps [gap] there. A
- * finger can take it up to [reach] above and below it. A page past its end shortens the thumb, but
- * not below [pulled].
+ * of a section keep [row] above and below them. A row that leads to a further page ends with a mark
+ * in a column [further] wide, or without both. Each mark of a row is [grown] times as large, and so
+ * is its column. A section keeps [blocks] above it if it has no title, and below it if it has no
+ * description. The thumb of a scroll bar keeps [bar] to the side and to the ends of its way.
+ * Without one it lies in the middle of [edge], and keeps [gap] there. A finger can take it up to
+ * [reach] above and below it. A page past its end shortens the thumb, but not below [pulled].
  */
 data class Spacing(
     val edge: Dp,
@@ -341,6 +343,8 @@ data class Spacing(
     val bar: Dp? = null,
     val reach: Dp = 0.dp,
     val pulled: Dp = scrollHeld.height,
+    val further: Dp? = null,
+    val grown: Density.() -> Float = { 1f },
     val page: (window: Dp) -> Dp = { edge },
     val tiles: (window: Dp) -> DpSize = { DpSize(page(it), page(it)) },
     val bottom: (height: Dp) -> Dp = { edge },

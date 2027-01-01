@@ -8,6 +8,7 @@ import io.github.anastaci1a.localica.ui.spec.Dismissed
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
+import io.github.anastaci1a.localica.ui.spec.Further
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Screen
@@ -98,6 +99,20 @@ class CatalogueTest {
                     )
                 else -> Unit
             }
+        }
+    }
+
+    /** One of each kind of action by its id, with a menu and without: no more tells them apart. */
+    @Test
+    fun anActionSaysFurtherExactlyIfItsTapOpensAPage() {
+        for (state in every) for (action in
+            elements(state).filterIsInstance<Action>().distinctBy {
+                it.id.value.substringBefore('.') to (it.further to it.menu.isEmpty())
+            }) {
+            val pages =
+                screens(next(state, Tapped(action.id))).mapNotNull { (it.opens as? Further)?.shows }
+            val opens = action.menu.isEmpty() && pages.any { it.title == action.label }
+            assertEquals("$action", opens, action.further)
         }
     }
 

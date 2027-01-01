@@ -158,7 +158,13 @@ private fun page(item: Int, opens: Presentation?) =
                 ElementList(
                     Id("page.$item.all"),
                     (item + 1..item + ROWS).map {
-                        Action(Id("next.$item.$it"), "Item ${it + 1}", picture(it), "Its page")
+                        Action(
+                            Id("next.$item.$it"),
+                            "Item ${it + 1}",
+                            picture(it),
+                            "Its page",
+                            further = true,
+                        )
                     },
                 )
             ),
@@ -206,6 +212,7 @@ private class Items(val deleted: List<Int>) : AbstractList<Element>() {
             label = "Item ${item + 1}",
             image = picture(item),
             subtitle = if (leads) "Its page" else "Its menu",
+            further = leads,
             menu =
                 if (leads) emptyList()
                 else

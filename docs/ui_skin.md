@@ -46,6 +46,10 @@ Else they lie on the page, as those that float do. One whose recipe has a `mater
 
 The items of a menu lie as `spacing.menu` says: how high they are at least, how far an icon is from the words, and how wide the arrows and the column of the check mark are. It also says how the arrows of a choice lie beside its value.
 
+A row that leads to a further page ends with the mark of a submenu, in a column that is `spacing.further` wide. By default there is none, and the row keeps no room for it.
+
+Each mark in a row or a menu is `spacing.grown` times as large, and so is its column. The skin is given the density for that, so they can follow the size of the text. By default they do not.
+
 It gives the narrowest and the widest a menu can be, and the most it can be high. The room around the words is that of their `Lettering`.
 
 What opens has two places: its own, where it is laid out, and the one it comes from. A `Way` says where the other place is, which of the two it should be at, how far a finger has pulled it, and how far a submenu has `covered` it. The material draws everything between them with `appear`.
@@ -354,7 +358,7 @@ val surface =
 | `Appearance`    | The tone of a surface, whether the phone asks for solid ones, and what lies behind it                                                                                                                                                                                                               |
 | `Tone`          | Light or dark as the phone is set, or in a bar anything between                                                                                                                                                                                                                                     |
 | `Bars`          | The tones of the title, the header and the tabs, how the page and what scrolls in a sheet fade, and how a dialog marks its cut                                                                                                                                                                      |
-| `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, the mark of a submenu or a choice, the line between two rows, the page, what a group lies on, a bar at the top or bottom, a group that floats, or a thing that opens                                        |
+| `Kind`          | What a recipe is for: an element, the track or thumb of one, the thumb of a scroll bar, the mark of a submenu, a further page or a choice, the line between two rows, the page, what a group lies on, a bar at the top or bottom, a group that floats, or a thing that opens                        |
 | `GroupKind`     | List, section, toolbar or tab bar                                                                                                                                                                                                                                                                   |
 | `Context`       | The group a thing is in, or that a bar, a page or what opens holds, what kind of thing it lies `on`, its role, `enabled` and `selected`, the sort of a slider, and whether it is a tile or shows an icon alone                                                                                      |
 | `Recipe`        | Material, shape, fill and the layout of the parts, and in that of a track the opacity of the whole control                                                                                                                                                                                          |

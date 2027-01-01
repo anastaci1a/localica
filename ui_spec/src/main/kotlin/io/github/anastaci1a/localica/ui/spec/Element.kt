@@ -12,7 +12,8 @@ sealed interface Element {
 /**
  * Something to tap: a button in a toolbar, a row in a list, an item in a menu. Reports [Tapped].
  * With a [menu], a tap opens the menu and reports nothing: the app hears only the item that was
- * chosen (P3.1). An item with a menu of its own opens it over this one, one level deep.
+ * chosen (P3.1). An item with a menu of its own opens it over this one, one level deep. It says
+ * [further] if a tap leads to a further page.
  */
 data class Action(
     override val id: Id,
@@ -23,6 +24,7 @@ data class Action(
     val role: Role = Role.Normal,
     val enabled: Boolean = true,
     val menu: List<Action> = emptyList(),
+    val further: Boolean = false,
 ) : Element
 
 /** On or off by itself. Reports [Switched]. */

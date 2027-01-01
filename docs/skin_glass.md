@@ -191,19 +191,21 @@ Large text or a longer label makes the list higher, and so do more rows. It then
 
 These are Apple's, read from iOS 26 and 27, which agree. Those marked "text" grow with the size of the text, and the others do not.
 
-| What               | Value                                                                                                    |
-| ------------------ | -------------------------------------------------------------------------------------------------------- |
-| Item               | 42 high: 27 from its top to the baseline and 15 below the last one, text. More lines are 19 apart, text  |
-| Words              | 28 from both sides, and 64 from the start where a column of icons is                                     |
-| Icon               | Its center is 40 from the edge                                                                           |
-| Arrow of a submenu | In the color of the words. Its center is 31 from the edge                                                |
-| Check mark         | In the color of the words. Its center is 27.67 from the edge, and all words then start at 43             |
-| Value of a choice  | Gray, at 17. Its two arrows are 4 after it, in the same color                                            |
-| Height             | At most 520                                                                                              |
-| Width              | 250 whatever the words are, with arrows or without, and in a submenu. A smaller window makes it narrower |
-| Ends               | 10 free above the first item and below the last (2.14.7), in a submenu too. Its title lies above them    |
-| Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                   |
-| New items          | Its size goes to theirs on a spring of 1 and 0.4, given as damping and response in seconds               |
+| What               | Value                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Item               | 42 high: 27 from its top to the baseline and 15 below the last one, text. More lines are 19 apart, text            |
+| Words              | 28 from both sides, and 64 from the start where a column of icons is                                               |
+| Icon               | Its center is 40 from the edge                                                                                     |
+| Arrow of a submenu | In the color of the words, [as large as that of a row](#marks), text. The middle of its column is 31 from the edge |
+| Check mark         | In the color of the words, text. Its center is 27.67 from the edge, and all words then start at 43                 |
+| Value of a choice  | Gray, at 17. Its [two arrows](#marks) are 4 after it, in the same color                                            |
+| Height             | At most 520                                                                                                        |
+| Width              | 250 whatever the words are, with arrows or without, and in a submenu. A smaller window makes it narrower           |
+| Ends               | 10 free above the first item and below the last (2.14.7), in a submenu too. Its title lies above them              |
+| Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                             |
+| New items          | Its size goes to theirs on a spring of 1 and 0.4, given as damping and response in seconds                         |
+
+With letters 1.5 times as large, the arrow of a submenu is 32.5 from the edge, and the words beside a check mark start at 46.3.
 
 A [submenu](opening.md#a-menu) is a second glass over the menu. The places in it, the width and the check mark were read from iOS 26.6.2 ([issue 155](https://github.com/anastaci1a/localica/issues/155)). A spring is given as damping and response in seconds:
 
@@ -217,6 +219,23 @@ A [submenu](opening.md#a-menu) is a second glass over the menu. The places in it
 | It goes         | Its box and the menu behind on 1 and 0.4, its strength on 1 and 0.5                      |
 
 [What a menu grows out of](opening.md#a-menu) is not drawn while it is open, because it would show through the glass (popup model 2.4, 9.3).
+
+### Marks
+
+The arrow of a row that [leads to a further page](ui_spec.md#purpose) and the two arrows of a choice are our own paths. Their sizes, angles and lines were read from iOS 26.6.2 ([issue 179](https://github.com/anastaci1a/localica/issues/179), [issue 181](https://github.com/anastaci1a/localica/issues/181)) at 17, the default size of the text. Marks and columns grow evenly with the text, and the room between them does not.
+
+| What                           | Arrow of a row                                              | Arrows of a choice              |
+| ------------------------------ | ----------------------------------------------------------- | ------------------------------- |
+| Drawn, up to whole pixels      | 7 x 12                                                      | 9 x 12.67, both together        |
+| Line, with round ends          | 1.92                                                        | 1.36                            |
+| Middle of the line, each arrow | 5 x 10, legs at 45°                                         | 7.33 x 3.54, legs at 44°        |
+| Between the two                |                                                             | 2.89                            |
+| Column                         | 14, the arrow 0.83 past its middle                          | 12.33, the arrows in its middle |
+| Before the column              | 8                                                           | 4                               |
+| After it                       | The margin of the row: 16, or 20 in a window wider than 402 | The same                        |
+| Color                          | tertiaryLabel: 60 60 67 @0.3, in dark 235 235 245 @0.3      | That of the value               |
+
+The arrow of a row looks the other way from right to left. It stays as it is where the row is switched off or held, in a sheet too.
 
 ### A scroll bar
 
@@ -390,18 +409,18 @@ The tab bar has these of its own, all from the reading:
 
 Each is a system color of iOS 26 and 27, in sRGB from 0 to 255, with its alpha after the @. One with an alpha lets through what lies below it.
 
-| What                             | System color        | Light             | Dark              |
-| -------------------------------- | ------------------- | ----------------- | ----------------- |
-| Page                             | systemBackground    | 255 255 255       | 0 0 0             |
-| `text`                           | label               | 0 0 0             | 255 255 255       |
-| `quiet`                          | secondaryLabel      | 60 60 67 @0.6     | 235 235 245 @0.6  |
-| `disabled`, a switch off         | tertiaryLabel       | 60 60 67 @0.3     | 235 235 245 @0.3  |
-| `accent`                         | systemBlue          | 0 136 255         | 0 145 255         |
-| `onAccent`                       | white               | 255 255 255       | 255 255 255       |
-| `fill`                           | secondarySystemFill | 120 120 128 @0.16 | 120 120 128 @0.32 |
-| A button on a page, switched off | tertiarySystemFill  | 118 118 128 @0.12 | 118 118 128 @0.24 |
-| A switch on                      | systemGreen         | 52 199 89         | 48 209 88         |
-| `destructive`                    | systemRed           | 255 56 60         | 255 66 69         |
+| What                                         | System color        | Light             | Dark              |
+| -------------------------------------------- | ------------------- | ----------------- | ----------------- |
+| Page                                         | systemBackground    | 255 255 255       | 0 0 0             |
+| `text`                                       | label               | 0 0 0             | 255 255 255       |
+| `quiet`                                      | secondaryLabel      | 60 60 67 @0.6     | 235 235 245 @0.6  |
+| `disabled`, a switch off, the arrow of a row | tertiaryLabel       | 60 60 67 @0.3     | 235 235 245 @0.3  |
+| `accent`                                     | systemBlue          | 0 136 255         | 0 145 255         |
+| `onAccent`                                   | white               | 255 255 255       | 255 255 255       |
+| `fill`                                       | secondarySystemFill | 120 120 128 @0.16 | 120 120 128 @0.32 |
+| A button on a page, switched off             | tertiarySystemFill  | 118 118 128 @0.12 | 118 118 128 @0.24 |
+| A switch on                                  | systemGreen         | 52 199 89         | 48 209 88         |
+| `destructive`                                | systemRed           | 255 56 60         | 255 66 69         |
 
 ### The text styles
 
@@ -466,8 +485,12 @@ Each of these has the plainest value until it is known:
 - What iOS shows in the narrow rim around two smaller tabs is not known. Ours shows the window behind the app.
 - The covered page is cut along the round corners of the new one. In iOS the cut is a straight line.
 - The mark of the Back button is that of the plain skin.
-- The arrow of a menu, 7 wide and 12 high, and the marks of a choice are those of the plain skin. How large Apple's look was not measured.
-- The room for a check mark is the same at every text size. Apple's grows: at 1.5 times the size its words start at 50.67.
+- The arrow of a submenu is that of a row, 7 x 12. Apple's is drawn for text of 15 there, and is 6.33 x 10.67.
+- The check mark is that of the plain skin. Apple's is 10.67 wide and 10.33 high.
+- With letters 1.5 times as large, the words beside a check mark start at 46.3, and Apple's at 50.67.
+- Where Apple's arrow of a submenu lies beside larger letters was not read.
+- Apple may treat the color of an arrow on glass as it does that of words there. Ours lies flat on it, as our words do.
+- Whether iOS shows an arrow in a row that floats was not read. Ours does if the row leads on.
 - The title of a submenu scrolls with its items. Apple's stays, with its line.
 - New items of an open menu are there at once. Apple's fade in on the spring of the size, while the old ones fade out.
 - A submenu fades in and out as a whole. Apple's glass and title are whole from the start, and only the shadow and the other items fade.
