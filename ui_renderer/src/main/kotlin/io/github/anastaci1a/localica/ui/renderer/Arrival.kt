@@ -133,14 +133,13 @@ internal class Arrival(
         return at == from
     }
 
-    /** Runs the one clock of the light, while something waits and the page rests. */
+    /** Runs the one clock of the light, while something waits. */
     suspend fun shine(appearance: Appearance) = snapshotFlow {
-        // With the place, or a page that comes after its thumb would not count as moving.
-        at.takeIf { covers.isNotEmpty() && !passes() && !list.isScrollInProgress }
+        covers.isNotEmpty()
     }
         .collectLatest {
             light = null
-            if (it == null || scale() == 0f) return@collectLatest
+            if (!it || scale() == 0f) return@collectLatest
             val (text, fill) = skin.colors.run { text to fill.at(appearance.tone) }
             // The page that shows through a fill has the text's color of the other tone.
             val page = Shade(text.dark, text.light).at(appearance.tone)

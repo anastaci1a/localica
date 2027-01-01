@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -131,6 +133,8 @@ internal fun Page(
                 enabled = fits,
                 reverseDirection = true,
             )
+            // Android's stretch draws the covers and their light as one.
+            .overscroll(effect)
             .lit(arrival),
         list,
         contentPadding = room,
@@ -138,7 +142,7 @@ internal fun Page(
         horizontalArrangement = Arrangement.spacedBy(stage.tiles.width - stage.room * 2),
         // Or Compose lets what lies in it wait for a scroll that cannot come.
         userScrollEnabled = scrolls.value && !fits,
-        overscrollEffect = effect,
+        overscrollEffect = effect?.withoutVisualEffect(),
     ) {
         // Not the id alone, which in a notice is also that of its words.
         // An empty line with no room above it would count as scrolled away, and a pull as a scroll.

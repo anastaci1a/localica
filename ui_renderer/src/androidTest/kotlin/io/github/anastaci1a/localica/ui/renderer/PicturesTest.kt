@@ -6,16 +6,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color.Companion.Red
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
@@ -45,12 +46,20 @@ private object Quick : Skin by Marked {
         }
 }
 
-/** Its light is easy to tell. */
-private object Lit : Skin by PlainSkin {
+/** Its light is easy to tell. It counts how often that is [asked]. */
+private open class Lit(private val brush: Brush = SolidColor(Red)) : Hearing() {
+    var asked = 0
+
+    override val motion =
+        object : Motion by PlainSkin.motion {
+            override val wave
+                get() = 1f.also { asked++ }
+        }
+
     override fun light(
         color: androidx.compose.ui.graphics.Color,
         gray: androidx.compose.ui.graphics.Color,
-    ) = SolidColor(Red)
+    ) = brush
 }
 
 /** A list with a picture in each row, which comes when the test says so. */
@@ -76,7 +85,7 @@ class PicturesTest : Shown() {
             val list = Screen(Id(page), "List", content = listOf(ElementList(Id(view), rows)))
             if (page == "dialog") Screen(Id("below"), "", opens = Dialog(list, "Close")) else list
         }
-        compose.mainClock.autoAdvance = false
+        clock.autoAdvance = false
     }
 
     private fun settle() = repeat(60) { nextFrame() }
@@ -93,12 +102,11 @@ class PicturesTest : Shown() {
     }
 
     /** How many pixels of the window have [color]. */
-    private fun pixels(color: Int) =
-        compose.onRoot().captureToImage().toPixelMap().buffer.count { it == color }
+    private fun pixels(color: Int) = picture().buffer.count { it == color }
 
     /** Whether the first line of pixels in [color] starts farther in than one below it. */
     private fun round(color: Int): Boolean {
-        val window = compose.onRoot().captureToImage().toPixelMap()
+        val window = picture()
         val starts = window.buffer.indices.filter { window.buffer[it] == color }
         return starts.first() % window.width > starts.minOf { it % window.width }
     }
@@ -197,7 +205,7 @@ class PicturesTest : Shown() {
     @Test
     @Category(Pixels::class)
     fun aPictureAndTheLightBeforeItHaveRoundCorners() {
-        skin = Lit
+        skin = Lit()
         settle()
         assertTrue(round(Color.RED))
         come("0", Color.BLUE)
@@ -234,7 +242,48 @@ class PicturesTest : Shown() {
                     line.max() - line.min()
                 }
             for (step in steps) assertEquals("$look, $dark, $steps", steps.last(), step, 4 / 255f)
+            assertTrue("$look, $dark, $steps", steps.min() > 10 / 255f)
         }
+    }
+
+    /** Compose draws a layer again without what lies in it, also while a list scrolls. */
+    @Test
+    @Category(Pixels::class)
+    fun theLightGoesOnWhileThePageMovesUntilNothingWaits() {
+        // From red to blue and red, which is magenta.
+        val colors = listOf(Red, Red.copy(blue = 1f))
+        val look = Lit(Brush.horizontalGradient(colors, tileMode = TileMode.Repeated))
+        skin = look
+        // How blue one place was at the time 0, which is the same unless the light rests or jumps.
+        val starts = mutableListOf<Float>()
+        fun goesOn(frames: Int) {
+            repeat(frames) { nextFrame() }
+            val line = picture().run { List(height) { get(width / 10, it) } }
+            val blue = line.first { it.green == 0f }.blue
+            starts += (blue + clock.currentTime / 600f) % 1
+        }
+        goesOn(3)
+        // Its words are covered too, and in the layer of their row.
+        look.drawn = 0
+        goesOn(1)
+        assertEquals(0, look.drawn)
+        scrollBy(1000f)
+        goesOn(4)
+        // The page comes to rest on the way.
+        goesOn(250)
+        finger {
+            down(center)
+            moveBy(Offset(0f, -height / 4f))
+        }
+        goesOn(60)
+        assertEquals(starts.min(), starts.max(), 3 / 255f)
+        for (file in files.values) file.give(null)
+        repeat(2) {
+            look.asked = 0
+            nextFrame()
+            picture()
+        }
+        assertEquals(0, look.asked)
     }
 
     @Test
@@ -261,14 +310,14 @@ class PicturesTest : Shown() {
         skin = Quick
         scrollBy(1f)
         nextFrame()
-        compose.mainClock.autoAdvance = true
+        clock.autoAdvance = true
         bar.performTouchInput {
             down(center)
             moveBy(Offset(0f, 9999f))
         }
         waitFor("Row 199")
         compose.waitUntil { "199" in files }
-        compose.mainClock.autoAdvance = false
+        clock.autoAdvance = false
         assertNull(files["100"])
         assertTrue(reads("199"))
         come("199", Color.RED)
@@ -283,14 +332,14 @@ class PicturesTest : Shown() {
     @Category(Pixels::class)
     fun theLightEndsWhereItsListDoes() {
         skin =
-            object : Skin by Lit {
+            object : Skin by Lit() {
                 // Higher than the window, so the list cuts its cover.
                 override val spacing = PlainSkin.spacing.copy(picture = 2000.dp)
             }
         page = "dialog"
         settle()
         val end = compose.onNodeWithText("Row 0").fetchSemanticsNode().boundsInRoot.bottom
-        val window = compose.onRoot().captureToImage().toPixelMap()
+        val window = picture()
         assertEquals(end, window.buffer.lastIndexOf(Color.RED) / window.width + 1f)
     }
 

@@ -12,6 +12,8 @@ Words have a bar for each line, as long as the line. Its ends are round, and the
 
 The skin's [`light`](ui_skin.md#what-waits) runs from the start side to the end without a rest, as if behind the page, and the covers are its windows. So one light is in all of them, each at its own place.
 
+It goes on while the page moves, and a cover that moves passes through it. Only Android's stretch at the end of a page takes the light along.
+
 A page holds places back only while it waits, which is when it opens and when its thumb takes it far away. It ends its wait when every place in view is ready, when it moves, or after the skin's `wait`. Then it lets in what is ready, each place at its `turn`.
 
 A group with a new id opens too, for it is another content (P4.2), such as the same songs in another order. So a screen says nothing about loading.
@@ -26,7 +28,7 @@ Under the thumb a page passes while no line in view stays at the place it goes t
 | Reports          | Nothing. Once its place has a size, it asks the app                                                                                                                                                                                   | Nothing                                                                                                                                                                                                                           |
 | Always true      | It has its size from the start, and no frame waits. A missing one keeps its cover. A place that goes takes its question along. None asks while the page passes. One that grows shows what it has until more comes. Memory has a bound | Words that were shown are never covered again. A missing picture holds nothing back, and a slow one no longer than `wait`. A page that you come back to has opened. With the phone's animations off there is no light and no turn |
 | Relies on        | The app: it reads on another thread, does not throw, and gives a picture that changes a new name. Compose: `LaunchedEffect` ends with its place                                                                                       | Compose: a grid says what is in view, and `MotionDurationScale` is 0 where animations are off. A state read while drawing draws only the layer around it again                                                                    |
-| How it is proven | [`PicturesTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/PicturesTest.kt)                                                                                                                     | `PicturesTest`: a page that opens, one that moves, one that is shown again, another view, the light on every color and its end, and the landing of the thumb                                                                      |
+| How it is proven | [`PicturesTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/PicturesTest.kt)                                                                                                                     | `PicturesTest`: a page that opens, one that moves, one that is shown again, another view, the light on every color, on a page that coasts, stops and is held, and its end, and the landing of the thumb                           |
 | How it is judged | By eye: the fade. The frame time of a list with pictures is measured on a phone, in the release build                                                                                                                                 | By eye: the bars, the light and the order. Their frame time is measured in the same way                                                                                                                                           |
 
 ## What happens when
@@ -47,10 +49,10 @@ Under the thumb a page passes while no line in view stays at the place it goes t
 
 The light is drawn once per frame, in a layer around the grid, so no element is composed, laid out or recorded again for it. Each cover in view is drawn once more there, with the light as its paint. No pixel beside a cover is worked out, and the layer ends where the grid does.
 
-All covers share one gradient, and the canvas moves in its place, for a gradient that moves would be made anew in each frame. The clock runs only while the page rests and something is covered.
+It costs the same in a frame that scrolls. Only pictures are covered on a page that moves, so at most one cover for each element.
+
+All covers share one gradient, and the canvas moves in its place, for a gradient that moves would be made anew in each frame. The clock runs as long as something is covered, whatever the page does. The light follows from the time of the frame alone, so it does not jump when the page stops.
 
 The phone builds a program for each kind of drawing, not for each color, size or place. A gradient takes up to four: for bars and for pictures, each whole and fading. It builds them when they are first seen and keeps them on its disk.
 
 A picture without a file leaves the light at once. The place keeps its quiet cover.
-
-One limit is known and left: a page that waits shows the fill of its covers alone while a finger moves it.
