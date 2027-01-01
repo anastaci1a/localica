@@ -297,6 +297,7 @@ private fun Glasses.action(recipe: Recipe, context: Context): Recipe {
                         )
                     }
             )
+        context.tile -> recipe.copy(Tile)
         context.container != GroupKind.Toolbar -> recipe
         context.on == Kind.Float -> button(recipe, context)
         context.on != Kind.Page ->

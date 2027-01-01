@@ -6,6 +6,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.ui.geometry.Offset
+import kotlin.math.PI
+import kotlin.math.exp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
@@ -57,7 +59,29 @@ class PressedTest {
     }
 
     @Test
-    fun `any other press has come in full before it goes`() {
+    fun `a tile turns round where it is and as fast as it is, whenever a finger lifts`() {
+        // The spring of iOS. Compose starts it in frame 1, and ends it when about 0.01 is left.
+        val speed = 2 * PI.toFloat() / 0.5f
+        val time = STEP / 1000f
+        for (lift in 2..50) {
+            var strength = 0f
+            var pace = 0f
+            val iOS =
+                List(199) {
+                    val goal = if (it + 1 < lift) 1f else 0f
+                    val push = pace + speed * (strength - goal)
+                    val left = (strength - goal + push * time) * exp(-speed * time)
+                    pace = push * exp(-speed * time) - speed * left
+                    strength = goal + left
+                    strength
+                }
+            val ours = strengths(tile, 0, lift).drop(1)
+            assertArrayEquals("$lift", iOS.toFloatArray(), ours.toFloatArray(), 0.011f)
+        }
+    }
+
+    @Test
+    fun `a press that comes at once has come in full before it goes`() {
         for (pressed in listOf(row, glassRow, blockRow, onGlass, menuTitle)) {
             val held = strengths(pressed, 0)
             val full = held.indexOf(1f)

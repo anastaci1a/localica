@@ -623,8 +623,7 @@ class BarsTest : Shown() {
                 move(x, y)
                 end()
             }
-            assertEquals(listOfNotNull(tab).map { Tapped(Id(it)) }, events.toList())
-            events.clear()
+            heard(*listOfNotNull(tab).map { Tapped(Id(it)) }.toTypedArray())
         }
         assertChosen("The second tab", from = "One", apart, y = -200)
         assertChosen("The second tab", from = "One", apart) {
@@ -1181,9 +1180,7 @@ class RendererTest : Shown() {
         }
         var rows by mutableStateOf(Rows(0))
         show({ Marked }) {
-            val list =
-                ElementList(Id("list"), rows, columns = Live(slider) { 4 }, idAt = rows::idAt)
-            Screen(Id("long"), "Long", content = listOf(list))
+            pageOf(ElementList(Id("list"), rows, columns = Live(slider) { 4 }, idAt = rows::idAt))
         }
         val places = listOf(0, rows.lastIndex, rows.size / 2)
         scrollTo(places.last())
@@ -1495,7 +1492,12 @@ class RendererTest : Shown() {
             waitFor("Row ${count - 1}")
             // Past the end the page waits for the finger, also when rows come there.
             bar.performTouchInput { move(0, -5) }
-            assertEquals(bounds("One").top, bounds("Row ${count - 1}").bottom)
+            // Half a gap below a tile is not its own.
+            assertEquals(
+                if (number == 1) 0f else 8f,
+                (bounds("One").top - bounds("Row ${count - 1}").bottom).value,
+                0.5f,
+            )
             count *= 10
             bar.performTouchInput { move(0, -5) }
             lacks("Row ${count - 1}")
@@ -1503,7 +1505,8 @@ class RendererTest : Shown() {
             waitFor("Row 0")
             clock.autoAdvance = false
             bar.performTouchInput { up() }
-            assertEquals(1, events.size)
+            // Between tiles nothing takes the tap.
+            if (number == 1) events.single()
             events.clear()
             clock.advanceTimeBy(1000)
             bar.assertExists()
@@ -1552,7 +1555,7 @@ class RendererTest : Shown() {
     fun aScrollThumbOverWordsTakesTheFirstFingerAloneAndGoesFromRowsIntoTiles() {
         val tiles = ElementList(Id("tiles"), texts(40..99), columns = Live(slider) { 3 })
         var content by mutableStateOf(listOf(rows(0..39), tiles))
-        show({ Marked }) { Screen(Id("page"), "Page", content = content) }
+        show({ Marked }) { pageOf(*content.toTypedArray()) }
         scrollBy(1f)
         val before = barAt()
         clock.autoAdvance = false
@@ -1587,18 +1590,13 @@ class RendererTest : Shown() {
     fun rowsBecomeTilesUnderTheFingerAndTravel() {
         var shown by mutableStateOf(slider.copy(value = 0f, sort = Sort.Value, steps = 2))
         show({ Marked }) {
-            Screen(
-                Id("page"),
-                "Page",
-                content =
-                    listOf(
-                        list(listOf(shown)),
-                        ElementList(
-                            Id("tiles"),
-                            texts(0..299),
-                            columns = Live(shown) { 1 + (it * 2).roundToInt() },
-                        ),
-                    ),
+            pageOf(
+                list(listOf(shown)),
+                ElementList(
+                    Id("tiles"),
+                    texts(0..299),
+                    columns = Live(shown) { 1 + (it * 2).roundToInt() },
+                ),
             )
         }
         fun place(row: Int) = bounds("Row $row").let { it.left to it.top }
@@ -1667,10 +1665,8 @@ class RendererTest : Shown() {
                 move(-back, down)
                 up()
             }
-        fun assertReported(vararg sides: Boolean) {
-            assertEquals(sides.map { Switched(Id("Switch"), it) }, events.toList())
-            events.clear()
-        }
+        fun assertReported(vararg sides: Boolean) =
+            heard(*sides.map { Switched(Id("Switch"), it) }.toTypedArray())
         touch("Switch") {
             // On its words, then just above what is drawn of it.
             click(percentOffset(0.1f, 0.5f))
@@ -1752,12 +1748,11 @@ class RendererTest : Shown() {
     @Test
     @Category(Pixels::class)
     fun aSwitchIsALensWithoutAnEdgeOfItsPictureOnThePageAndOnGlass() {
-        fun list(name: String) = listOf(list(listOf(Switch(Id(name), name, false))))
-        val sheet = Screen(Id("Sheet"), "Sheet", content = list("On glass")).opens(Kind.Sheet)
+        fun list(name: String) = list(listOf(Switch(Id(name), name, false)))
+        val content = listOf(list("On glass"))
+        val sheet = Screen(Id("Sheet"), "Sheet", content = content).opens(Kind.Sheet)
         var opens by mutableStateOf<Presentation?>(null)
-        show({ GlassSkin }) {
-            Screen(Id("page"), "Page", content = list("On the page"), opens = opens)
-        }
+        show({ GlassSkin }) { pageOf(list("On the page"), opens = opens) }
         for (name in listOf("On the page", "On glass")) {
             clock.autoAdvance = false
             touch(name) { down(centerRight - Offset(40.dp.toPx(), 0f)) }
@@ -2147,6 +2142,8 @@ class PastTest : Shown() {
 }
 
 class TilesTest : Shown() {
+    private val names = List(4) { "$it word".repeat(20) }
+
     @Test
     fun tilesAreEquallyWideAsFarApartAsTheSkinSaysAndKeepTheMargin() {
         val skin =
@@ -2155,25 +2152,42 @@ class TilesTest : Shown() {
                     PlainSkin.spacing.copy(page = { 20.dp }, tiles = { DpSize(12.dp, 30.dp) })
             }
         var columns by mutableStateOf(2)
-        fun words(tile: Int) = "$tile word".repeat(20)
-        val tiles = List(4) { Text(Id("$it"), words(it)) }
+        val tiles = List(4) { if (it < 2) Text(Id("$it"), names[it]) else action(names[it]) }
         show({ skin }) {
-            val list = ElementList(Id("tiles"), tiles, columns = Live(slider) { columns })
-            pageOf(list)
+            pageOf(ElementList(Id("tiles"), tiles, columns = Live(slider) { columns }))
         }
         val window = window().width
         for (side in LayoutDirection.entries) for (number in 2..3) {
             direction = side
             columns = number
-            val line = List(number) { bounds(words(it)) }.sortedBy { it.left }
+            val places = names.map { named(it, alone = true).getUnclippedBoundsInRoot() }
+            val line = places.take(number).sortedBy { it.left }
             assertEquals(20f, line.first().left.value, 1f)
             assertEquals(20f, (window - line.last().right).value, 1f)
-            assertEquals(30f, (bounds(words(number)).top - line.first().bottom).value, 1f)
+            assertEquals(30f, (places[number].top - line.first().bottom).value, 1f)
             for ((tile, next) in line.zipWithNext()) {
                 assertEquals(12f, (next.left - tile.right).value, 1f)
                 assertEquals(tile.width.value, next.width.value, 1f)
             }
         }
+    }
+
+    /** Compose gives a click none of the room that comes before it in a chain of modifiers. */
+    @Test
+    fun aFingerBetweenTilesOrBesideThemTakesNone() {
+        show({ GlassSkin }) {
+            pageOf(ElementList(Id("tiles"), names.map(::action), columns = Live(slider) { 2 }))
+        }
+        val (first, beside, below) = names.map { compose.onNodeWithText(it).seen() }
+        for (gap in
+            listOf(
+                first.centerRight + beside.centerLeft,
+                first.bottomCenter + below.topCenter,
+                first.centerLeft + Offset(0f, first.center.y),
+            )) finger { click(gap / 2f) }
+        heard()
+        finger { click(first.center) }
+        heard(Tapped(Id(names[0])))
     }
 }
 
@@ -2467,7 +2481,7 @@ class OpensTest : Shown() {
                             notice = Notice(Id(name), name, answers = answers),
                         )
                     else pageOf(opens = shows.opens(kind))
-                val node = compose.onNodeWithText(name, useUnmergedTree = true)
+                val node = named(name, alone = true)
                 val pixels = node.captureToImage().toPixelMap()
                 val inked =
                     (0 until pixels.height).filter { y ->
@@ -2677,8 +2691,7 @@ class OpensTest : Shown() {
         val (_, _, right) = window()
         for ((at, side) in LayoutDirection.entries.flatMap { listOf(0 to it, 6 to it) }) {
             direction = side
-            val value =
-                compose.onNodeWithText("$at-2", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val value = named("$at-2", alone = true).getUnclippedBoundsInRoot()
             touch("Choice $at") { click() }
             val box = thing()
             val end = if (side == LayoutDirection.Ltr) right - box.right else box.left
@@ -3787,9 +3800,7 @@ class GlassMenuTest : Shown() {
 
     @Test
     fun onlyAMenuThatScrollsHasAScrollBarAndNoFingerTakesItsThumb() {
-        show({ Glassy }) {
-            Screen(Id("page"), "Page", content = listOf(list(listOf(owner("Row"), choice))))
-        }
+        show({ Glassy }) { pageOf(list(listOf(owner("Row"), choice))) }
         fun slide(words: String, way: Int) {
             touch(words) {
                 down(center)
@@ -3829,7 +3840,7 @@ class GlassMenuTest : Shown() {
         for (name in listOf("In the header", "Button", "Row", "Option 15")) {
             val place = place(name)
             val before = place.contrast()
-            compose.onNodeWithText(name, useUnmergedTree = true).performTouchInput { click() }
+            named(name, alone = true).performTouchInput { click() }
             val left = if (name == "Row") before else 0f
             assertEquals(name, left, place.contrast(), before / 4)
             pressBack()
@@ -4467,12 +4478,12 @@ class NoticeTest : Shown() {
             }
         }
         assertShows(true, "High")
-        assertEquals(listOf(Tapped(high.id)), events.toList())
+        heard(Tapped(high.id))
         assertShows(false, "Notice")
         assertShows(false, "Undo")
         rows = 60
         assertShows(false, "High")
-        assertEquals(1, events.size)
+        heard()
     }
 
     @Test

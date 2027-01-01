@@ -26,6 +26,8 @@ A switch and a slider that are not available have the colors of `SwitchTokens` a
 
 A picture has 8 everywhere, which is `ShapeDefaults.Small`, and no line. In a tile and on what floats, the gap around it is not the same on both sides, so it keeps its own corner there (P2.9). Material 1.4.0 has a square picture in its lists, and 1.5 adds this corner as the expressive one.
 
+A tile has no surface of its own, so its ripple fills the rectangle of its picture and words, as that of a list item in Material.
+
 | Contract line    | `PlainSkin`                                                                                                                                                                                                                                                                              |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Job              | Give the six basics, four places and the look of a control that is not available from Material 3                                                                                                                                                                                         |

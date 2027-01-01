@@ -322,9 +322,10 @@ internal fun TextStyle.capital(): Dp {
 }
 
 /**
- * The height and the room of [element] inside its box. Its [words] without a room of their own keep
- * [Stage.room] to the sides of a list, and in a tile half of [Stage.tiles]. Those of the [first]
- * and of the [last] row keep at least the same above and below their letters.
+ * The height and the room of [element] inside its box, or around that of a tile. Its [words]
+ * without a room of their own keep [Stage.room] to the sides of a list, and in a tile half of
+ * [Stage.tiles]. Those of the [first] and of the [last] row keep at least the same above and below
+ * their letters.
  */
 @Composable
 internal fun Modifier.room(

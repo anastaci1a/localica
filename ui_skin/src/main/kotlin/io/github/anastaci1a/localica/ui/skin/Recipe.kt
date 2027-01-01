@@ -255,13 +255,12 @@ private fun elementRecipe(
         GroupKind.List,
         GroupKind.Section ->
             Recipe(
-                shape = if (context.tile) skin.shapes.control else RectangleShape,
                 parts =
                     parts(
                         if (context.tile || kind == Kind.Slider) Flow.Stack else Flow.Line,
                         skin.text.body,
                         color,
-                    ),
+                    )
             )
     }
 }

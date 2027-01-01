@@ -115,15 +115,19 @@ internal fun ElementView(
     // Only a notice has texts and a first row, its words, which look the same if they answer.
     val parts = stage.texts?.takeIf { first || element is Text } ?: recipe.parts ?: return
     val lined = place.container == GroupKind.Section && at < group.elements.lastIndex
+    val room = Modifier.room(element, place, stage, parts.title, first = first, last = last)
+    // The gaps between tiles are not their own, so no finger there is for them.
+    val (around, inside) = if (place.tile) room to Modifier else Modifier to room
     val box =
         modifier
             .run { if (lined) lined(place, (element as? Action)?.image, stage) else this }
             .placed(element, place.container, stage)
+            .then(around)
             .bears(element, recipe, place, stage)
             .answers(element, recipe.material, place.container, stage) {
                 stage.opens(it, group.id, at)
             }
-            .room(element, place, stage, parts.title, first = first, last = last)
+            .then(inside)
     val more = if (place.container == GroupKind.Section) skin.spacing.run { row - gap } else 0.dp
     val words = Modifier.padding(vertical = more)
     if (parts.flow == Flow.Stack) {

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Ease
 import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.SnapSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -34,6 +35,7 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -51,9 +53,9 @@ import kotlinx.coroutines.launch
 /**
  * What a press makes of a thing. It lays a [gray] below the words, as [blend] says, so far [inset]
  * from the edges and with this [corner], and leaves the share [light] or [dark] of the words. That
- * [comes], and [goes] when the finger lifts or [ends] when it slides off or scrolls. A lift waits
- * until it has come, or cuts that short if each way starts [anew]: from its very beginning,
- * whatever is seen then.
+ * [comes], and [goes] when the finger lifts or [ends] when it slides off or scrolls. A lift cuts
+ * the first way short and goes on from what is seen then, or if each way starts [anew] from its
+ * very beginning.
  */
 internal data class Pressed(
     val comes: AnimationSpec<Float> = snap(),
@@ -136,6 +138,21 @@ private fun fades(white: Float) =
 internal val grayButton = Flat(Pressed(goes = soft, light = 0.75f, gray = fades(white = 0.05f)))
 internal val filledButton =
     Flat(Pressed(goes = soft, light = 0.75f, dark = 0.75f, gray = fades(white = 0.2f)))
+
+internal val tile =
+    Pressed(
+        comes = swing(response = 0.5f),
+        goes = swing(response = 0.5f),
+        light = 0.2f,
+        dark = 0.4f,
+    )
+
+/** A tile, which has no surface of its own. */
+internal object Tile : Material {
+    override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier = this
+
+    override fun touch(appearance: Appearance): Indication = Presses(tile, appearance.tone)
+}
 
 /** A button in what opens. The gray takes its fill away, in a layer, so that the glass stays. */
 internal object AlertButton : Flat(alertPill) {
@@ -220,8 +237,9 @@ internal suspend fun Animatable<Float, AnimationVector1D>.follow(
         }
     source.interactions.collect {
         when (it) {
-            // A quick tap lets go at once, and is still seen.
-            is PressInteraction.Press -> go(1f, pressed.comes).run { if (!pressed.anew) join() }
+            // What comes at once is still seen if a quick tap lets go at once.
+            is PressInteraction.Press ->
+                go(1f, pressed.comes).run { if (pressed.comes is SnapSpec) join() }
             is PressInteraction.Release -> go(0f, pressed.goes)
             is PressInteraction.Cancel -> go(0f, pressed.ends)
         }
@@ -264,7 +282,9 @@ internal class PressNode(
         if (left == 1f) drawContent()
         else
             drawIntoCanvas {
-                it.saveLayer(size.toRect(), Paint().apply { alpha = left })
+                // A letter can hang out of its box, but by less than its size.
+                val around = size.toRect().inflate(17.sp.toPx())
+                it.saveLayer(around, Paint().apply { alpha = left })
                 drawContent()
                 it.restore()
             }
