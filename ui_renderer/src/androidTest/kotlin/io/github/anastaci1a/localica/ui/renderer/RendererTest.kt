@@ -3459,13 +3459,17 @@ class SheetTest : Shown() {
         up()
     }
 
-    /** A finger that has gone moves nothing on. */
+    /** A finger that has gone moves nothing on. What it moves up, past its place, gets higher. */
     private fun assertMoves(expected: Int, words: String, vararg steps: Int) {
-        val rest = top
+        val (rest, end) = top to pane.seen().bottomLeft
         drag(words, *steps, up = true)
         // The spring starts only with the next frame.
-        assertEquals(words, expected.toFloat(), top - rest, 2f)
-        settle()
+        assertEquals(words, expected.toFloat(), top - rest, 1f)
+        repeat(90) {
+            val off = (pane.seen().bottomLeft - end).getDistance()
+            if (expected < 0) assertEquals(words, 0f, off, 0.5f)
+            nextFrame()
+        }
         assertEquals(rest, top)
     }
 
@@ -3605,19 +3609,6 @@ class SheetTest : Shown() {
         }
     }
 
-    @Test
-    fun aShortSheetHasNoScrollBarAlsoWhileItIsPulled() {
-        skin = Glassy
-        open = opened()
-        showSheet()
-        for (way in listOf(-60, 60)) {
-            drag("Slider", way)
-            bar.assertDoesNotExist()
-            touch("Slider") { lift() }
-            settle()
-        }
-    }
-
     /** How far the sheet is from the sides of the window. */
     private val gap
         get() = box().left.value
@@ -3747,9 +3738,6 @@ class SheetTest : Shown() {
         open = opened()
         settle()
         assertTrue(top > rest)
-        drag("Sheet", -60)
-        assertEquals(8f, gap, 0.1f)
-        finger { lift() }
     }
 
     /** Compose: what only a layout, a layer or a picture reads composes nothing anew. */
@@ -3781,10 +3769,12 @@ class SheetTest : Shown() {
     }
 
     @Test
-    fun aShortSheetFollowsAndASliderHasOnlyWhatGoesSideways() {
+    fun aShortSheetFollowsWithoutAScrollBarAndASliderHasOnlyWhatGoesSideways() {
+        skin = Glassy
         open = opened()
         showSheet()
         assertMoves(60, "Slider", 60)
+        assertMoves(-34, "Slider", -100)
         val rest = top
         touch("Slider") {
             land()
@@ -3794,14 +3784,28 @@ class SheetTest : Shown() {
         nextFrame()
         assertEquals(rest, top)
         touch("Slider") { up() }
-        // The first finger leads until it is lifted.
-        drag("Sheet", 40)
+        // The first finger leads until it is lifted, also from past the highest stop.
+        drag("Slider", -300)
+        bar.assertDoesNotExist()
         finger {
+            move(0, 340)
             down(1, center)
             move(0, 50, finger = 1)
         }
         nextFrame()
         assertEquals(rest + 40, top, 2f)
+        bar.assertDoesNotExist()
+    }
+
+    /** Compose: what a layer draws smaller keeps its lower edge while it is laid out higher. */
+    @Test
+    fun aSheetPulledPastItsHighestStopGetsTallerAndItsLowerEdgeStays() {
+        showGrown()
+        for (gives in listOf(listOf(7, 9, 9), listOf(21, 34, 60))) {
+            for ((way, more) in listOf(50, 100, 300) zip gives) assertMoves(-more, "Sheet", -way)
+            open = opened()
+            settle()
+        }
     }
 
     @Test

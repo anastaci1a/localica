@@ -37,9 +37,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.skin.Low
 import io.github.anastaci1a.localica.ui.skin.Motion
+import io.github.anastaci1a.localica.ui.skin.Window
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -61,9 +61,6 @@ private const val ON = 0.099f
 
 /** A finger this fast, in dp in a second, has thrown a sheet. */
 private const val THROWN = 1000
-
-/** So far a sheet with two stops goes past the higher one, as in iOS. */
-private val PAST = 10.dp
 
 /** How much of its way a thing follows a finger at first, past its place or its end. */
 private const val FOLLOWS = 0.55f
@@ -219,23 +216,21 @@ internal fun LazyGridState.exceeds(most: Float): Boolean = layoutInfo.run {
 }
 
 /**
- * Moves the [slide] of a sheet, up and down, which lies as [low] says in a window so [wide]. Its
- * place is the lower stop. If its [list] exceeds that, it grows on its way to a higher one. A
- * finger leads the sheet itself, or a list that is at its top. It [rests] from the start or comes
- * from below.
+ * Moves the [slide] of a sheet, up and down, which lies as [low] says in this [window]. Its place
+ * is the lower stop. If its [list] exceeds that, it grows on its way to a higher one. All of its
+ * way above its place is its height, also past the highest stop. A finger leads the sheet itself,
+ * or a list that is at its top. It [rests] from the start or comes from below.
  */
 internal class Sliding(
     private val density: Density,
     private val low: Low,
-    private val wide: Dp,
+    private val window: Window,
     private val rests: Boolean,
 ) : NestedScrollConnection {
     /** How high it is at the lower stop, at most. */
     val most = with(density) { low.most.toPx() }
     private val thrown = THROWN * density.density
-
-    // How far its top is drawn above the bottom of the window there.
-    private val stands = with(density) { (low.most * (1 - low.gap * 2 / wide) + low.gap).toPx() }
+    private val edge = with(density) { low.gap.toPx() }
     val slide = Slide()
 
     /** What scrolls in it, once that is there. */
@@ -247,8 +242,19 @@ internal class Sliding(
     // The higher stop, or the lower one, 0, without another. And the one where it goes by itself.
     private var top by mutableFloatStateOf(0f)
     private var goal by mutableFloatStateOf(0f)
+
+    // How far its top is drawn above the bottom of the window at the lower stop.
+    private val stands
+        get() = (way - edge) * (1 - low.gap * 2 / window.size.width) + edge
+
+    // Past the highest stop it gives as far as the window has room there, as in iOS.
     private val gives
-        get() = with(density) { (if (top == 0f) low.gives else PAST).toPx() }
+        get() =
+            with(density) {
+                val high = if (top < 0) low.tall.toPx() else way - edge
+                val free = (window.size.height - window.top).toPx() - high
+                free.coerceIn(0f, low.gives.toPx())
+            }
 
     private fun share(at: Float) = if (top == 0f) 0f else (at / top).coerceIn(0f, 1f)
 
@@ -262,19 +268,24 @@ internal class Sliding(
 
     /** Laid out as wide as the window, it is drawn so much smaller that the gaps are free. */
     val scale
-        get() = 1 - gap * 2 / wide
+        get() = 1 - gap * 2 / window.size.width
 
-    /** The room it has in that of the window, so that its top is drawn where the finger has it. */
+    /**
+     * The room it has in [all] of the window: at its place what its content needs, and above that
+     * its height. No spring makes it higher than a finger can.
+     */
     fun room(all: Constraints): Constraints {
-        val at = if (top == 0f) 0f else slide.by.y.coerceIn(top - gives, 0f)
-        val drawn = stands - at - with(density) { gap.toPx() }
-        val high = minOf((drawn / scale).roundToInt(), all.maxHeight)
-        return all.copy(minHeight = if (top == 0f) 0 else high, maxHeight = high)
+        val by = slide.by.y
+        if (by >= 0)
+            return all.copy(minHeight = 0, maxHeight = minOf(most.roundToInt(), all.maxHeight))
+        val drawn = stands - maxOf(by, top) - with(density) { gap.toPx() }
+        val high = drawn / scale + (top - by).coerceIn(0f, gives)
+        return all.copy(minHeight = high.roundToInt(), maxHeight = high.roundToInt())
     }
 
-    /** Where the sheet is. No spring takes it higher than a finger can. */
+    /** How far the sheet is below its place. */
     val at
-        get() = Offset(0f, maxOf(slide.by.y, if (top == 0f) -gives else 0f)) / scale
+        get() = Offset(0f, maxOf(slide.by.y, 0f)) / scale
 
     /** How much of its way it has come. */
     val come
@@ -353,7 +364,10 @@ internal class Sliding(
         val leads = leads(source)
         if (leads) moved += consumed.y
         if (leads && consumed.y != 0f) last = now
-        if (!leads || available.y <= 0 || moved >= 1) return Offset.Zero
+        // What is too short to scroll leads it up too, if it gives.
+        val short = gives > 0 && list?.run { canScrollForward || canScrollBackward } == false
+        val pulls = available.y > 0 || short
+        if (!leads || !pulls || moved >= 1) return Offset.Zero
         move(available.y)
         return Offset(0f, available.y)
     }
@@ -362,9 +376,9 @@ internal class Sliding(
 
     /** Lets it go on from this [speed] of a finger, and says whether that is below the window. */
     private fun lift(speed: Float): Boolean {
-        // Above its place it is slower than the finger, by the slope of [followed].
+        // Past the highest stop it is as much slower than the finger as its way is shorter.
         val left = 1 + minOf(slide.by.y - top, 0f) / gives
-        val share = if (left < 1) FOLLOWS * left * left else 1f
+        val share = if (left < 1) FOLLOWS * left else 1f
         slide.speed = Offset(0f, if (lists || !dragged) 0f else speed * share)
         val stop = goes(slide.by.y, slide.speed.y, thrown, listOf(top, 0f, way))
         // Until the app takes it away it is on its way to the lower stop.
@@ -375,7 +389,9 @@ internal class Sliding(
     /** The box of the sheet. Where a finger [leads] it, [onSent] hears that it sent it away. */
     fun Modifier.led(leads: Boolean, onSent: () -> Unit): Modifier {
         val box = onSizeChanged {
-            val gone = minOf(it.height.toFloat(), most) + with(density) { low.gap.toPx() }
+            // Above its place its height is not that of its content.
+            if (slide.by.y < 0) return@onSizeChanged
+            val gone = it.height + edge
             if (way == 0f && !rests) slide.by = Offset(0f, gone)
             way = gone
         }

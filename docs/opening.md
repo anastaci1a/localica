@@ -130,7 +130,7 @@ By itself the sheet goes on as the skin's [`slide`](ui_skin.md#interface) says, 
 
 Content that goes on by itself stops at its top and never moves the sheet. For 0.4 s after a finger moved the content, the next one means the content too, unless the sheet is on its way. Final actions that are too tall for the window scroll, and count as content.
 
-Above its place a sheet follows ever less, up to what the skin lets it give (`Low.gives`), and with two places up to 10 dp.
+Past its highest place a sheet gets higher still, also by content too short to scroll. It follows ever less, up to what the skin lets it give (`Low.gives`) and the window has room for. A list then shows more, and below shorter content the ground goes on.
 
 A finger that came down on a button of the bar and moves the sheet reports nothing of the button (P6.2).
 

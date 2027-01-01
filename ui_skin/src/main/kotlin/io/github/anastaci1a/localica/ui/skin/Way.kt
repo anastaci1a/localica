@@ -271,6 +271,9 @@ private class FitsNode(var change: FiniteAnimationSpec<IntOffset>) :
         constraints: Constraints,
     ): MeasureResult {
         val thing = measurable.measure(constraints)
+        // A height that is set says nothing of the content.
+        if (constraints.hasFixedHeight)
+            return layout(thing.width, thing.height) { thing.placeRelative(0, 0) }
         val full = IntOffset(thing.width, thing.height)
         val last = size.targetValue + given
         val next = IntOffset(constraints.maxWidth, constraints.maxHeight)

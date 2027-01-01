@@ -244,11 +244,11 @@ Every element looks as the [recipe](ui_skin.md#purpose) of its kind says for its
 
 A finger takes a page as far as it takes a [sheet above its place](opening.md#a-sheet), by the height of what scrolls. Who goes there differs:
 
-| What                                                    | With a finger                                                           | By a fling              |
-| ------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------- |
-| A page, and what a sheet holds                          | At both ends, also if it fits. Down from its top a finger has the sheet | Yes                     |
-| What scrolls in a dialog or a notice, and final actions | Only if it does not fit                                                 | Yes                     |
-| A menu                                                  | No                                                                      | Only if it does not fit |
+| What                                                    | With a finger                                                                           | By a fling              |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------- |
+| A page, and what a sheet holds                          | At both ends, also if it fits. Down from its top, or if it fits, a finger has the sheet | Yes                     |
+| What scrolls in a dialog or a notice, and final actions | Only if it does not fit                                                                 | Yes                     |
+| A menu                                                  | No                                                                                      | Only if it does not fit |
 
 The effect lies beside what scrolls, not at the root. There it would hear nothing of a page that fits, and would move menus too. A finger beside the moved page would miss it.
 

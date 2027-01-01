@@ -111,7 +111,7 @@ internal val sheets =
         val low = skin.sheet(window)
         val sliding =
             remember(density, skin, window) {
-                Sliding(density, low, window.size.width, rests = held.goal() == 1f)
+                Sliding(density, low, window, rests = held.goal() == 1f)
             }
         sliding.Goes(leaves = held.dismiss == null, skin.motion, held.gone)
         Lies(

@@ -51,7 +51,7 @@ The whole sheet is laid out as wide as the window and drawn smaller by s, with a
 | Corners at the top    | 38                                                                                          | Reading          |
 | Corners at the bottom | max(X − 14 u, 20). X is the corner of the screen, and u is 1 − H / (C − T)                  | Reading          |
 | Spring                | 1 and 0.344, also to the size of new content, after a throw 0.8 and 0.344                   | 2.17.16, reading |
-| Gives upward          | At first 0.55 of the finger's way. At most 100, and 10 above H when grown                   | Reading          |
+| Gives upward          | H grows by 0.55 of the finger's way at first. At most by 100, and up to C − T + 10          | Reading          |
 | Content below its bar | Weaker by 0.85 and softer, on the [edge of the page](glass_buttons.md#the-edge-of-the-page) | 2.18.2 to 2.18.9 |
 
 ### From glass to solid
@@ -115,6 +115,8 @@ These are our own choices, and differ from iOS on purpose:
 
 These are simpler than in iOS:
 
+- A throw takes a sheet no higher than a finger can, and never off the bottom.
+- Above its highest place a sheet returns on 0.8 only if it is itself as fast as a throw. In iOS the finger has to be.
 - The words get smaller with the phone's text, where Apple's stop at the usual size (2.14.6).
 - With very large text the glass stays 320 wide (2.9.9), and 12 the least beside the words of a button (2.17.6a).
 - Too long for the window: only the message scrolls. The distances do not shrink, and no title of a button does (2.17.6a, 2.17.6c).
