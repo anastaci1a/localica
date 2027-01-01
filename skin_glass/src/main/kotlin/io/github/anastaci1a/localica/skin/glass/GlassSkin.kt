@@ -486,6 +486,9 @@ private fun Glasses.section(recipe: Recipe, kind: Kind, context: Context): Recip
     }
 }
 
+// What iOS dims the page with behind the menu of a held row, in both tones.
+private val dims = Color(red = 0.086f, green = 0.082f, blue = 0.165f, alpha = 0.21f)
+
 /** The plain skin in Inter and in the colors of iOS, with glass for what floats or opens. */
 private class Glassy(tinted: Boolean, override val solid: Boolean) : Skin by Plain {
     private val glasses = Glasses(if (tinted) ::tintedFace else ::clearFace)
@@ -495,7 +498,8 @@ private class Glassy(tinted: Boolean, override val solid: Boolean) : Skin by Pla
             content = Paper,
             floating = glasses.floating,
             opened = glasses.sheet,
-            veil = Alert { Dark },
+            veil = Alert { Dark() },
+            held = Alert(::Dims) { Dark(Shade(dims, dims)) },
         )
 
     override val spacing =

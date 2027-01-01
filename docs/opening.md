@@ -37,7 +37,9 @@ A menu is as wide as its widest item, between the two widths that the skin gives
 
 Each is as tall as its content, but at least as large as a source it lies over, where the window allows it. One that takes a button of a `Toolbar` along has its own size.
 
-A dialog or a menu can lie over a sheet, and all three over a notice. What an item opens lies over its menu, which still closes. Behind a sheet and a dialog lies a veil that dims. A menu and a notice dim nothing.
+A dialog or a menu can lie over a sheet, and all three over a notice. What an item opens lies over its menu, which still closes. Behind a sheet and a dialog lies a veil that dims.
+
+A skin can dim the page behind the menu of a row too. No other menu dims anything, nor does a notice.
 
 ## What lies behind
 
@@ -219,9 +221,11 @@ Each owner's menu is a thing of its own. One can therefore close into its row wh
 
 The surface of a menu says whether what it grows out of is drawn meanwhile (`hidesSource`). By default it is. Else that fades out while the menu comes, and in while it closes or turns round, with the skin's `motion`. It is whole when the menu is gone, with its new value after a choice.
 
-A menu grows out of a button or the value of a choice, and a submenu out of its item. The menu of any other row lies beside that, so the row stays as it is.
+A menu grows out of a button or the value of a choice, and a submenu out of its item. The menu of any other row lies beside that, so the row does not fade.
 
 The menu of a button in a `Toolbar` takes that along instead, and that of a choice its value, if its surface hides it. Then the skin gets a [`Source`](ui_skin.md#purpose), and says from when to when it draws the button or the value. If icons share a surface, that and all on it are the button.
+
+The menu of a row takes the row, with its piece of the block and its line, and [lifts it](glass_flight.md#the-menu-of-a-row). Where it rests over the row, the page still draws that.
 
 The `Source` is made with the menu and ends with it. So what it took is back whatever else changes, such as the page, the skin or the tone. Where the skin does not take it, it fades.
 
@@ -231,7 +235,7 @@ The owner is looked for at its last place, and from there up to 200 places away.
 
 ## Touches
 
-For a touch a box is the one it has at that moment, or that at rest for a menu that takes its source along (P6.3). The veil belongs to what lies below, but takes its touches while the thing is open. That of a menu does the same unseen.
+For a touch a box is the one it has at that moment, or that at rest for a menu that takes its source along (P6.3). The veil belongs to what lies below, but takes its touches while the thing is open. That of a menu does the same, and is unseen but for that of a row.
 
 | The finger lands | While it opens or is open                                                                            | While it closes                                                        |
 | ---------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |

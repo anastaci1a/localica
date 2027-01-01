@@ -16,6 +16,8 @@ class CornerTest {
                 floatArrayOf(320f, 80f, 34f, 0f, 0.67f),
                 floatArrayOf(200f, 62f, 31f, 0f, 1f),
                 floatArrayOf(44f, 44f, 22f, 1f, 1f),
+                // None at all is not soft, and not of the table.
+                floatArrayOf(320f, 48f, 0f, 1f, 1f),
             )
         for (row in rows) {
             val (width, height, corner) = row

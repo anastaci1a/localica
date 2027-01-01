@@ -326,7 +326,13 @@ internal fun Opening(
             grown = lies::grown,
         )
     val over = stage.over()
-    Veil(opened.title != null, stage, over, lies, dismisses.takeIf { manner.blocks })
+    Veil(
+        stage.skin.dims(opened, lies),
+        stage,
+        over,
+        lies,
+        dismisses.takeIf { manner.blocks },
+    )
     val deaf = wanted == null || manner.waits && !stands
     val looks =
         with(opened.surface) {
@@ -355,6 +361,11 @@ private fun Opened.holds(lies: Lies, stage: Stage, closes: Boolean) =
         sliding = lies.sliding,
     )
 
+/** What dims the page behind this [opened], which [lies] so. */
+private fun Skin.dims(opened: Opened, lies: Lies) =
+    if (opened.title != null) materials.veil
+    else materials.held.takeIf { lies.source?.stays == true }
+
 /** What a finger can slide among in this, where the skin lets it. */
 @Composable
 private fun Opened.goals(): Goals? {
@@ -369,12 +380,12 @@ private fun Opened.goals(): Goals? {
 }
 
 /**
- * Takes the touches beside a thing: [onTap], or none without that. It [dims] what lies behind, as
- * the thing [lies], and records the two for what lies [over] them.
+ * Takes the touches beside a thing: [onTap], or none without that. It draws what [dims] all behind,
+ * as the thing [lies], and records the two for what lies [over] them.
  */
 @Composable
 private fun Veil(
-    dims: Boolean,
+    dims: Material?,
     stage: Stage,
     over: Stage,
     lies: Lies,
@@ -389,9 +400,9 @@ private fun Veil(
             drawContent()
         }
     val dim =
-        if (!dims) clear
+        if (dims == null) clear
         else
-            with(stage.skin.materials.veil) {
+            with(dims) {
                 val strong =
                     lies.dims?.let {
                         clear.graphicsLayer {

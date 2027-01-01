@@ -16,7 +16,7 @@ Glass is one [material](ui_skin.md#purpose) for every size and shape. It shows t
 | A dialog                                             | Glass, which lies and moves as [Apple's alert](glass_alert.md)                                                                               |
 | A sheet                                              | Glass, which lies and moves as [Apple's](glass_alert.md#a-sheet), and turns [solid](glass_alert.md#from-glass-to-solid) when it grows        |
 | A notice                                             | Glass, with corners as large as in the plain skin, and its travel                                                                            |
-| A menu                                               | The same, with [distances and corners](#a-menu) of its own. It [flies out of its button](glass_flight.md)                                    |
+| A menu                                               | The same, with [distances and corners](#a-menu) of its own. It [flies out of its button](glass_flight.md) or grows from behind its row       |
 | The bar of the header                                | None, so that its buttons and its [title](glass_buttons.md#the-title) lie over the [edge of the page](glass_buttons.md#the-edge-of-the-page) |
 | A button that scrolls with its page                  | Flat, in the plain skin's shape, until it is [pressed](glass_presses.md)                                                                     |
 | Rows, tiles and the page                             | Never glass, because they are the content                                                                                                    |
@@ -246,7 +246,7 @@ A [submenu](opening.md#a-menu) is a second glass over the menu. The places in it
 | It comes        | Its box and the menu behind on 0.85 and 0.4, its strength on 1 and 0.2                   |
 | It goes         | Its box and the menu behind on 1 and 0.4, its strength on 1 and 0.5                      |
 
-[What a menu grows out of](opening.md#a-menu) is not drawn while it is open, because it would show through the glass (popup model 2.4, 9.3).
+[What a menu grows out of](opening.md#a-menu) is not drawn below it while it is open, but for a row that it rests over, because it would show through the glass (popup model 2.4, 9.3).
 
 ### Marks
 
@@ -533,7 +533,7 @@ Each of these has the plainest value until it is known:
 - New items of an open menu are there at once. Apple's fade in on the spring of the size, while the old ones fade out.
 - A submenu fades in and out as a whole. Apple's glass and title are whole from the start, and only the shadow and the other items fade.
 - The menu behind a submenu keeps its shadow. Apple's has half of it.
-- What a submenu or a row's menu opens from fades. Apple hides it at once and the menu draws it, as ours does with a [button or value](glass_flight.md).
+- What a submenu opens from fades. Apple hides it at once and the menu draws it, as ours does with a [button or value](glass_flight.md).
 - The menu of a choice near the middle of the window keeps to a side of its value. Apple centers it within 5% of the middle.
 - Whether iOS puts a gray capsule behind the value on a plain page is not known. Ours has none.
 - Beyond the edge of the window there is nothing to bend, so the last pixel goes on.

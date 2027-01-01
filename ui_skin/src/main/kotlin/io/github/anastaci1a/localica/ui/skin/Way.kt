@@ -75,12 +75,14 @@ class Forms(val spring: AnimationSpec<Float>, val wait: Long = 0, val larger: Fl
 /**
  * The button that a thing opened from. While the skin has it [taken], the renderer draws it only
  * into [picture], and without its surface, whose look is [recipe]. The skin also says whether the
- * button [leads], which then has the finger over the thing.
+ * button [leads], which then has the finger over the thing. A row [stays] itself: its picture has
+ * its surface too, and where the thing rests over it, [covered], it is still drawn in its place.
  */
-class Source {
-    var picture: GraphicsLayer? = null
+class Source(val stays: Boolean = false) {
+    var picture by mutableStateOf<GraphicsLayer?>(null)
     var recipe = Recipe()
     var taken by mutableStateOf(false)
+    var covered by mutableStateOf(false)
     var leads = false
 }
 

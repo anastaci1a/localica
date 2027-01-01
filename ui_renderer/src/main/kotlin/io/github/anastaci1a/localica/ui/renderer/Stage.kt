@@ -163,12 +163,9 @@ internal data class Stage(
             },
         )
 
-    /**
-     * Keeps where the element [id] lies as long as that is there. Unless it [stays], it is drawn as
-     * it [Fades].
-     */
+    /** Keeps where the element [id] lies as long as that is there, and draws it as it [Fades]. */
     @Composable
-    fun Modifier.placed(id: Id, stays: Boolean = false): Modifier {
+    fun Modifier.placed(id: Id): Modifier {
         val own = remember(id) { Ref<LayoutCoordinates>() }
         // The one that is placed or chosen last is the last one.
         val counts = {
@@ -183,13 +180,15 @@ internal data class Stage(
             own.value = it
             counts()
         }
-            .faded { if (stays || sources[id]?.taken == true) 1f else fades[id]?.value ?: 1f }
+            .faded {
+                if (sources[id]?.run { stays || taken } == true) 1f else fades[id]?.value ?: 1f
+            }
     }
 
     /**
      * The surface of [recipe] with all that lies on it, the [buttons]. While the menu of one of
      * them has it taken, nothing is drawn here. Each such menu draws what lies on it, in a picture
-     * of its own, because each flies and fades by itself.
+     * of its own, because each flies and fades by itself. That of a row draws the surface too.
      */
     @Composable
     fun Modifier.bears(buttons: List<Element>, recipe: Recipe): Modifier {
@@ -204,9 +203,8 @@ internal data class Stage(
                 source.recipe = recipe
             }
         }
-        return if (taking.none { it.taken }) box.surface(recipe, this@Stage)
-        else
-            box.drawWithContent {
+        if (taking.any { it.taken && !it.covered })
+            box = box.drawWithContent {
                 // The menu lies on no sheet, so its button is drawn for it as small as it is seen.
                 val seen = places.getValue(ids.first()).boundsInWindow(clipBounds = false)
                 for (source in taking) source.picture?.record {
@@ -215,15 +213,17 @@ internal data class Stage(
                     }
                 }
             }
+        return if (taking.any { it.taken && !it.stays }) box else box.surface(recipe, this@Stage)
     }
 
     /**
-     * What the skin is told of the button [id], if any, as long as what opened from it is there.
+     * What the skin is told of the button [id], if any, as long as what opened from it is there. A
+     * row [stays].
      */
     @Composable
-    fun source(id: Id?): Source? {
+    fun source(id: Id?, stays: Boolean): Source? {
         if (id == null) return null
-        val source = remember(id) { Source() }
+        val source = remember(id) { Source(stays) }
         DisposableEffect(id) {
             sources[id] = source
             onDispose { sources -= id }

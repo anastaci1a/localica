@@ -14,7 +14,7 @@ The button is one piece with the icons beside it if they share their glass. It i
 
 The menu is laid out once, where it rests, and only its drawing flies. So it has its touches there from the first frame (P6.3). It flies home from the size it has then. It is at rest when every spring has ended. From then on it is drawn as any other glass, and costs no more.
 
-A menu flies out of a button of a `Toolbar`, and out of the value of a choice. A value is a button without glass, a little [larger than its words and arrows](skin_glass.md#a-menu): these go along, and the row stays. Any other menu grows, and so does every one where the phone draws no glass.
+A menu flies out of a button of a `Toolbar` or the value of a choice. A value is a button without glass, [larger than its words and arrows](skin_glass.md#a-menu): these go along, the row stays. The menu of a row [grows from behind it](#the-menu-of-a-row). Submenus grow, and so does every menu where a phone draws no glass.
 
 ## The outline
 
@@ -53,6 +53,35 @@ For the first step the menu's words take [the pictures of a forming button](glas
 The lens takes each pixel from farther inside. Its way goes half out of the blurred outline, and half away from the middle of the box of both. The glass bends the page once more from there, as at rest. The line of light and the cut stay where they are.
 
 The zoom, its blur and the lens come at once and go soon after, also when the menu turns round. The layers for all this are there only during a flight. At rest the words are drawn straight onto the glass.
+
+## The menu of a row
+
+A row stays what it is, so its menu is one finished piece of glass, without a melt and without a lens. It begins as a pill in the middle of the row and behind it, small and nearly clear, and travels to its place.
+
+Meanwhile the row is lifted: it grows a little and gets a shadow, and the page below both is dimmed. All of it goes back the same way. The last frame has the same pill and the row as it was. Then the page draws that again.
+
+From back to front lie the page, what dims it, the menu and the row. Where the menu rests over the row, that is not lifted and lies below.
+
+The skin draws the row at the end of the menu's own drawing, as long as that is there. It is the picture of its [`Source`](ui_skin.md#purpose), with its piece of the block and its line. Its shadow lies outside its outline only, so a row without a ground stays clear.
+
+The program of the glass mixes the page into a menu that is not opaque yet, before it [scatters](skin_glass.md#where-the-values-come-from) its colors. So the sharp page lies below the words as a third row of the layer until it is opaque. A layer that fades would round them once more after that, and a dark menu would show bands.
+
+These values were read from iOS 26.6.2 ([issue 154](https://github.com/anastaci1a/localica/issues/154)), in its code or while it ran. A length is taken as a dp here, and a spring is given as damping and response in seconds.
+
+| What                    | Value                                                                                                          | Source                      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| The pill                | As wide as the row and as high, but each at most the menu's shorter side. Round ends, in the middle of the row | Run                         |
+| Its scale and opacity   | 0.4 and 0.02, both 1 at rest                                                                                   | Run                         |
+| The menu comes, goes    | 0.8 and 0.3, for its place, size, corner, scale and opacity                                                    | Run, read                   |
+| Blur of what lies on it | A Gaussian of 4 times what is left of the way, at the scale of the piece                                       | Read, the scale: own choice |
+| The row is lifted by    | 8 on its longer side, and as much in proportion on the other                                                   | Run                         |
+| It is lifted, goes back | 0.6 and 0.4, 0.8 and 0.3                                                                                       | Run, read                   |
+| Its shadow              | Black, 0.3 times the lift, a Gaussian of 20, in its middle                                                     | Run, read                   |
+| Its corners             | Those of its piece of the block                                                                                | Read                        |
+| What dims the page      | 0.086, 0.082 and 0.165 of red, green and blue, at 0.21, in light and dark                                      | Read                        |
+| That comes, goes        | 0.8 and 0.32, 0.85 and 0.35                                                                                    | Run                         |
+| The glass on the way    | That of the piece's shorter side before its scale                                                              | Own choice                  |
+| What lies on the menu   | From the middle of the piece's top edge, as in the flight of a button                                          | Own choice                  |
 
 ## The values
 
@@ -115,7 +144,11 @@ The outline has these:
 
 [`FlightTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/FlightTest.kt) holds the flight to numbers of the model's twin, `model/twin/reference-twin.js`, with the reading's two changes: a full kick, and a button that ends anywhere inside the menu. So are the zoom, the blurs and the lens, and the glass to the frames of the reading. In a turn no number jumps, and without animations it ends at once.
 
-[`WordsTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/WordsTest.kt) finds the pixels of rest in the last frame of a flight, within 1 of 255, and in the first one out of a button without glass.
+The menu of a row it holds to the springs, worked out apart.
+
+[`WordsTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/WordsTest.kt) finds the pixels of rest in the last frame of a flight, within 1 of 255, and in the first one out of a button without glass. So it does where a row is taken and given back.
+
+A dark menu that is hardly there yet has the color between page and menu there, within 0.1 of 255, which no layer that fades can show.
 
 It also draws steps 1 to 5 plainly for a frame in the middle of a flight, and looks up each pixel where the lens and then the glass bend it to. The skin has the same colors, within 4 of 255.
 
@@ -133,4 +166,9 @@ It also draws steps 1 to 5 plainly for a frame in the middle of a flight, and lo
 - iOS was not read for the point that each zoom starts from (Z1). It is as the model proposes.
 - Nor for its blurs: that a radius is the width of a Gaussian (G24), and that one below 0 is none (G23).
 - In iOS a tap on the button closes an opening menu. Here an item comes to rest there, so a hand must judge how long the button leads.
+- In iOS a held row goes on to a preview, in a corner of 32 if that has none. Here it stays at its lift.
+- In iOS a row is held. Here a tap lifts it, together with its menu.
+- Whether iOS draws the row over its menu was not read, nor what casts the shadow of a row without a ground.
+- A view of a closing menu goes to a scale of 0.2, on 0.85 and 0.35. How that adds up was not read, so ours leaves it out.
+- The menu of a row that is gone closes into an empty 10 by 10, in iOS where the preview was, here in its own middle.
 - iOS puts a menu in a bar 8 from the side of the window. Ours keeps to the edge of its button.

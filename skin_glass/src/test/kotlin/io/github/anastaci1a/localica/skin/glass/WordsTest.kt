@@ -49,6 +49,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntSize
+import androidx.compose.ui.util.lerp
 import androidx.core.graphics.red
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Context
@@ -62,6 +63,7 @@ import kotlin.math.sqrt
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -134,24 +136,26 @@ class WordsTest {
             tileMode = TileMode.Mirror,
         )
 
-    /** Shows a menu of glass and its [own] button over a [page], with [words] and a [sign]. */
+    /** Shows a menu of glass and its [own] button [at] a place, over a [page], with both words. */
     private fun flies(
         page: Brush,
         words: @Composable (Modifier) -> Unit,
         sign: @Composable (Modifier) -> Unit,
         own: Recipe = Recipe(Floating(::clearFace), shape = CircleShape),
+        at: Rect = button,
+        source: Source = Source(),
+        tone: Tone = Tone.Light,
     ): Source {
-        val source = Source()
         source.recipe = own
         val density = compose.density.density
-        val from = Rect(button.topLeft * density, button.size * density)
+        val from = Rect(at.topLeft * density, at.size * density)
         val way = Way(other = { from }, goal = { goal }, onRest = { rests = true }, source = source)
         val recipe = GlassSkin.recipe(Kind.Menu, Context(GroupKind.List, Kind.Page))
         compose.mainClock.autoAdvance = false
         compose.setContent {
             val below = rememberGraphicsLayer()
             val picture = rememberGraphicsLayer().also { source.picture = it }
-            val look = Appearance(Tone.Light, solid = false, below)
+            val look = Appearance(tone, solid = false, below)
             val behind = Modifier.drawWithContent {
                 below.record { drawRect(page) }
                 drawLayer(below)
@@ -159,15 +163,14 @@ class WordsTest {
             }
             Box(Modifier.fillMaxSize().then(behind)) {
                 val drawn =
-                    if (source.taken)
+                    if (source.taken && !source.covered)
                         Modifier.drawWithContent {
                             picture.record { this@drawWithContent.drawContent() }
                         }
                     else
                         own.material?.run { Modifier.rest(own.shape, fill = null, look) }
                             ?: Modifier
-                val at = Modifier.offset(button.left.dp, button.top.dp).size(button.width.dp)
-                sign(at.then(drawn))
+                sign(Modifier.offset(at.left.dp, at.top.dp).size(at.width.dp).then(drawn))
                 val appears =
                     with(checkNotNull(recipe.material)) {
                         Modifier.appear(recipe.shape, recipe.fill, look, GlassSkin.motion, way)
@@ -179,9 +182,25 @@ class WordsTest {
     }
 
     private fun Bitmap.colors() =
-        FloatArray(700 * 700 * 3) {
+        FloatArray(700 * 1000 * 3) {
             (getPixel(it / 3 % 700, it / 3 / 700) shr 8 * (it % 3) and 255).toFloat()
         }
+
+    /** The last frame of a flight, which lasts longer than these [millis], is that of rest. */
+    private fun assertEnds(to: Float, millis: Long) {
+        goal = to
+        picture()
+        rests = false
+        compose.mainClock.advanceTimeBy(millis)
+        assertFalse(rests)
+        var last: Bitmap
+        do {
+            last = picture()
+            compose.mainClock.advanceTimeByFrame()
+        } while (!rests)
+        compose.mainClock.advanceTimeByFrame()
+        assertArrayEquals("$to", picture().colors(), last.colors(), 1f)
+    }
 
     @Test
     fun `the last frame of a flight has the pixels of rest`() {
@@ -190,20 +209,67 @@ class WordsTest {
             { BasicText("Select", it.padding(24.dp)) },
             { BasicText("Go", it.padding(12.dp)) },
         )
-        for (to in listOf(1f, 0f)) {
-            goal = to
-            picture()
-            rests = false
-            compose.mainClock.advanceTimeBy(950)
-            assertFalse(rests)
-            var last: Bitmap
-            do {
-                last = picture()
+        for (to in listOf(1f, 0f)) assertEnds(to, millis = 950)
+    }
+
+    @Test
+    fun `a row is lifted out of its place and back into it without a jump`() {
+        val row = Rect(Offset(x = 40f, y = 260f), button.size)
+        val source =
+            flies(
+                SolidColor(Color.Cyan),
+                { Box(it) },
+                { BasicText("Go", it.background(Color.Red).padding(12.dp)) },
+                Recipe(),
+                row,
+                Source(stays = true),
+            )
+        val rest = picture().colors()
+        goal = 1f
+        while (!source.taken) compose.mainClock.advanceTimeByFrame()
+        assertArrayEquals(rest, picture().colors(), 1f)
+        assertEnds(to = 1f, millis = 400)
+        // It is 52 dp wide now, and its shadow lies around it.
+        val held = picture()
+        fun beside(dp: Int) = Color(held.getPixel((row.right.toInt() + dp) * 3, 282 * 3))
+        assertEquals(Color.Red, beside(3))
+        assertTrue(beside(5).green < 0.9f)
+        // Far from the menu, it fades to nothing.
+        val below = held.getPixel(row.center.x.toInt() * 3, (row.bottom.toInt() + 40) * 3)
+        assertTrue(Color(below).green > 0.95f)
+        assertEnds(to = 0f, millis = 200)
+        assertArrayEquals(rest, picture().colors(), 0f)
+    }
+
+    /** What a layer fades it rounds once more, to one level for all that is nearly the same. */
+    @Test
+    fun `a dark menu that is hardly there yet has no steps over a dark page`() {
+        val middle = Rect(Offset(menu.width / 2, menu.height / 2), radius = 22f)
+        flies(
+            SolidColor(Color(0xFF141414)),
+            { Box(it) },
+            { Box(it) },
+            Recipe(),
+            middle,
+            Source(stays = true),
+            Tone.Dark,
+        )
+        fun mean() =
+            picture().run {
+                (0 until 900).map { getPixel(366 + it % 30, 342 + it / 30).red }.average().toFloat()
+            }
+        val page = mean()
+        goal = 1f
+        compose.mainClock.advanceTimeByFrame()
+        val flight = Flight(way = 0f, corner = 0f).apply { hold(time = 0, open = true) }
+        val fades =
+            List(10) {
                 compose.mainClock.advanceTimeByFrame()
-            } while (!rests)
-            compose.mainClock.advanceTimeByFrame()
-            assertArrayEquals("$to", picture().colors(), last.colors(), 1f)
-        }
+                checkNotNull(flight.at(it * 16_000_000L)).way to mean()
+            }
+        compose.mainClock.advanceTimeBy(1000)
+        val rest = mean()
+        for ((way, mean) in fades) assertEquals(lerp(page, rest, 0.02f + 0.98f * way), mean, 0.1f)
     }
 
     @Test

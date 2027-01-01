@@ -246,6 +246,10 @@ private const val SMALL = 80f
 private const val BENDS = 0.2f
 private const val BLURS = 4f
 
+// The rows of the layer below glass that is not opaque: the page, the words, the page without a
+// blur.
+private const val ROWS = 3
+
 // How far a Gaussian reaches, in its widths.
 private const val SPREADS = 3
 
@@ -324,6 +328,7 @@ private fun Modifier.glass(
                 placed(now.menu.topLeft, now.grows) {
                     for (mark in finger?.marks.orEmpty()) mark(below)
                 }
+                lifted(flight, rest.size)
             }
         }
         .then(if (of.flying == null) Backs(backing, of.turns) else Modifier)
@@ -414,7 +419,7 @@ internal class Pane(
     /**
      * Records it, and gives what draws it, also into another layer. In a flight the [words] and
      * those of the button lie right below what the glass shows. While it forms, the page without a
-     * blur does.
+     * blur does, and below the words of a menu that is not opaque yet.
      */
     fun DrawScope.recorded(
         now: Frame,
@@ -433,7 +438,7 @@ internal class Pane(
                 part.leave()
                 blurred(seen, blur)
             }
-        val rows = if (now.both == null && !forms) 1 else 2
+        val rows = if (now.opacity < 1f) ROWS else if (now.both == null && !forms) 1 else 2
         Programs.glass.setFloatUniform("clear", 0f, 0f, 0f, if (now.both == null) 0f else 1f)
         // Of whole pixels, for the program would read half of one at its end as darker.
         val lies =
@@ -442,16 +447,19 @@ internal class Pane(
                 (seen.size.toSize() / scale).toIntSize().toSize(),
             )
         val both = flown(now, words)
-        return shown(now.glass, now.box, lies, rows) {
+        fun DrawScope.row(at: Int, sharp: Boolean, above: DrawScope.() -> Unit = {}) =
+            translate(0f, at * lies.height) {
+                clipRect(0f, 0f, lies.width, lies.height) {
+                    if (sharp) behind(appearance(), seen.topLeft.toOffset(), scale)
+                    above()
+                }
+            }
+        return shown(now.glass, now.box, lies, rows, now.opacity) {
             clipRect(right = lies.width, bottom = lies.height) {
                 scale(2f / scale, Offset.Zero, blurred)
             }
-            translate(0f, lies.height) {
-                clipRect(0f, 0f, lies.width, lies.height) {
-                    if (forms) behind(appearance(), seen.topLeft.toOffset(), scale)
-                    translate(-lies.left, -lies.top, both)
-                }
-            }
+            row(1, sharp = forms) { translate(-lies.left, -lies.top, both) }
+            if (rows == ROWS) row(2, sharp = true)
         }
     }
 
@@ -538,11 +546,13 @@ internal class Pane(
         box: Rect,
         seen: Rect,
         rows: Int = 1,
+        opacity: Float = 1f,
         content: DrawScope.() -> Unit,
     ): DrawScope.() -> Unit {
         val tone = appearance().tone
         Programs.glass.colors(fill, tone)
         Programs.glass.setFloatUniform("formed", formed)
+        Programs.glass.setFloatUniform("opacity", opacity)
         val traits = glass.traits(density)
         Programs.lights(Programs.glass, traits, tone.dark, formed)
         val (own, laid) =
@@ -623,7 +633,7 @@ private fun DrawScope.shadow(
 ) {
     val share = minOf(formed, 1f)
     val traits = now.glass.traits(density)
-    val shade = traits.shadow * (1 - dark) * share * share
+    val shade = traits.shadow * (1 - dark) * share * share * now.opacity
     if (shade + own.alpha == 0f) return
     Programs.lights(Programs.shadow, traits, dark, formed)
     val (x, y) = now.glass.grows(now.box)
@@ -641,7 +651,7 @@ private fun DrawScope.shadow(
  * over it, or has a color of its [own] here.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun DrawScope.shadow(
+internal fun DrawScope.shadow(
     glass: Rim,
     box: Rect,
     color: Color,
@@ -920,7 +930,9 @@ private const val PAGE =
  * first, and its two lights differ. It splits the colors at its edge. It has its words and a shadow
  * over the light. All of this grows with its lift. Glass that forms has its sharp page in the
  * second row. Its bends can go a little beyond their ends, and no opacity does. In a flight a lens
- * lies over all that the glass shows: the page and the words, but not the line of light.
+ * lies over all that the glass shows: the page and the words, but not the line of light. What is
+ * not opaque has its sharp page in the third row and mixes with it here, before the scatter. A
+ * layer that fades would round once more after that, and show bands.
  */
 private const val GLASS =
     """
@@ -933,13 +945,18 @@ private const val GLASS =
     uniform float4 clear; // how high and how far by now, the lift, and how high the words
     uniform float4 tint;
     uniform float formed;
+    uniform float opacity;
     uniform float3 face;
+
+    // The page without a blur, so many rows down.
+    float3 sharp(float2 pixel, float rows) {
+        return blurred.eval(clamp(pixel, float2(0.5), seen - 0.5) + float2(0, rows * seen.y)).rgb;
+    }
 
     // The page through glass that forms: that without a blur goes.
     float3 through(float2 pixel) {
         if (formed >= 1) return behind(pixel);
-        float2 sharp = clamp(pixel, float2(0.5), seen - 0.5) + float2(0, seen.y);
-        return mix(blurred.eval(sharp).rgb, behind(pixel), formed);
+        return mix(sharp(pixel, 1), behind(pixel), formed);
     }
 
     // The tones of the tint: the brighter the glass is without it, the brighter they are.
@@ -1043,6 +1060,7 @@ private const val GLASS =
             float shadow = soft(-edge(at - float2(0, 7 * clear.z)).z, 4.242641 * clear.z);
             color *= 1 - 0.12 * clear.z * shadow;
         }
+        if (opacity < 1) color = mix(sharp(pixel, 2), color, opacity);
         return half4(half3(color * inside), inside);
     }
     """

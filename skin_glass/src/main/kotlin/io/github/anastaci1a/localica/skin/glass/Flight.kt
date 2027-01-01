@@ -15,15 +15,19 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.node.requireDensity
@@ -51,6 +55,8 @@ private val sets = Pull(damping = 1f, response = 0.42f)
 private val zooms = Pull(damping = 1f, response = 0.21f)
 private val settles = Pull(damping = 0.8f, response = 0.315f)
 private val flattens = Pull(damping = 1f, response = 0.28f)
+private val rises = Pull(damping = 0.8f, response = 0.3f)
+private val lifts = Pull(damping = 0.6f, response = 0.4f)
 
 // How far the two pieces run into each other, in dp, and how little of that is seen no more.
 private const val MELT = 20f
@@ -103,6 +109,10 @@ private const val FLAT = 0.0025f
 // The size of a button that is not there, in dp.
 private const val NONE = 10
 
+// How large and how opaque the menu of a row is where that lies.
+private const val PILL = 0.4f
+private const val CLEAR = 0.02f
+
 // Up to where on the way the button is the stronger one, and where one without glass is whole.
 private const val LEADS = 0.5f
 private const val PLAIN = 0.65f
@@ -134,6 +144,7 @@ private class Lane(private var from: Float, private val rest: Float) {
  * a share of its width, how far the menu is [kicked] and the button is [pushed] down, how far the
  * two [melt] into each other, all three in dp, and the share of the full [zoom]. How much of the
  * glass is [asMenu] and [asButton], and how [high] and how [far] the lens over both bends, in dp.
+ * The menu of a row has only its [way] and how far that is [lifted].
  */
 internal data class Moment(
     val way: Float,
@@ -146,6 +157,7 @@ internal data class Moment(
     val asButton: Float,
     val high: Float,
     val far: Float,
+    val lifted: Float,
 )
 
 /**
@@ -163,6 +175,7 @@ internal class Flight(way: Float, corner: Float, high: Float = 0f) {
     private val asButton = Lane(NEW, NO_SHARE)
     private val high = Lane(high, FLAT)
     private val far = Lane(from = 0f, FLAT)
+    private val lifted = Lane(way, NO_SHARE)
     private val lanes =
         listOf(
             this.way,
@@ -175,6 +188,7 @@ internal class Flight(way: Float, corner: Float, high: Float = 0f) {
             asButton,
             this.high,
             far,
+            lifted,
         )
     private var steps = emptyList<Pair<Long, (Long) -> Unit>>()
 
@@ -235,6 +249,18 @@ internal class Flight(way: Float, corner: Float, high: Float = 0f) {
             LATER to { now -> pushed.go(to = 0f, returns, now) },
         )
 
+    /** Goes from behind a row to the menu that is [open], or back, and lifts the row meanwhile. */
+    fun hold(time: Long, open: Boolean) =
+        go(
+            time,
+            0L to
+                { now ->
+                    val goal = if (open) 1f else 0f
+                    way.go(goal, rises, now)
+                    lifted.go(goal, if (open) lifts else rises, now)
+                },
+        )
+
     /** The flight at this [time], or null when it has ended. */
     fun at(time: Long): Moment? {
         val due = steps.takeWhile { it.first <= time }
@@ -252,6 +278,7 @@ internal class Flight(way: Float, corner: Float, high: Float = 0f) {
             asButton.at(time),
             high.at(time),
             far.at(time),
+            lifted.at(time),
         )
     }
 
@@ -338,6 +365,18 @@ internal fun Moment.button(size: Size, button: Rect, round: Float, density: Floa
     )
 }
 
+/** The menu of this [size] with its [round] corner at rest, on its way from behind its [row]. */
+internal fun Moment.held(size: Size, row: Rect, round: Float): Piece {
+    val least = size.minDimension
+    val pill = Size(minOf(least, row.width), minOf(least, row.height))
+    return piece(
+        lerp(row.center, size.center, way),
+        lerp(pill, size, way),
+        lerp(pill.minDimension / 2, round, way),
+        lerp(PILL, stop = 1f, way),
+    )
+}
+
 /** The corner of this shape at a [size], in pixels. */
 private fun Shape.corner(size: Size, density: Density) =
     (createOutline(size, LayoutDirection.Ltr, density) as? Outline.Rounded)
@@ -368,7 +407,8 @@ internal data class Flies(
 }
 
 /** The node holds the flight, so the skin holds nothing (P2.3). */
-internal class Flying(var shape: Shape, way: Way, val source: Source) : Modifier.Node() {
+internal class Flying(var shape: Shape, way: Way, val source: Source) :
+    Modifier.Node(), LayoutAwareModifierNode {
     var way by mutableStateOf(way)
 
     /** Null while the menu stands. */
@@ -392,6 +432,11 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) : Modifier
                     way.onRest(goal)
                 }
         }
+    }
+
+    override fun onPlaced(coordinates: LayoutCoordinates) {
+        val size = coordinates.size.toSize()
+        source.covered = source.stays && size.toRect().overlaps(button(size))
     }
 
     override fun onDetach() {
@@ -421,6 +466,11 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) : Modifier
     }
 
     private fun begin(open: Boolean, time: Long) {
+        source.taken = true
+        if (source.stays) {
+            if (moment == null) flight = Flight(way = if (open) 0f else 1f, corner = 0f)
+            return flight.hold(time, open)
+        }
         val density = requireDensity()
         val size = requireLayoutCoordinates().size.toSize()
         val round = shape.corner(size, density) / size.width
@@ -430,15 +480,17 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) : Modifier
         val kick = kick(size, button, density.density)
         val strong = lens(if (open) size else button.size, density.density)
         if (open) flight.open(time, round, kick, strong) else flight.close(time, kick, strong)
-        source.taken = true
     }
 
     /**
      * This frame, of a menu whose size at rest is [size] and whose edges a finger has [moved]. Its
      * button is [plain] if that has no glass.
      */
-    fun DrawScope.flown(size: Size, moved: Rect, plain: Boolean): Frame? {
-        val now = moment ?: return null
+    fun DrawScope.flown(size: Size, moved: Rect, plain: Boolean): Frame? = moment?.let {
+        if (source.stays) grown(it, size, moved) else flown(it, size, moved, plain)
+    }
+
+    private fun DrawScope.flown(now: Moment, size: Size, moved: Rect, plain: Boolean): Frame {
         val button = button(size)
         val recipe = source.recipe
         val first = now.menu(size, button, density)
@@ -478,6 +530,21 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) : Modifier
             val corner = goes.topCenter - Offset(button.width / 2 * second.scale, 0f)
             cut(goes, second.corner, zoom) {
                 placed(corner, Offset(second.scale, second.scale)) { drawLayer(picture) }
+            }
+        }
+    }
+
+    /** The frame of a menu that grows from behind its row. */
+    private fun DrawScope.grown(now: Moment, size: Size, moved: Rect): Frame {
+        val piece = now.held(size, button(size), shape.corner(size, this))
+        val box = piece.box.moved(moved)
+        val glass = Rim(piece.box.size / piece.scale, piece.corner / piece.scale)
+        val grows = glass.grows(box)
+        val blur = SOFT * maxOf(1 - now.way, 0f) * piece.scale * density
+        val opacity = lerp(CLEAR, stop = 1f, now.way).coerceIn(0f, 1f)
+        return Frame(glass, box, box, grows, fill = null, share = 1f, blur, opacity) { words ->
+            cut(box, piece.corner, times = 1f) {
+                translate((box.width - size.width * grows.x) / 2, 0f, words)
             }
         }
     }

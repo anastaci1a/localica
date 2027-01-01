@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
@@ -121,6 +122,31 @@ class FlightTest {
             "18.82",
         )
         flight.goes(700, "127.49 141.91 252.83 236.98 82.48", "199.12 46.96 11.17 11.17 5.58", "20")
+    }
+
+    /** The numbers are worked out apart from the code, for a menu below a row of a page. */
+    @Test
+    fun `a menu grows from a pill behind its row, turns round on the way and ends there`() {
+        val flight = Flight(way = 0f, corner = 0f)
+        fun goes(at: Int, expected: String) {
+            val now = checkNotNull(flight.at(at * MILLIS))
+            val row = Rect(Offset(0f, -56f), Size(370f, 48f))
+            val piece = now.held(Size(250f, 200f), row, round = 32f)
+            val box = piece.box.run { listOf(center.x, center.y, width, height) }
+            assertArrayEquals(
+                "at $at ms",
+                expected.split(" ").map { it.toFloat() }.toFloatArray(),
+                (box + piece.corner + now.lifted * 100).toFloatArray(),
+                0.1f,
+            )
+        }
+        flight.hold(time = 0, open = true)
+        goes(0, "185 -32 80 19.2 9.6 0")
+        goes(50, "166.35 9.03 126.42 55.87 15.54 21.95")
+        flight.hold(100 * MILLIS, open = false)
+        goes(100, "142.71 61.03 193.57 127.64 24.39 60.19")
+        goes(150, "148.31 48.71 176.82 108.08 22.16 56.15")
+        goes(600, "185 -32 80 19.2 9.6 0")
     }
 
     /**

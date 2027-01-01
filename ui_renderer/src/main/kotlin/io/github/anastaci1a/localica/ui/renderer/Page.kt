@@ -297,10 +297,13 @@ private class Rows(
     /**
      * What lies below the row [at] a place of a [section], and around it at an end without words.
      */
+    @Composable
     private fun Modifier.piece(section: Section, at: Int, follows: Boolean): Modifier {
         val last = section.elements.lastIndex
         val above = if (at == 0 && section.title == null && follows) spacing.blocks else 0.dp
         val below = if (at == last && section.description == null) spacing.blocks else 0.dp
-        return padding(side, above, side, below).surface(block.piece(at, last), stage)
+        val own = section.elements[at].now(stage.live).held
+        val room = padding(side, above, side, below)
+        return with(stage) { room.bears(own, block.piece(at, last)) }
     }
 }

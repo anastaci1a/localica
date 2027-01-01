@@ -221,7 +221,8 @@ class Low(
 
 /**
  * The surfaces: the page, what floats over it, what has [opened] over it, a submenu, which is
- * [nested] over two, and the [veil] that dims what a sheet or a dialog covers.
+ * [nested] over two, and the [veil] that dims what a sheet or a dialog covers. What dims the page
+ * behind the menu of a row is [held], if anything does.
  */
 data class Materials(
     val content: Material,
@@ -229,6 +230,7 @@ data class Materials(
     val opened: Material,
     val nested: Material,
     val veil: Material,
+    val held: Material? = null,
 )
 
 /**

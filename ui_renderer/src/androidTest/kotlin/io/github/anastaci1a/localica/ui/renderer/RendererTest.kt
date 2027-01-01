@@ -4100,21 +4100,32 @@ class GlassMenuTest : Shown() {
 
     @Test
     @Category(Pixels::class)
-    fun aMenuOfTheGlassSkinHidesWhatItGrowsOutOfButNoRow() {
+    fun aMenuOfTheGlassSkinTakesWhatItGrowsOutOf() {
         val buttons = toolbar(listOf(owner("Button")))
         val bar = Toolbar(Id("Bar"), listOf(owner("In the header")))
-        show({ unseen }) { pageOf(buttons, list(listOf(owner("Row"), choice)), bar = bar) }
-        for (name in listOf("In the header", "Button", "Row", "Option 15")) {
+        val section = Section(Id("Section"), listOf(owner("In a section")))
+        skin = unseen
+        show { pageOf(buttons, list(listOf(owner("Row"), choice)), section, bar = bar) }
+        for (name in listOf("In the header", "Button", "Row", "Option 15", "In a section")) {
             val place = place(name)
             val before = place.contrast()
             touch(name)
             frames(3)
-            if (name != "Row") assertEquals(name, 0f, place.contrast(), before / 4)
+            assertEquals(name, 0f, place.contrast(), before / 4)
             clock.autoAdvance = true
-            val left = if (name == "Row") before else 0f
-            assertEquals(name, left, place.contrast(), before / 4)
+            assertEquals(name, 0f, place.contrast(), before / 4)
             pressBack()
             assertEquals(name, before, place.contrast(), before / 10)
+        }
+        // A skin that takes nothing leaves the row where it is, on a page that is dimmed.
+        skin = Watched(drawn = false, solid = true)
+        for (name in listOf("Row", "In a section")) {
+            val place = place(name)
+            val before = place.contrast()
+            tap(name)
+            assertFalse(name, compose.onNodeWithTag("watched").seen().overlaps(place))
+            assertTrue(name, place.contrast() > before / 2)
+            pressBack()
         }
     }
 

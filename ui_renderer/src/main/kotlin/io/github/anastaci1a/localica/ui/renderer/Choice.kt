@@ -23,19 +23,19 @@ import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Choice
 import io.github.anastaci1a.localica.ui.spec.Element
 
-/**
- * Tells [stage] where [element] of a [container] lies. The menu of a choice comes from its value,
- * not its row. That of another row covers it only if the row is itself in a menu.
- */
+/** Tells [stage] where [element] lies. The menu of a choice comes from its value, not its row. */
 @Composable
-internal fun Modifier.placed(element: Element, container: GroupKind, stage: Stage) =
-    if (element is Choice) this
-    else
-        with(stage) {
-            placed(element.id, stays = container != GroupKind.Toolbar && on != Kind.Menu)
-        }
+internal fun Modifier.placed(element: Element, stage: Stage) =
+    if (element is Choice) this else with(stage) { placed(element.id) }
 
-/** The surface of [element], with which a menu flies if it is a button that shares none. */
+/** This row if a menu grows from behind it. */
+internal val Element.held: List<Element>
+    get() = listOf(this).filter { it is Action && it.menu.isNotEmpty() }
+
+/**
+ * The surface of [element], with which a menu flies if it is a button that shares none, or from
+ * behind which one grows. That of a row in a section is the piece of its block.
+ */
 @Composable
 internal fun Modifier.bears(
     element: Element,
@@ -44,8 +44,13 @@ internal fun Modifier.bears(
     stage: Stage,
 ): Modifier {
     val shares = place.on == Kind.Float && recipe.material == null
-    val own = listOf(element).takeIf { place.container == GroupKind.Toolbar && !shares }
-    return with(stage) { bears(own.orEmpty(), recipe) }
+    val own =
+        when (place.container) {
+            GroupKind.Toolbar -> listOf(element).filter { !shares }
+            GroupKind.List -> element.held
+            else -> emptyList()
+        }
+    return with(stage) { bears(own, recipe) }
 }
 
 /** The value of a choice in its [lettering], the mark of a row that leads on, or a control. */

@@ -49,6 +49,15 @@ class GlassSkinTest {
     }
 
     @Test
+    fun `the page behind the menu of a row dims on one spring and comes back on another`() {
+        var goal = 1f
+        val dims = Dims { goal }
+        assertEquals(swing<Float>(damping = 0.8f, response = 0.32f), dims.fade<Float>())
+        goal = 0f
+        assertEquals(swing<Float>(damping = 0.85f, response = 0.35f), dims.fade<Float>())
+    }
+
+    @Test
     fun `the page, a block, a picture, a slider, a switch and a scroll bar have the colors of iOS`() {
         fun track(kind: Kind, on: Boolean) =
             GlassSkin.recipe(kind, Context(GroupKind.List, Kind.Page, selected = on)).fill!!

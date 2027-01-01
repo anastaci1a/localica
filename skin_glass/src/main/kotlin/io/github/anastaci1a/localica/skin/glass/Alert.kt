@@ -32,8 +32,18 @@ internal object Alerts : Motion by PlainSkin.motion {
     override val change = move<IntOffset>()
 }
 
-/** The material that [of] makes for a goal. It fades in its place, on the spring of [Alerts]. */
-internal class Alert(private val of: (goal: () -> Float) -> Material) : Material by of({ 1f }) {
+/** How the page behind the menu of a row dims and comes back, by the [goal] of that. */
+internal class Dims(private val goal: () -> Float) : Motion by PlainSkin.motion {
+    override fun <T> fade(): FiniteAnimationSpec<T> =
+        if (goal() == 1f) swing(damping = 0.8f, response = 0.32f)
+        else swing(damping = 0.85f, response = 0.35f)
+}
+
+/** The material that [of] makes for a goal. It fades in its place, on the spring [by] that. */
+internal class Alert(
+    private val by: (goal: () -> Float) -> Motion = { Alerts },
+    private val of: (goal: () -> Float) -> Material,
+) : Material by of({ 1f }) {
     override fun Modifier.appear(
         shape: Shape,
         fill: Shade?,
@@ -42,16 +52,18 @@ internal class Alert(private val of: (goal: () -> Float) -> Material) : Material
         way: Way,
     ): Modifier =
         with(of(way.goal)) {
-            appear(shape, fill, appearance, Alerts, Way(way.other, way.goal, onRest = way.onRest))
+            val still = Way(way.other, way.goal, onRest = way.onRest)
+            appear(shape, fill, appearance, by(way.goal), still)
         }
 }
 
-/** What dims all that lies below a sheet or an alert. */
-internal object Dark : Material {
-    private val black = Shade(Color.Black.copy(alpha = 0.2f), Color.Black.copy(alpha = 0.48f))
-
+/** What dims all that lies below a sheet or an alert, or in another [color] behind a row's menu. */
+internal class Dark(
+    private val color: Shade =
+        Shade(Color.Black.copy(alpha = 0.2f), Color.Black.copy(alpha = 0.48f))
+) : Material {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
-        background(black.at(appearance.tone), shape)
+        background(color.at(appearance.tone), shape)
 
     override fun touch(appearance: Appearance): Indication =
         PlainSkin.materials.veil.touch(appearance)

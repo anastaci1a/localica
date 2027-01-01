@@ -80,7 +80,7 @@ internal class Rim(
  * One frame of [glass] in its [box]. What lies on it is in the place of the [menu] and [grows] with
  * that. Its tint is a [share] of its [fill]. In a flight the menu is a part of the box, and there
  * is a button too. Then [both] draws what lies on the two, given that on the menu, and they have
- * one [blur], in pixels.
+ * one [blur], in pixels. The page shows through all of it as far as its [opacity] is below 1.
  */
 internal class Frame(
     val glass: Rim,
@@ -90,11 +90,16 @@ internal class Frame(
     val fill: Shade?,
     val share: Float,
     val blur: Float = 0f,
+    val opacity: Float = 1f,
     val both: (DrawScope.(words: DrawScope.() -> Unit) -> Unit)? = null,
 )
 
-/** How much of a circle a [corner] is along a [side]: 1 if half of that is no longer than it. */
+/**
+ * How much of a circle a [corner] is along a [side]: 1 if half of that is no longer than it, or if
+ * there is none, as the programs divide by a soft one.
+ */
 private fun round(corner: Float, side: Float): Float {
+    if (corner == 0f) return 1f
     val begins = BEGINS * corner
     return ((begins - side / 2) / (begins - corner)).coerceIn(0f, 1f)
 }

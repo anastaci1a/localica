@@ -84,8 +84,8 @@ internal data class MenuOpen(
     fun up() = submenu?.let { copy(submenu = null) }
 
     /**
-     * This as it opens [on] what its owner lies on, or on its own menu if it is a submenu. That of
-     * a button comes from the glass of it, if its surface hides that.
+     * This as it opens [on] what its owner lies on, or on its own menu if it is a submenu. Any
+     * other comes from the surface of its owner, if its own hides that.
      */
     fun opened(on: Kind, skin: Skin): Opened {
         val menu = up()?.opened(on, skin)
@@ -98,7 +98,7 @@ internal data class MenuOpen(
                 lies = { opened, held -> Lying(this, opened, menu).lies(this@MenuOpen, held) },
             )
         return Opened(Kind.Menu, screen(), skin, manner, menu?.kind ?: on) {
-            if (button && menu == null && it.hidesSource) source.glass else source
+            if (menu == null && it.hidesSource) source.glass else source
         }
     }
 }
@@ -246,8 +246,9 @@ private class Lying(
     @Composable
     fun lies(open: MenuOpen, held: Held): Lies {
         val flies = opened.source != open.source
-        val place = if (open.owner is Choice || flies) Place.Over else opened.skin.menu
-        val source = stage.source(opened.source.takeIf { flies })
+        val place =
+            if (open.owner is Choice || flies && open.button) Place.Over else opened.skin.menu
+        val source = stage.source(opened.source.takeIf { flies }, stays = !open.button)
         val closed = remember { Ref<Origin>() }
         // In the frame in which a button goes it still lies there, and its menu closes to that.
         if (held.dismiss == null) closed.value = closed.value ?: origin(null, opened.source, from)

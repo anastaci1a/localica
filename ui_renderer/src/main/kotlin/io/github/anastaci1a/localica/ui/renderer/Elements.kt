@@ -121,7 +121,7 @@ internal fun ElementView(
     val box =
         modifier
             .run { if (lined) lined(place, (element as? Action)?.image, stage) else this }
-            .placed(element, place.container, stage)
+            .placed(element, stage)
             .then(around)
             .bears(element, recipe, place, stage)
             .answers(element, recipe.material, place.container, stage) {
