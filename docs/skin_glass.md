@@ -97,7 +97,7 @@ Only the [face](#where-the-values-come-from) of regular glass follows the look. 
 
 ### Reduce transparency
 
-iOS has a setting that hides more of the page below its glass, and so has this skin. It is off until it is switched on. The phone's own switch against blur does the same, and either is enough.
+iOS has a setting that hides more of the page below its glass, and so has this skin. It is off until it is switched on. It stands first, since it decides whether the look can be chosen. The phone's own switch against blur does the same, and either is enough.
 
 All that would be glass is then solid, in [one color](#where-the-values-come-from) over every page. The shadow and the edge light stay, as in iOS, and only the light of a finger goes. This has no look, so that choice is off meanwhile and keeps its value.
 
@@ -567,7 +567,7 @@ Renderer(screen(offer.options), offer.skin, pictures) { state = next(state, it) 
 
 | Name        | What it is                                                                                                                                                                           |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `glassSkin` | The plain skin in Inter and in the colors of iOS, with glass for what floats or opens, in the look that was kept. It offers the choice of the look and the switch for solid surfaces |
+| `glassSkin` | The plain skin in Inter and in the colors of iOS, with glass for what floats or opens, in the look that was kept. It offers the switch for solid surfaces and the choice of the look |
 | `GlassSkin` | The same skin as it is without any choice                                                                                                                                            |
 
 ## Dependencies

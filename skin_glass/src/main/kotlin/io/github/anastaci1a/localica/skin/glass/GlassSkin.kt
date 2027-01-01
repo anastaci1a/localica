@@ -752,8 +752,9 @@ val GlassSkin: Skin = Glassy(tinted = false, solid = false)
 fun glassSkin(kept: Map<String, Float>): Offer {
     val tinted = kept["glass.look"] == 1f
     val solid = kept["glass.solid"] == 1f
+    // The switch stands first, since it turns the look off.
+    val reduce = Switch(Id("glass.solid"), "Reduce transparency", solid)
     val looks = listOf("Clear", "Tinted")
     val look = Choice(Id("glass.look"), "Look", looks, if (tinted) 1 else 0, enabled = !solid)
-    val reduce = Switch(Id("glass.solid"), "Reduce transparency", solid)
-    return Offer(Glassy(tinted, solid), listOf(look, reduce))
+    return Offer(Glassy(tinted, solid), listOf(reduce, look))
 }

@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 62525
+budget = 62537
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -86,7 +86,7 @@ public = ["name:GlassSkin", "name:glassSkin"]
 uses = ["name:Appearance", "name:Bars", "name:Buttons", "name:Choice", "name:Colors", "name:Context", "name:Fade", "name:GroupKind", "name:Id", "name:Kind", "name:Low", "name:Material", "name:Motion", "name:Offer", "name:Place", "name:PlainSkin", "name:Recipe", "name:Role", "name:Shade", "name:Skin", "name:Slides", "name:Source", "name:Switch", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:Window", "name:defaultRecipe", "name:faded", "name:mark"]
 budget = 36766
 page = "docs/skin_glass.md"
-stamp = "9170471b5d28ed0ad5082065984cd84ced9b3afd755f64d5623e011ad8718b75"
+stamp = "deadbb2b36a4556594ae6063ef7ab0ab9570f7661d37466a83a611964f09afb2"
 
 [components.ui_renderer]
 role = "ui-renderer"

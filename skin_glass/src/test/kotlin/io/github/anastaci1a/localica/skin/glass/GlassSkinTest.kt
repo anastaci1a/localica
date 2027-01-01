@@ -27,7 +27,7 @@ class GlassSkinTest {
     fun `the look that was kept gives the glass its face, and any other value is Clear`() {
         fun look(vararg kept: Pair<String, Float>) =
             glassSkin(mapOf(*kept)).run {
-                (options.first() as Choice).chosen to (skin.materials.floating as Glass).face
+                (options.last() as Choice).chosen to (skin.materials.floating as Glass).face
             }
         assertEquals(1 to ::tintedFace, look("glass.look" to 1f))
         for (kept in listOf("glass.look" to 0f, "glass.look" to 7f, "gone" to 1f)) {
@@ -40,7 +40,7 @@ class GlassSkinTest {
     fun `the switch that was kept makes the skin solid, and its look is no choice then`() {
         for ((kept, solid) in listOf(null to false, 0f to false, 7f to false, 1f to true)) {
             val offer = glassSkin(kept?.let { mapOf("glass.solid" to it) }.orEmpty())
-            val (look, reduce) = offer.options
+            val (reduce, look) = offer.options
             assertEquals("$kept", solid, offer.skin.solid)
             assertEquals("$kept", solid, (reduce as Switch).selected)
             assertEquals("$kept", solid, !(look as Choice).enabled)
