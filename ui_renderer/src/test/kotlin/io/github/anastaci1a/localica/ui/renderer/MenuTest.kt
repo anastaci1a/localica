@@ -1,5 +1,8 @@
 package io.github.anastaci1a.localica.ui.renderer
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.spec.Action
@@ -9,6 +12,7 @@ import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Text
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -48,25 +52,53 @@ class MenuTest {
     }
 
     @Test
-    fun aMenuRestsInTheRoomWhereverItsOwnerIs() {
-        fun rests(owner: Int, size: Int = 30) =
-            listOf(Edge(owner + 10f, false), Edge(owner + 0f, true)).fit(size, 100).start(size, 100)
-        for (owner in 0..60) assertEquals(owner + 10f, rests(owner))
-        for (owner in 61..90) assertEquals(owner - 30f, rests(owner))
-        // Beside neither side of the owner, it is as near to the first as it can be.
-        assertEquals(
-            listOf(0f, 70f, 40f, 0f),
-            listOf(rests(-50), rests(150), rests(50, 60), rests(50, 130)),
-        )
+    fun aMenuRestsBesideItsRowWhereIosPutsIt() {
+        // In a window of 402 by 874 iOS keeps 62 free above and 34 below, and 20 more.
+        val room = Rect(16f, 82f, 386f, 820f)
+        /** Where a menu of 250 by 200 starts, and how high one may be. */
+        fun rests(
+            left: Float,
+            top: Float,
+            width: Float,
+            height: Float = 52f,
+            button: Boolean = false,
+            mirrored: Boolean = false,
+        ): List<Number> {
+            val row = Rect(Offset(left, top), Size(width, height))
+            val beside = Beside(row, room, button)
+            val x = beside.across(402, near = 1f, mirrored)
+            val y = beside.down(gap = 16f, least = 62f)
+            val high = y.held(0, 738).beyond(738)
+            val down = y.start(minOf(high, 200), 738)
+            return listOf(room.left + x.start(250, 370), room.top + down, high)
+        }
+        // A whole row, to which iOS puts it 2 nearer: at the middle, just below it, and low.
+        assertEquals(listOf(16f, 493f, 327), rests(0f, 425f, 402f))
+        assertEquals(listOf(16f, 210f, 328), rests(0f, 426f, 402f))
+        assertEquals(listOf(16f, 384f, 502), rests(0f, 600f, 402f))
+        // One set in at both sides, in the middle within 1, and at either side.
+        for (left in 15..17) assertEquals(60f + left, rests(left.toFloat(), 600f, 370f)[0])
+        assertEquals(listOf(16f, 268f, 552), rests(16f, 200f, 120f))
+        assertEquals(listOf(136f, 268f, 552), rests(266f, 200f, 120f))
+        // A whole row from right to left, and a button, at whose own edge it lies.
+        assertEquals(136f, rests(0f, 600f, 402f, mirrored = true)[0])
+        assertEquals(40f, rests(40f, 200f, 50f, button = true)[0])
+        assertEquals(90f, rests(290f, 200f, 50f, button = true)[0])
+        // Half past either end of the window.
+        assertEquals(listOf(16f, 620f, 738), rests(0f, 848f, 402f))
+        assertEquals(listOf(16f, 82f, 738), rests(0f, -26f, 402f))
+        // So high a row leaves room for no item, on either side.
+        assertEquals(listOf(16f, 758f, 62), rests(0f, 80f, 402f, 700f))
+        assertEquals(listOf(16f, 82f, 62), rests(0f, 122f, 402f, 700f))
     }
 
     @Test
     fun aMenuOfAnotherSizeKeepsTheEdgeItHangsFrom() {
-        for (at in -20..120) for (size in 0..120) for (ends in listOf(false, true)) {
-            val edge = Edge(at.toFloat(), ends).held(size, 100)
-            assertNull(
-                listOf(0, minOf(size, 100), edge.beyond(100)).find { edge.held(it, 100) != edge }
-            )
+        for (at in -20..120) for (size in 0..120) for (part in listOf(0f, 0.5f, 1f)) {
+            val edge = Edge(at.toFloat(), part).held(size, 100)
+            val most = edge.beyond(100)
+            assertNull(listOf(0, minOf(size, 100), most).find { edge.held(it, 100) != edge })
+            assertFalse(most < 99 && edge.held(most + 2, 100) == edge)
         }
     }
 }

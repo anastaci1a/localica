@@ -56,7 +56,7 @@ A row that leads to a further page ends with the mark of a submenu, in a column 
 
 Each mark in a row or a menu is `spacing.grown` times as large, and so is its column. The skin is given the density for that, so they can follow the size of the text. By default they do not.
 
-It gives the narrowest and the widest a menu can be, and the most it can be high. The room around the words is that of their `Lettering`.
+It gives the narrowest and the widest a menu can be, the most it can be high, and how far it is [from a row and from the safe area](opening.md#a-menu). The room around the words is that of their `Lettering`.
 
 What opens has two places: its own, where it is laid out, and the one it comes from. A `Way` says where the other place is, which of the two it should be at, how far a finger has pulled it, and how far a submenu has `covered` it. The material draws everything between them with `appear`.
 

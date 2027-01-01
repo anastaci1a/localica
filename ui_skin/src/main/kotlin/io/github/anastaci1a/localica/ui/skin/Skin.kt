@@ -378,21 +378,25 @@ data class Buttons(
 )
 
 /**
- * How a menu lies: as wide as its widest item, but within [width]. It leaves its [ends] free above
- * and below its items, which are at least [height] high, and scrolls if it were higher than [most].
- * An icon is [gap] from the words, and so are the column of the arrows into a submenu, which is
- * [arrow] wide, and that of the check mark, which is [check] wide. With letters that many times as
- * large, the mark lies [past] the middle of its column. In the row of a choice the arrows are
- * [value] from the value, in a column that is [arrows] wide. Both are a [button] that goes so far
- * [around] them, to the start and above and below. A menu is [behind] times its size under its
- * submenu, which starts a [step] above its item, but at least as far from the end at which the menu
- * opened.
+ * How a menu lies: [edge] from the safe area above and below, and [beside] the row it is that of.
+ * That of a row as wide as the window lies at the left, or at the start if it is [mirrored]. It is
+ * as wide as its widest item, but within [width]. It leaves its [ends] free above and below its
+ * items, which are at least [height] high, and scrolls if it were higher than [most]. An icon is
+ * [gap] from the words, and so are the column of the arrows into a submenu, which is [arrow] wide,
+ * and that of the check mark, which is [check] wide. With letters that many times as large, the
+ * mark lies [past] the middle of its column. In the row of a choice the arrows are [value] from the
+ * value, in a column that is [arrows] wide. Both are a [button] that goes so far [around] them, to
+ * the start and above and below. A menu is [behind] times its size under its submenu, which starts
+ * a [step] above its item, but at least as far from the end at which the menu opened.
  */
 data class Menu(
     val height: Dp,
     val gap: Dp,
     val arrow: Dp,
     val width: ClosedRange<Dp>,
+    val edge: Dp,
+    val beside: Dp = 0.dp,
+    val mirrored: Boolean = false,
     val ends: Dp = 0.dp,
     val most: Dp = Dp.Infinity,
     val check: Dp = arrow,

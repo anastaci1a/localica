@@ -2305,8 +2305,15 @@ class OpensTest : Shown() {
     private class Found(
         override val menu: Place,
         override val shapes: Shapes = PlainSkin.shapes,
+        still: Boolean = false,
     ) : Skin by PlainSkin {
-        override val spacing = Marked.spacing
+        override val spacing =
+            Marked.spacing.run {
+                copy(
+                    menu =
+                        menu.copy(edge = 20.dp, beside = 12.dp, mirrored = menu.mirrored && !still)
+                )
+            }
         override val materials =
             PlainSkin.materials.run {
                 copy(opened = Tagged(opened, "thing"), veil = Tagged(veil, "veil"))
@@ -2856,16 +2863,16 @@ class OpensTest : Shown() {
             direction = side
             for (name in listOf("Bar", "Row 2", "Row $low")) {
                 val by = bounds(name)
+                val still = name == "Row 2"
+                skin = Found(Place.Beside, still = still)
                 tap(name)
                 val box = thing()
-                val beside = box.top >= by.bottom || box.bottom <= by.top
-                assertTrue("$name $box", beside)
+                assertNear(12f, maxOf(box.top - by.bottom, by.top - box.bottom))
                 assertNear(10f, bounds("Copy").top - box.top)
                 assertNear(10f, box.bottom - bounds("More").bottom)
-                // The button is at the end of the bar, and a row starts beyond the edge.
-                val left = (side == LayoutDirection.Ltr) != (name == "Bar")
-                val gap = if (left) box.left else right - box.right
-                assertNear(PlainSkin.spacing.edge, gap)
+                // The button is at the end of the bar, and a mirrored menu at the start.
+                val left = (side == LayoutDirection.Ltr || still) != (name == "Bar")
+                assertNear(PlainSkin.spacing.edge, if (left) box.left else right - box.right)
                 skin = Found(Place.Over)
                 val over = thing()
                 assertTrue("$name $over", over.left <= by.left && over.right >= by.right)
@@ -2874,9 +2881,8 @@ class OpensTest : Shown() {
                 skin = Found(Place.Fixed(BiasAlignment(0f, 1f)))
                 val fixed = thing()
                 assertNear(fixed.left, right - fixed.right)
-                assertNear(PlainSkin.spacing.edge, end - fixed.bottom)
+                assertNear(20f, end - fixed.bottom)
                 pressBack()
-                skin = Found(Place.Beside)
             }
         }
     }
@@ -4052,7 +4058,7 @@ class GlassMenuTest : Shown() {
         for (own in listOf(PlainSkin, GlassSkin)) for (side in LayoutDirection.entries) {
             skin = Watched(own = own)
             direction = side
-            // Below its button or over it, moved into the window, and above it.
+            // Below its button or over it, below a row, and above one.
             for (place in listOf(0, 6, 12)) {
                 tap("Row $place")
                 val boxes =

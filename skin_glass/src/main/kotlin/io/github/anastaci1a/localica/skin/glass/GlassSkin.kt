@@ -516,6 +516,8 @@ private class Glassy(tinted: Boolean, override val solid: Boolean) : Skin by Pla
                     gap = 12.dp,
                     arrow = 6.dp,
                     width = 250.dp..250.dp,
+                    edge = 20.dp,
+                    beside = 16.dp,
                     ends = 10.dp,
                     most = 520.dp,
                     check = 15.dp,

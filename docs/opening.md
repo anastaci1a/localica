@@ -31,7 +31,7 @@ A sheet is laid out as wide as the window and drawn so much smaller that its gap
 
 A notice is at the bottom too, and a dialog in the plain skin. In the glass skin a dialog is in the middle.
 
-All else stays a `spacing.edge` inside the safe area. But a notice has the sides of [what floats below it](ui_skin.md#purpose), and what lies over its source stays only inside the safe area.
+All else stays a `spacing.edge` inside the safe area, and a menu `spacing.menu.edge` above and below. But a notice has the sides of [what floats below it](ui_skin.md#purpose), and what lies over its source stays only inside the safe area.
 
 A menu is as wide as its widest item, between the two widths that the skin gives, and all else as wide as the skin says.
 
@@ -186,11 +186,17 @@ Its time stands still meanwhile, for nobody can answer it. It goes on when the l
 | How it is proven | [`MenuTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/MenuTest.kt): owner, place, edge. `RendererTest`: what the app hears, the way back, what interrupts a flight, a menu from a bar, a row and a sheet, places, new items, touches, columns and width, a submenu, the ways back, a choice, two owners, a hidden owner, a button that comes back, a second tap, one that flew, and 50,000 owners |
 | How it is judged | By hand: a menu at each edge of the window. By eye: how a submenu comes out of its item and goes back                                                                                                                                                                                                                                                                                                                             |
 
-Beside its owner it rests below it if there is room, else above, with its start edge on the owner's, else its end edge.
+Beside its owner it rests below it if the owner's middle is at or above that of its room, else above. It lies `spacing.menu.beside` from it, in a room `spacing.menu.edge` from the safe area above and below and `spacing.edge` at the sides.
 
-Over its owner it covers the whole box and grows toward the middle of the window. In the upper half the top edges are the same, else the bottom ones, and at the right the right edges, else the left ones. If there is no room, it takes the other edge.
+If the owner is narrower than the window and in its middle, within 1 dp, the menu has the same middle. Else it lies at the side of its room where the owner is, and for an owner as wide as the window at the left, or at the start if `spacing.menu.mirrored`.
 
-If neither fits, it is as near as the safe area allows. The two edges it hangs from are chosen once, when it opens, and stay where they are then. New items change its size from there, and what does not fit beyond an edge scrolls. Only a smaller safe area moves it, as far as it must.
+The menu of a button keeps to the button's own edge on that side instead, as near as its room allows.
+
+It never goes to the other side. Where its own is too low for all items, it ends with its room and scrolls. Only where not even one item fits there, it lies over its owner.
+
+Over its owner it covers the whole box and grows toward the middle of the window. In the upper half the top edges are the same, else the bottom ones, and at the right the right edges, else the left ones. It is as near to that as its room allows.
+
+The two edges it hangs from are chosen once, when it opens, and stay where they are then. New items change its size from there, in one that has the middle of its owner to both sides, and what does not fit beyond an edge scrolls. Only a smaller safe area moves it, as far as it must.
 
 The owner of a choice's menu is the value with its arrows and the [room around them](ui_skin.md#purpose), though the whole row opens it. A long value takes half of the row at most, so the label keeps the rest.
 

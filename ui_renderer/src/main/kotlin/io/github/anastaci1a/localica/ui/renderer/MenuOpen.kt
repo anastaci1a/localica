@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -29,8 +31,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
@@ -46,6 +50,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrain
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.unit.toSize
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Place
@@ -95,7 +100,9 @@ internal data class MenuOpen(
                 leaves = { at ->
                     menu?.takeIf { at != null && seen(it.box)?.contains(at) != true }
                 },
-                lies = { opened, held -> Lying(this, opened, menu).lies(this@MenuOpen, held) },
+                lies = { opened, held ->
+                    Lying(this, opened, menu, this@MenuOpen.button).lies(this@MenuOpen, held)
+                },
             )
         return Opened(Kind.Menu, screen(), skin, manner, menu?.kind ?: on) {
             if (menu == null && it.hidesSource) source.glass else source
@@ -200,37 +207,71 @@ private fun Stage.seen(id: Id?): Rect? =
     places[id]?.takeIf { it.isAttached && !it.boundsInWindow().isEmpty }.whole()
 
 /**
- * What a menu keeps to along one axis: its start edge or, if it [ends] there, its end edge at [at].
+ * What a menu keeps to along one axis: as large a [part] of it as this lies before [at]. So 0 is
+ * its start edge, 1 its end edge, and a half its middle.
  */
-internal data class Edge(val at: Float, val ends: Boolean) {
+internal data class Edge(val at: Float, val part: Float) {
     /** Where a menu of [size] starts, as near as the [room] allows. */
     fun start(size: Int, room: Int): Float =
-        (if (ends) at - size else at).coerceIn(0f, maxOf(room - size, 0).toFloat())
+        (at - size * part).coerceIn(0f, maxOf(room - size, 0).toFloat())
 
     /** This where a menu of [size] has it once it lies in the [room]. */
-    fun held(size: Int, room: Int): Edge =
-        start(size, room).let { copy(at = if (ends) it + minOf(size, room) else it) }
+    fun held(size: Int, room: Int): Edge = copy(at = start(size, room) + minOf(size, room) * part)
 
     /** How much of the [room] a menu has that keeps to this. */
-    fun beyond(room: Int): Int = (if (ends) at else room - at).toInt()
+    fun beyond(room: Int): Int =
+        when (part) {
+            0f -> room - at
+            1f -> at
+            else -> 2 * minOf(at, room - at)
+        }.toInt()
 }
 
-/** The first of these that a menu of [size] can keep to in the [room], or else the first. */
-internal fun List<Edge>.fit(size: Int, room: Int): Edge =
-    find { it.start(size, room) == if (it.ends) it.at - size else it.at } ?: first()
+/** What a menu beside the [box] of a row or a [button] keeps to in the [room]. */
+internal class Beside(private val box: Rect, private val room: Rect, private val button: Boolean) {
+    /**
+     * It has the middle of a row that is narrower than the window, so [wide], and as [near] to its
+     * middle. Else it lies at the side of the room where the row is, or at that edge of a button,
+     * and for one of the whole width at the left, or the right if [mirrored].
+     */
+    fun across(wide: Int, near: Float, mirrored: Boolean): Edge {
+        val limits = if (button) box else room
+        val off = box.center.x - wide / 2f
+        val whole = box.width >= wide
+        return when {
+            off > near || whole && mirrored -> Edge(limits.right - room.left, 1f)
+            off < -near || whole -> Edge(limits.left - room.left, 0f)
+            else -> Edge(box.center.x - room.left, 1 / 2f)
+        }
+    }
+
+    /**
+     * It lies so far below the row as the [gap] is, or above one whose middle is lower than that of
+     * the room. Where less than the [least] is left on its side, it lies over the row.
+     */
+    fun down(gap: Float, least: Float): Edge =
+        if (box.center.y <= room.center.y)
+            Edge(minOf(box.bottom + gap - room.top, room.height - least), 0f)
+        else Edge(maxOf(box.top - gap - room.top, least), 1f)
+}
 
 /** The edges a menu has kept to since it opened at a [size], and the size it is at [least]. */
-private class Spot(val x: Edge, val y: Edge, val size: IntSize, val least: IntSize) {
+private data class Spot(val x: Edge, val y: Edge, val size: IntSize, val least: IntSize) {
     /** This in a room so [wide] and [tall], which only a smaller one changes. */
     fun inside(wide: Int, tall: Int) =
-        Spot(x.held(size.width, wide), y.held(size.height, tall), size, least)
+        copy(x = x.held(size.width, wide), y = y.held(size.height, tall))
+
+    /** What it has of that room. Across, one that [opens] moves instead of getting narrower. */
+    fun free(wide: Int, tall: Int, opens: Boolean) =
+        Constraints(0, if (opens) wide else x.beyond(wide), 0, y.beyond(tall))
 }
 
-/** How the menu [opened] lies on [stage], or a submenu over its [menu]. */
+/** How the menu [opened] of a row or a [button] lies on [stage], or a submenu over its [menu]. */
 private class Lying(
     private val stage: Stage,
     private val opened: Opened,
     private val menu: Opened?,
+    private val button: Boolean,
 ) {
     private val spacing = opened.skin.spacing
 
@@ -256,11 +297,13 @@ private class Lying(
         val density = LocalDensity.current
         val over = menu != null || place == Place.Over
         val edge = if (place == Place.Over) 0.dp else spacing.edge
-        val room = Modifier.fillMaxSize().safeDrawingPadding().padding(edge)
+        val ends = if (over) edge else spacing.menu.edge
+        val room = Modifier.fillMaxSize().safeDrawingPadding().padding(edge, ends)
+        val insets = WindowInsets.safeDrawing
         return Lies(
             opened.recipe.shape,
             if (place is Place.Fixed) room.wrapContentSize(place.spot)
-            else room.at(spot, over, covers = over && (open.owner is Choice || !flies)),
+            else room.at(spot, insets.takeUnless { over }, open.owner is Choice || !flies),
             held.goal,
             place = place,
             end = { density.end(closed) },
@@ -301,50 +344,66 @@ private class Lying(
         val menu = stage.seen(it.box) ?: return@let null
         val button = stage.seen(it.source) ?: menu
         val row = (from ?: menu).top - menu.top
-        if (button.center.y > menu.center.y) Edge(menu.bottom - top - step, true)
-        else Edge(menu.top - top + maxOf(step, row * spacing.menu.behind - step), false)
+        if (button.center.y > menu.center.y) Edge(menu.bottom - top - step, 1f)
+        else Edge(menu.top - top + maxOf(step, row * spacing.menu.behind - step), 0f)
     }
 
     /**
-     * Rests it at its source, inside the room it is given: below it, else above, with its start
-     * edge on that of the source, else its end edge. One that lies [over] its whole box grows from
-     * the edges that are nearer to those of the room, toward the middle, or a submenu from its
-     * [start]. If it [covers] that, it is at least as large. The two edges it has then are held in
-     * [spot], and what does not fit beyond them scrolls, so neither another size nor a page that
-     * scrolls makes it jump (P5).
+     * What it keeps to [beside] its row or [button], in a room so [wide] and [tall] within the
+     * [insets].
      */
-    private fun Modifier.at(spot: Ref<Spot>, over: Boolean, covers: Boolean) =
+    private fun MeasureScope.beside(insets: WindowInsets, wide: Int, tall: Int): Spot {
+        val lies = spacing.menu
+        val window = stage.places[opened.source]?.takeIf { from != null }?.findRootCoordinates()
+        val left = insets.getLeft(this, layoutDirection) + spacing.edge.toPx()
+        val corner = Offset(left, insets.getTop(this) + lies.edge.toPx())
+        val room = Rect(window?.localToWindow(corner) ?: corner, IntSize(wide, tall).toSize())
+        val beside = Beside(from ?: Rect.Zero, room, button)
+        val mirrored = lies.mirrored && layoutDirection == LayoutDirection.Rtl
+        return Spot(
+            beside.across(window?.size?.width ?: 0, near = 1.dp.toPx(), mirrored),
+            beside.down(lies.beside.toPx(), least = (lies.height + lies.ends * 2).toPx()),
+            IntSize.Zero,
+            IntSize.Zero,
+        )
+    }
+
+    /**
+     * Rests it in the room it is given, [beside] its source if it is told the [insets] around that
+     * room. Else it lies over the whole box and grows from the edges that are nearer to those of
+     * the room, toward the middle, or a submenu from its [start]. If it [covers] that, it is at
+     * least as large. The two edges it has then are held in [spot], and what does not fit beyond
+     * them scrolls, so neither another size nor a page that scrolls makes it jump (P5).
+     */
+    private fun Modifier.at(spot: Ref<Spot>, insets: WindowInsets?, covers: Boolean) =
         layout { measurable, constraints ->
             val box = from ?: Rect.Zero
             val wide = constraints.maxWidth
             val tall = constraints.maxHeight
+            val kept = spot.value
+            val known = (kept ?: insets?.let { beside(it, wide, tall) })?.inside(wide, tall)
             val (free, least) =
-                spot.value?.inside(wide, tall)?.run {
-                    Constraints(0, x.beyond(wide), 0, y.beyond(tall)) to least
-                }
+                known?.run { free(wide, tall, opens = kept == null) to least }
                     ?: (Constraints(0, wide, 0, tall) to
                         if (covers) box.roundToIntRect().size else IntSize.Zero)
             val (minWidth, minHeight) = free.constrain(least)
             val menu = measurable.measure(free.copy(minWidth = minWidth, minHeight = minHeight))
             layout(wide, tall) {
+                val size = IntSize(menu.width, menu.height)
                 val at =
                     spot.value
+                        ?: known?.copy(size = size)?.inside(wide, tall)
                         ?: coordinates?.run {
                             val corner = localToWindow(Offset.Zero)
                             val by = box.translate(-corner)
-                            val sides = listOf(Edge(by.left, false), Edge(by.right, true))
-                            val (below, above) =
-                                if (over) by.top to by.bottom else by.bottom to by.top
-                            val ends = listOf(Edge(below, false), Edge(above, true))
-                            val right =
-                                if (over) by.center.x > wide / 2f
-                                else layoutDirection == LayoutDirection.Rtl
-                            val across = if (right) sides.reversed() else sides
-                            val tops =
-                                if (over && by.center.y > tall / 2f) ends.reversed() else ends
-                            val end = start(corner.y) ?: tops.fit(menu.height, tall)
-                            val size = IntSize(menu.width, menu.height)
-                            Spot(across.fit(menu.width, wide), end, size, least).inside(wide, tall)
+                            val across =
+                                if (by.center.x > wide / 2f) Edge(by.right, 1f)
+                                else Edge(by.left, 0f)
+                            val end =
+                                start(corner.y)
+                                    ?: if (by.center.y > tall / 2f) Edge(by.bottom, 1f)
+                                    else Edge(by.top, 0f)
+                            Spot(across, end, size, least).inside(wide, tall)
                         }
                         ?: return@layout
                 spot.value = at

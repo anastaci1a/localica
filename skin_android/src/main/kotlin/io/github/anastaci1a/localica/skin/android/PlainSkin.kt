@@ -181,6 +181,8 @@ object PlainSkin : Skin {
                     gap = ButtonDefaults.IconSpacing,
                     arrow = 24.dp, // ListTokens.ListItemTrailingIconSize
                     width = 0.dp..280.dp, // DropdownMenuItemDefaultMaxWidth in Menu.kt
+                    edge = 16.dp, // as the page
+                    mirrored = true,
                 ),
             sheet = 640.dp, // BottomSheetDefaults.SheetMaxWidth
             dialog = 560.dp, // DialogMaxWidth in AlertDialog.kt
