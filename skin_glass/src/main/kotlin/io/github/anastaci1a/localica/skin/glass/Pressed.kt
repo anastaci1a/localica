@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
@@ -48,10 +49,11 @@ import kotlinx.coroutines.launch
 // The source of every value here is in docs/glass_presses.md.
 
 /**
- * What a press makes of a thing. It lays a [gray] below the words, as [blend] says, and leaves the
- * share [light] or [dark] of the words. That [comes], and [goes] when the finger lifts or [ends]
- * when it slides off or scrolls. A lift waits until it has come, or cuts that short if each way
- * starts [anew]: from its very beginning, whatever is seen then.
+ * What a press makes of a thing. It lays a [gray] below the words, as [blend] says, so far [inset]
+ * from the edges and with this [corner], and leaves the share [light] or [dark] of the words. That
+ * [comes], and [goes] when the finger lifts or [ends] when it slides off or scrolls. A lift waits
+ * until it has come, or cuts that short if each way starts [anew]: from its very beginning,
+ * whatever is seen then.
  */
 internal data class Pressed(
     val comes: AnimationSpec<Float> = snap(),
@@ -62,6 +64,8 @@ internal data class Pressed(
     val dark: Float = 1f,
     val gray: Shade = Shade(Color.Transparent, Color.Transparent),
     val blend: BlendMode = BlendMode.SrcOver,
+    val inset: Dp = 0.dp,
+    val corner: Dp = 0.dp,
 )
 
 private val soft = tween<Float>(durationMillis = 250, easing = Ease)
@@ -147,7 +151,17 @@ internal val among =
     Slides(rest = 150.milliseconds, holds = 10.dp, stays = 100.milliseconds) { goal, appearance ->
         then(Glides(goal, appearance.tone))
     }
-private val menuGray = Shade(Color.Black.copy(alpha = 0.084f), Color.White.copy(alpha = 0.12f))
+
+/** The title of a submenu. The gray of an item has its color and shape too, but ways of its own. */
+internal val menuTitle =
+    Pressed(
+        gray = Shade(Color.Black.copy(alpha = 0.084f), Color.White.copy(alpha = 0.12f)),
+        inset = 10.dp,
+        corner = 22.dp,
+    )
+
+/** At this strength and below it the gray of a menu no longer glides. */
+private const val GONE = 0.05f
 
 /** Lays one gray below the items of a menu, which glides to the one at the [goal]. */
 private data class Glides(private val goal: () -> Rect?, private val tone: Tone) :
@@ -169,16 +183,17 @@ private class GlideNode(var goal: () -> Rect?, var tone: Tone) : Modifier.Node()
     // It goes out where it is, and comes in its place at once.
     private val box =
         Follows(this, Rect.VectorConverter, { goal()?.also { last = it } ?: last }) {
-            if (strength.value > 0f) swing(response = 0.18f) else null
+            if (strength.value > GONE) swing(response = 0.18f) else null
         }
 
     override fun ContentDrawScope.draw() {
         val at = box.value
+        val inset = menuTitle.inset.toPx()
         drawRoundRect(
-            menuGray.at(tone),
-            topLeft = Offset(at.left + 10.dp.toPx(), at.top),
-            size = Size(at.width - 20.dp.toPx(), at.height),
-            cornerRadius = CornerRadius(22.dp.toPx()),
+            menuTitle.gray.at(tone),
+            topLeft = Offset(at.left + inset, at.top),
+            size = Size(at.width - 2 * inset, at.height),
+            cornerRadius = CornerRadius(menuTitle.corner.toPx()),
             alpha = strength.value,
         )
         drawContent()
@@ -236,7 +251,15 @@ internal class PressNode(
     }
 
     override fun ContentDrawScope.draw() {
-        drawRect(pressed.gray.at(tone), alpha = press.value, blendMode = pressed.blend)
+        val inset = pressed.inset.toPx()
+        drawRoundRect(
+            pressed.gray.at(tone),
+            topLeft = Offset(inset, inset),
+            size = Size(size.width - 2 * inset, size.height - 2 * inset),
+            cornerRadius = CornerRadius(pressed.corner.toPx()),
+            alpha = press.value,
+            blendMode = pressed.blend,
+        )
         val left = lerp(1f, lerp(pressed.light, pressed.dark, tone.dark), press.value)
         if (left == 1f) drawContent()
         else

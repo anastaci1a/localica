@@ -67,6 +67,7 @@ import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Layout
 import io.github.anastaci1a.localica.ui.skin.Lettering
+import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Choice
@@ -108,20 +109,18 @@ internal fun ElementView(
     after: @Composable () -> Unit = {},
 ) {
     val skin = stage.skin
-    val appearance = stage.appearance
     val element = group.elements[at].now(stage.live)
     val (kind, context) = element.asked(place, stage.live) ?: return
     val recipe = skin.recipe(kind, context)
     // Only a notice has texts and a first row, its words, which look the same if they answer.
     val parts = stage.texts?.takeIf { first || element is Text } ?: recipe.parts ?: return
-    val touch = (recipe.material ?: stage.surface).touch(appearance)
     val lined = place.container == GroupKind.Section && at < group.elements.lastIndex
     val box =
         modifier
             .run { if (lined) lined(place, (element as? Action)?.image, stage) else this }
             .placed(element, place.container, stage)
             .bears(element, recipe, place, stage)
-            .answers(element, touch, place.container, stage) {
+            .answers(element, recipe.material, place.container, stage) {
                 stage.opens(it, group.id, at)
             }
             .room(element, place, stage, parts.title, first = first, last = last)
@@ -202,23 +201,24 @@ private fun Modifier.lined(place: Context, image: Image?, stage: Stage): Modifie
 }
 
 /**
- * What a finger and a screen reader can do with [element], its control aside. A tap on an action
- * with a menu, or on a choice, [opens] it and reports nothing. An action or a pick is one of the
- * goals of the [stage], if it has any.
+ * What a finger and a screen reader can do with [element], its control aside. It looks as its
+ * [material] says, or what it lies on. A tap on an action with a menu, or on a choice, [opens] it
+ * and reports nothing. An action or a pick is one of the goals of the [stage], if it has any.
  */
 @Composable
 private fun Modifier.answers(
     element: Element,
-    touch: Indication,
+    material: Material?,
     container: GroupKind,
     stage: Stage,
     opens: (Element) -> Unit,
 ): Modifier {
+    val touch = (material ?: stage.surface).touch(stage.appearance)
     val taps = { stage.onEvent(Tapped(element.id)) }
     return when (element) {
         is Action -> {
             val does = if (element.menu.isEmpty()) taps else ({ opens(element) })
-            goal(stage, touch, element.enabled, does) { source, look ->
+            goal(stage, material, element.enabled, does) { source, look ->
                 clickable(source, look, element.enabled, role = Role.Button, onClick = does)
             }
         }
@@ -231,7 +231,7 @@ private fun Modifier.answers(
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }
         is Pick -> {
             val role = if (container == GroupKind.TabBar) Role.Tab else Role.RadioButton
-            goal(stage, touch, enabled = true, taps) { source, look ->
+            goal(stage, material, enabled = true, taps) { source, look ->
                 selectable(element.selected, source, look, role = role, onClick = taps)
             }
         }
@@ -248,19 +248,21 @@ private fun Modifier.answers(
 
 /**
  * What [answers] a tap [does] this, and is one of the goals of a finger on the [stage], if there
- * are any. Where that yields only the look of a [touch] is left, which goes out in its time.
+ * are any, in the look they share if it has no [material] of its own. Where that yields only the
+ * look of a touch is left, which goes out in its time.
  */
 @Composable
 private fun Modifier.goal(
     stage: Stage,
-    touch: Indication,
+    material: Material?,
     enabled: Boolean,
     does: () -> Unit,
     answers: Modifier.(MutableInteractionSource?, Indication?) -> Modifier,
 ): Modifier {
+    val touch = (material ?: stage.surface).touch(stage.appearance)
     val goals = stage.goals
     if (goals == null && stage.on != Kind.Menu) return answers(null, touch)
-    val goal = remember { Goal() }
+    val goal = remember { Goal(shared = material == null) }
     val looks = indication(goal.touches, touch)
     val takes = if (stage.yields) looks else looks.answers(goal.touches, null)
     return if (goals == null) takes

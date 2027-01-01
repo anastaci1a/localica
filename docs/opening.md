@@ -236,7 +236,7 @@ A skin can let a finger [slide](ui_skin.md#purpose) among the final actions of a
 - The one it starts on never ticks. If it starts on none, the skin says whether the first one does.
 - It is pressed at once, or after the `rest` of the skin, also where the actions scroll. A lift before that does it too.
 - A scroll takes the finger, and then nothing is pressed or done. In a menu the skin can hold a finger that has rested for a way.
-- A menu does the action at once, and that stays pressed as long as the skin says.
+- A menu does the action at once. That stays pressed as long as the skin says, but one with a material of its own is let go.
 - The title of a submenu is such an action, and leads back. One that is switched off is not.
 - A control, a row or a button of the content keeps a finger that starts on it, and no slide chooses it.
 

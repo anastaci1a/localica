@@ -13,6 +13,7 @@ The material a thing lies on says how it answers. One indication serves them all
 | A row of a [section](skin_glass.md#sections) | On the page, or in a sheet or a dialog that is solid       | A row of a list                                                                |
 | The same                                     | In a sheet or a dialog of glass                            | A row in a block on glass                                                      |
 | An item                                      | In a menu                                                  | A row of a menu                                                                |
+| The title of a [submenu](opening.md#a-menu)  | In the submenu                                             | The title of a submenu                                                         |
 | A button                                     | On the page                                                | A gray button                                                                  |
 | The primary action                           | On the page                                                | A filled button                                                                |
 | Any button                                   | In a sheet, a dialog or a notice                           | A pill of an alert                                                             |
@@ -22,6 +23,8 @@ The material a thing lies on says how it answers. One indication serves them all
 Among the final actions of a dialog a finger [slides](opening.md#touches) from pill to pill, also from the words (2.19.8, 2.19.25, 2.19.26). It does so among the items of a menu too.
 
 A menu has one gray for all its items. It comes when the finger has rested for 0.15 s, or at the lift if that is sooner. It is in its place at once, glides from item to item, and goes where it is (2.19.4 to 2.19.8a).
+
+It glides only while more than 0.05 of it is left. The title of a submenu has a gray of its own, so the shared one never glides to it or out of it. All 62 of the title take the finger, and the 10 below its line take none ([issue 172](https://github.com/anastaci1a/localica/issues/172)).
 
 A menu that scrolls does so once the finger is 10 from where it rested, and nothing is chosen then (2.19.7).
 
@@ -41,16 +44,17 @@ While the gray of a menu glides or fades, the items over it are drawn anew in ev
 
 Where there are two values, the first is for light and the second for dark. The last column is a row in the [model of the glass](https://github.com/anastaci1a/liquid-glass). A length there is taken as a dp here.
 
-| Kind                      | A press makes                                                                                                                               | Comes                    | Goes                                              | Model                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------- | ------------------------- |
-| A row of a list           | A gray over the whole row, (209, 209, 214) and (58, 58, 60)                                                                                 | At once                  | At once, and after a tap in 0.25 s                | 2.19.1 to 2.19.8          |
-| A row on glass            | A see-through gray over the whole row, black at 0.12 and white at 0.11                                                                      | At once                  | At once, and after a tap on a spring of 1 and 0.3 | 2.19.3 to 2.19.8, 2.19.17 |
-| A row in a block on glass | The same, with black at 0.064 and white at 0.053. Together with the [block](skin_glass.md#sections) that makes the 0.12 and 0.11 above      | As above                 | As above                                          | 2.19.17, 2.19.18          |
-| A row of a menu           | One shape behind them all, black at 0.084 and white at 0.12, 10 in from the sides, with a corner of 22. It glides on a spring of 1 and 0.18 | On a spring of 1 and 0.3 | On the same, 0.1 s after a lift                   | 2.19.1 to 2.19.9, 2.19.12 |
-| A gray button             | Words times 0.75, in light only. Fill times 0.75, or with white at 0.05                                                                     | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11   |
-| A filled button           | Words times 0.75. Fill times 0.75, or with white at 0.2                                                                                     | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11   |
-| A pill of an alert        | Fill times 0.4, words as they are                                                                                                           | In 0.1 s, eased          | On the same, from the full gray                   | 2.9.6, 2.19.1 to 2.19.6   |
-| Words on glass            | Words times 0.75, in light only                                                                                                             | At once                  | In 0.47 s                                         | 2.11.19, 2.11.20          |
+| Kind                      | A press makes                                                                                                                               | Comes                    | Goes                                              | Model                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------- | -------------------------------------------------------------- |
+| A row of a list           | A gray over the whole row, (209, 209, 214) and (58, 58, 60)                                                                                 | At once                  | At once, and after a tap in 0.25 s                | 2.19.1 to 2.19.8                                               |
+| A row on glass            | A see-through gray over the whole row, black at 0.12 and white at 0.11                                                                      | At once                  | At once, and after a tap on a spring of 1 and 0.3 | 2.19.3 to 2.19.8, 2.19.17                                      |
+| A row in a block on glass | The same, with black at 0.064 and white at 0.053. Together with the [block](skin_glass.md#sections) that makes the 0.12 and 0.11 above      | As above                 | As above                                          | 2.19.17, 2.19.18                                               |
+| A row of a menu           | One shape behind them all, black at 0.084 and white at 0.12, 10 in from the sides, with a corner of 22. It glides on a spring of 1 and 0.18 | On a spring of 1 and 0.3 | On the same, 0.1 s after a lift                   | 2.19.1 to 2.19.9, 2.19.12                                      |
+| The title of a submenu    | The gray and the corner of a row of a menu, 10 in from all four edges, so as high as an item                                                | At once                  | At once                                           | [Issue 172](https://github.com/anastaci1a/localica/issues/172) |
+| A gray button             | Words times 0.75, in light only. Fill times 0.75, or with white at 0.05                                                                     | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11                                        |
+| A filled button           | Words times 0.75. Fill times 0.75, or with white at 0.2                                                                                     | At once                  | In 0.25 s                                         | 2.19.5, 2.19.6, 2.19.11                                        |
+| A pill of an alert        | Fill times 0.4, words as they are                                                                                                           | In 0.1 s, eased          | On the same, from the full gray                   | 2.9.6, 2.19.1 to 2.19.6                                        |
+| Words on glass            | Words times 0.75, in light only                                                                                                             | At once                  | In 0.47 s                                         | 2.11.19, 2.11.20                                               |
 
 A pill eases on the curve (0.42, 0, 0.58, 1). Each way starts at its beginning, whatever is seen then, so a quick tap shows the full gray too. Any other press has come in full before it goes.
 
@@ -68,6 +72,8 @@ These are our own choices. iOS has no such thing, or it was not read, or we diff
 - For that the renderer would have to know which row opened a page, and to have a way back that takes time.
 - Any item of a menu keeps its gray for 0.1 s after the lift. In iOS that is known of one that keeps the menu open (2.19.9).
 - An item with a submenu opens it at the lift alone. In iOS it also does so when a finger rests on it (2.19.13, G91).
+- A finger that rests on the title of a submenu for 0.5 s does nothing more. In iOS that leads back, with a tick ([issue 172](https://github.com/anastaci1a/localica/issues/172)).
+- A tap on the title that is shorter than 0.15 s shows its gray for a frame. Whether iOS does is not known.
 - The press that opens a menu does not go on into it, because our menus open at the lift (2.19.25).
 - A finger that starts on words that fit chooses as soon as it is on a pill. When iOS lets it is not known (2.19.26, G110).
 

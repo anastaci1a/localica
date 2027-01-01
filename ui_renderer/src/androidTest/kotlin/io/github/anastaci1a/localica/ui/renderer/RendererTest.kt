@@ -257,7 +257,7 @@ private data class Heard(val told: MutableList<Interaction>) : IndicationNodeFac
         }
 }
 
-/** Keeps in [heard] what each thing of one [kind] is told. */
+/** Keeps in [heard] what each thing of one [kind] is told, but for the items of a menu. */
 private class Hearing(val kind: Kind, val heard: MutableList<Interaction>) : Skin by PlainSkin {
     private val hears =
         object : Material by PlainSkin.materials.content {
@@ -266,7 +266,9 @@ private class Hearing(val kind: Kind, val heard: MutableList<Interaction>) : Ski
 
     override fun recipe(kind: Kind, context: Context) =
         PlainSkin.recipe(kind, context).let {
-            if (kind == this.kind) it.copy(material = hears) else it
+            if (kind == this.kind && (context.on != Kind.Menu || context.selected))
+                it.copy(material = hears)
+            else it
         }
 }
 
@@ -2527,6 +2529,10 @@ class OpensTest : Shown() {
         heard()
     }
 
+    /** Where the words of an item or a title lie, without the room around them. */
+    private fun words(name: String) =
+        compose.onAllNodesWithText(name, useUnmergedTree = true).onLast().getUnclippedBoundsInRoot()
+
     @Test
     fun aMenuStandsInColumnsAndTheTitleOfASubmenuLiesWhereItsItemWas() {
         show({ Marked }) { page(owner("Row")) }
@@ -2536,12 +2542,6 @@ class OpensTest : Shown() {
             fun DpRect.at(start: Boolean) =
                 if (start == (side == LayoutDirection.Ltr)) left else right
             fun assertColumns(marked: String, other: String) {
-                fun words(name: String) =
-                    compose
-                        .onAllNodesWithText(name, useUnmergedTree = true)
-                        .onLast()
-                        .getUnclippedBoundsInRoot()
-                        .at(start = true)
                 val mark =
                     compose
                         .onAllNodesWithTag("${Kind.SubmenuMark}", true)
@@ -2551,7 +2551,7 @@ class OpensTest : Shown() {
                 val gap = (bounds(marked).at(start = false) - mark.at(start = false)).value
                 // The room in a corner of 24 dp.
                 assertEquals(18.3f, abs(gap), 1f)
-                assertEquals(words(other), words(marked))
+                assertEquals(words(other).at(start = true), words(marked).at(start = true))
             }
             touch("Row") { click() }
             val item = bounds("More")
@@ -2566,12 +2566,7 @@ class OpensTest : Shown() {
             }
             compose.mainClock.autoAdvance = true
             assertColumns("More", "Move")
-            finger {
-                click(
-                    Offset((item.left + item.width / 2).toPx(), (item.top + item.height / 2).toPx())
-                )
-            }
-            compose.onNodeWithText("Copy").assertExists()
+            pressBack()
             pressBack()
         }
     }
@@ -2606,11 +2601,6 @@ class OpensTest : Shown() {
             page(action("Row").copy(menu = listOf(copy, more)), choice)
         }
         val menu = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
-        fun words(name: String) =
-            compose
-                .onAllNodesWithText(name, useUnmergedTree = true)
-                .onLast()
-                .getUnclippedBoundsInRoot()
         fun assertLies(name: String, before: Float, top: Float, high: Float = 42f) {
             val item = bounds(name)
             assertEquals(250f, item.width.value, 1f)
@@ -2633,10 +2623,12 @@ class OpensTest : Shown() {
             assertEquals(item, words("More").top.value, 1f)
             compose.mainClock.autoAdvance = true
             assertLies("More", before, 0f, high = 62f)
+            // The room above an item chooses nothing, and the title leads back from its edge too.
+            touch("First") { click(Offset(centerX, -1.dp.toPx())) }
             assertLies("First", before, 72f)
             assertLies("Last", before, 114f)
             assertHigh(166f)
-            pressBack()
+            touch("More") { click(percentOffset(0.5f, 0.03f)) }
             pressBack()
             icon = Icon(android.R.drawable.ic_delete)
         }
@@ -2945,6 +2937,18 @@ class RoamingTest : Shown() {
         assertTrue(litAfter(20))
         assertEquals(first, lit())
         assertEquals(emptyList<Event>(), events.toList())
+    }
+
+    @Test
+    fun theTitleOfASubmenuHasNoShareInTheGrayOfItsItems() {
+        menu(owner("Row"))
+        hold("More")
+        lift()
+        assertFalse(litAfter(2000))
+        hold("Move")
+        assertTrue(litAfter(160))
+        slide("More")
+        assertFalse(litAfter(20))
     }
 
     @Test
@@ -3761,7 +3765,38 @@ class GlassMenuTest : Shown() {
         // The speed it has takes it on for a moment.
         assertTrue(back[0] > way.last())
         assertTrue((way + back).zipWithNext().all { (last, next) -> abs(next - last) < 100 })
-        assertEquals(listOf(500), tops(null, 60).distinct())
+        assertEquals(listOf(500), tops(null, 17).distinct())
+        // It comes in its place too where the last one is nearly gone.
+        assertEquals(listOf(900), tops(row(900f), 9).distinct())
+    }
+
+    /** Only where it is solid, for glass is brighter around a finger. */
+    @Test
+    @Category(Pixels::class)
+    fun theGrayOfAHeldTitleIsThatOfAHeldItem() {
+        val solid = Menus(solid = true)
+        show({ solid }) { page(owner("Row")) }
+        touch("Row") { click() }
+        touch("More") { click() }
+        /** The color in the middle, and where it begins and ends at [x], below the top. */
+        fun gray(words: String, x: Dp) =
+            with(compose.density) {
+                val box = bounds(words)
+                touch(words) { down(center) }
+                compose.mainClock.advanceTimeBy(1000)
+                val held = picture()
+                finger { cancel() }
+                val all = rows(box.top, box.bottom).map { held[(box.left + x).roundToPx(), it] }
+                val color = all[all.size / 2]
+                color to listOf(all.indexOf(color), all.lastIndexOf(color)).map { it.toDp().value }
+            }
+        // In the round corner, and between the words and the arrow.
+        for (x in listOf(13.dp, 125.dp)) {
+            val (color, places) = gray("Move", x)
+            val (ours, lies) = gray("More", x)
+            assertEquals(color, ours)
+            for ((item, title) in places zip lies) assertEquals("$x", item + 10, title, 1f)
+        }
     }
 
     private val button =

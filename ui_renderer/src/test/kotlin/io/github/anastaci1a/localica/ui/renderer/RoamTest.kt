@@ -4,6 +4,7 @@ import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import io.github.anastaci1a.localica.ui.skin.Slides
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.emptyFlow
@@ -41,22 +42,24 @@ class RoamTest {
         }
     }
 
-    /** A finger is on one goal at most, whatever came before. */
+    /** A finger is on one goal at most, whatever came before. Only a shared look, B's, stays. */
     @Test
     fun aFingerLightsWhatItIsOnAndItsLiftDoesThatAlone() {
         val names = listOf("A", "B")
         val events = names + listOf(null, "lose A", "lose B", "lift")
         for (order in orders(events)) {
-            val goals = Goals(Slides(), scope) {}
+            val goals = Goals(Slides(stays = 1.hours), scope) {}
             val all = names.associateWith { name ->
-                Goal(Touches(name)).apply { does = { heard += "$name is done" } }
+                Goal(Touches(name), name == "B").apply { does = { heard += "$name is done" } }
             }
             order.fold(null as String?) { last, event ->
                 val lost = all[event?.substringAfter("lose ", "")]
                 val on =
                     if (lost == null) event.takeIf(names::contains)
                     else last.takeIf { all[it] != lost }
-                val ends = if (event == "lift") listOf("lets go", "is done") else listOf("goes out")
+                val ends =
+                    if (event == "lift") listOfNotNull("lets go".takeIf { last == "A" }, "is done")
+                    else listOf("goes out")
                 val expected =
                     listOfNotNull(on?.let { "$it lights" }) +
                         ends.mapNotNull { end -> last?.let { "$it $end" } }

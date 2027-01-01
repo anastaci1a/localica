@@ -31,9 +31,12 @@ import kotlinx.coroutines.launch
 
 /**
  * What a finger can choose: [touches] hears that it is on it, and a lift there [does] it. In what
- * holds it, it [lies] there.
+ * holds it, it [lies] there. It has the look that all have together if it is [shared].
  */
-internal class Goal(val touches: MutableInteractionSource = MutableInteractionSource()) {
+internal class Goal(
+    val touches: MutableInteractionSource = MutableInteractionSource(),
+    val shared: Boolean = true,
+) {
     var does: () -> Unit = {}
     lateinit var place: LayoutCoordinates
     var lies by mutableStateOf(Rect.Zero)
@@ -58,7 +61,7 @@ internal class Goals(
     private var ticked = 0L
     private var lit by mutableStateOf<Goal?>(null)
 
-    /** Where the one lies that is lit, by a finger or a key. */
+    /** Where the one lies that is lit, by a finger or a key, in the look they share. */
     val shown
         get() = lit?.lies
 
@@ -106,7 +109,7 @@ internal class Goals(
         val out = PressInteraction.Release(press)
         on = null
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            delay(slides.stays)
+            if (last.shared) delay(slides.stays)
             last.touches.tryEmit(out)
         }
         last.does()
@@ -144,7 +147,7 @@ internal class Goals(
             goal.touches.interactions.collect {
                 if (it is PressInteraction.Press) {
                     presses++
-                    lit = goal
+                    if (goal.shared) lit = goal
                 } else if (it is PressInteraction && --presses == 0 && goal == lit) lit = null
             }
         }

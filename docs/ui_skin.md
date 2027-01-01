@@ -85,7 +85,7 @@ The skin decides the whole way, the outline, the widest size, the veil and the p
 
 With `roams` a skin says in which kinds a finger can slide among the [final actions](opening.md#touches) or the items of a menu, and gives the `Slides` for it. By default it can in none, and only the action it starts on answers.
 
-The `look` of `Slides` lies below all items of a menu and scrolls with them. It is told the box of the one that is pressed, by a finger or a key, or none.
+The `look` of `Slides` lies below all items of a menu and scrolls with them. It is told the box of the one that is pressed, by a finger or a key, or none. An item with a material of its own answers as that says, and the `look` is told none.
 
 A sheet lies at the bottom in every skin, and moves there by its own [rule](opening.md#a-sheet). So its place is no `Place`. The skin is told the window and answers how the sheet lies in it, by default at the edges with the outline `shapes.sheet`.
 

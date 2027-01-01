@@ -187,6 +187,8 @@ private object Titled : Material by second {
             val line = Size(size.width - 48.dp.toPx(), 1.dp.toPx())
             drawRect(separator.at(appearance.tone), Offset(24.dp.toPx(), size.height), line)
         }
+
+    override fun touch(appearance: Appearance): Indication = Presses(menuTitle, appearance.tone)
 }
 
 private val menuItem = Modifier.paddingFromBaseline(top = 27.sp, bottom = 15.sp)
