@@ -138,7 +138,7 @@ A menu keeps its top edge in place, or its bottom edge above its button. From si
 
 That program needs the glass and its words in one more layer, as large as the glass. The layer is there only until the light has faded. A light that still fades when the next one comes costs one more pass. At rest there is neither.
 
-L is the longer side of the glass and M the shorter. A spring is given by its damping and its response in seconds.
+L is the longer side of the glass and M the shorter. "Quick tap" is the reading in [issue 185](https://github.com/anastaci1a/localica/issues/185). A spring is given by its damping and its response in seconds.
 
 | What                  | Value                                                                                                                                                                  | Model           |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
@@ -156,6 +156,7 @@ L is the longer side of the glass and M the shorter. A spring is given by its da
 | Their colors          | Gray and color of what is there, each times a factor, without a cut at white before the mix                                                                            | 2.11.10         |
 | Level q at the finger | Its factors are over 1 − q. q is 0.85 in dark and 0.45 in light, and with a tint 0.7 to 0.25 by its luma to the power of 1.25                                          | 2.11.11         |
 | Its limit, in light   | It takes a color at most the share max(its strength, that of the light over all) of the way to white                                                                   | Our own (G95)   |
+| From the touch        | The first frame has lights and swelling 1.5 frames on. A lift keeps value and speed, and before that frame nothing shows                                               | Quick tap: 2, 5 |
 | They come             | On 1 and 0.1                                                                                                                                                           | 2.11.12         |
 | After 50 of travel    | The light at the finger has half its strength and twice its size, on 1 and 0.5                                                                                         | 2.11.14         |
 | They leave            | On 1 and 0.5, the one at the finger growing to four times its size                                                                                                     | 2.11.16         |

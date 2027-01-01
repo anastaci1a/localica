@@ -8,6 +8,7 @@ import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.VectorizedAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -37,6 +38,7 @@ import androidx.compose.ui.node.Ref
 import androidx.compose.ui.node.TraversableNode
 import androidx.compose.ui.node.TraversableNode.Companion.TraverseDescendantsAction.ContinueTraversal
 import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.node.requireView
 import androidx.compose.ui.node.traverseDescendants
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -50,6 +52,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.tanh
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -253,6 +256,46 @@ internal class Hung(val box: Rect, from: Rect, middle: Float) {
 private val comes = swing<Float>(response = 0.1f)
 private val leaves = swing<Float>(response = 0.5f)
 
+// The frames that a spring has run when a lift in the first one turns it. In iOS 1.31 to 1.6.
+private const val RUN = 1.5
+
+/** This spring, which has run for so many [nanos] in its first frame. */
+private class Ahead<T>(private val spring: SpringSpec<T>, private val nanos: Long) :
+    AnimationSpec<T> {
+    override fun <V : AnimationVector> vectorize(
+        converter: TwoWayConverter<T, V>
+    ): VectorizedAnimationSpec<V> {
+        val all = spring.vectorize(converter)
+        return object : VectorizedAnimationSpec<V> by all {
+            override fun getValueFromNanos(
+                playTimeNanos: Long,
+                initialValue: V,
+                targetValue: V,
+                initialVelocity: V,
+            ) =
+                all.getValueFromNanos(
+                    playTimeNanos + nanos,
+                    initialValue,
+                    targetValue,
+                    initialVelocity,
+                )
+
+            override fun getVelocityFromNanos(
+                playTimeNanos: Long,
+                initialValue: V,
+                targetValue: V,
+                initialVelocity: V,
+            ) =
+                all.getVelocityFromNanos(
+                    playTimeNanos + nanos,
+                    initialValue,
+                    targetValue,
+                    initialVelocity,
+                )
+        }
+    }
+}
+
 // The travel after which it spreads.
 private val far = 50.dp
 
@@ -386,10 +429,8 @@ internal class Press(
                     val answer = answer(size / density)
                     val light = Light(down.position)
                     lights += light
-                    coroutineScope.launch { broad.animateTo(answer.broad, comes) }
-                    coroutineScope.launch {
-                        light.strength.animateTo(answer.local, comes)
-                    }
+                    broad.go(answer.broad, comes)
+                    light.strength.go(answer.local, comes)
                     val menu = from?.let { hung() }
                     val height = Animatable(0f)
                     val follows = Job(coroutineScope.coroutineContext.job)
@@ -426,7 +467,7 @@ internal class Press(
                     } finally {
                         follows.cancel()
                         answer.go(Rect.Zero, answer.free)
-                        val fades = coroutineScope.launch { broad.animateTo(0f, leaves) }
+                        val fades = broad.go(0f, leaves)
                         val ends = spread(light, 0f, scale = 4f)
                         coroutineScope
                             .launch { joinAll(fades, ends) }
@@ -443,13 +484,30 @@ internal class Press(
     }
 
     private fun Answer.go(edges: Rect, spring: SpringSpec<Rect> = held) = coroutineScope.launch {
-        box.animateTo(edges, spring, pushed(box.velocity, box.targetValue, edges, spring))
+        box.move(edges, spring, pushed(box.velocity, box.targetValue, edges, spring))
+    }
+
+    private fun Animatable<Float, *>.go(goal: Float, spring: SpringSpec<Float>) =
+        coroutineScope.launch {
+            move(goal, spring)
+        }
+
+    // Compose shows a start from rest in the first frame, so a lift before the second one would
+    // find no speed. On the way it keeps value, speed and time (TouchTest).
+    private suspend fun <T, V : AnimationVector> Animatable<T, V>.move(
+        goal: T,
+        spring: SpringSpec<T>,
+        speed: T = velocity,
+    ) {
+        val rests = velocity == Animatable(value, typeConverter).velocity
+        val run = (RUN / requireView().display.refreshRate).seconds.inWholeNanoseconds
+        animateTo(goal, if (rests) Ahead(spring, run) else spring, speed)
     }
 
     /** The job is done when the light has its [strength], which is sooner than its [scale]. */
     private fun spread(light: Light, strength: Float, scale: Float): Job {
-        coroutineScope.launch { light.scale.animateTo(scale, leaves) }
-        return coroutineScope.launch { light.strength.animateTo(strength, leaves) }
+        light.scale.go(scale, leaves)
+        return light.strength.go(strength, leaves)
     }
 }
 

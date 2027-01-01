@@ -62,6 +62,8 @@ Where there are two values, the first is for light and the second for dark. The 
 
 A pill eases on the curve (0.42, 0, 0.58, 1). Each way starts at its beginning, whatever is seen then, so a quick tap shows the full gray too. A tile turns round where it is and as fast as it is. Any other press has come in full before it goes.
 
+Glass that swells and lights up starts with the first frame after the touch, so a short tap shows too ([its values](skin_glass.md#under-a-finger)). One that ends before that frame shows nothing, as in iOS.
+
 What has a keyboard's focus or a pointer over it has the color of the text at 0.1 on it, as in Material.
 
 ## What is open
