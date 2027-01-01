@@ -524,11 +524,12 @@ abstract class Shown {
                 ViewConfiguration.get(compose.activity).scaledTouchSlop.toDp().value
             }
 
-    /** Draws once more. Before that, what a finger just changed has to reach Compose. */
-    protected fun nextFrame() {
-        compose.waitForIdle()
-        clock.advanceTimeByFrame()
-    }
+    /** Draws so many [times]. Before that, what a finger just changed has to reach Compose. */
+    protected fun nextFrame(times: Int = 1) =
+        repeat(times) {
+            compose.waitForIdle()
+            clock.advanceTimeByFrame()
+        }
 
     protected fun bounds(words: String) = compose.onNodeWithText(words).getUnclippedBoundsInRoot()
 
@@ -956,7 +957,7 @@ class BarsTest : Shown() {
         show({ Marked }) { pageOf(rows) }
         clock.autoAdvance = false
         compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY) }
-        repeat(4) { nextFrame() }
+        nextFrame(4)
         val caught = barAt()
         bar.performTouchInput {
             down(center)
@@ -1385,7 +1386,7 @@ class RendererTest : Shown() {
         show { sliders }
         clock.autoAdvance = false
         finger { swipeUp(startY = centerY) }
-        repeat(4) { nextFrame() }
+        nextFrame(4)
         val row = compose.onAllNodesWithText("Slider")[4]
         // It stops the page first, and then finds it at rest.
         for (count in 0..1) {
@@ -1424,7 +1425,7 @@ class RendererTest : Shown() {
                 touch(element.label) { up() }
                 scrollTo(0)
                 // The thumb reaches down to the control, and would have the next finger.
-                compose.mainClock.advanceTimeBy(2000)
+                clock.advanceTimeBy(2000)
             }
             touch(element.label) {
                 land()
@@ -2033,7 +2034,7 @@ class GlassScrollBarTest : Shown() {
         for (frames in 0..3) {
             val start = barAt()
             throwThumb(8)
-            repeat(frames) { nextFrame() }
+            nextFrame(frames)
             front.performTouchInput { click() }
             assertEquals(1, places().distinct().size)
             assertTrue(barAt() > start + 39)
@@ -2077,13 +2078,13 @@ class GlassScrollBarTest : Shown() {
         assertEquals(rest, places.last())
         repeat(2) {
             throwThumb(32)
-            repeat(8) { nextFrame() }
+            nextFrame(8)
         }
         finger { down(center) }
         nextFrame()
         val held = lastAt()!!
         assertTrue(held < rest)
-        repeat(9) { nextFrame() }
+        nextFrame(9)
         assertEquals(held, lastAt())
     }
 }
@@ -2139,7 +2140,7 @@ class PastTest : Shown() {
         val rest = top("Row 0")
         fun fling() {
             finger { swipeDown(startY = centerY, durationMillis = 50) }
-            repeat(6) { nextFrame() }
+            nextFrame(6)
         }
         fling()
         assertTrue(top("Row 0") > rest + 20)
@@ -2150,7 +2151,7 @@ class PastTest : Shown() {
         nextFrame()
         val held = top("Row 0")
         assertTrue(held > rest + 20)
-        repeat(9) { nextFrame() }
+        nextFrame(9)
         assertEquals(held, top("Row 0"))
         finger { move(0, 1) }
         nextFrame()
@@ -2284,7 +2285,7 @@ class OpensTest : Shown() {
     private fun describe(next: Presentation?, frames: Int = 1) {
         clock.autoAdvance = false
         open = next
-        repeat(frames) { nextFrame() }
+        nextFrame(frames)
     }
 
     private fun thing() = compose.onNodeWithTag("thing").getUnclippedBoundsInRoot()
@@ -3078,7 +3079,7 @@ class RoamingTest : Shown() {
             pressBack()
             clock.autoAdvance = false
             open = after
-            repeat(2) { nextFrame() }
+            nextFrame(2)
             told(Cancel::class)
             move(-8, 0)
             lift()
@@ -3340,7 +3341,7 @@ class ChangeTest : Shown() {
     private fun goTo(tab: String, frames: Int) {
         clock.autoAdvance = false
         chosen = tab
-        repeat(frames) { nextFrame() }
+        nextFrame(frames)
     }
 
     /** Compose gives a finger to the box that is placed on top, not to the one drawn last. */
@@ -3401,7 +3402,17 @@ class SheetTest : Shown() {
     private val top
         get() = box().top.value
 
-    private fun settle() = repeat(90) { nextFrame() }
+    private fun settle() = nextFrame(90)
+
+    private val ways = mutableListOf<Way>()
+
+    private fun showWatched() {
+        skin = Watched(kinds = listOf(Kind.Sheet)) { ways += it }
+        showSheet()
+    }
+
+    /** How far from its place the sheet is in each of these [frames], also while it leaves. */
+    private fun went(frames: Int) = List(frames) { nextFrame().let { ways.last().pull().y } }
 
     /** Slides a finger on [words] past the slop and then by each of [steps], in dp. */
     private fun drag(words: String, vararg steps: Int, up: Boolean = false) {
@@ -3529,7 +3540,7 @@ class SheetTest : Shown() {
             val rest = top
             // At its top, where a finger on the content would take the sheet after this time.
             drag("Row 103", -60, 60, up = true)
-            compose.mainClock.advanceTimeBy(400)
+            clock.advanceTimeBy(500)
             fun end() = barBox().top
             val thumb = end()
             assertTrue(thumb >= bounds("Sheet").bottom)
@@ -3695,9 +3706,7 @@ class SheetTest : Shown() {
     /** Compose: what only a layout, a layer or a picture reads composes nothing anew. */
     @Test
     fun theSkinHearsHowFarASheetHasGrownAndIsAskedOnlyOnce() {
-        val ways = mutableListOf<Way>()
-        skin = Watched(kinds = listOf(Kind.Sheet)) { ways += it }
-        showSheet()
+        showWatched()
         settle()
         val asked = ways.size
         fun grown() = ways.last().grown()
@@ -3716,7 +3725,7 @@ class SheetTest : Shown() {
         settle()
         named("No").performClick()
         open = null
-        val went = List(30) { nextFrame().let { ways.last().pull().y } }
+        val went = went(30)
         assertEquals(0f, grown())
         assertEquals(went.sorted(), went)
         assertTrue("$went", went[2] == 0f && went.last() > 0)
@@ -3775,27 +3784,31 @@ class SheetTest : Shown() {
         pane.assertDoesNotExist()
     }
 
+    /** Compose: what moves by itself gets one more frame before the recomposition that stops it. */
     @Test
     fun aSheetIsAtRestFromTheStartOrComesAndIsCaught() {
         val first = open
-        showSheet()
-        val rest = top
-        settle()
-        assertEquals(rest, top)
-        open = null
-        settle()
-        open = first
-        repeat(9) { nextFrame() }
-        val before = top
-        assertTrue(before > rest)
-        touch("Sheet") { down(center) }
-        nextFrame()
-        val held = top
-        repeat(9) { nextFrame() }
-        assertEquals(held, top)
-        touch("Sheet") { lift() }
-        settle()
-        assertEquals(rest, top)
+        showWatched()
+        assertEquals(0f, went(90).max())
+        for (words in listOf("Sheet", "Row 101")) for (next in listOf(first, null)) {
+            open = null
+            settle()
+            open = first
+            val before = went(9).last()
+            touch(words) {
+                down(center)
+                moveBy(Offset(0f, 200f), 0)
+            }
+            val held = went(30).distinct().single()
+            assertTrue(held > before)
+            touch(words) { up() }
+            open = next
+            // The spring starts only with the second frame.
+            val on = went(5)
+            assertEquals("$on", held, on[1])
+            assertEquals(4, on.distinct().size)
+            assertEquals(next == null, on.last() > held)
+        }
     }
 
     /**
@@ -3959,7 +3972,7 @@ class GlassMenuTest : Shown() {
 
     private fun frames(count: Int) {
         clock.autoAdvance = false
-        repeat(count) { nextFrame() }
+        nextFrame(count)
     }
 
     private fun place(words: String) = named(words, alone = true).seen()
@@ -4020,7 +4033,7 @@ class GlassMenuTest : Shown() {
         slide("Copy", -60)
         bar.assertDoesNotExist()
         touch("Copy") { up() }
-        compose.mainClock.autoAdvance = true
+        clock.autoAdvance = true
         pressBack()
         touch("Option 15") { click() }
         slide("Option 15", -60)
@@ -4635,7 +4648,7 @@ class NoticeTest : Shown() {
             touch("Undo") { up() }
             heard(Dismissed(deleted.id))
             notice = null
-            repeat(5) { nextFrame() }
+            nextFrame(5)
             val gone = at() - held
             assertTrue("$gone", gone.x * x + gone.y * y > 0)
             settle()
@@ -4648,7 +4661,7 @@ class NoticeTest : Shown() {
         val held = slide(*Array(4) { 0 to 30 }, words = "Next")
         touch("Next") { up() }
         notice = null
-        repeat(5) { nextFrame() }
+        nextFrame(5)
         assertTrue(at().y > held.y)
     }
 

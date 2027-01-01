@@ -102,4 +102,4 @@ uses = ["name:Action", "name:Appearance", "name:Bars", "name:Buttons", "name:Cha
 budget = 44645
 testexcess = 299
 page = "docs/ui_renderer.md"
-stamp = "75eaee74e24b40665fc21393f53a4975c5c20858c012699ec2f81f5cc8e0a193"
+stamp = "82995cc696908bb66e78a32343b3f65f02f2f3438a462d5f09f9e5f823a11d78"

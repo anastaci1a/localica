@@ -121,6 +121,8 @@ internal class Slide {
             movement,
             sequentialAnimation = true,
         ) {
+            // Compose gives it one more frame before a finger stops it: SheetTest.
+            if (touched) return@animateTo
             by = value
             speed = velocity
             last = lastFrameTimeNanos

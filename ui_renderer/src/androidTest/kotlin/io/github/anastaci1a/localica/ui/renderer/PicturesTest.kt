@@ -87,7 +87,7 @@ class PicturesTest : Shown() {
         clock.autoAdvance = false
     }
 
-    private fun settle() = repeat(60) { nextFrame() }
+    private fun settle() = nextFrame(60)
 
     /** On the main thread, as in the app: under the rule the page goes on where this is called. */
     private fun CompletableDeferred<ImageBitmap?>.give(image: ImageBitmap?) {
@@ -135,7 +135,7 @@ class PicturesTest : Shown() {
         assertFalse(reads("0"))
         assertEquals(0, pixels(Color.RED))
         come("0", Color.RED)
-        repeat(8) { nextFrame() }
+        nextFrame(8)
         assertTrue(reads("1"))
         val last = rows.last(::whole)
         assertFalse(reads(last))
@@ -148,7 +148,7 @@ class PicturesTest : Shown() {
     fun aPageThatMovesOrIsShownAgainHidesNoWords() {
         assertFalse(reads("1"))
         scrollBy(100f)
-        repeat(3) { nextFrame() }
+        nextFrame(3)
         assertTrue(reads("1"))
         page = "other"
         nextFrame()
@@ -165,13 +165,13 @@ class PicturesTest : Shown() {
         settle()
         scrollBy(1000f)
         view = "sorted"
-        repeat(2) { nextFrame() }
+        nextFrame(2)
         assertTrue(whole("0"))
         assertFalse(reads("0"))
         settle()
         assertTrue(reads("0"))
         view = "rows"
-        repeat(2) { nextFrame() }
+        nextFrame(2)
         assertTrue(reads("0"))
     }
 
@@ -256,7 +256,7 @@ class PicturesTest : Shown() {
         // How blue one place was at the time 0, which is the same unless the light rests or jumps.
         val starts = mutableListOf<Float>()
         fun goesOn(frames: Int) {
-            repeat(frames) { nextFrame() }
+            nextFrame(frames)
             val line = picture().run { List(height) { get(width / 10, it) } }
             val blue = line.first { it.green == 0f }.blue
             starts += (blue + clock.currentTime / 600f) % 1
@@ -320,10 +320,10 @@ class PicturesTest : Shown() {
         assertNull(files["100"])
         assertTrue(reads("199"))
         come("199", Color.RED)
-        repeat(8) { nextFrame() }
+        nextFrame(8)
         assertEquals(0, pixels(Color.RED))
         for (file in files.values) file.give(null)
-        repeat(20) { nextFrame() }
+        nextFrame(20)
         assertTrue(pixels(Color.RED) > 0)
     }
 
