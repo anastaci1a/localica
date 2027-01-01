@@ -299,13 +299,12 @@ internal fun Opening(
         if (wanted != null) stage.onEvent(Dismissed((manner.leaves(stage, at) ?: wanted).shows.id))
     }
     val dismisses = { at: Offset? -> dismiss(at) }.takeIf { wanted != null }
-    val skin = stage.skin
     val gone = {
         kept = null
         onClosed()
     }
     stage.Fades(opened.source.takeIf { opened.surface.hidesSource }, open)
-    val behind = animateFloatAsState(if (covered) 1f else 0f, skin.motion.stack(covered))
+    val behind = animateFloatAsState(if (covered) 1f else 0f, stage.skin.motion.stack(covered))
     val lies = manner.lies(stage, opened, Held({ if (open) 1f else 0f }, dismisses, gone))
     val way =
         Way(
@@ -326,12 +325,13 @@ internal fun Opening(
     val deaf = wanted == null || manner.waits && !stands
     val looks =
         with(opened.surface) {
-            lies.rests.appear(lies.shape, fill = null, over.appearance, skin.motion, way)
+            lies.rests.appear(lies.shape, fill = null, over.appearance, stage.skin.motion, way)
         }
     val own =
         stage.copy(
             on = opened.kind,
             surface = opened.surface,
+            shape = lies.shape,
             room = opened.room(lies.shape),
             texts = opened.texts,
             goals = opened.goals(),

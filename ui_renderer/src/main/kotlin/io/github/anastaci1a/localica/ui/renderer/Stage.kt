@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
@@ -79,6 +80,7 @@ import io.github.anastaci1a.localica.ui.spec.Text
  * [room] is what a page, a bar and the words in a list keep to their sides, [tiles] the gap between
  * two tiles, [picture] the size of one in a line, and [texts] how a text looks in what opened, and
  * the words of a notice. A [button] is as high as that at least, and has its width to both sides.
+ * What opened has a [shape].
  */
 internal data class Stage(
     val skin: Skin,
@@ -100,6 +102,7 @@ internal data class Stage(
     val button: DpSize = DpSize(skin.spacing.edge, skin.spacing.touch),
     val on: Kind = Kind.Page,
     val surface: Material = skin.materials.content,
+    val shape: Shape = RectangleShape,
     val opens: (Element, Id, Int) -> Unit,
     /** How the surfaces of buttons here come and go, if they do. */
     val way: Way? = null,

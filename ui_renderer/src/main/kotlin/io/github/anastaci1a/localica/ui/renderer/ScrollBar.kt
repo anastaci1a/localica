@@ -5,13 +5,13 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -27,9 +28,16 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.unit.toSize
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Motion
@@ -43,35 +51,14 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * How many elements of a page lie above [edge], when it shows those from [first] on at [spans]. One
- * that the edge cuts counts by its share, so the number never jumps, whatever the heights are.
- */
-internal fun above(edge: Int, first: Int, spans: List<IntRange>): Float =
-    spans.fold(first.toFloat()) { sum, span ->
-        val share = (edge - span.first) / maxOf(span.last - span.first, 1).toFloat()
-        sum + share.coerceIn(0f, 1f)
-    }
-
-/** Elements that are out of view above the window, and below it. */
-internal fun LazyGridLayoutInfo.hidden(): Pair<Float, Float> {
-    val spans = visibleItemsInfo.map { it.offset.y..it.offset.y + it.size.height }
-    val first = visibleItemsInfo.firstOrNull()?.index ?: 0
-    // The page ends where the room below it begins, not at the edge of the window.
-    val end = viewportEndOffset - afterContentPadding
-    return above(0, first, spans) to totalItemsCount - above(end, first, spans)
-}
-
 /** Where the thumb is on its way, from 0 to 1. It is at an end exactly when the page is. */
 internal fun place(above: Float, below: Float): Float =
     if (above == 0f) 0f else above / (above + below)
 
-/**
- * How long the thumb is in a [room]: the share of the [total] elements that is in view, but not
- * shorter than [least]. So a page that is hardly taller than the window hardly moves it.
- */
-internal fun length(hidden: Float, total: Int, room: Int, least: Int): Int =
-    maxOf(least, (room * (1 - hidden / total)).toInt())
+/** How long the thumb of a page is in a [room] with this [share] in view: [least] or longer. */
+internal fun length(share: Float, room: Int, least: Int): Int =
+    // Not roundToInt, which throws when all elements of a page have gone and it has no share.
+    maxOf(least, Math.round(room * share))
 
 /**
  * How many elements the page has to go so that its thumb gets to [place] after a [step] of the
@@ -146,7 +133,7 @@ private suspend fun PointerInputScope.grip(
     val down = awaitFirstDown(requireUnconsumed = false)
     if (!trail.covers(down.position)) return@awaitEachGesture
     fun hold() {
-        val (above, below) = past.state.layoutInfo.hidden()
+        val (above, below) = past.hidden()
         trail.hold(place(above, below))
     }
     if (takes(down, past.state, motion, live) ?: return@awaitEachGesture) hold()
@@ -180,25 +167,34 @@ private suspend fun PointerInputScope.grip(
     }
 }
 
+/** Lets a finger on what scrolls take the thumb of its [trail]. */
+@Composable
+internal fun Modifier.grips(past: Past<LazyGridState>, trail: Trail, stage: Stage): Modifier {
+    val motion = stage.skin.motion
+    LaunchedEffect(trail) { trail.follow(past.state) }
+    return onPlaced { trail.list = it }
+        .pointerInput(trail, motion) {
+            coroutineScope { grip(trail, past, motion, stage.live, this) }
+        }
+}
+
 /**
  * Shows [page] with a scroll bar in front of it, at its end side. It is there while the page moves
  * or a finger is on it, and the skin's time longer. The modifier is for what scrolls in [page], and
- * hears the fingers there. See docs/ui_renderer.md.
+ * hears the fingers there. The bar is as high as it is measured. See docs/ui_renderer.md.
  */
 @Composable
 internal fun ScrollBar(
-    past: Past<LazyGridState>,
+    past: Past<*>,
     trail: Trail,
     stage: Stage,
-    room: PaddingValues,
     page: @Composable (Modifier) -> Unit,
 ) {
-    val list = past.state
     val motion = stage.skin.motion
     var visible by remember { mutableStateOf(false) }
     var touched by remember { mutableStateOf(false) }
     val comes by animateFloatAsState(if (visible) 1f else 0f, motion.bar(visible) ?: snap())
-    val tall = stage.scrolls(list)
+    val tall = past.state.run { canScrollForward || canScrollBackward }
     // The finger first, or each arrival of the page under it would compose the bar again.
     val active = tall && (touched && comes > 0f || past.isScrollInProgress)
     // The animation is a frame late even when it takes no time.
@@ -215,29 +211,44 @@ internal fun ScrollBar(
                 }
             }
         }
-    LaunchedEffect(trail) { trail.follow(list) }
-    page(
-        watch.pointerInput(trail, motion) {
-            coroutineScope { grip(trail, past, motion, stage.live, this) }
-        }
-    )
+    page(watch)
     Box(contentAlignment = Alignment.TopEnd) {
         // A thumb that cannot be seen is not there, so it takes no finger either.
         if (shown > 0f) {
-            ScrollThumb(past, trail, stage, Modifier.padding(room).graphicsLayer { alpha = shown })
+            ScrollThumb(past, trail, stage, Modifier.graphicsLayer { alpha = shown })
         }
     }
+}
+
+/**
+ * Measures the scroll bar [thumb] of what opened in this [shape] and [size], and says how to place
+ * it: clear of what lies [above] and [below] it and of its round corners, as in iOS.
+ */
+internal fun MeasureScope.bar(
+    thumb: Measurable,
+    shape: Shape,
+    size: IntSize,
+    above: Int = 0,
+    below: Int = 0,
+): Placeable.PlacementScope.() -> Unit {
+    fun CornerBasedShape.ends() =
+        listOf(topEnd, bottomEnd).map { it.toPx(size.toSize(), this@bar).roundToInt() }
+    val (high, low) = (shape as? CornerBasedShape)?.ends() ?: listOf(0, 0)
+    val top = maxOf(above, high)
+    val room =
+        Constraints.fixed(size.width, size.height).offset(vertical = -top - maxOf(below, low))
+    val bar = thumb.measure(room)
+    return { bar.placeRelative(0, top) }
 }
 
 /** The thumb. It lies in the outer edge of the box that a finger can take it by. */
 @Composable
 private fun ScrollThumb(
-    past: Past<LazyGridState>,
+    past: Past<*>,
     trail: Trail,
     stage: Stage,
     modifier: Modifier,
 ) {
-    val list = past.state
     val spacing = stage.skin.spacing
     val motion = stage.skin.motion
     val grown by animateFloatAsState(if (trail.held) 1f else 0f, motion.grip(trail.held))
@@ -247,14 +258,9 @@ private fun ScrollThumb(
             .onPlaced { trail.room = it }
             .padding(vertical = bar ?: spacing.gap)
             .layout { thumb, space ->
-                val (above, below) = list.layoutInfo.hidden()
-                val whole =
-                    length(
-                        above + below,
-                        list.layoutInfo.totalItemsCount,
-                        space.maxHeight,
-                        spacing.scrollHeld.height.roundToPx(),
-                    )
+                val (above, below) = past.hidden()
+                val least = spacing.scrollHeld.height.roundToPx()
+                val whole = length(past.share(), space.maxHeight, least)
                 val length = maxOf(whole - abs(past.by).roundToInt(), spacing.pulled.roundToPx())
                 val box = thumb.measure(space.copy(minHeight = length, maxHeight = length))
                 trail.way = space.maxHeight - length

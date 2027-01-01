@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import io.github.anastaci1a.localica.ui.skin.Kind
@@ -78,8 +80,8 @@ internal fun Whole(
         else if (leaf.back == null) Modifier else Modifier.semantics { paneTitle = shown.title }
     val things =
         @Composable {
-            ScrollBar(past, trail, stage, own) { fingers ->
-                val paper = fingers.paper(shown, past, stage, own, tabs)
+            ScrollBar(past, trail, stage) { fingers ->
+                val paper = fingers.grips(past, trail, stage).paper(shown, past, stage, own, tabs)
                 val flown = paper.nestedScroll(trail, trail.flight)
                 Page(shown, past, stage, own, flown, trail::passes) {
                     Large(shown, past, stage, own)
@@ -94,11 +96,14 @@ internal fun Whole(
             val above = header.measure(constraints.copy(minHeight = 0))
             top = above.height.toDp()
             val whole = page.measure(constraints)
-            val over = thumb.measure(constraints)
+            val end = own.calculateEndPadding(layoutDirection).roundToPx()
+            val below = own.calculateBottomPadding().roundToPx()
+            val size = IntSize(whole.width - end, whole.height)
+            val bar = bar(thumb, stage.shape, size, above.height, below)
             layout(whole.width, whole.height) {
                 whole.place(0, 0)
                 above.place(0, 0)
-                over.place(0, 0)
+                bar()
             }
         }
     }

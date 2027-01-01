@@ -108,6 +108,7 @@ How far a sheet is from its place is one number. By itself the sheet goes on as 
 | Down on content that is at its top, or too short to scroll          | The sheet, and on the way up again the sheet to its place, then the content |
 | Up on the content and down again                                    | The content to its top, then the sheet                                      |
 | On content that was below its top when the finger came down         | The content alone                                                           |
+| On the thumb of its [scroll bar](ui_renderer.md#purpose)            | The content alone                                                           |
 | First sideways on a slider, on a switch or on what scrolls sideways | That alone                                                                  |
 | First up or down on one of these                                    | The sheet or the content, as beside it                                      |
 | As a second one                                                     | Nothing. The first one leads until it lifts                                 |

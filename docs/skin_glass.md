@@ -208,17 +208,18 @@ A [submenu](opening.md#a-menu) is a second glass over the menu. The places in it
 
 ### A scroll bar
 
-All values were read from iOS 26.6.2 ([issue 143](https://github.com/anastaci1a/localica/issues/143), [issue 165](https://github.com/anastaci1a/localica/issues/165)), but for one that is our own. V is the height of the window, P that of the page.
+All values were read from iOS 26.6.2 ([issue 143](https://github.com/anastaci1a/localica/issues/143), [issue 165](https://github.com/anastaci1a/localica/issues/165)), but for one that is our own. V is the height of the whole view, P that of the page with what lies under the bars.
 
 | What            | Value                                                                                                                                                                                                       |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Thumb           | A capsule 3 wide and at least 36 long, 3 from the side and from both ends of its way                                                                                                                        |
+| Its way         | T long: from 3 below the upper bar or the round corner there, whichever is lower, to 3 above the lower one                                                                                                  |
+| Thumb           | A capsule 3 wide and T · V / P long, but at least 36, and 3 from the side                                                                                                                                   |
 | Color           | Black @0.35 in light, white @0.5 in dark, also while it is held                                                                                                                                             |
 | It comes        | At once                                                                                                                                                                                                     |
 | It goes         | 1 s after the page rests, in 0.25 s, slow at both ends                                                                                                                                                      |
 | A finger has it | After a rest of 0.1 s                                                                                                                                                                                       |
 | Held            | 8 wide, the 5 more inward. It grows on a spring of stiffness 2131.4, and back on 947.3, both without a swing                                                                                                |
-| The page        | Goes P / T times as far as the finger, where T is the way of the thumb with its length                                                                                                                      |
+| The page        | Goes P / T times as far as the finger                                                                                                                                                                       |
 | At the lift     | It flies on at 0.66 P / V times the speed of the finger, of which at most 3 dp a millisecond count. Below 0.25 it stops. That speed is 0.2 of the one between the last two moves, and 0.8 of the one before |
 | Past an end     | Shorter by the way of the page, but at least 7 ([reading](#past-the-end))                                                                                                                                   |
 | Its flight      | Keeps 0.998 of its speed each millisecond, and ends at 10 dp a second                                                                                                                                       |
@@ -227,9 +228,7 @@ All values were read from iOS 26.6.2 ([issue 143](https://github.com/anastaci1a/
 
 It differs from iOS in these:
 
-- V and P are [counted in elements](ui_renderer.md#purpose), because only the heights in view are known. iOS counts pixels.
-- What lies under the bars is not seen, so it does not count. In iOS it does, so its thumb is longer.
-- The place follows the same law. Where rows differ in height, both can be off.
+- P is [an estimate](ui_renderer.md#purpose), because only the heights in view are known, and the place is counted in elements. Where rows differ in height, both can be off.
 - The thumb goes with the finger from the first pixel, so it stays where it was taken. In iOS the first 10 points do not count.
 - For the same reason it does not lag at the least length. In iOS it does a little.
 - The thumb can be taken as long as it is seen. In iOS it cannot while it fades.
@@ -241,6 +240,9 @@ These are still missing ([issue 143](https://github.com/anastaci1a/localica/issu
 - After a drag of the page iOS waits 0.25 s instead of 0.1 s.
 - In iOS only a finger brings the bar. Here a scroll by Back does too.
 - A finger on the thumb stops the page at its end. In iOS it takes it past that.
+- In iOS a menu that scrolls shows its bar for a moment once it is open.
+
+Not read in iOS: whether a finger can take the thumb of a menu, which corner of the screen a page counts, and the bar of a dialog and of a notice.
 
 ### Past the end
 

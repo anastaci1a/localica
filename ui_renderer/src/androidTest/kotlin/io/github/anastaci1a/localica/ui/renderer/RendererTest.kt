@@ -431,6 +431,7 @@ abstract class Shown {
     /** The thumb of the scroll bar, where the skin is [Marked] or [Glassy]. */
     protected val bar = compose.onNodeWithTag("${Kind.ScrollThumb}", true)
 
+    /** The middle of the thumb. Its length follows the lines in view and moves it a little. */
     protected fun barAt() = bar.getUnclippedBoundsInRoot().run { top + bottom }.value / 2
 
     /**
@@ -1357,6 +1358,8 @@ class RendererTest : Shown() {
                 assertEquals(before.value - 90 - slop / 4, bounds("Row 0").top.value, 1f)
                 touch(element.label) { up() }
                 scrollTo(0)
+                // The thumb reaches down to the control, and would have the next finger.
+                compose.mainClock.advanceTimeBy(2000)
             }
             touch(element.label) {
                 land()
@@ -1553,7 +1556,7 @@ class RendererTest : Shown() {
             move(0, 5)
         }
         nextFrame()
-        assertEquals(before + 5, barAt(), 1f)
+        assertEquals(before + 5, barAt(), 2f)
         finger {
             down(1, center)
             move(0, -90, finger = 1)
@@ -1561,7 +1564,7 @@ class RendererTest : Shown() {
         }
         repeat(3) { finger { move(0, -5, finger = 1) } }
         nextFrame()
-        assertEquals(before + 5, barAt(), 1f)
+        assertEquals(before + 5, barAt(), 2f)
         clock.autoAdvance = true
         bar.performTouchInput {
             up(1)
@@ -3394,6 +3397,47 @@ class SheetTest : Shown() {
         assertEquals(6, events.size)
     }
 
+    /** Compose: a finger taken in the first pass is not one for the drag of the sheet around it. */
+    @Test
+    fun aFingerOnTheThumbOfASheetMovesItsContentAndNotTheSheet() {
+        showSheet()
+        for (own in listOf(Marked, Glassy)) {
+            skin = own
+            settle()
+            val rest = top()
+            // At its top, where a finger on the content would take the sheet after this time.
+            drag("Row 103", -60, 60, up = true)
+            compose.mainClock.advanceTimeBy(400)
+            val thumb = barAt()
+            assertTrue(bar.getUnclippedBoundsInRoot().top >= bounds("Sheet").bottom)
+            bar.performTouchInput {
+                down(center)
+                advanceEventTime(200)
+                move(0, 60)
+            }
+            nextFrame()
+            assertEquals(rest to true, top() to (abs(barAt() - thumb - 60) < 4))
+            bar.performTouchInput { lift() }
+            settle()
+            assertEquals(rest, top())
+            lacks("Row 100")
+            scrollTo(0)
+        }
+    }
+
+    @Test
+    fun aShortSheetHasNoScrollBarAlsoWhileItIsPulled() {
+        skin = Glassy
+        open = opened()
+        showSheet()
+        for (way in listOf(-60, 60)) {
+            drag("Slider", way)
+            bar.assertDoesNotExist()
+            touch("Slider") { lift() }
+            settle()
+        }
+    }
+
     @Test
     fun aShortSheetFollowsAndASliderHasOnlyWhatGoesSideways() {
         open = opened()
@@ -3715,6 +3759,41 @@ class GlassMenuTest : Shown() {
                 clock.autoAdvance = true
             }
         }
+    }
+
+    @Test
+    fun onlyAMenuThatScrollsHasAScrollBarAndNoFingerTakesItsThumb() {
+        show({ Glassy }) {
+            Screen(Id("page"), "Page", content = listOf(list(listOf(owner("Row"), choice))))
+        }
+        fun slide(words: String, way: Int) {
+            touch(words) {
+                down(center)
+                move(0, way)
+            }
+            frames(1)
+        }
+        touch("Row") { click() }
+        slide("Copy", -60)
+        bar.assertDoesNotExist()
+        touch("Copy") { up() }
+        compose.mainClock.autoAdvance = true
+        pressBack()
+        touch("Option 15") { click() }
+        slide("Option 15", -60)
+        val menu = compose.onNodeWithText("Option 15").getUnclippedBoundsInRoot()
+        val before = barAt()
+        assertTrue(bar.getUnclippedBoundsInRoot().right <= menu.right)
+        touch("Option 15") { up() }
+        bar.performTouchInput {
+            down(center)
+            advanceEventTime(200)
+            move(0, 40)
+        }
+        frames(1)
+        // The finger has the entries, so the thumb goes the other way.
+        assertTrue(barAt() < before)
+        assertEquals(3f, bar.getUnclippedBoundsInRoot().width.value, 0.5f)
     }
 
     @Test

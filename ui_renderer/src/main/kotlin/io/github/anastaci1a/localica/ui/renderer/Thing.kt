@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import io.github.anastaci1a.localica.ui.skin.GroupKind
@@ -168,7 +170,8 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
     val own = stage.own()
     val (cancels, dismissed) = Tapped(screen.id) to Dismissed(screen.id)
     val answers = stage.copy(onEvent = { stage.onEvent(if (it == cancels) dismissed else it) })
-    val list = key(screen.id.value) { rememberLazyGridState() }
+    val trail = remember(screen.id.value) { Trail() }
+    val list = key(screen.id.value) { rememberLazyGridState(prefetchStrategy = trail) }
     val past = list.past(skin.motion)
     // The room that the title and the final actions take from what goes on below them.
     var top by remember { mutableStateOf(0.dp) }
@@ -180,21 +183,27 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
     Layout(
         {
             CompositionLocalProvider(LocalBringIntoViewSpec provides clear(room)) {
-                Page(
-                    screen,
-                    past,
-                    stage,
-                    room,
-                    with(own.bars) {
-                        if (cuts) Modifier.cut { with(density) { list.left().toDp() } }
-                        else {
-                            val foot = { if (last.elements.any()) bottom else 0.dp }
-                            Modifier.fade(null, { top }, foot, past)
+                ScrollBar(past, trail, stage) { fingers ->
+                    val held = fingers.grips(past, trail, stage)
+                    val ends =
+                        with(own.bars) {
+                            if (cuts) held.cut { with(density) { list.left().toDp() } }
+                            else {
+                                val foot = { if (last.elements.any()) bottom else 0.dp }
+                                held.fade(null, { top }, foot, past)
+                            }
                         }
-                    },
-                    first = title == null,
-                    last = last.elements.isEmpty(),
-                )
+                    Page(
+                        screen,
+                        past,
+                        stage,
+                        room,
+                        ends.nestedScroll(trail, trail.flight),
+                        trail::passes,
+                        first = title == null,
+                        last = last.elements.isEmpty(),
+                    )
+                }
             }
             Box {
                 if (signs != null) {
@@ -241,7 +250,7 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
                         // A button at the bottom corner is as far from below as from the side
                         // (P2.9).
                         takes
-                            .scrolls(scroll, skin.motion, enabled = stage.scrolls(scroll))
+                            .scrolls(scroll.past(skin.motion), enabled = stage.scrolls(scroll))
                             .padding(edge),
                         Finals(skin.spacing.gap),
                     )
@@ -249,7 +258,9 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
             }
         },
         modifier,
-    ) { (page, head, foot), constraints ->
+    ) { parts, constraints ->
+        val (page, thumb) = parts
+        val (head, foot) = parts.drop(2)
         val free = constraints.copy(minHeight = 0)
         val above = head.measure(free)
         val below = foot.measure(free.offset(vertical = -above.height))
@@ -260,8 +271,11 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
         }
         val whole = page.measure(if (cuts) free.offset(vertical = -ends) else free)
         val tall = if (cuts) whole.height + ends else whole.height
+        val bar =
+            bar(thumb, stage.shape, IntSize(constraints.maxWidth, tall), above.height, below.height)
         layout(constraints.maxWidth, tall) {
             whole.place(0, if (cuts) above.height else 0)
+            bar()
             above.place(0, 0)
             below.place(0, tall - below.height)
         }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.verticalScroll
@@ -43,21 +44,58 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.job
 
 /**
+ * How many elements of a page lie above [edge], when it shows those from [first] on at [spans]. One
+ * that the edge cuts counts by its share, so the number never jumps, whatever the heights are.
+ */
+internal fun above(edge: Int, first: Int, spans: List<IntRange>): Float =
+    spans.fold(first.toFloat()) { sum, span ->
+        val share = (edge - span.first) / maxOf(span.last - span.first, 1).toFloat()
+        sum + share.coerceIn(0f, 1f)
+    }
+
+/** Elements that are out of view above the window, and below it. */
+internal fun LazyGridLayoutInfo.hidden(): Pair<Float, Float> {
+    val spans = visibleItemsInfo.map { it.offset.y..it.offset.y + it.size.height }
+    val first = visibleItemsInfo.firstOrNull()?.index ?: 0
+    // The page ends where the room below it begins, not at the edge of the window.
+    val end = viewportEndOffset - afterContentPadding
+    return above(0, first, spans) to totalItemsCount - above(end, first, spans)
+}
+
+/** How high the elements in view are between the bars, on average. */
+internal fun LazyGridLayoutInfo.each(): Float {
+    val (above, below) = hidden()
+    return (viewportEndOffset - afterContentPadding) / (totalItemsCount - above - below)
+}
+
+/**
+ * The share of a page that is in view in all its height, the [view], with so many pixels [hidden].
+ * The room under the bars counts in both, as in iOS.
+ */
+internal fun share(view: Int, hidden: Float): Float = view / (view + hidden)
+
+/**
  * What [state] scrolls, with the way past its end. A finger takes it there only if it [pulls], a
  * fling always does, and the skin's [back] returns it. Without one it stays at its end. It is so
- * [tall] in the window, and has so much [free] below its content. See docs/ui_renderer.md.
+ * [tall] in the window, and has so much [free] below its content. Above and below the window so
+ * many elements are [hidden], [each] so high, or so many pixels. See docs/ui_renderer.md.
  */
 internal class Past<out S : ScrollableState>(
     val state: S,
     private val back: FloatAnimationSpec?,
     private val density: Float,
     private val tall: () -> Int,
+    val hidden: () -> Pair<Float, Float>,
+    private val each: () -> Float = { 1f },
     private val free: () -> Int = { 0 },
     private val pulls: Boolean = true,
 ) : OverscrollEffect, ScrollableState by state {
     /** How far it is past its end: down at the top, and less than 0 at the bottom. */
     var by by mutableFloatStateOf(0f)
         private set
+
+    /** The [share] of it that is in view. */
+    fun share(): Float = hidden().let { (above, below) -> share(tall(), (above + below) * each()) }
 
     val moves = back != null
     private var returns: Job? = null
@@ -167,6 +205,8 @@ internal fun LazyGridState.past(motion: Motion): Past<LazyGridState> {
             back,
             density,
             tall = { layoutInfo.viewportSize.height },
+            hidden = { layoutInfo.hidden() },
+            each = { layoutInfo.each() },
             free = {
                 layoutInfo.run {
                     val end = visibleItemsInfo.maxOfOrNull { it.offset.y + it.size.height } ?: 0
@@ -178,26 +218,37 @@ internal fun LazyGridState.past(motion: Motion): Past<LazyGridState> {
 }
 
 /**
- * Scrolls what lies in this while it is [enabled], in a skin with this [motion]. A finger takes it
- * past its end only if it [pulls]. What [yields] stays as far as it was and takes no finger.
+ * What this scrolls in a skin with this [motion]. A finger takes it past its end only if it
+ * [pulls].
+ */
+@Composable
+internal fun ScrollState.past(motion: Motion, pulls: Boolean = true): Past<ScrollState> {
+    val density = LocalDensity.current.density
+    val back = motion.back
+    return remember(this, back, density) {
+        Past(
+            this,
+            back,
+            density,
+            tall = { viewportSize },
+            hidden = { value.toFloat() to (maxValue - value).toFloat() },
+            pulls = pulls,
+        )
+    }
+}
+
+/**
+ * Scrolls what lies in this as [past] says while it is [enabled]. What [yields] stays as far as it
+ * was and takes no finger.
  */
 @Composable
 internal fun Modifier.scrolls(
-    scroll: ScrollState,
-    motion: Motion,
+    past: Past<ScrollState>,
     enabled: Boolean,
-    pulls: Boolean = true,
     yields: Boolean = false,
-): Modifier {
+): Modifier =
     if (yields)
-        return clipScrollableContainer(Orientation.Vertical)
-            .offset { IntOffset(0, -scroll.value) }
+        clipScrollableContainer(Orientation.Vertical)
+            .offset { IntOffset(0, -past.state.value) }
             .wrapContentHeight(Alignment.Top, unbounded = true)
-    val density = LocalDensity.current.density
-    val back = motion.back
-    val past =
-        remember(scroll, back, density) {
-            Past(scroll, back, density, scroll::viewportSize, pulls = pulls)
-        }
-    return verticalScroll(scroll, past.effect(), enabled).run { with(past) { shifted() } }
-}
+    else verticalScroll(past.state, past.effect(), enabled).run { with(past) { shifted() } }

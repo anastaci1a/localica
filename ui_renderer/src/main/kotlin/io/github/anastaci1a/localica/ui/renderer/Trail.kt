@@ -20,7 +20,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.unit.Dp
 import io.github.anastaci1a.localica.ui.skin.Motion
@@ -48,18 +47,13 @@ private fun LazyGridLayoutInfo.ahead(index: Int): List<Int> {
     return ahead(line(index), line(totalItemsCount - 1), visibleItemsInfo.first().row..last.row)
 }
 
-/** The share of the elements that is in view. */
-private fun LazyGridLayoutInfo.share(): Float =
-    hidden().let { (above, below) -> 1 - (above + below) / totalItemsCount }
-
 /**
  * Goes [step] pixels on by [jump], as if all elements were as high as those in view. Says whether
  * the page ends there.
  */
 private fun LazyGridLayoutInfo.leap(step: Float, jump: (Int, Int) -> Unit): Boolean {
     val (above, below) = hidden()
-    val seen = (totalItemsCount - above - below) / (viewportEndOffset - afterContentPadding)
-    val goal = place(above, below) + step * seen / (above + below)
+    val goal = place(above, below) + step / (each() * (above + below))
     aim(goal, step)?.let { (index, offset) -> jump(index, offset) }
     return goal !in 0f..1f
 }
@@ -96,6 +90,9 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
 
     var way = 0
 
+    /** What the bar scrolls, in which a finger is heard. */
+    lateinit var list: LayoutCoordinates
+
     /** The room of the bar, and how many pixels above and below the thumb a finger can take it. */
     lateinit var room: LayoutCoordinates
 
@@ -105,7 +102,9 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
     fun covers(at: Offset): Boolean =
         thumb.value
             ?.takeIf { it.isAttached }
-            ?.let { at in area(it.boundsInParent(), room.boundsInParent(), reach) } == true
+            ?.let {
+                at in area(list.localBoundingBoxOf(it), list.localBoundingBoxOf(room), reach)
+            } == true
 
     /** Where the finger is. Not kept between 0 and 1: past an end the page waits for it. */
     private var finger by mutableFloatStateOf(0f)
@@ -155,7 +154,7 @@ internal class Trail(private val own: LazyGridPrefetchStrategy = LazyGridPrefetc
             if (lift == 0f) return@scroll
             var gone = 0f
             try {
-                AnimationState(0f, lift / list.layoutInfo.share()).animateDecay(motion.flight) {
+                AnimationState(0f, lift / past.share()).animateDecay(motion.flight) {
                     val step = value * density - gone
                     gone = value * density
                     passes = abs(step) > list.layoutInfo.viewportSize.height

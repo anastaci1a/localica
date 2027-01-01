@@ -1,6 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
@@ -352,17 +353,52 @@ private class Lying(
         }
 }
 
-/** The chosen one of [items], if any, which starts in the middle as far as they [scroll]. */
+/**
+ * Scrolls the [rows] of a menu, with a scroll bar. The [chosen] one starts in the middle as far as
+ * they scroll. A finger there has the rows, so none can take the thumb.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun chosen(items: List<Element>, scroll: ScrollState, stage: Stage): Element? {
-    val chosen = items.find { it is Pick && it.selected } ?: return null
-    LaunchedEffect(Unit) {
-        // Before it is laid out nothing scrolls.
-        snapshotFlow { scroll.viewportSize }.first { it > 0 }
-        val middle = stage.places.getValue(chosen.id).boundsInParent().center.y
-        scroll.scrollTo((middle - scroll.viewportSize / 2).roundToInt())
+private fun Scrolled(
+    chosen: Element?,
+    stage: Stage,
+    modifier: Modifier,
+    rows: @Composable (Modifier) -> Unit,
+) {
+    val scroll = rememberScrollState()
+    if (chosen != null)
+        LaunchedEffect(Unit) {
+            // Before it is laid out nothing scrolls.
+            snapshotFlow { scroll.viewportSize }.first { it > 0 }
+            val middle = stage.places.getValue(chosen.id).boundsInParent().center.y
+            scroll.scrollTo((middle - scroll.viewportSize / 2).roundToInt())
+        }
+    val lies = stage.skin.spacing.menu
+    val scrolls = stage.scrolls(scroll)
+    val past = scroll.past(stage.skin.motion, pulls = false)
+    Layout(
+        {
+            ScrollBar(past, remember { Trail() }, stage) { fingers ->
+                rows(
+                    // While it closes, what lies below it has every finger.
+                    (if (stage.yields) Modifier else fingers)
+                        .scrolls(past, scrolls, stage.yields)
+                        .look(stage.goals, scrolls, stage.appearance)
+                )
+            }
+        },
+        modifier
+            .widthIn(lies.width.start, lies.width.endInclusive)
+            .width(IntrinsicSize.Max)
+            .heightIn(max = lies.most),
+    ) { (all, thumb), constraints ->
+        val whole = all.measure(constraints)
+        val bar = bar(thumb, stage.shape, IntSize(whole.width, whole.height))
+        layout(whole.width, whole.height) {
+            whole.place(0, 0)
+            bar()
+        }
     }
-    return chosen
 }
 
 /**
@@ -375,50 +411,45 @@ private fun chosen(items: List<Element>, scroll: ScrollState, stage: Stage): Ele
 private fun Rows(group: PageGroup, back: String?, stage: Stage, modifier: Modifier) {
     val list = stage.asks(GroupKind.List)
     val items = group.elements
-    val scroll = rememberScrollState()
-    val chosen = chosen(items, scroll, stage)
+    val chosen = items.find { it is Pick && it.selected }
     val lies = stage.skin.spacing.menu
-    val scrolls = stage.scrolls(scroll)
-    val rows =
-        modifier
-            .widthIn(lies.width.start, lies.width.endInclusive)
-            .width(IntrinsicSize.Max)
-            .heightIn(max = lies.most)
-            .scrolls(scroll, stage.skin.motion, scrolls, pulls = false, stage.yields)
-            .look(stage.goals, scrolls, stage.appearance)
     // What is left free at the ends takes the place of the room there.
     val flush = lies.ends == 0.dp
-    Column(rows.padding(bottom = lies.ends)) {
-        for ((at, item) in items.withIndex()) {
-            val title = back != null && at == 0
-            if (at == if (back == null) 0 else 1) Spacer(Modifier.height(lies.ends))
-            val leads = item.items.isNotEmpty()
-            val place = list.copy(selected = title)
-            val context = item.asked(place, stage.live)?.second ?: place
-            val marked = Kind.ChoiceMark.takeIf { item == chosen }
-            val says = Modifier.semantics {
-                if (title) onClick(back, action = null)
-                if (leads)
-                    expand {
-                        stage.onEvent(Tapped(item.id))
-                        true
-                    }
-            }
-            key(item.id) {
-                ElementView(
-                    group,
-                    at,
-                    place,
-                    stage,
-                    says,
-                    first = flush && at == 0,
-                    last = flush && at == items.lastIndex,
-                    gap = lies.gap,
-                    before = { if (chosen != null) Mark(marked, context, lies.check, stage) },
-                    after = {
-                        if (title || leads) Mark(Kind.SubmenuMark, context, lies.arrow, stage)
-                    },
-                )
+    Scrolled(chosen, stage, modifier) { rows ->
+        Column(rows.padding(bottom = lies.ends)) {
+            for ((at, item) in items.withIndex()) {
+                val title = back != null && at == 0
+                if (at == if (back == null) 0 else 1) Spacer(Modifier.height(lies.ends))
+                val leads = item.items.isNotEmpty()
+                val place = list.copy(selected = title)
+                val context = item.asked(place, stage.live)?.second ?: place
+                val marked = Kind.ChoiceMark.takeIf { item == chosen }
+                val says = Modifier.semantics {
+                    if (title) onClick(back, action = null)
+                    if (leads)
+                        expand {
+                            stage.onEvent(Tapped(item.id))
+                            true
+                        }
+                }
+                key(item.id) {
+                    ElementView(
+                        group,
+                        at,
+                        place,
+                        stage,
+                        says,
+                        first = flush && at == 0,
+                        last = flush && at == items.lastIndex,
+                        gap = lies.gap,
+                        before = {
+                            if (chosen != null) Mark(marked, context, lies.check, stage)
+                        },
+                        after = {
+                            if (title || leads) Mark(Kind.SubmenuMark, context, lies.arrow, stage)
+                        },
+                    )
+                }
             }
         }
     }
