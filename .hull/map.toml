@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 57007
+budget = 57125
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -53,9 +53,9 @@ names = ["Appearance", "Bars", "Buttons", "Colors", "Context", "Fade", "Flow", "
 deps = ["ui_spec"]
 public = ["name:Appearance", "name:Bars", "name:Buttons", "name:Colors", "name:Context", "name:Fade", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Low", "name:Material", "name:Materials", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Slides", "name:Source", "name:Spacing", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:Window", "name:defaultRecipe", "name:faded"]
 uses = ["name:Role", "name:Sort"]
-budget = 3671
+budget = 3674
 page = "docs/ui_skin.md"
-stamp = "942e68a63c71415e83743a7e8d4efec9a582033ef66999afeacd778b13afd20a"
+stamp = "753c727bcf9525c41561251e0ac21d6e05114b601e8eef1cc5c7937cae948402"
 
 [components.skin_android]
 role = "skin-android"
@@ -68,9 +68,9 @@ names = ["PlainSkin"]
 deps = ["ui_skin", "ui_spec"]
 public = ["name:PlainSkin"]
 uses = ["name:Appearance", "name:Colors", "name:Context", "name:GroupKind", "name:Kind", "name:Material", "name:Materials", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Spacing", "name:TextStyles", "name:Role", "name:Sort"]
-budget = 1487
+budget = 1496
 page = "docs/skin_android.md"
-stamp = "827cdd57cbdcfad04b7af025b3ac7870403ffefd2ee0311849831316b88fdb5d"
+stamp = "0c147fd39313ad691df259379ce837c41bebb0fb5a24ecdef3c51b41684daaa8"
 
 [components.skin_glass]
 role = "skin-glass"
@@ -99,7 +99,7 @@ names = ["Pictures", "Renderer"]
 deps = ["skin_android", "skin_glass", "ui_skin", "ui_spec"]
 public = ["name:Pictures", "name:Renderer"]
 uses = ["name:Action", "name:Appearance", "name:Bars", "name:Buttons", "name:Changed", "name:Choice", "name:Chosen", "name:Context", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Fade", "name:Flow", "name:Following", "name:Further", "name:GlassSkin", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Image", "name:Kind", "name:Layout", "name:Lettering", "name:Live", "name:Low", "name:Material", "name:Motion", "name:Notice", "name:Pick", "name:Picture", "name:Place", "name:PlainSkin", "name:Presentation", "name:Recipe", "name:Screen", "name:Shade", "name:Sheet", "name:Skin", "name:Slider", "name:Slides", "name:Sort", "name:Source", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Tone", "name:Toolbar", "name:Way", "name:Window", "name:defaultRecipe", "name:faded"]
-budget = 41646
+budget = 41796
 testexcess = 299
 page = "docs/ui_renderer.md"
-stamp = "536107c0d3e7fe9ba684c89e71db4340ee0af260e84b8f554eb5782aa9c9df2f"
+stamp = "be00bc2afcb4dc4c9414cdd79352e92428eea1da9b6bd6b65b037deef9b29c3b"

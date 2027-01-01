@@ -14,7 +14,9 @@ No surface has an outline but one track: the colors alternate. What opens on the
 
 Material's steps are small, so an edge can be faint. In light a menu differs little from a bar, and a submenu from its menu. In dark, so does what opens over a sheet from what is dimmed: a dialog from the sheet and the page, and the part of a menu beside the sheet from the page.
 
-Through what waits runs a sine wave of the text's color, from none to 10 % of it. It is 1.2 widths of the page long and goes over a spot in 0.6 s, from the start side. The maker of the app chose this by eye.
+Through what waits runs a sine wave of the text's color, from none to 10 % of it on a gray cover. It is 1.2 widths of the page long and goes over a spot in 0.6 s, from the start side. The maker of the app chose this by eye.
+
+A cover of another color changes by the same amount: the wave goes from the gray to the text's color, and 10 % of it lies on every cover. So a preview is 10 % nearer to the gray while the light runs.
 
 A page waits 0.8 s at most. It then appears from the top at the start side along the diagonals, within 0.3 s.
 

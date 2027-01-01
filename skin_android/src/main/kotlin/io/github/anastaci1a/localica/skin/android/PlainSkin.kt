@@ -216,10 +216,12 @@ object PlainSkin : Skin {
                 spring(dampingRatio = 0.9f, stiffness = 700f)
         }
 
-    override fun light(color: Color) =
+    // Its alpha is the same all along, so it changes a cover of any color by the same amount.
+    override fun light(color: Color, gray: Color) =
         Brush.horizontalGradient(
             List(LINES + 1) {
-                color.copy(alpha = STRENGTH * (1 - sin(2 * PI.toFloat() * it / LINES)) / 2)
+                val share = (1 - sin(2 * PI.toFloat() * it / LINES)) / 2
+                color.copy(alpha = share).compositeOver(gray).copy(alpha = STRENGTH)
             },
             tileMode = TileMode.Repeated,
         )

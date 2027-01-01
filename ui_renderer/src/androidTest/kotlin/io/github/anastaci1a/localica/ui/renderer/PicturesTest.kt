@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
+import io.github.anastaci1a.localica.skin.glass.GlassSkin
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.Action
@@ -44,6 +45,14 @@ private object Quick : Skin by Marked {
         }
 }
 
+/** Its light is easy to tell. */
+private object Lit : Skin by PlainSkin {
+    override fun light(
+        color: androidx.compose.ui.graphics.Color,
+        gray: androidx.compose.ui.graphics.Color,
+    ) = SolidColor(Red)
+}
+
 /** A list with a picture in each row, which comes when the test says so. */
 class PicturesTest : Shown() {
     /** What each row asked for last. */
@@ -51,6 +60,7 @@ class PicturesTest : Shown() {
     private var skin by mutableStateOf<Skin>(PlainSkin)
     private var page by mutableStateOf("list")
     private var view by mutableStateOf("rows")
+    private var previews by mutableStateOf(emptyList<Int>())
 
     // Two of 1000 by 1000 pixels, 4 bytes each, fit in.
     override val pictures =
@@ -60,8 +70,9 @@ class PicturesTest : Shown() {
 
     @Before
     fun showRows() {
-        val rows = List(200) { Action(Id("$it"), "Row $it", Picture("$it")) }
         show({ skin }) {
+            val rows =
+                List(200) { Action(Id("$it"), "Row $it", Picture("$it", previews.getOrNull(it))) }
             val list = Screen(Id(page), "List", content = listOf(ElementList(Id(view), rows)))
             if (page == "dialog") Screen(Id("below"), "", opens = Dialog(list)) else list
         }
@@ -186,15 +197,44 @@ class PicturesTest : Shown() {
     @Test
     @Category(Pixels::class)
     fun aPictureAndTheLightBeforeItHaveRoundCorners() {
-        skin =
-            object : Skin by PlainSkin {
-                override fun light(color: androidx.compose.ui.graphics.Color) = SolidColor(Red)
-            }
+        skin = Lit
         settle()
         assertTrue(round(Color.RED))
         come("0", Color.BLUE)
         settle()
         assertTrue(round(Color.BLUE))
+    }
+
+    /**
+     * How Android lays a gradient of one alpha on any color. Rounding and dither each move both
+     * ends of both steps by up to half a level: 4 in all.
+     */
+    @Test
+    @Category(Pixels::class)
+    fun theLightChangesACoverOfAnyColorAsMuchAsAGrayOne() {
+        previews =
+            listOf("#000000", "#402010", "#47B285", "#FFD060", "#FAFAFA").map(Color::parseColor)
+        for (look in listOf(PlainSkin, GlassSkin)) for (dark in listOf(false, true)) {
+            night = dark
+            skin =
+                object : Skin by look {
+                    override val motion =
+                        object : Motion by look.motion {
+                            // So a cover has a whole one.
+                            override val wave = 0.05f
+                        }
+                }
+            settle()
+            val window = picture()
+            val steps =
+                List(previews.size + 1) {
+                    val row = compose.onNodeWithText("Row $it").fetchSemanticsNode().boundsInRoot
+                    val part = window.width / 16
+                    val line = List(part) { x -> window[part + x, row.center.y.toInt()].green }
+                    line.max() - line.min()
+                }
+            for (step in steps) assertEquals("$look, $dark, $steps", steps.last(), step, 4 / 255f)
+        }
     }
 
     @Test
@@ -243,11 +283,9 @@ class PicturesTest : Shown() {
     @Category(Pixels::class)
     fun theLightEndsWhereItsListDoes() {
         skin =
-            object : Skin by PlainSkin {
+            object : Skin by Lit {
                 // Higher than the window, so the list cuts its cover.
                 override val spacing = PlainSkin.spacing.copy(picture = 2000.dp)
-
-                override fun light(color: androidx.compose.ui.graphics.Color) = SolidColor(Red)
             }
         page = "dialog"
         settle()

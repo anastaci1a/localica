@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.translate
@@ -35,6 +36,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.anastaci1a.localica.ui.skin.Appearance
+import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.spec.ElementList
 import io.github.anastaci1a.localica.ui.spec.Id
@@ -139,7 +141,10 @@ internal class Arrival(
         .collectLatest {
             light = null
             if (it == null || scale() == 0f) return@collectLatest
-            val brush = skin.light(skin.colors.text.at(appearance.tone))
+            val (text, fill) = skin.colors.run { text to fill.at(appearance.tone) }
+            // The page that shows through a fill has the text's color of the other tone.
+            val page = Shade(text.dark, text.light).at(appearance.tone)
+            val brush = skin.light(text.at(appearance.tone), fill.compositeOver(page))
             val time = skin.motion.light.inWholeNanoseconds
             while (true) {
                 withInfiniteAnimationFrameNanos { now ->

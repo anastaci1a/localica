@@ -52,10 +52,10 @@ interface Skin {
     fun between(from: TextStyle, to: TextStyle, far: Float): TextStyle = lerp(from, to, far)
 
     /**
-     * One wave of the light in [color] that runs behind the page and shows through what waits. The
-     * brush repeats, and the page sets its size. See docs/ui_skin.md.
+     * One wave of the light, from the [gray] of a cover to [color], that is laid on all that waits.
+     * The brush repeats, and the page sets its size. See docs/ui_skin.md.
      */
-    fun light(color: Color): Brush
+    fun light(color: Color, gray: Color): Brush
 
     /**
      * Carries a part of the header between its docked place, where it is laid out, and its large
