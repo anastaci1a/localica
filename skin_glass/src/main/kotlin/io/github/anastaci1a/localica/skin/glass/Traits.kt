@@ -59,6 +59,9 @@ internal open class Traits(private vararg val like: Pair<Float?, Float>) {
         }
             .coerceAtLeast(SOME)
 
+    /** How far its face is that of glass on other glass. */
+    open val flat = 0f
+
     /** What clear glass has its numbers from. */
     val least
         get() = number { it }
@@ -125,14 +128,20 @@ internal class Tones(
     }
 }
 
-/** The numbers of regular glass of this [side] that lies on other glass, which iOS draws flat. */
-internal class FlatTraits(private val side: Float) : Traits() {
-    override val edge = 0f
+/**
+ * The numbers of regular glass of this [side] that is so far [flat], as iOS draws it on other
+ * glass.
+ */
+internal class FlatTraits(private val side: Float, override val flat: Float) :
+    Traits(side to 1 - flat) {
+    override val edge = 1 - flat
 
     override val blur
-        get() = lerp(start = 3f, stop = 4.5f, grown(side, LEAST, FLAT_LARGEST))
+        get() =
+            lerp(super.blur, lerp(start = 3f, stop = 4.5f, grown(side, LEAST, FLAT_LARGEST)), flat)
 
-    override val shadow = 0f
+    override val shadow
+        get() = super.shadow * (1 - flat)
 }
 
 private fun part(side: Float, of: Float, most: Float = Float.MAX_VALUE) = minOf(of * side, most)

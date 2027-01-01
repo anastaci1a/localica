@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.node.DrawModifierNode
@@ -55,7 +56,8 @@ import kotlinx.coroutines.launch
  * from the edges and with this [corner], and leaves the share [light] or [dark] of the words. That
  * [comes], and [goes] when the finger lifts or [ends] when it slides off or scrolls. A lift cuts
  * the first way short and goes on from what is seen then, or if each way starts [anew] from its
- * very beginning. On a sheet that turned [solid] it is another.
+ * very beginning. On a sheet that turned [solid] it is another, and on the way there the two grays
+ * cross.
  */
 internal data class Pressed(
     val comes: AnimationSpec<Float> = snap(),
@@ -256,7 +258,7 @@ internal class PressNode(
     private val tone: Tone,
 ) : Modifier.Node(), DrawModifierNode {
     private val pressed
-        get() = on.solid?.takeIf { onSolid } ?: on
+        get() = on.solid?.takeIf { 2 * onSolid > 1 } ?: on
 
     private val press = Animatable(0f)
     private val others = mutableStateListOf<Interaction>()
@@ -275,16 +277,21 @@ internal class PressNode(
         }
     }
 
-    override fun ContentDrawScope.draw() {
-        val inset = pressed.inset.toPx()
+    private fun DrawScope.gray(of: Pressed, share: Float) {
+        val inset = of.inset.toPx()
         drawRoundRect(
-            pressed.gray.at(tone),
+            of.gray.at(tone),
             topLeft = Offset(inset, inset),
             size = Size(size.width - 2 * inset, size.height - 2 * inset),
-            cornerRadius = CornerRadius(pressed.corner.toPx()),
-            alpha = press.value,
-            blendMode = pressed.blend,
+            cornerRadius = CornerRadius(of.corner.toPx()),
+            alpha = press.value * share,
+            blendMode = of.blend,
         )
+    }
+
+    override fun ContentDrawScope.draw() {
+        gray(on, share = if (on.solid == null) 1f else 1 - onSolid)
+        on.solid?.let { gray(it, onSolid) }
         val left = lerp(1f, lerp(pressed.light, pressed.dark, tone.dark), press.value)
         if (left == 1f) drawContent()
         else

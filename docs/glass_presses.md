@@ -21,6 +21,8 @@ The material a thing lies on says how it answers. One indication serves them all
 | A button with or without words               | On glass that floats                                       | Words on glass                                                                                         |
 | A tab                                        | In the tab bar                                             | Nothing, because its [mark](glass_controls.md#the-mark-of-the-tab-bar) answers                         |
 
+While a sheet turns solid after a lift, the gray of its pressed row fades from the one to the other.
+
 Among the final actions of a dialog a finger [slides](opening.md#touches) from pill to pill, also from the words (2.19.8, 2.19.25, 2.19.26). It does so among the items of a menu too.
 
 A menu has one gray for all its items. It comes when the finger has rested for 0.15 s, or at the lift if that is sooner. It is in its place at once, glides from item to item, and goes where it is (2.19.4 to 2.19.8a).

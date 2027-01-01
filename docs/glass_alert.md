@@ -60,13 +60,19 @@ A sheet that has [grown](opening.md#a-sheet) is no glass any more. It turns once
 
 With [Reduce transparency](skin_glass.md#reduce-transparency) it is solid at every height, and only its shadow and edge light go, at the end of the turn.
 
-| What                        | Value                                                                   | Source          |
-| --------------------------- | ----------------------------------------------------------------------- | --------------- |
-| Its color                   | 255, in dark 28 28 30                                                   | 2.19.18         |
-| With sections               | 242 242 247, in dark 28 28 30                                           | Blocks: 5       |
-| To solid                    | The color comes below the glass, on 1 and 0.344. Then the glass is gone | 2.17.9, 2.17.11 |
-| To glass                    | The glass is there at once, and the color goes on the same spring       | 2.17.11         |
-| Its buttons, rows and light | Change in one frame, at the start                                       | Reading         |
+| What                            | Value                                                                   | Source          |
+| ------------------------------- | ----------------------------------------------------------------------- | --------------- |
+| Its color                       | 255, in dark 28 28 30                                                   | 2.19.18         |
+| With sections                   | 242 242 247, in dark 28 28 30                                           | Blocks: 5       |
+| To solid                        | The color comes below the glass, on 1 and 0.344. Then the glass is gone | 2.17.9, 2.17.11 |
+| To glass                        | The glass is there at once, and the color goes on the same spring       | 2.17.11         |
+| What lies on it, under a finger | Changes in one frame, at the start                                      | Reading         |
+| What lies on it, after a lift   | Changes with the color, on the same spring                              | Reading         |
+| The light of the finger on it   | Changes in one frame, at the start                                      | Reading         |
+
+What changes on it is the block of a [section](skin_glass.md#sections), the gray of a [pressed row](glass_presses.md#the-rule), the X and the check mark. A block and a gray have two colors, of which one fades in while the other fades out. The glass of a button goes from its [flat numbers](skin_glass.md#glass-on-glass) to the full ones.
+
+All of it can turn round on the way, and goes on from what is seen.
 
 The glass shows the color as it would a page. So at the end it is up to 5 of 255 away from it, in dark 8, and goes in one step.
 
@@ -127,7 +133,9 @@ These are not known, and something stands in for them:
 - How large a menu is that opens from a sheet. Here it keeps its size, and its button flies as large as it is seen.
 - Whether all of the glass shrinks with a sheet. Here its blur, bend, shadow and edge light do, as what lies on it does (2.17.12).
 - A sheet on a phone on its side or on a tablet (G69). Here it follows the same rules, and never grows.
-- How a button looks while its sheet turns solid. Here it changes in one frame.
+- How the glass of a button changes after a lift. Here its numbers change, where iOS may fade in new glass over the old.
+- Whether a sheet that a button closes turns as after a lift. Here it does.
+- What a finger does that catches a sheet while it turns. Here what lies on it jumps if caught in the half it leaves, and else goes on softly.
 - Whether a grown sheet has a shadow. Here that goes with the glass.
 - Whether a finger that turned a sheet back to glass lights it. Here only the next one does.
 - How a grown sheet closes by its X. Here it also gets its gaps back and turns to glass on the way.

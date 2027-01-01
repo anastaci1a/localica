@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import androidx.core.graphics.blue
 import androidx.core.graphics.green
 import androidx.core.graphics.red
@@ -26,6 +27,7 @@ import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.Way
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -46,10 +48,11 @@ class SheetGlassTest {
     private var page by mutableStateOf(Color.Gray)
 
     /** The colors of a sheet, of a button and of a block on it, after so many [frames]. */
-    private fun seen(frames: Int): String {
+    private fun seen(frames: Int, pictures: Int = 2): String {
         compose.waitForIdle()
         repeat(frames) { compose.mainClock.advanceTimeByFrame() }
-        val drawn = compose.runOnIdle { compose.activity.picture() }
+        // Off a phone a copy of the page that is made anew is only in the second picture.
+        val drawn = compose.runOnIdle { List(pictures) { compose.activity.picture() }.last() }
         return (0..2).joinToString(" / ") {
             val at = ((it + 0.5f) * PLACE * compose.density.density).toInt()
             drawn.getPixel(at, at).run { "$red $green $blue" }
@@ -109,7 +112,7 @@ class SheetGlassTest {
             assertEquals(glass, seen(60))
             grown = 0.51f
             val parts = solid.substringAfter(" / ")
-            // What lies on it changes at once, and the sheet on a spring.
+            // Under a finger what lies on it changes at once, and the sheet on a spring.
             val turns = List(4) { seen(4) }
             assertEquals(List(4) { parts }, turns.map { it.substringAfter(" / ") })
             val grays = (listOf(glass) + turns).map { it.substringBefore(" ").toInt() }
@@ -128,9 +131,46 @@ class SheetGlassTest {
         shows()
         val gray = seen(60)
         page = Color.Black
-        val black = seen(1)
+        // A second picture would hide a page that comes one too late.
+        val black = seen(1, pictures = 1)
         assertNotEquals(gray, black)
         assertEquals(black, seen(60))
+    }
+
+    @Test
+    fun `after a lift all on a sheet turns with it, and goes on from what is seen`() {
+        shows()
+        var last = emptyList<Int>()
+        fun next(frames: Int = 1) =
+            seen(frames).split(" / ").map { it.substringBefore(" ").toInt() }.also { last = it }
+        fun goes(goal: Float, frames: Int, together: Boolean = true) {
+            grown = goal
+            repeat(frames) {
+                val before = last
+                val (sheet, button, block) = next()
+                val message = "$goal $it $before $last"
+                assertTrue(message, last.zip(before).all { (now, then) -> abs(now - then) <= 10 })
+                if (!together) return@repeat
+                // Its glass is there until the end, and is then 252.5 over white.
+                val share = ((sheet - 215) / 37.5f).coerceAtMost(1f)
+                assertEquals(message, lerp(163f, 216f, share), button.toFloat(), 3f)
+                val shaded = sheet * (1 - 0.06f * (1 - share))
+                assertEquals(message, lerp(shaded, 255f, share), block.toFloat(), 3f)
+            }
+        }
+        next(60)
+        goes(1f, frames = 6)
+        assertTrue("$last", last[1] in 180..200)
+        goes(0f, frames = 4)
+        goes(1f, frames = 60)
+        assertEquals(listOf(255, 216, 255), last)
+        goes(0f, frames = 60)
+        assertEquals(listOf(215, 163, 202), last)
+        // A finger had them solid before the sheet was.
+        grown = 0.51f
+        next(2)
+        goes(0f, frames = 60, together = false)
+        assertEquals(listOf(215, 163, 202), last)
     }
 
     @Test

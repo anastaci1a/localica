@@ -83,7 +83,7 @@ Regular glass that lies in other glass is flat, as in iOS (1.4.11). The glass fi
 
 It is drawn in the same way with [other numbers](#where-the-values-come-from): one even blur and a weaker face. It bends nothing and has no edge light, and its shadow is not drawn at all. Its tint and what a finger does to it stay.
 
-On a page and on a grown sheet the same button is full glass. It changes when its sheet [turns](glass_alert.md#from-glass-to-solid).
+On a page and on a grown sheet the same button is full glass. It changes [as its sheet turns](glass_alert.md#from-glass-to-solid).
 
 With [solid surfaces](#reduce-transparency) it is flat in the same places: in a color of its own, without shadow and edge light. Menus and dialogs lie beside the sheet and not in it, so they are full glass too. A [lens](glass_controls.md#under-a-finger) stays a lens.
 

@@ -25,4 +25,6 @@ tasks.withType<Test> {
     inputs.files(fileTree("..") { include("*/src/main/**/*.kt") })
     // Without it Robolectric draws no blur.
     systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+    // Each picture takes memory outside of the heap, so a full heap would come too late.
+    jvmArgs("-XX:+UseG1GC", "-XX:G1PeriodicGCInterval=1000")
 }

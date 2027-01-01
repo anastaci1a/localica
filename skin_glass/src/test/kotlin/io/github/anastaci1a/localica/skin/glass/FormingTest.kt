@@ -71,7 +71,7 @@ class FormingTest {
     fun `glass on a sheet of glass blurs as wide as in iOS and has its fills`() {
         for ((side, blur) in listOf(28 to 4f, 44 to 4f, 84 to 5f, 120 to 6f, 200 to 6f)) {
             // The blur of the smallest glass is 4/3.
-            assertEquals("$side", blur, FlatTraits(side.toFloat()).blur * 4 / 3, 1e-5f)
+            assertEquals("$side", blur, FlatTraits(side.toFloat(), flat = 1f).blur * 4 / 3, 1e-5f)
         }
         val fills = listOf(0f to listOf(192f, 219f, 247f), 1f to listOf(31f, 39f, 48f))
         for ((tone, over) in fills) for ((page, fill) in listOf(0f, 0.5f, 1f).zip(over)) {

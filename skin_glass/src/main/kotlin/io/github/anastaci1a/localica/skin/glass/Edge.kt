@@ -260,7 +260,13 @@ internal data class Backs(val backing: Ref<Backing>, val turns: Turns?) :
 /** What glass turns into that has [grown] more than half way: one [color]. */
 internal class Turns(val color: Shade, private val grown: () -> Float) {
     val clear by derivedStateOf { 2 * grown() <= 1 }
+
+    /** Whether a finger has it between its ends. What goes by itself has its end from the start. */
+    val held
+        get() = grown().let { 0 < it && it < 1 }
 }
+
+private val turn = swing<Float>(response = 0.344f)
 
 /**
  * The glass alone, for the edge of what scrolls on it. Its [layer] is there once an edge has asked,
@@ -274,11 +280,19 @@ internal class Backing(turns: Turns?) : Modifier.Node(), TraversableNode {
     val clear
         get() = turns?.clear ?: true
 
-    val turning =
-        Follows(this, Float.VectorConverter, { if (clear) 0f else 1f }) { swing(response = 0.344f) }
+    val turning = Follows(this, Float.VectorConverter, ::goal) { turn }
+
+    /**
+     * How far it has turned for what lies on it: at once under a finger. The two can differ when
+     * that lifts, and each goes on from what is seen.
+     */
+    val above =
+        Follows(this, Float.VectorConverter, ::goal) { turn.takeUnless { turns?.held == true } }
 
     var layer: GraphicsLayer? = null
         private set
+
+    private fun goal() = if (clear) 0f else 1f
 
     fun asked() = layer ?: requireGraphicsContext().createGraphicsLayer().also { layer = it }
 
@@ -294,9 +308,13 @@ internal class Backing(turns: Turns?) : Modifier.Node(), TraversableNode {
 internal val Backing?.turned
     get() = this?.turning?.value?.coerceIn(0f, 1f) ?: 0f
 
-/** Whether this lies on a sheet that turned solid. */
+/** How much of the sheet that this glass lies on is still glass for it, from 0 to 1. */
+internal val Backing?.flat
+    get() = this?.findNearestAncestor()?.run { 1 - above.value } ?: 0f
+
+/** How far the sheet that this lies on has turned solid for it, from 0 to 1. */
 internal val DelegatableNode.onSolid
-    get() = (findNearestAncestor(Backing) as Backing?)?.clear == false
+    get() = (findNearestAncestor(Backing) as Backing?)?.above?.value ?: 0f
 
 /**
  * The edges under which a [page] goes out of sight at its bars, which are as high as [top] and

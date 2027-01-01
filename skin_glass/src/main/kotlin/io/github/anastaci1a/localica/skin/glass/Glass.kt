@@ -97,8 +97,6 @@ internal open class Glass(
     private val forming: Ref<Forming>? = null,
     val turns: Turns? = null,
 ) : Material {
-    fun faced(flat: Boolean) = if (flat) ::flatFace else face
-
     /** What draws the color of a sheet that has [turned] so far into it, in its [outline]. */
     fun solid(now: Frame, outline: Outline, tone: Tone, turned: Float): DrawScope.() -> Unit = {
         val color = turns?.color?.at(tone) ?: Color.Transparent
@@ -141,7 +139,8 @@ internal open class Glass(
                 val outline = shape.createOutline(size, layoutDirection, this)
                 if (outline !is Outline.Rounded) return@drawBehind
                 val flat = backing.value?.findNearestAncestor()?.clear == true
-                val rest = outline.roundRect.rim(density, flat || backing.value.turned == 1f)
+                val plain = flat || backing.value.turned == 1f
+                val rest = outline.roundRect.rim(density, if (plain) 1f else 0f)
                 val below = (if (flat) flatSolid else ground).at(tone)
                 val color = fill?.at(tone)?.compositeOver(below) ?: below
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
@@ -219,7 +218,8 @@ private data class Sinks(val shade: Shade, val fill: Shade, val tone: Tone) :
 
 private class SinksNode(var now: Sinks) : Modifier.Node(), DrawModifierNode {
     override fun ContentDrawScope.draw() {
-        drawRect((if (onSolid) now.fill else now.shade).at(now.tone))
+        drawRect(now.shade.at(now.tone), alpha = 1 - onSolid)
+        drawRect(now.fill.at(now.tone), alpha = onSolid)
         drawContent()
     }
 }
@@ -260,8 +260,8 @@ private const val WIDEST = 80f
  * The glass and what lies on it are drawn as large as the [press] has made them. Only while that
  * has lights, both go into one more layer, which a second program lights. Its marks lie above them.
  * What lies on glass that is flying goes under the glass program, which cuts it to the outline. So
- * only glass that never flies is the [Backing] of what lies on it, and that is flat while it is
- * glass. The color of a sheet that turns solid lies below its glass, and at last alone.
+ * only glass that never flies is the [Backing] of what lies on it, and that is as flat as it is
+ * still glass. The color of a sheet that turns solid lies below its glass, and at last alone.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun Modifier.glass(
@@ -276,9 +276,7 @@ private fun Modifier.glass(
     val part = Ref<Part>()
     return onGloballyPositioned { place = it.positionInRoot() to it.scale }
         .drawWithCache {
-            val flat = backing.value?.findNearestAncestor()?.clear == true
-            val pane =
-                Pane(of.faced(flat), this::obtainGraphicsLayer, melts = of.flies) { appearance }
+            val pane = Pane(of.face, this::obtainGraphicsLayer, melts = of.flies) { appearance }
             val lit = obtainGraphicsLayer()
             onDrawWithContent {
                 val flight = of.flying?.value
@@ -286,7 +284,7 @@ private fun Modifier.glass(
                 val outline = shape.createOutline(size, layoutDirection, this)
                 // Without a size it has no corners.
                 if (outline !is Outline.Rounded) return@onDrawWithContent drawContent()
-                val rest = outline.roundRect.rim(density, flat)
+                val rest = outline.roundRect.rim(density, backing.value.flat)
                 val finger = press.value
                 val moved = (finger?.moved(rest.size) ?: Rect.Zero).moved(of.outside(rest.size))
                 val now =
@@ -346,8 +344,8 @@ private fun DrawScope.lit(
     return { translate(corner.x, corner.y) { drawLayer(layer) } }
 }
 
-private fun RoundRect.rim(density: Float, flat: Boolean): Rim {
-    val traits = if (flat) FlatTraits(minDimension / density) else null
+private fun RoundRect.rim(density: Float, flat: Float): Rim {
+    val traits = FlatTraits(minDimension / density, flat)
     val lower = bottomLeftCornerRadius.x
     return Rim(Size(width, height), topLeftCornerRadius.x, lower = lower, mixed = traits)
 }
@@ -547,9 +545,12 @@ internal class Pane(
         Programs.glass.setFloatUniform("formed", formed)
         val traits = glass.traits(density)
         Programs.lights(Programs.glass, traits, tone.dark, formed)
+        val (own, laid) =
+            listOf(face, ::flatFace).map { it(tone.dark).face(formed * traits.face, tone.dark) }
+        // So mixed each pixel has the color that it would have if the one faded in over the other.
         Programs.glass.setFloatUniform(
             "face",
-            face(tone.dark).face(formed * traits.face, tone.dark),
+            FloatArray(own.size) { lerp(own[it], laid[it], traits.flat) },
         )
         Programs.glass.setFloatUniform("inner", traits.inner.x, traits.inner.y)
         Programs.glass.setFloatUniform("outer", traits.outer.x, traits.outer.y)
