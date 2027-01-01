@@ -291,6 +291,16 @@ Each of these has a value of its own only if the skin gives one:
 | `motion.lift`    | How fast the page flies on when the finger lifts, by the finger's speed. Both are in dp a second, and that of the page is for each window it is long | The page stops                                                       |
 | `motion.flight`  | How that flight gets slower, in dp                                                                                                                   | Compose's exponential decay                                          |
 
+### What a skin offers
+
+A skin can have options that only it knows, and an app shows them without knowing what they do. The skin remembers nothing (P2.3), so the app keeps their values. A function makes the skin from them, and gives it as an `Offer`, with the options as elements that show the values of now.
+
+The app keeps each value by the id of its option: 0 or 1 for a switch, the place for a choice, the value for a slider. An id begins with the name of its skin, so one store serves them all.
+
+A value that is missing or out of range counts as the default of the option. So any store makes a skin, also an empty one or that of an older version.
+
+A skin made from another offers only the options that it lists itself. It hands their values to the function of the other one.
+
 ## Usage
 
 A skin that is content with the default recipes gives only the basics and the places, as [`skin_android`](skin_android.md) does. A skin replaces a recipe where the default is not enough:
@@ -319,6 +329,7 @@ val surface =
 | Name            | What it is                                                                                                                                                                                                                                                                                          |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Skin`          | The six basics, the places `menu`, `dialog` and `notice`, how a `sheet` lies and the room of its `signs`, where a finger `roams`, `recipe`, `between`, `light`, `travel`, `passes`, `title` and `bars`                                                                                              |
+| `Offer`         | A finished skin and the [options](#what-a-skin-offers) that an app shows for it                                                                                                                                                                                                                     |
 | `Materials`     | The four surfaces and the veil                                                                                                                                                                                                                                                                      |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`. With `hidesSource`, what it grows out of is not drawn meanwhile                                                                                                                              |
 | `Slides`        | How a finger slides: the `rest` before anything is pressed, how far it `holds` the finger from a scroll, how long the chosen one `stays` pressed, whether the `first` one ticks, and the `look`                                                                                                     |
@@ -354,7 +365,7 @@ val surface =
 
 ## Dependencies
 
-[`ui_spec`](ui_spec.md), for `Role` and `Sort`.
+[`ui_spec`](ui_spec.md), for `Role`, `Sort` and `Element`.
 
 ## Outputs
 

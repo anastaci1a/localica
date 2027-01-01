@@ -28,7 +28,8 @@ import kotlin.math.roundToInt
 /**
  * Everything the catalogue remembers. Its screens are a function of this (P3.2). The [values] in
  * force belong to the sheets, by the id of their control. That of a switch is 0 or 1. The [deleted]
- * items are in order. The [pages] are the items whose pages are open, the last of them in view.
+ * items are in order. The [pages] are the items whose pages are open, the last of them in view. The
+ * page of the [options] of the skin has its own flag, and [kept] is what was chosen on it, by id.
  */
 data class State(
     val tab: Tab = Tab.Catalog,
@@ -48,6 +49,8 @@ data class State(
         ),
     val deleted: List<Int> = emptyList(),
     val pages: List<Int> = emptyList(),
+    val options: Boolean = false,
+    val kept: Map<String, Float> = emptyMap(),
     val open: Open? = null,
     val note: Note? = null,
 ) : Serializable {
@@ -68,8 +71,11 @@ data class Note(val words: String, val deleted: Int? = null) : Serializable {
     }
 }
 
-/** The whole app: a tab bar with the player above it, and the screen of the chosen tab inside. */
-fun catalogue(state: State): Screen =
+/**
+ * The whole app: a tab bar with the player above it, and the screen of the chosen tab inside. The
+ * skin offers the [options].
+ */
+fun catalogue(state: State, options: List<Element>): Screen =
     Screen(
         id = Id("catalogue"),
         title = "Catalogue",
@@ -80,7 +86,7 @@ fun catalogue(state: State): Screen =
                 inside =
                     when (state.tab) {
                         Tab.Catalog -> items(state)
-                        Tab.Settings -> settings(state)
+                        Tab.Settings -> settings(state, options)
                     },
             ),
         floats =
@@ -233,14 +239,12 @@ fun next(state: State, event: Event): State {
         is Changed ->
             if (id == "pace") state.copy(pace = pace(event.value)) else state.with(id, event.value)
         is Chosen ->
-            if (id == "look") state.copy(look = Look.entries[event.place])
-            else state.copy(appearance = Appearance.entries[event.place])
-        is Dismissed ->
-            if (id.startsWith("page."))
-                state.copy(pages = state.pages.takeWhile { "page.$it" != id })
-            else if (!id.startsWith("notice.")) state.back()
-            // The time of a notice that was replaced or undone may still end.
-            else state.copy(note = state.note?.takeIf { "notice.${it.words}" != id })
+            when (id) {
+                "look" -> state.copy(look = Look.entries[event.place])
+                "appearance" -> state.copy(appearance = Appearance.entries[event.place])
+                else -> state.with(id, event.place.toFloat())
+            }
+        is Dismissed -> dismissed(state, id)
     }
 }
 
@@ -249,13 +253,24 @@ private val State.draft
     get() = (open as? View)?.draft ?: values
 
 private fun State.with(id: String, value: Float): State {
+    if (id !in draft) return copy(kept = kept + (id to value))
     val values = draft + (id to value)
     return if (open is View) copy(open = open.copy(draft = values)) else copy(values = values)
 }
 
 /** Closes the innermost open thing (P3.5). A draft with changes asks first. */
-private fun State.back() =
-    copy(open = (open as? View)?.takeIf { it.draft != values }?.run { copy(asks = !asks) })
+private fun dismissed(state: State, id: String): State =
+    when {
+        id == "page.options" -> state.copy(options = false)
+        id.startsWith("page.") -> state.copy(pages = state.pages.takeWhile { "page.$it" != id })
+        // The time of a notice that was replaced or undone may still end.
+        id.startsWith("notice.") ->
+            state.copy(note = state.note?.takeIf { "notice.${it.words}" != id })
+        else -> {
+            val draft = (state.open as? View)?.takeIf { it.draft != state.values }
+            state.copy(open = draft?.run { copy(asks = !asks) })
+        }
+    }
 
 private fun tapped(state: State, id: String): State {
     val name = id.substringAfterLast('.')
@@ -267,6 +282,7 @@ private fun tapped(state: State, id: String): State {
             val from = id.split('.')[1].toInt()
             state.copy(pages = state.pages.takeWhile { it != from } + from + name.toInt())
         }
+        "options" -> state.copy(options = true)
         "eye" -> state.copy(open = View(state.values))
         "more" -> state.copy(open = More(name.toInt()))
         "delete" -> state.copy(open = Delete(name.toInt()))

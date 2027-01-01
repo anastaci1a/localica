@@ -38,20 +38,20 @@ How far it has formed is p, from 0 to 1. A spring is given by its damping and it
 
 That one bounces, so p goes 3 % beyond 1. Bends, blur, the fills of the face and the radius of the shadow follow it there, and no opacity does.
 
-| What                      | At p                                                                                                                         | Model                       |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| Both bends                | Their height and their way times p, and the share of the outer one too                                                       | 2.6.12                      |
-| Blur                      | Its radius times p, mixed over the sharp page by p                                                                           | 2.6.12                      |
-| Face                      | It keeps 1 − 0.4p² of the page and in light adds 0.4p² of white. What it does by brightness goes with p² · (1 − 0.4p)        | Issue 162                   |
-| Its factor of 0.97        | From 1                                                                                                                       | Our own start               |
-| Tint                      | Its opacity times p²                                                                                                         | Issue 162                   |
-| Edge light                | Its opacity times p                                                                                                          | 2.6.12                      |
-| Shadow                    | 48p around, and its opacity times p²                                                                                         | 2.6.12                      |
-| Words, icon               | Their opacity is p, then a blur of 10 · (1 − p)                                                                              | 2.6.3, 2.6.4a               |
-| Size                      | What floats comes 1.2 times as large, but no side by more than 16, and shrinks to 1 on its spring. It goes as large as it is | 2.6.3, 2.6.4, 2.13.14f      |
-| It comes                  | On 1 and 0.416, after 0.04 s, and on 0.75 and 0.416, at once                                                                 | 2.13.14, 2.13.14a, 2.13.14f |
-| It goes                   | On the same springs, at once                                                                                                 | 2.13.14, 2.13.14a, 2.13.14f |
-| It turns round on the way | From its place and speed, without a wait                                                                                     | 2.6.5a                      |
+| What                      | At p                                                                                                                                                                                                      | Model                       |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Both bends                | Their height and their way times p, and the share of the outer one too                                                                                                                                    | 2.6.12                      |
+| Blur                      | Its radius times p, mixed over the sharp page by p                                                                                                                                                        | 2.6.12                      |
+| Face                      | It keeps 1 − 0.4p² of the page and in light adds 0.4p² of white. What it does by brightness goes with p² · (1 − 0.4p). The look [Tinted](skin_glass.md#clear-and-tinted) has its own fill in place of 0.4 | Issue 162                   |
+| Its factor of 0.97        | From 1                                                                                                                                                                                                    | Our own start               |
+| Tint                      | Its opacity times p²                                                                                                                                                                                      | Issue 162                   |
+| Edge light                | Its opacity times p                                                                                                                                                                                       | 2.6.12                      |
+| Shadow                    | 48p around, and its opacity times p²                                                                                                                                                                      | 2.6.12                      |
+| Words, icon               | Their opacity is p, then a blur of 10 · (1 − p)                                                                                                                                                           | 2.6.3, 2.6.4a               |
+| Size                      | What floats comes 1.2 times as large, but no side by more than 16, and shrinks to 1 on its spring. It goes as large as it is                                                                              | 2.6.3, 2.6.4, 2.13.14f      |
+| It comes                  | On 1 and 0.416, after 0.04 s, and on 0.75 and 0.416, at once                                                                                                                                              | 2.13.14, 2.13.14a, 2.13.14f |
+| It goes                   | On the same springs, at once                                                                                                                                                                              | 2.13.14, 2.13.14a, 2.13.14f |
+| It turns round on the way | From its place and speed, without a wait                                                                                                                                                                  | 2.6.5a                      |
 
 While p is not 1, there is one more pass, the sharp page as a second row below the glass, and what lies on the glass is blurred. At 0 nothing is drawn. Glass that stands runs the same program, as a phone needs long to translate a second one.
 

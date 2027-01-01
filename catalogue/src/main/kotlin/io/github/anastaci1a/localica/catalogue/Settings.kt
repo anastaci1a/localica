@@ -1,10 +1,17 @@
 package io.github.anastaci1a.localica.catalogue
 
 import android.content.res.Configuration
+import io.github.anastaci1a.localica.skin.android.PlainSkin
+import io.github.anastaci1a.localica.skin.glass.glassSkin
+import io.github.anastaci1a.localica.ui.skin.Offer
+import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Choice
+import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Following
+import io.github.anastaci1a.localica.ui.spec.Further
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Live
+import io.github.anastaci1a.localica.ui.spec.Presentation
 import io.github.anastaci1a.localica.ui.spec.Screen
 import io.github.anastaci1a.localica.ui.spec.Section
 import io.github.anastaci1a.localica.ui.spec.Slider
@@ -12,10 +19,10 @@ import io.github.anastaci1a.localica.ui.spec.Switch
 import io.github.anastaci1a.localica.ui.spec.Text
 import kotlin.math.roundToInt
 
-/** The skins of the app, by the name that a person reads. */
-enum class Look(val words: String) {
-    Plain("Default"),
-    Glass("iOS 26"),
+/** The skins of the app, by the name that a person reads, each made from the options kept. */
+enum class Look(val words: String, val offer: (Map<String, Float>) -> Offer) {
+    Plain("Default", { Offer(PlainSkin) }),
+    Glass("iOS 26", ::glassSkin),
 }
 
 /** Light or dark, as the [night] mode that it sets. That of the system stays without one. */
@@ -38,8 +45,15 @@ enum class Pace(val factor: Float, val words: String) {
 /** The pace at the [value] of the slider. */
 internal fun pace(value: Float) = Pace.entries[(value * Pace.entries.lastIndex).roundToInt()]
 
-internal fun settings(state: State): Screen {
+internal fun settings(state: State, options: List<Element>): Screen {
     val look = Choice(Id("look"), "Skin", Look.entries.map { it.words }, state.look.ordinal)
+    val more =
+        Action(
+            Id("options"),
+            "Skin settings",
+            subtitle = if (options.isEmpty()) "This skin has none" else null,
+            enabled = options.isNotEmpty(),
+        )
     val appearances = Appearance.entries.map { it.name }
     val appearance = Choice(Id("appearance"), "Theme", appearances, state.appearance.ordinal)
     return Screen(
@@ -47,12 +61,21 @@ internal fun settings(state: State): Screen {
         title = "Settings",
         content =
             listOf(
-                Section(Id("looks"), listOf(look, appearance), title = "Appearance"),
+                Section(Id("looks"), listOf(look, more, appearance), title = "Appearance"),
                 speed(state),
             ),
-        opens = opens(state),
+        opens = if (state.options) Further(options(options, opens(state))) else opens(state),
     )
 }
+
+/** The page of what the skin offers. */
+private fun options(options: List<Element>, opens: Presentation?) =
+    Screen(
+        id = Id("page.options"),
+        title = "Skin settings",
+        content = listOf(Section(Id("options.all"), options)),
+        opens = opens,
+    )
 
 /** How long animations take in this app, by the phone or by a pace of its own. */
 private fun speed(state: State): Section {

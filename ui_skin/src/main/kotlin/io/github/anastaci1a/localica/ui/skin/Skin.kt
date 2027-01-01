@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import io.github.anastaci1a.localica.ui.spec.Element
 import kotlin.time.Duration
 
 /**
@@ -118,6 +119,12 @@ interface Skin {
         appearance: Appearance,
     ): Modifier = this
 }
+
+/**
+ * A finished [skin] and the [options] that an app shows for it, each with its value now. A skin
+ * that has any is made by a function of the values kept, by id. See docs/ui_skin.md.
+ */
+class Offer(val skin: Skin, val options: List<Element> = emptyList())
 
 /**
  * How a finger slides among what it can choose. That lights after a [rest]. In what scrolls it then

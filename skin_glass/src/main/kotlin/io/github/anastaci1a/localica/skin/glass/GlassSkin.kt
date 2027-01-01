@@ -58,6 +58,7 @@ import io.github.anastaci1a.localica.ui.skin.Low
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Menu
 import io.github.anastaci1a.localica.ui.skin.Motion
+import io.github.anastaci1a.localica.ui.skin.Offer
 import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
@@ -70,6 +71,8 @@ import io.github.anastaci1a.localica.ui.skin.Window
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
 import io.github.anastaci1a.localica.ui.skin.faded
 import io.github.anastaci1a.localica.ui.skin.fits
+import io.github.anastaci1a.localica.ui.spec.Choice
+import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Role
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
@@ -147,7 +150,8 @@ private class Stacks(private val goal: () -> Float) : Motion by GlassSkin.motion
  * finger stretches it from the edge at its button. That of a submenu is [stacked] on it, and what
  * lies on the one behind is half as strong.
  */
-private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs, Pressed()) {
+private class Hanging(private val face: (Float) -> Tones, private val stacked: Boolean) :
+    Material by Glass(face, ::hangs, Pressed()) {
     override val hidesSource = true
 
     override fun Modifier.appear(
@@ -162,7 +166,7 @@ private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs,
         val flying = source?.let { Ref<Flying>() }
         val moves = Changes(if (stacked) Stacks(way.goal) else motion, response = 0.4f)
         val takes = { way.goal() == 1f }
-        val glass = Glass(::hangs, Pressed(), { 1f }, way.other, less, takes, flying = flying)
+        val glass = Glass(face, ::hangs, Pressed(), { 1f }, way.other, less, takes, flying = flying)
         return with(glass) {
                 if (flying == null) appear(shape, fill, appearance, moves, way)
                 else
@@ -175,13 +179,8 @@ private class Hanging(private val stacked: Boolean) : Material by Glass(::hangs,
     }
 }
 
-private val first = Hanging(stacked = false)
-private val second = Hanging(stacked = true)
-
-private fun hanging(on: Kind) = if (on == Kind.Menu) second else first
-
-/** The title of a submenu, which has a line below it. */
-private object Titled : Material by second {
+/** The title of a [submenu], which has a line below it. */
+private class Titled(submenu: Material) : Material by submenu {
     override fun Modifier.rest(shape: Shape, fill: Shade?, appearance: Appearance): Modifier =
         drawBehind {
             val line = Size(size.width - 48.dp.toPx(), 1.dp.toPx())
@@ -193,7 +192,7 @@ private object Titled : Material by second {
 
 private val menuItem = Modifier.paddingFromBaseline(top = 27.sp, bottom = 15.sp)
 private val item = Modifier.padding(horizontal = 28.dp).then(menuItem)
-private val titled = Modifier.padding(vertical = 10.dp).then(item)
+private val titleRoom = Modifier.padding(vertical = 10.dp).then(item)
 private val option = Modifier.padding(start = 24.33.dp, end = 28.dp).then(menuItem)
 
 /** An item of a menu in this [style], which keeps [room] around its words and marks. */
@@ -213,10 +212,6 @@ private val down = GenericShape { size, _ ->
     translate(size.center)
 }
 
-// In iOS a notice stays as it is.
-private val still = Button(answer = null)
-
-private val alert = Alert { Glass(::swells, goal = it) }
 private val alertShape = RoundedCornerShape(34.dp)
 private val alertButton = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
 
@@ -252,14 +247,30 @@ private fun picture(recipe: Recipe, context: Context) =
         fill = pictureLine,
     )
 
+/** All glass of a skin, with one [face]. */
+private class Glasses(face: (Float) -> Tones) {
+    val floating = Floating(face)
+    val sheet = Sheet(Glass(face, ::swells))
+    val blocks = Sheet(Glass(face, ::swells, ground = Shade(gray, deep)))
+    val alert = Alert { Glass(face, ::swells, goal = it) }
+
+    // In iOS a notice stays as it is.
+    val still = Button(face, answer = null)
+    private val first = Hanging(face, stacked = false)
+    private val second = Hanging(face, stacked = true)
+    val titled = Titled(second)
+
+    fun hanging(on: Kind) = if (on == Kind.Menu) second else first
+}
+
 /**
  * A button that floats. It has glass of its own if it shows words or is the primary action. Only
  * that action keeps the fill of its default [recipe], as a tint.
  */
-private fun button(recipe: Recipe, context: Context): Recipe {
+private fun Glasses.button(recipe: Recipe, context: Context): Recipe {
     val primary = context.role == Role.Primary
     return recipe.copy(
-        material = if (context.icon && !primary) null else if (context.enabled) Floating else still,
+        material = if (context.icon && !primary) null else if (context.enabled) floating else still,
         fill = if (!primary) null else if (context.enabled) recipe.fill else offTint,
         parts =
             recipe.parts?.run {
@@ -270,11 +281,11 @@ private fun button(recipe: Recipe, context: Context): Recipe {
 }
 
 /** A row, or a button, which is no glass where it scrolls with the page or lies in what opens. */
-private fun action(recipe: Recipe, context: Context): Recipe {
+private fun Glasses.action(recipe: Recipe, context: Context): Recipe {
     val fill = if (context.enabled) recipe.fill else offFill
     return when {
         context.on == Kind.Menu ->
-            if (context.selected) hanging(recipe.copy(Titled), titled, Plain.text.heading)
+            if (context.selected) hanging(recipe.copy(titled), titleRoom, Plain.text.heading)
             else hanging(recipe, item)
         context.on == Kind.Float && context.container == GroupKind.List ->
             recipe.copy(
@@ -385,7 +396,6 @@ private fun control(kind: Kind, context: Context): Recipe {
 private val gray = Color(red = 242, green = 242, blue = 247)
 private val deep = Color(red = 28, green = 28, blue = 30)
 private val card = Flat(row)
-private val sheetOfBlocks = Sheet(Glass(::swells, ground = Shade(gray, deep)))
 private val blockShape = RoundedCornerShape(26.dp)
 private val blockTitle = Modifier.padding(vertical = 10.dp)
 private val description = inter(13.sp, 16.sp, FontWeight.Normal, -0.0062.em)
@@ -411,11 +421,11 @@ private data class Below(private val window: Window, private val scale: Float) :
 }
 
 /** What a screen with sections looks like, and a section on it. */
-private fun section(recipe: Recipe, kind: Kind, context: Context): Recipe {
+private fun Glasses.section(recipe: Recipe, kind: Kind, context: Context): Recipe {
     val onPage = context.on == Kind.Page
     return when (kind) {
         Kind.Page -> recipe.copy(fill = Shade(gray, Color.Black))
-        Kind.Sheet -> recipe.copy(sheetOfBlocks)
+        Kind.Sheet -> recipe.copy(blocks)
         Kind.Group ->
             Recipe(
                 if (onPage) card else Sunken,
@@ -434,16 +444,15 @@ private fun section(recipe: Recipe, kind: Kind, context: Context): Recipe {
     }
 }
 
-/**
- * The plain skin in Inter and in the colors of iOS, with glass for what floats or opens. See
- * docs/skin_glass.md.
- */
-object GlassSkin : Skin by Plain {
+/** The plain skin in Inter and in the colors of iOS, with glass for what floats or opens. */
+private class Glassy(tinted: Boolean) : Skin by Plain {
+    private val glasses = Glasses(if (tinted) ::tintedFace else ::clearFace)
+
     override val materials =
         PlainSkin.materials.copy(
             content = Paper,
-            floating = Floating,
-            opened = Sheet(Glass(::swells)),
+            floating = glasses.floating,
+            opened = glasses.sheet,
             veil = Alert { Dark },
         )
 
@@ -609,17 +618,17 @@ object GlassSkin : Skin by Plain {
             Kind.SwitchThumb,
             Kind.SliderTrack,
             Kind.SliderThumb -> control(kind, context)
-            Kind.Action -> action(recipe, context)
+            Kind.Action -> glasses.action(recipe, context)
             // The buttons of the header are glass, which shows only what lies behind the bar.
             Kind.Bar -> if (tabs) recipe.copy(shape = CircleShape) else recipe.copy(material = null)
             Kind.Float ->
                 if (context.container == GroupKind.List) recipe.copy(materials.opened) else recipe
-            Kind.Menu -> recipe.copy(hanging(context.on))
+            Kind.Menu -> recipe.copy(glasses.hanging(context.on))
             Kind.SubmenuMark -> recipe.copy(fill = recipe(Kind.Action, context).parts?.title?.color)
             Kind.Picture -> picture(recipe, context)
             Kind.Dialog ->
                 recipe.copy(
-                    alert,
+                    glasses.alert,
                     alertShape,
                     parts =
                         recipe.parts?.run {
@@ -629,7 +638,7 @@ object GlassSkin : Skin by Plain {
                             )
                         },
                 )
-            Kind.Notice -> recipe.copy(still)
+            Kind.Notice -> recipe.copy(glasses.still)
             else -> grouped(recipe, kind, context)
         }
     }
@@ -642,7 +651,7 @@ object GlassSkin : Skin by Plain {
             else given
         return when (context.container) {
             GroupKind.TabBar -> tab(recipe, context)
-            GroupKind.Section -> section(recipe, kind, context)
+            GroupKind.Section -> glasses.section(recipe, kind, context)
             else ->
                 when (kind) {
                     Kind.Pick -> hanging(recipe, option)
@@ -671,4 +680,15 @@ object GlassSkin : Skin by Plain {
     ) = then(Mark(goal, held, appearance))
 
     override fun bars(appearance: Appearance, last: Bars?): Bars = GlassBars(appearance, last)
+}
+
+/** The glass skin as it is without any choice. See docs/skin_glass.md. */
+val GlassSkin: Skin = Glassy(tinted = false)
+
+/** The glass skin with the choices in [kept], and what it offers. See docs/skin_glass.md. */
+fun glassSkin(kept: Map<String, Float>): Offer {
+    val tinted = kept["glass.look"] == 1f
+    val looks = listOf("Clear", "Tinted")
+    val look = Choice(Id("glass.look"), "Look", looks, if (tinted) 1 else 0)
+    return Offer(Glassy(tinted), listOf(look))
 }

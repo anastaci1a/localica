@@ -140,7 +140,7 @@ class CopiesTest {
             val appearance = Appearance(Tone.Light, solid = false, page)
             for (at in places.takeLast(glass)) key(at) {
                 val room = Modifier.offset { IntOffset(at, 0) }.size(60.dp)
-                Box(with(Floating) { room.rest(CircleShape, fill = null, appearance) })
+                Box(with(Floating(::clearFace)) { room.rest(CircleShape, fill = null, appearance) })
             }
         }
         for (count in 3 downTo 1) for (over in places) {
@@ -180,7 +180,7 @@ class CopiesTest {
             val appearance = Appearance(Tone.Light, solid = false, page)
             repeat(glass) { at ->
                 val room = Modifier.offset { IntOffset(at * 101, at * at) }.size(48.dp)
-                Box(with(Floating) { room.rest(CircleShape, fill = null, appearance) })
+                Box(with(Floating(::clearFace)) { room.rest(CircleShape, fill = null, appearance) })
             }
         }
         for (count in 0..7) {

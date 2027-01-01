@@ -141,7 +141,7 @@ class WordsTest {
         sign: @Composable (Modifier) -> Unit,
     ) {
         val source = Source()
-        source.recipe = Recipe(Floating, shape = CircleShape)
+        source.recipe = Recipe(Floating(::clearFace), shape = CircleShape)
         val density = compose.density.density
         val from = Rect(button.topLeft * density, button.size * density)
         val way = Way(other = { from }, goal = { goal }, onRest = { rests = true }, source = source)
@@ -162,7 +162,10 @@ class WordsTest {
                         Modifier.drawWithContent {
                             picture.record { this@drawWithContent.drawContent() }
                         }
-                    else with(Floating) { Modifier.rest(CircleShape, fill = null, look) }
+                    else
+                        with(Floating(::clearFace)) {
+                            Modifier.rest(CircleShape, fill = null, look)
+                        }
                 val at = Modifier.offset(button.left.dp, button.top.dp).size(button.width.dp)
                 sign(at.then(drawn))
                 val appears =

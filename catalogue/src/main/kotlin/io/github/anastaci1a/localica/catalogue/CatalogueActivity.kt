@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ComposeUiFlags
@@ -18,8 +19,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.core.content.edit
-import io.github.anastaci1a.localica.skin.android.PlainSkin
-import io.github.anastaci1a.localica.skin.glass.GlassSkin
 import io.github.anastaci1a.localica.ui.renderer.Renderer
 
 class CatalogueActivity : ComponentActivity() {
@@ -31,6 +30,7 @@ class CatalogueActivity : ComponentActivity() {
     }
 
     private val kept by lazy { getSharedPreferences("speed", MODE_PRIVATE) }
+    private val options by lazy { getSharedPreferences("options", MODE_PRIVATE) }
 
     private fun appearance() = Appearance.entries[kept.getInt("appearance", 0)]
 
@@ -68,6 +68,7 @@ class CatalogueActivity : ComponentActivity() {
                         phone = kept.getBoolean("phone", false),
                         pace = Pace.entries[kept.getInt("pace", Pace.Same.ordinal)],
                         values = State().values + ("slow" to kept.getFloat("slow", 0f)),
+                        kept = options.all.mapValues { it.value as Float },
                     )
                 )
             }
@@ -82,10 +83,14 @@ class CatalogueActivity : ComponentActivity() {
                     putInt("pace", state.pace.ordinal)
                     putFloat("slow", state.values.getValue("slow"))
                 }
+                options.edit { for ((id, value) in state.kept) putFloat(id, value) }
                 if (changed) recreate()
             }
-            val skin = if (state.look == Look.Glass) GlassSkin else PlainSkin
-            Renderer(catalogue(state), skin, app.pictures, "Back") { state = next(state, it) }
+            // The renderer builds all anew for another skin, so this is the same until a choice.
+            val offer = remember(state.look, state.kept) { state.look.offer(state.kept) }
+            Renderer(catalogue(state, offer.options), offer.skin, app.pictures, "Back") {
+                state = next(state, it)
+            }
         }
     }
 }

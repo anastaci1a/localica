@@ -24,8 +24,10 @@ import org.junit.Test
 class CatalogueTest {
     private val first = State()
 
+    private fun shown(state: State) = catalogue(state, state.look.offer(state.kept).options)
+
     private fun screens(state: State): List<Screen> =
-        generateSequence(catalogue(state)) { it.navigation?.inside ?: it.opens?.shows }.toList()
+        generateSequence(shown(state)) { it.navigation?.inside ?: it.opens?.shows }.toList()
 
     private fun elements(state: State): List<Element> =
         screens(state)
@@ -50,12 +52,13 @@ class CatalogueTest {
 
     private fun State.dismissed() = next(this, Dismissed(screens(this).last().id))
 
-    private fun State.timeUp() = next(this, Dismissed(checkNotNull(catalogue(this).notice).id))
+    private fun State.timeUp() = next(this, Dismissed(checkNotNull(shown(this).notice).id))
 
     private val view = first.after("eye")
     private val changed = next(view, Changed(Id("columns"), 1f))
     private val deleted = first.after("delete.1").after("gone.1")
     private val chain = first.after("item.2").after("next.2.3").after("next.3.5")
+    private val options = State(Tab.Settings, Look.Glass).after("options")
     private val every =
         listOf(
             State(Tab.Settings),
@@ -65,13 +68,14 @@ class CatalogueTest {
             first.after("more.1"),
             first.after("delete.1"),
             deleted,
+            options,
             chain,
             chain.after("player"),
         )
 
     @Test
     fun noScreenHasAProblem() {
-        for (state in every) assertEquals(emptyList<String>(), problems(catalogue(state)))
+        for (state in every) assertEquals(emptyList<String>(), problems(shown(state)))
     }
 
     @Test
@@ -95,6 +99,16 @@ class CatalogueTest {
                 else -> Unit
             }
         }
+    }
+
+    @Test
+    fun aSkinWithoutOptionsSaysSoAndAnyOtherHasAPageThatKeepsWhatIsChosen() {
+        val none = checkNotNull(find(State(Tab.Settings), "options"))
+        assertEquals(false to "This skin has none", none.enabled to none.subtitle)
+        assertEquals("Skin settings", screens(options).last().title)
+        val chosen = next(options, Chosen(Id("glass.look"), 1))
+        assertEquals(options.copy(kept = mapOf("glass.look" to 1f)), chosen)
+        assertEquals(chosen.copy(options = false), chosen.dismissed())
     }
 
     @Test

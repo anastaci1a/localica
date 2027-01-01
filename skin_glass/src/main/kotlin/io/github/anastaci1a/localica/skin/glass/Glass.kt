@@ -62,15 +62,17 @@ private val solid =
     )
 
 /**
- * Glass of any size and any shape with equal corners at an end. It is solid where the phone asks
- * for that or is too old. Under a finger it does what [answer] says for its size in dp, or nothing,
- * and what lies on it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu
- * comes [from] the box of its button, is [less] of its size smaller under its submenu, and [takes]
- * a finger or, while it closes, none. A fill is its tint, and [ground] its color where it is solid.
+ * Glass of any size and any shape with equal corners at an end. Its [face] is that of a look, by
+ * how dark its tone is, until it lies on other glass. It is solid where the phone asks for that or
+ * is too old. Under a finger it does what [answer] says for its size in dp, or nothing, and what
+ * lies on it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu comes
+ * [from] the box of its button, is [less] of its size smaller under its submenu, and [takes] a
+ * finger or, while it closes, none. A fill is its tint, and [ground] its color where it is solid.
  * Its edge has the soft corners of iOS, while its shape cuts what lies on it round: Android cuts to
  * a path only with a mask, anew in every frame. A menu may be [flying], and a button [forming].
  */
 internal open class Glass(
+    val face: (Float) -> Tones,
     private val answer: ((Size) -> Answer)?,
     private val pressed: Pressed = glassRow,
     private val goal: () -> Float = { 1f },
@@ -114,9 +116,10 @@ internal open class Glass(
 
 /** Glass that can form in its place and dissolve there. A solid one fades. */
 internal open class Button(
+    face: (Float) -> Tones,
     private val answer: ((Size) -> Answer)?,
     private val pressed: Pressed = glassRow,
-) : Glass(answer, pressed) {
+) : Glass(face, answer, pressed) {
     override fun Modifier.appear(
         shape: Shape,
         fill: Shade?,
@@ -126,7 +129,7 @@ internal open class Button(
     ): Modifier {
         val forms = way.forms.takeIf { appearance.glassy }
         val forming = forms?.let { Ref<Forming>() }
-        return with(Glass(answer, pressed, forming = forming)) {
+        return with(Glass(face, answer, pressed, forming = forming)) {
             if (forming == null) appear(shape, fill, appearance, motion, way)
             else then(Appears(forming, way, forms)).rest(shape, fill, appearance)
         }
@@ -134,7 +137,7 @@ internal open class Button(
 }
 
 /** The glass of what floats. A solid one has no light, so what lies on it answers more strongly. */
-internal object Floating : Button(::swells, onGlass) {
+internal class Floating(face: (Float) -> Tones) : Button(face, ::swells, onGlass) {
     override fun touch(appearance: Appearance): Indication =
         if (appearance.glassy) super.touch(appearance) else filledButton.touch(appearance)
 }
@@ -201,9 +204,10 @@ private fun Modifier.glass(
     val part = Ref<Part>()
     return onGloballyPositioned { at = it.positionInRoot() }
         .drawWithCache {
-            val pane = Pane(this::obtainGraphicsLayer, melts = of.flies) { appearance }
-            val lit = obtainGraphicsLayer()
             val flat = backing.value?.findNearestAncestor() != null
+            val pane =
+                Pane(of.faced(flat), this::obtainGraphicsLayer, melts = of.flies) { appearance }
+            val lit = obtainGraphicsLayer()
             onDrawWithContent {
                 val flight = of.flying?.value
                 if (flight?.source?.taken == false) return@onDrawWithContent
@@ -255,6 +259,8 @@ private fun Modifier.glass(
         .then(Shares(part))
 }
 
+private fun Glass.faced(flat: Boolean) = if (flat) ::flatFace else face
+
 private fun RoundRect.rim(density: Float, flat: Boolean): Rim {
     val traits = if (flat) FlatTraits(minDimension / density) else null
     val lower = bottomLeftCornerRadius.x
@@ -269,6 +275,7 @@ private fun RoundRect.rim(density: Float, flat: Boolean): Rim {
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class Pane(
+    private val face: (Float) -> Tones,
     layer: () -> GraphicsLayer,
     var fill: Shade? = null,
     melts: Boolean = false,
@@ -433,7 +440,7 @@ internal class Pane(
         val traits = glass.traits(density)
         Programs.glass.setFloatUniform(
             "face",
-            traits.tones(tone.dark).face(formed * traits.face, tone.dark),
+            face(tone.dark).face(formed * traits.face, tone.dark),
         )
         Programs.glass.setFloatUniform("inner", traits.inner.x, traits.inner.y)
         Programs.glass.setFloatUniform("outer", traits.outer.x, traits.outer.y)

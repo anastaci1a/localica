@@ -10,8 +10,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FormingTest {
-    private fun full(dark: Float) = Traits(44f to 1f).tones(dark)
-
     @Test
     fun `a face starts as the page and ends as that of glass that stands`() {
         val dark = 1f
@@ -24,7 +22,12 @@ class FormingTest {
                 Triple(0.5f, dark, floatArrayOf(0.8865f, 0.0394f, 0.1182f)),
                 Triple(1f, light, floatArrayOf(0.582f, 0.679f, 0.27354f)),
                 Triple(1f, dark, floatArrayOf(0.582f, 0.1164f, 0.3492f)),
-            )) assertArrayEquals("$formed $tone", expected, full(tone).face(formed, tone), 1e-5f)
+            )) assertArrayEquals(
+            "$formed $tone",
+            expected,
+            clearFace(tone).face(formed, tone),
+            1e-5f,
+        )
     }
 
     @Test
@@ -35,10 +38,32 @@ class FormingTest {
                 Triple(0.5f, 0.81f, 0.78f),
                 Triple(0.75f, 0.59f, 0.54f),
             )) for ((tone, expected) in listOf(0f to light, 1f to dark)) {
-            val (page, _, evens) = full(tone).face(formed, tone)
+            val (page, _, evens) = clearFace(tone).face(formed, tone)
             // The reading of iOS has no factor of 0.97.
             val apart = (page - evens) / lerp(start = 1f, stop = 0.97f, formed)
             assertEquals("$formed $tone", expected, apart, 0.005f)
+        }
+    }
+
+    @Test
+    fun `each look makes the colors of iOS of black, gray, white and teal`() {
+        val pages = listOf(Color.Black, Color(0xff808080), Color.White, Color(0xff00968c))
+        for ((face, tone, over) in
+            listOf(
+                Triple(::clearFace, 0f, listOf(173, 213, 252, 141, 228, 223)),
+                Triple(::clearFace, 1f, listOf(30, 59, 89, 0, 76, 70)),
+                Triple(::tintedFace, 0f, listOf(210, 230, 249, 182, 241, 237)),
+                Triple(::tintedFace, 1f, listOf(20, 47, 74, 0, 70, 62)),
+            )) {
+            val (keeps, adds, evens) = face(tone).face(formed = 1f, tone)
+            val made = pages.flatMap { page ->
+                listOf(page.red, page.green, page.blue).map {
+                    (keeps * it + adds - evens * luma(page.red, page.green, page.blue)) * 255
+                }
+            }
+            for ((color, at) in over.zip(listOf(0, 3, 6, 9, 10, 11))) {
+                assertEquals("$tone $at", color.toFloat(), made[at].coerceIn(0f, 255f), 1f)
+            }
         }
     }
 
@@ -55,8 +80,8 @@ class FormingTest {
                 val (keeps, adds, evens) = face(formed = 1f, tone)
                 return (gray * (keeps - evens) + adds) / screen
             }
-            val sheet = full(tone).over(page)
-            assertEquals("$tone $page", fill, 255 * FlatTraits(44f).tones(tone).over(sheet), 1f)
+            val sheet = clearFace(tone).over(page)
+            assertEquals("$tone $page", fill, 255 * flatFace(tone).over(sheet), 1f)
         }
     }
 

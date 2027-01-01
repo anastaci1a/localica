@@ -25,15 +25,6 @@ internal open class Traits(private vararg val like: Pair<Float?, Float>) {
     val face
         get() = number { 1f }.coerceAtLeast(0f)
 
-    /** The colors of its face, by how [dark] its tone is. */
-    open fun tones(dark: Float) =
-        Tones(
-            black = lerp(start = 0.5f, stop = 0.2f, dark),
-            white = lerp(start = 1.03f, stop = 0.6f, dark),
-            fill = 0.4f,
-            screen = 0.97f,
-        )
-
     /** How strong its edge light is. */
     open val edge
         get() = face
@@ -80,11 +71,44 @@ internal open class Traits(private vararg val like: Pair<Float?, Float>) {
     }
 }
 
+/** The face of regular glass by how [dark] its tone is, in the look Clear of iOS. */
+internal fun clearFace(dark: Float) =
+    Tones(
+        black = lerp(start = 0.5f, stop = 0.2f, dark),
+        white = lerp(start = 1.03f, stop = 0.6f, dark),
+        fill = 0.4f,
+        screen = 0.97f,
+    )
+
+/** The same in the look Tinted. */
+internal fun tintedFace(dark: Float) =
+    Tones(
+        black = lerp(start = 0.25f, stop = 0.2f, dark),
+        white = lerp(start = 1.03f, stop = 0.75f, dark),
+        fill = lerp(start = 0.8f, stop = 0.6f, dark),
+        colors = 2f,
+        screen = 0.97f,
+    )
+
+/** That of glass on other glass, which is the same in both looks. */
+internal fun flatFace(dark: Float) =
+    Tones(
+        black = lerp(start = 0.2f, stop = 0.15f, dark),
+        white = lerp(start = 0.95f, stop = 0.6f, dark),
+        fill = lerp(start = 0.1f, stop = 0.4f, dark),
+    )
+
 /**
- * What a face makes of black and of white, how much of that its [fill] covers, and how bright a
- * [screen] shows it.
+ * What a face makes of black and of white, how strong it makes [colors], how much of that its
+ * [fill] covers, and how bright a [screen] shows it.
  */
-internal class Tones(val black: Float, val white: Float, val fill: Float, val screen: Float = 1f) {
+internal class Tones(
+    val black: Float,
+    val white: Float,
+    val fill: Float,
+    val colors: Float = 1f,
+    val screen: Float = 1f,
+) {
     /**
      * What a face that has [formed] so far makes of the page: by how much it multiplies its color,
      * what it adds, and how much of its brightness it takes away. No opacity goes beyond 1. The
@@ -95,21 +119,14 @@ internal class Tones(val black: Float, val white: Float, val fill: Float, val sc
         val page = 1 - fill * share * share
         val square = share * formed * (1 - fill * share)
         val adds = square * black + (1 - page) * (1 - dark)
-        val evens = square * (1 + black - white)
+        val evens = square * (colors + black - white)
         val shown = lerp(start = 1f, screen, share)
-        return floatArrayOf(shown * page, shown * adds, shown * evens)
+        return floatArrayOf(shown * (page + square * (colors - 1)), shown * adds, shown * evens)
     }
 }
 
 /** The numbers of regular glass of this [side] that lies on other glass, which iOS draws flat. */
 internal class FlatTraits(private val side: Float) : Traits() {
-    override fun tones(dark: Float) =
-        Tones(
-            black = lerp(start = 0.2f, stop = 0.15f, dark),
-            white = lerp(start = 0.95f, stop = 0.6f, dark),
-            fill = lerp(start = 0.1f, stop = 0.4f, dark),
-        )
-
     override val edge = 0f
 
     override val blur

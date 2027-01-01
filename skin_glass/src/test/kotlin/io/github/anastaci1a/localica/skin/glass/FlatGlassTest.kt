@@ -83,7 +83,9 @@ class FlatGlassTest {
             }
             val sheet = place.solid?.let { Appearance(place.tone, it, below) }
             val room = Modifier.fillMaxSize().then(page)
-            val rested = sheet?.let { with(Floating) { room.rest(RectangleShape, null, it) } }
+            val rested = sheet?.let {
+                with(Floating(::clearFace)) { room.rest(RectangleShape, null, it) }
+            }
             Box(rested ?: room) {
                 for ((row, button) in buttons.withIndex()) for (column in 0..2) {
                     fun at(step: Int) = (step * STEP + (STEP - BUTTON) / 2).dp

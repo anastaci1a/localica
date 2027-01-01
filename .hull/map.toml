@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 58720
+budget = 59366
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -20,12 +20,12 @@ production = ["catalogue/build.gradle.kts", "catalogue/src/main/**"]
 tests = ["catalogue/src/test/**"]
 commands = []
 config = []
-deps = ["skin_android", "skin_glass", "ui_renderer", "ui_spec"]
+deps = ["skin_android", "skin_glass", "ui_renderer", "ui_skin", "ui_spec"]
 public = []
-uses = ["name:PlainSkin", "name:GlassSkin", "name:Pictures", "name:Renderer", "name:Action", "name:Changed", "name:Choice", "name:Chosen", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Further", "name:Icon", "name:Id", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Presentation", "name:Role", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar", "name:problems"]
-budget = 3848
+uses = ["name:PlainSkin", "name:glassSkin", "name:Offer", "name:Pictures", "name:Renderer", "name:Action", "name:Changed", "name:Choice", "name:Chosen", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Further", "name:Icon", "name:Id", "name:Live", "name:Notice", "name:Pick", "name:Picture", "name:Presentation", "name:Role", "name:Screen", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar", "name:problems"]
+budget = 4120
 page = "docs/catalogue.md"
-stamp = "a80f371b2e87bf26817ef222113d4ed64aa9c8aa4aa3af884090723487f2e9c4"
+stamp = "c6010ebd49f0778bb961d6c2316f09bf460e3f77fd04c4f733eb4dcd5617f600"
 
 [components.ui_spec]
 role = "ui-spec"
@@ -49,13 +49,13 @@ production = ["ui_skin/build.gradle.kts", "ui_skin/src/main/**"]
 tests = ["ui_skin/src/test/**"]
 commands = []
 config = []
-names = ["Appearance", "Bars", "Buttons", "Colors", "Context", "Fade", "Flow", "GroupKind", "Kind", "Layout", "Lettering", "Low", "Material", "Materials", "Motion", "Place", "Recipe", "Shade", "Shapes", "Skin", "Slides", "Source", "Spacing", "Tabs", "TextStyles", "Tone", "Way", "Window", "defaultRecipe", "faded"]
+names = ["Appearance", "Bars", "Buttons", "Colors", "Context", "Fade", "Flow", "GroupKind", "Kind", "Layout", "Lettering", "Low", "Material", "Materials", "Motion", "Offer", "Place", "Recipe", "Shade", "Shapes", "Skin", "Slides", "Source", "Spacing", "Tabs", "TextStyles", "Tone", "Way", "Window", "defaultRecipe", "faded"]
 deps = ["ui_spec"]
-public = ["name:Appearance", "name:Bars", "name:Buttons", "name:Colors", "name:Context", "name:Fade", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Low", "name:Material", "name:Materials", "name:Motion", "name:Place", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Slides", "name:Source", "name:Spacing", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:Window", "name:defaultRecipe", "name:faded"]
-uses = ["name:Role", "name:Sort"]
-budget = 3724
+public = ["name:Appearance", "name:Bars", "name:Buttons", "name:Colors", "name:Context", "name:Fade", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Low", "name:Material", "name:Materials", "name:Motion", "name:Offer", "name:Place", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Slides", "name:Source", "name:Spacing", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:Window", "name:defaultRecipe", "name:faded"]
+uses = ["name:Element", "name:Role", "name:Sort"]
+budget = 3761
 page = "docs/ui_skin.md"
-stamp = "cb9d39ea1e5a14f15f2ebd2a88b4f7579f8c7ae6fc946e82b5a7d27163caad21"
+stamp = "2760a6df45241448530195bb407a5d82634c5ce7b28ffe71e77b39805ee1e2e3"
 
 [components.skin_android]
 role = "skin-android"
@@ -80,13 +80,13 @@ production = ["skin_glass/build.gradle.kts", "skin_glass/src/main/**"]
 tests = ["skin_glass/src/test/**"]
 commands = []
 config = []
-names = ["GlassSkin"]
+names = ["GlassSkin", "glassSkin"]
 deps = ["skin_android", "ui_skin", "ui_spec"]
-public = ["name:GlassSkin"]
-uses = ["name:Appearance", "name:Bars", "name:Buttons", "name:Colors", "name:Context", "name:Fade", "name:GroupKind", "name:Kind", "name:Low", "name:Material", "name:Motion", "name:Place", "name:PlainSkin", "name:Recipe", "name:Role", "name:Shade", "name:Skin", "name:Slides", "name:Source", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:Window", "name:defaultRecipe", "name:faded"]
-budget = 32017
+public = ["name:GlassSkin", "name:glassSkin"]
+uses = ["name:Appearance", "name:Bars", "name:Buttons", "name:Choice", "name:Colors", "name:Context", "name:Fade", "name:GroupKind", "name:Id", "name:Kind", "name:Low", "name:Material", "name:Motion", "name:Offer", "name:Place", "name:PlainSkin", "name:Recipe", "name:Role", "name:Shade", "name:Skin", "name:Slides", "name:Source", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:Window", "name:defaultRecipe", "name:faded"]
+budget = 32432
 page = "docs/skin_glass.md"
-stamp = "bc8f0ac51feed7cf6fcfc797d188c0ebc43a5d8acd4875f1dd8e5322d2620014"
+stamp = "c15fc01f6424695027f2e5d992deb93d9482af8b658cfec9c92b1ccdb9b5de4b"
 
 [components.ui_renderer]
 role = "ui-renderer"
