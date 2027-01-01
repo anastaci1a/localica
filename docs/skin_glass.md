@@ -225,6 +225,8 @@ These are Apple's, read from iOS 26 and 27, which agree. Those marked "text" gro
 | Corner             | 32, which is the 22 of a [held item](glass_presses.md#the-values) and the 10 around it                                          |
 | New items          | Its size goes to theirs on a spring of 1 and 0.4, given as damping and response in seconds                                      |
 
+With letters g times as large, an item is 42g high and its baseline is 27g from its top, so its words stay in the middle. Android makes g 1.38 at its text size 1.5, but a length of 27 in sp only 1.07 times as long. So neither length is in sp.
+
 With letters g times as large, the words beside a check mark start at 28 + 15g, and its center is 14.17 + 13.5g from the edge. At 1.5 that is 50.5 and 34.42, and the arrow of a submenu is 32.5 from the edge.
 
 A [submenu](opening.md#a-menu) is a second glass over the menu. The places in it, the width and the check mark were read from iOS 26.6.2 ([issue 155](https://github.com/anastaci1a/localica/issues/155)). A spring is given as damping and response in seconds:

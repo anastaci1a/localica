@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -74,6 +75,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getAlignmentLinePosition
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasProgressBarRangeInfo
@@ -490,8 +492,10 @@ abstract class Shown {
         move(0, y)
     }
 
+    protected fun barBox() = bar.getUnclippedBoundsInRoot()
+
     /** The middle of the thumb. Its length follows the lines in view and moves it a little. */
-    protected fun barAt() = bar.getUnclippedBoundsInRoot().run { top + bottom }.value / 2
+    protected fun barAt() = barBox().run { top + bottom }.value / 2
 
     /**
      * Waits for a page that comes after its thumb until it shows [text]. A line that is built ahead
@@ -642,7 +646,7 @@ class BarsTest : Shown() {
                 val tab = bounds("Tab $at")
                 assertNear(width, tab.width)
                 val place = middle + (at - (tabs - 1) / 2f) * step
-                assertEquals(place, (tab.left + tab.right).value / 2, 1f)
+                assertNear(place, (tab.left + tab.right) / 2)
             }
         }
         // The reading of iOS 26 for this width.
@@ -835,7 +839,7 @@ class BarsTest : Shown() {
         val top = bounds("Row 0").top
         fun thumbAfter(way: Float): DpRect {
             scrollBy(way)
-            return bar.getUnclippedBoundsInRoot()
+            return barBox()
         }
         val start = thumbAfter(-10000f)
         val end = thumbAfter(10000f)
@@ -1079,7 +1083,7 @@ class BarsTest : Shown() {
     @Category(Pixels::class)
     fun theShadowOfAHeldSwitchHasItsHueAndFollowsIt() {
         show({ GlassSkin }) { page(Switch(Id("Switch"), "Switch", false)) }
-        val row = compose.onNodeWithText("Switch").seen()
+        val row = named("Switch").seen()
         fun below(): List<Color> {
             nextFrame()
             clock.advanceTimeBy(1000)
@@ -1963,7 +1967,7 @@ class GlassScrollBarTest : Shown() {
             advanceEventTime(200)
             move(0, 40)
         }
-        assertNear(8f, bar.getUnclippedBoundsInRoot().width)
+        assertNear(8f, barBox().width)
         assertEquals(before + 40, barAt(), 1f)
         bar.performTouchInput {
             advanceEventTime(200)
@@ -2116,7 +2120,7 @@ class PastTest : Shown() {
         }
         val by = pull(100)
         for ((was, now) in before zip places()) assertEquals(was + by, now, 1f)
-        fun length() = bar.getUnclippedBoundsInRoot().height.value
+        fun length() = barBox().height.value
         val short = length()
         finger { up() }
         clock.advanceTimeBy(1000)
@@ -2555,13 +2559,12 @@ class OpensTest : Shown() {
                 val asked = listOf(room, room, high, high).take(if (kind == Kind.Notice) 4 else 3)
                 for ((least, side) in asked.zip(rooms)) assertEquals(name, least, side.value, 1f)
                 if (kind == Kind.Notice) continue
-                fun between(upper: String, lower: String) =
-                    (bounds(lower).top - bounds(upper).bottom).value
-                val gap = PlainSkin.spacing.gap.value
-                assertEquals(gap, between(name, "Row 0"), 1f)
-                assertEquals(gap, between("List title", "Row 1"), 1f)
-                assertEquals(gap, between("Row 1", "Row 2"), 1f)
-                assertTrue(between("Row 2", "OK") > 2 * gap)
+                fun between(upper: String, lower: String) = bounds(lower).top - bounds(upper).bottom
+                val gap = PlainSkin.spacing.gap
+                assertNear(gap, between(name, "Row 0"))
+                assertNear(gap, between("List title", "Row 1"))
+                assertNear(gap, between("Row 1", "Row 2"))
+                assertTrue(between("Row 2", "OK") > gap * 2)
             }
         }
     }
@@ -2594,7 +2597,7 @@ class OpensTest : Shown() {
         for (back in listOf(onTitle, onMenu)) {
             touch("More") { click() }
             lacks("Copy")
-            val title = compose.onNodeWithText("More").fetchSemanticsNode()
+            val title = named("More").fetchSemanticsNode()
             assertEquals("Back", title.config[SemanticsActions.OnClick].label)
             back()
             has("Copy")
@@ -2612,7 +2615,7 @@ class OpensTest : Shown() {
     /** Opens the submenu, whose title the first frame measures. */
     private fun expand() {
         clock.autoAdvance = false
-        compose.onNodeWithText("More").performSemanticsAction(SemanticsActions.Expand)
+        named("More").performSemanticsAction(SemanticsActions.Expand)
         nextFrame()
     }
 
@@ -2727,7 +2730,10 @@ class OpensTest : Shown() {
         assertHigh(520f)
     }
 
-    /** Compose moves a mark past its column to the other side from right to left. */
+    /**
+     * Compose moves a mark past its column to the other side from right to left, and Android makes
+     * a long length of text grow less than a short one.
+     */
     @Test
     fun aCheckMarkAndTheWordsBesideItLieAsInIosWithLargeLettersToo() {
         show({ Glassy }) { page(choice) }
@@ -2737,11 +2743,15 @@ class OpensTest : Shown() {
             for (side in LayoutDirection.entries) {
                 direction = side
                 touch("Choice") { click() }
-                val edge = bounds("Option 15").at(start = true)
-                val words = words("Option 15").at(start = true)
-                val middle = mark(Kind.ChoiceMark).run { left + right } / 2
-                assertEquals(28 + 15 * grown, abs((words - edge).value), 0.5f)
-                assertEquals(14 + 13.5f * grown, abs((middle - edge).value), 0.5f)
+                val row = bounds("Option 15")
+                val edge = row.at(start = true)
+                listOf(
+                        42 * grown to row.height,
+                        27 * grown to named("Option 15").getAlignmentLinePosition(FirstBaseline),
+                        28 + 15 * grown to words("Option 15").at(start = true) - edge,
+                        14 + 13.5f * grown to mark(Kind.ChoiceMark).run { left + right } / 2 - edge,
+                    )
+                    .forEach { (far, found) -> assertEquals(far, abs(found.value), 0.5f) }
                 pressBack()
             }
         }
@@ -3260,7 +3270,7 @@ class FrontTest : Shown() {
         val before = nodes()
         shows(groups("New", "Same"))
         frames(next, 60) {}
-        val tap = compose.onNodeWithText("New").seen().center
+        val tap = named("New").seen().center
         shows(null)
         frames(next, 2) { lacks("New") }
         finger { click(tap) }
@@ -3335,7 +3345,7 @@ class ChangeTest : Shown() {
         val all = SemanticsMatcher("all") { true }
         fun nodes() = compose.onAllNodes(all, useUnmergedTree = true).fetchSemanticsNodes().size
         val before = nodes()
-        val row = compose.onNodeWithText("In One").seen().center
+        val row = named("In One").seen().center
         val taps =
             listOf("The second tab", "One", "The second tab", "One").map {
                 // This finger does nothing more.
@@ -3515,7 +3525,7 @@ class SheetTest : Shown() {
             // At its top, where a finger on the content would take the sheet after this time.
             drag("Row 103", -60, 60, up = true)
             compose.mainClock.advanceTimeBy(400)
-            fun end() = bar.getUnclippedBoundsInRoot().top
+            fun end() = barBox().top
             val thumb = end()
             assertTrue(thumb >= bounds("Sheet").bottom)
             pullBar(90)
@@ -4011,13 +4021,13 @@ class GlassMenuTest : Shown() {
         slide("Option 15", -60)
         val menu = bounds("Option 15")
         val before = barAt()
-        assertTrue(bar.getUnclippedBoundsInRoot().right <= menu.right)
+        assertTrue(barBox().right <= menu.right)
         touch("Option 15") { up() }
         pullBar(40)
         frames(1)
         // The finger has the entries, so the thumb goes the other way.
         assertTrue(barAt() < before)
-        assertEquals(3f, bar.getUnclippedBoundsInRoot().width.value, 0.5f)
+        assertEquals(3f, barBox().width.value, 0.5f)
     }
 
     @Test
@@ -4233,7 +4243,7 @@ class GlassMenuTest : Shown() {
         lateinit var way: Way
         skin = Watched { way = it }
         show { pageOf(opens = opened()) }
-        val row = compose.onNodeWithText("Menu").seen()
+        val row = named("Menu").seen()
         touch("Menu") { click() }
         compose.runOnIdle { assertEquals(row, way.other()) }
     }
@@ -4525,7 +4535,7 @@ class NoticeTest : Shown() {
         touch("One") { click() }
         scrollBy(100_000f)
         assertTrue(bounds("Row 59").bottom <= said().top)
-        assertTrue(bar.getUnclippedBoundsInRoot().bottom <= said().top)
+        assertTrue(barBox().bottom <= said().top)
         // Back brings the page to its top.
         pressBack()
         touch("Undo") { click() }

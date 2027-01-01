@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.node.Ref
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -205,7 +207,11 @@ private class Titled(submenu: Material) : Material by submenu {
     override fun touch(appearance: Appearance): Indication = Presses(menuTitle, appearance.tone)
 }
 
-private val menuItem = Modifier.paddingFromBaseline(top = 27.sp, bottom = 15.sp)
+// Android makes a long length of text grow less than a short one: RendererTest.
+private val menuItem = Modifier.composed {
+    val grown = GlassSkin.spacing.grown(LocalDensity.current)
+    paddingFromBaseline(27.dp * grown, 15.dp * grown)
+}
 private val item = Modifier.padding(horizontal = 28.dp).then(menuItem)
 private val titleRoom = Modifier.padding(vertical = 10.dp).then(item)
 private val option = Modifier.padding(start = 16.dp, end = 28.dp).then(menuItem)
