@@ -321,7 +321,7 @@ class MeltTest {
         assertEquals(AndroidColor.BLUE, right.last())
         for (color in
             listOf(AndroidColor::red, AndroidColor::green, AndroidColor::blue)) assertTrue(
-            whole.indices.all { abs(color(whole[it]) - color(cut[it])) <= 1 }
+            whole.indices.all { abs(color(whole[it]) - color(cut[it])) <= 2 }
         )
     }
 

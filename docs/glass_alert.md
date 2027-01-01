@@ -78,7 +78,7 @@ The glass shows the color as it would a page. So at the end it is up to 5 of 255
 
 The content takes the whole of B inside the sheet. A notice has the same edge, at its button.
 
-The edge is taken out of the content, in one layer of its size.
+The edge is taken out of the content by a program that reads it, because a gradient alone [scatters](skin_glass.md#how-glass-is-drawn) nothing of a dark picture. It runs only as far as the edges go, and only while one is there. Before Android 13 a gradient does it.
 
 The content is blurred together with the glass below it, as in iOS, so what is soft hides what is sharp. For this the glass is recorded once more, without what lies on it, and the edge keeps its pixels until the glass is drawn anew. Glass that flies offers none, and glass without an edge records nothing more.
 

@@ -55,9 +55,13 @@ A program is told the size, the corner and the tint of the glass, and the number
 
 Every program ends with the scatter, but for that of a copy. A screen has 255 levels, and a soft gradient shows them as bands with straight edges. So each pixel is moved by its own part of a level, in about ten steps and with no picture to read. The pattern stands still while the glass does.
 
-An opaque pixel is moved in its color, another one in how much it covers. An empty pixel and a color that is a level stay as they are. An even color between two levels becomes a fine mix of both. iOS scatters its other shadows, but not those of glass. Ours are, on purpose.
+A pixel that is not opaque is moved in how much it covers, and each one by another part in its color, as far as that has room to both sides. An empty pixel and an opaque color that is a level stay as they are.
 
-Android scatters only the colors of a gradient, and nothing of a layer with a program. So a black gradient keeps its bands. The [edge of the page](glass_buttons.md#the-edge-of-the-page) therefore goes through the scatter too, from Android 13 on.
+An even color between two levels becomes a fine mix of both. iOS scatters its other shadows, but not those of glass. Ours are, on purpose.
+
+The color's part shows over any page, the other one by how far the color is from the page. Black and white have no room, so only the other part moves them. A black shadow over a dark page therefore keeps faint bands: there a move would make it weaker.
+
+Android scatters only the colors of a gradient, and nothing of a layer with a program. So a black gradient keeps its bands. The [edge of the page](glass_buttons.md#the-edge-of-the-page) therefore goes through the scatter too, from Android 13 on. So does what scrolls in [a sheet](glass_alert.md#a-sheet), where it fades.
 
 Two do not need it. The light of a page that is [loading](loading.md) is never still. The shadow of a slider's thumb is so narrow that no step is wide. `ScatterTest` finds a new gradient or program, but not a new shadow of Compose.
 
@@ -398,7 +402,7 @@ Two sources, and the second wins where they differ. "Model" is a row of the [mod
 | Its spread     | 90° to each side, and 160° for M from 166 to 201.3                                                                                                                                                                                                     | Reading                                                             |
 | Shadow         | 8 down, 48 around, at every size                                                                                                                                                                                                                       | Model: 2.1.8, S1b                                                   |
 | Its strength   | 0.2 to 0.36, times 0.5 to 0.25, both for M from 48 to 160, and none in dark                                                                                                                                                                            | Model: 2.1.9, 2.1.13a                                               |
-| Scatter        | At most 0.43 of a level to either side, in a pattern of 0.753 across and 0.433 down                                                                                                                                                                    | Own trial: the most that leaves a level as it is, in half precision |
+| Scatter        | At most 0.43 of a level to either side, in a pattern of 0.753 across and 0.433 down, and for how much it covers the other way round                                                                                                                    | Own trial: the most that leaves a level as it is, in half precision |
 | Solid          | 0.9506 in light and 0.0776 in dark: 0.98 and 0.08, times 0.97                                                                                                                                                                                          | Model: 2.1.21a, 2.1.13a                                             |
 | Solid and flat | 215, in dark 15: what the face and the fill of [glass on glass](#glass-on-glass) make of 242 and 20                                                                                                                                                    | Model: 2.4.7a                                                       |
 | Solid, shadow  | That of glass. On Android 9 to 12 a Gaussian of 17 instead, at most 0.4% off on straight sides                                                                                                                                                         | Model: 2.1.8, the 17: fitted to it                                  |

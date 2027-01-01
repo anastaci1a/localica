@@ -46,16 +46,17 @@ private object Gradients {
 
 /**
  * What every program ends with. A screen rounds to 255 levels, and a soft gradient then shows them
- * as bands. So each pixel is moved by its own part of a level: in its color, or in how much it
- * covers. Less than half a level to either side leaves a color that is a level as it is.
+ * as bands. So each pixel is moved by its own part of a level: in how much it covers, unless it is
+ * opaque, and in its color, as far as that has room to both sides. Less than half a level to either
+ * side leaves an opaque color that is a level as it is.
  */
 private const val SCATTERED =
     """
     half4 main(float2 pixel) {
         float4 color = drawn(pixel);
-        float by = 0.0034 * (fract(dot(pixel, float2(0.753, 0.433))) - 0.5);
-        return half4(color.a < 1
-            ? color * (1 + by / max(color.a, 0.0001))
-            : float4(color.rgb + by, 1));
+        float2 by = 0.0034 * (fract(float2x2(0.753, 0.433, 0.433, 0.753) * pixel) - 0.5);
+        if (color.a < 1) color *= 1 + by.y / max(color.a, 0.0001);
+        float3 room = min(color.rgb, color.a - color.rgb);
+        return half4(color.rgb + clamp(float3(by.x), -room, room), color.a);
     }
     """

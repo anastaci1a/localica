@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import android.graphics.RenderEffect
 import android.os.Build
 import android.view.ViewTreeObserver
 import android.view.animation.AnimationUtils
@@ -24,6 +25,7 @@ import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -375,27 +377,46 @@ internal class EdgesNode(first: Edges) :
                     page ?: requireGraphicsContext().createGraphicsLayer().also { page = it }
                 val whole = obtainGraphicsLayer()
                 whole.compositingStrategy = CompositingStrategy.Offscreen
-                val above = edge(now.top() - inside, now.bars.header)
-                val below = edge(now.bottom(), now.bars.tabs)
+                val head = now.top() - inside
+                val foot = now.bottom()
+                val above = edge(head, now.bars.header)
+                val below = edge(foot, now.bars.tabs)
                 val soften = if (now.bars.appearance.glassy) softened(layer) else null
+                // Android runs the program of a layer only as far as the layer is drawn.
+                val up = if (now.top() > 0.dp) ceil((head + reach).toPx()) else 0f
+                val high = if (foot > 0.dp) ceil((foot + reach).toPx()) else 0f
+                val down = (size.height - high).coerceAtLeast(up)
+                val faded: DrawScope.() -> Unit = {
+                    clipRect(bottom = up) { drawLayer(whole) }
+                    clipRect(top = up, bottom = down) { drawLayer(layer) }
+                    clipRect(top = down) { drawLayer(whole) }
+                }
                 // For the glass of the buttons over it.
                 if (now.page == null && now.top() > 0.dp)
                     now.bars.appearance.behind.record {
                         glass?.let { drawLayer(it) }
-                        drawLayer(whole)
+                        faded()
                     }
                 onDrawWithContent {
                     val (top, bottom) = shown.value
                     layer.record { this@onDrawWithContent.drawContent() }
-                    val all: DrawScope.() -> Unit = {
+                    val plain: DrawScope.() -> Unit = {
                         drawLayer(layer)
                         if (shown.value != Offset.Zero && left.value > 0) soften?.invoke(this)
+                    }
+                    val all: DrawScope.() -> Unit = {
+                        plain()
                         above(top)
                         rotate(degrees = 180f) { below(bottom) }
                     }
                     if (now.page != null) return@onDrawWithContent all()
-                    whole.record(block = all)
-                    drawLayer(whole)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        whole.renderEffect =
+                            if (shown.value == Offset.Zero) null
+                            else weaker(shown.value, head, foot)
+                        whole.record(block = plain)
+                    } else whole.record(block = all)
+                    faded()
                 }
             }
         )
@@ -562,15 +583,14 @@ internal class EdgesNode(first: Edges) :
 
     /** One edge at the top, with its line at [line]. It is told how much of it is there. */
     private fun CacheDrawScope.edge(line: Dp, ground: Ground): DrawScope.(Float) -> Unit {
-        val from = Offset(0f, (line - reach).toPx())
-        val to = Offset(0f, (line + reach).toPx())
+        val from = (line - reach).toPx()
+        val to = (line + reach).toPx()
         return {
             val page = now.page
             val color = if (page == null) Color.Black.copy(alpha = VEIL) else ground.cover(page)
-            val colors = mask.map { part -> color.copy(alpha = color.alpha * part) }
-            val fade = scattered(LinearGradientShader(from, to, colors))
+            val fade = scattered(gradient(from, to, color))
             val blend = if (page == null) BlendMode.DstOut else BlendMode.SrcOver
-            drawRect(fade, size = Size(size.width, to.y), alpha = it, blendMode = blend)
+            drawRect(fade, size = Size(size.width, to), alpha = it, blendMode = blend)
         }
     }
 
@@ -588,5 +608,51 @@ internal class EdgesNode(first: Edges) :
                 .flatten()
                 .plus(0f)
                 .map { Color.Black.copy(alpha = blurred(it)) }
+
+        /** An edge of this [color], which ends at [to]. */
+        fun gradient(from: Float, to: Float, color: Color) =
+            LinearGradientShader(
+                Offset(0f, from),
+                Offset(0f, to),
+                mask.map { color.copy(alpha = color.alpha * it) },
+            )
+
+        /**
+         * What takes both edges out of a layer, with their lines so far from its [head] and [foot].
+         */
+        @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+        fun DrawScope.weaker(shown: Offset, head: Dp, foot: Dp) =
+            Weaker.program.run {
+                val (top, bottom) = shown
+                val above = Color.Black.copy(alpha = VEIL * top)
+                val below = Color.Black.copy(alpha = VEIL * bottom)
+                val high = size.height
+                setInputShader(
+                    "above",
+                    gradient((head - reach).toPx(), (head + reach).toPx(), above),
+                )
+                setInputShader(
+                    "below",
+                    gradient(high - (foot - reach).toPx(), high - (foot + reach).toPx(), below),
+                )
+                RenderEffect.createRuntimeShaderEffect(this, "picture").asComposeRenderEffect()
+            }
     }
+}
+
+/** With [BlendMode.DstOut] only the gradient would be scattered, and nothing of a dark picture. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private object Weaker {
+    val program =
+        program(
+            """
+            uniform shader picture;
+            uniform shader above;
+            uniform shader below;
+
+            half4 drawn(float2 pixel) {
+                return picture.eval(pixel) * (1 - above.eval(pixel).a) * (1 - below.eval(pixel).a);
+            }
+            """
+        )
 }

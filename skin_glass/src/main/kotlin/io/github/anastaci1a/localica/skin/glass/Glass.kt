@@ -671,7 +671,7 @@ private fun DrawScope.shadow(
     if (melted == null) {
         val paint = Paint().also { it.shader = Programs.shadow }
         // With Android's own scatter beside ours a color that is a level would not stay as it is.
-        paint.asFrameworkPaint().isDither = own.alpha == 0f
+        paint.asFrameworkPaint().isDither = false
         drawn = { drawContext.canvas.drawRect(shadow, paint) }
     } else {
         // A brush cannot read a layer.
