@@ -122,9 +122,15 @@ private fun Stage.Bears(
     val (above, top) = List(2) { over() }
     Box(Modifier.recorded(top.appearance.behind)) {
         Box(Modifier.recorded(above.appearance.behind)) { content() }
-        above.Menus(open?.copy(submenu = null), back, kind, open?.submenu != null, hears)
+        above.Menus(open?.copy(submenu = null), back, kind, open?.submenu != null, onEvent = hears)
     }
-    top.Menus(open?.takeIf { it.submenu != null }, back, kind, onEvent = hears)
+    top.Menus(
+        open?.takeIf { it.submenu != null },
+        back,
+        kind,
+        lies = open?.owner?.id,
+        onEvent = hears,
+    )
 }
 
 /** The stage of a page, with the margin that it has in this window. */

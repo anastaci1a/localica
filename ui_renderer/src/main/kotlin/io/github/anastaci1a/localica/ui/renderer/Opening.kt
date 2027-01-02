@@ -34,6 +34,7 @@ import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -54,6 +55,7 @@ import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Source
+import io.github.anastaci1a.localica.ui.skin.Stacked
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Dismissed
@@ -95,7 +97,8 @@ internal class Held(
  * [pull]ed from its place, and [box] is laid inside its own. The layer of what dims the page is as
  * strong as [dims] says. The skin is told of its [source], and [onRest] hears that a travel is
  * over. A touch that begins where something else is [below] does what that says. A finger leads one
- * that is [sliding].
+ * that is [sliding]. The first row of one that is [stacked] stands for its source, and is as high
+ * as its [title] says.
  */
 internal class Lies(
     val shape: Shape,
@@ -110,8 +113,13 @@ internal class Lies(
     val below: (Offset) -> (() -> Unit)? = { null },
     val onRest: () -> Unit = {},
     val sliding: Sliding? = null,
+    val stacked: Stacked? = null,
+    val title: Ref<Int>? = null,
 ) {
     fun grown() = sliding?.grown ?: 0f
+
+    /** Whether its source is gone, while it is [open] or still closes. */
+    fun hides(open: Boolean) = open || stacked != null
 }
 
 /**
@@ -307,9 +315,9 @@ internal fun Opening(
         kept = null
         onClosed()
     }
-    stage.Fades(opened.source.takeIf { opened.surface.hidesSource }, open)
     val behind = animateFloatAsState(if (covered) 1f else 0f, stage.skin.motion.stack(covered))
     val lies = manner.lies(stage, opened, Held({ if (open) 1f else 0f }, dismisses, gone))
+    stage.Fades(opened.source.takeIf { opened.surface.hidesSource }, lies.hides(open))
     val way =
         Way(
             other = lies.end,
@@ -324,6 +332,7 @@ internal fun Opening(
             },
             source = lies.source,
             grown = lies::grown,
+            stacked = lies.stacked,
         )
     val over = stage.over()
     Veil(
@@ -359,6 +368,8 @@ private fun Opened.holds(lies: Lies, stage: Stage, closes: Boolean) =
         goals = goals(),
         closes = closes,
         sliding = lies.sliding,
+        stacked = lies.stacked,
+        title = lies.title,
     )
 
 /** What dims the page behind this [opened], which [lies] so. */

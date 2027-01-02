@@ -60,6 +60,7 @@ import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Source
+import io.github.anastaci1a.localica.ui.skin.Stacked
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.skin.faded
@@ -82,7 +83,8 @@ import io.github.anastaci1a.localica.ui.spec.Text
  * [room] is what a page, a bar and the words in a list keep to their sides, [tiles] the gap between
  * two tiles, [picture] the size of one in a line, and [texts] how a text looks in what opened, and
  * the words of a notice. A [button] is as high as that at least, and has its width to both sides.
- * What opened has a [shape].
+ * What opened has a [shape], and a submenu is [stacked] on its menu where the skin lets its title
+ * stand for the item.
  */
 internal data class Stage(
     val skin: Skin,
@@ -115,6 +117,9 @@ internal data class Stage(
     val closes: Boolean = false,
     /** What moves the sheet that this is in. */
     val sliding: Sliding? = null,
+    val stacked: Stacked? = null,
+    /** How high the title of a submenu is, known before it is placed. */
+    val title: Ref<Int>? = null,
 ) {
     /** A menu that closes leaves every touch to what lies below (P6.3). */
     val yields = closes && on == Kind.Menu
@@ -232,12 +237,13 @@ internal data class Stage(
     }
 
     /**
-     * Fades the element [id], if any, out while what comes from it is [open], and else in again.
+     * Fades the element [id], if any, out while it is [gone], as what it opened is there, and else
+     * in again.
      */
     @Composable
-    fun Fades(id: Id?, open: Boolean) {
+    fun Fades(id: Id?, gone: Boolean) {
         if (id == null) return
-        val fade = animateFloatAsState(if (open) 0f else 1f, skin.motion.move())
+        val fade = animateFloatAsState(if (gone) 0f else 1f, skin.motion.move())
         DisposableEffect(id) {
             fades[id] = fade
             onDispose { fades -= id }

@@ -57,6 +57,7 @@ import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Material
 import io.github.anastaci1a.localica.ui.skin.Motion
 import io.github.anastaci1a.localica.ui.skin.Shade
+import io.github.anastaci1a.localica.ui.skin.Stacked
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.Way
 import kotlin.math.pow
@@ -82,7 +83,8 @@ private val flatSolid =
  * a finger or, while it closes, none. A fill is its tint, and [ground] its color where it is solid.
  * Its edge has the soft corners of iOS, while its shape cuts what lies on it round: Android cuts to
  * a path only with a mask, anew in every frame. A menu may be [flying], and a button [forming]. A
- * sheet [turns] solid.
+ * sheet [turns] solid. A submenu is [stacked], and its shadow is there on a way of its own, which
+ * is what it [casts].
  */
 internal open class Glass(
     val face: (Float) -> Tones,
@@ -96,6 +98,8 @@ internal open class Glass(
     val flying: Ref<Flying>? = null,
     private val forming: Ref<Forming>? = null,
     val turns: Turns? = null,
+    val stacked: Stacked? = null,
+    val casts: () -> Float = { 1f },
 ) : Material {
     /** What draws the color of a sheet that has [turned] so far into it, in its [outline]. */
     fun solid(now: Frame, outline: Outline, tone: Tone, turned: Float): DrawScope.() -> Unit = {
@@ -105,7 +109,11 @@ internal open class Glass(
 
     /** How far it is there, from 0 to 1 and a little beyond. */
     val formed
-        get() = forming?.value?.by ?: 1f
+        get() = forming?.value?.by ?: stacked?.formed?.coerceAtLeast(0f) ?: 1f
+
+    /** How far its shadow has formed, which for a submenu is there in full. */
+    val shades
+        get() = if (stacked == null) formed else 1f
 
     val flies by derivedStateOf { flying?.value?.moment != null }
 
@@ -144,9 +152,9 @@ internal open class Glass(
                 val below = (if (flat) flatSolid else ground).at(tone)
                 val color = fill?.at(tone)?.compositeOver(below) ?: below
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-                    shadow(rest.frame(Rect.Zero, fill, share = 1f), tone.dark, own = color)
+                    shadow(rest.frame(Rect.Zero, fill, share = 1f), tone.dark, casts(), own = color)
                 else {
-                    val shade = rest.traits(density).shadow * (1 - tone.dark)
+                    val shade = rest.traits(density).shadow * (1 - tone.dark) * casts()
                     val paint = Paint().also { it.color = color }
                     val wide = radius(wide = 17 * density)
                     val dark = Color.Black.copy(alpha = shade).toArgb()
@@ -307,7 +315,7 @@ private fun Modifier.glass(
                 if (turned < 1f) {
                     pane.below = turned to alone
                     alone = pane.run { recorded(now, seen, part.value!!, words) }
-                    shadow(now, appearance.tone.dark, of.formed, pane.melted)
+                    shadow(now, appearance.tone.dark, of.casts(), of.shades, pane.melted)
                 }
                 backing.value?.layer?.record { back(now.menu.topLeft, now.grows, alone) }
                 val all: DrawScope.() -> Unit = {
@@ -620,20 +628,22 @@ private const val CUTS = 0.32f
 private const val MOVES = 1.5f
 
 /**
- * The shadow of regular glass [now] that has [formed] so far, if it has any in a tone so [dark].
- * There is none below the glass. A solid surface is drawn with it, in its [own] color.
+ * The shadow of regular glass [now] that has [formed] so far and [casts] so much of it, if it has
+ * any in a tone so [dark]. There is none below the glass. A solid surface is drawn with it, in its
+ * [own] color.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun DrawScope.shadow(
     now: Frame,
     dark: Float,
+    casts: Float,
     formed: Float = 1f,
     melted: Melted? = null,
     own: Color = Color.Transparent,
 ) {
     val share = minOf(formed, 1f)
     val traits = now.glass.traits(density)
-    val shade = traits.shadow * (1 - dark) * share * share * now.opacity
+    val shade = traits.shadow * (1 - dark) * casts * share * share * now.opacity
     if (shade + own.alpha == 0f) return
     Programs.lights(Programs.shadow, traits, dark, formed)
     val (x, y) = now.glass.grows(now.box)

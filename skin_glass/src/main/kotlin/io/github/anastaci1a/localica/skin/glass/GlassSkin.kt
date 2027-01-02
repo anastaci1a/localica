@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.GenericShape
@@ -164,10 +165,10 @@ private class Stacks(private val goal: () -> Float) : Motion by GlassSkin.motion
 
 /**
  * The glass of a menu, which flies out of its button, or grows without one that it may draw. A
- * finger stretches it from the edge at its button. That of a submenu is [stacked] on it, and what
- * lies on the one behind is half as strong.
+ * finger stretches it from the edge at its button. That of a submenu forms while it grows, and the
+ * shadow of the one behind and what lies on that are half as strong.
  */
-private class Hanging(private val face: (Float) -> Tones, private val stacked: Boolean) :
+private class Hanging(private val face: (Float) -> Tones) :
     Material by Glass(face, ::hangs, Pressed()) {
     override val hidesSource = true
 
@@ -181,9 +182,24 @@ private class Hanging(private val face: (Float) -> Tones, private val stacked: B
         val less = { (1 - GlassSkin.spacing.menu.behind) * way.covered() }
         val source = way.source.takeIf { appearance.glassy }
         val flying = source?.let { Ref<Flying>() }
-        val moves = Changes(if (stacked) Stacks(way.goal) else motion, response = 0.4f)
+        val stacked = way.stacked
+        val moves = Changes(if (stacked == null) motion else Stacks(way.goal), response = 0.4f)
         val takes = { way.goal() == 1f }
-        val glass = Glass(face, ::hangs, Pressed(), { 1f }, way.other, less, takes, flying = flying)
+        val strong = { 1 - way.covered() / 2 }
+        val casts = { strong() * (stacked?.rows ?: 1f) }
+        val glass =
+            Glass(
+                face,
+                ::hangs,
+                Pressed(),
+                { 1f },
+                way.other,
+                less,
+                takes,
+                flying = flying,
+                stacked = stacked,
+                casts = casts,
+            )
         return with(glass) {
                 if (flying == null) appear(shape, fill, appearance, moves, way)
                 else
@@ -192,7 +208,7 @@ private class Hanging(private val face: (Float) -> Tones, private val stacked: B
                         .fits(moves.change)
                         .fades(SOFT) { flying.value?.moment?.way?.coerceIn(0f, 1f) }
             }
-            .faded { 1 - way.covered() / 2 }
+            .faded(alpha = strong)
     }
 }
 
@@ -210,7 +226,8 @@ private class Titled(submenu: Material) : Material by submenu {
 // Android makes a long length of text grow less than a short one: RendererTest.
 private val menuItem = Modifier.composed {
     val grown = GlassSkin.spacing.grown(LocalDensity.current)
-    paddingFromBaseline(27.dp * grown, 15.dp * grown)
+    // A row keeps its least height where its letters are small.
+    wrapContentHeight().paddingFromBaseline(27.dp * grown, 15.dp * grown)
 }
 private val item = Modifier.padding(horizontal = 28.dp).then(menuItem)
 private val titleRoom = Modifier.padding(vertical = 10.dp).then(item)
@@ -295,11 +312,8 @@ private class Glasses(face: (Float) -> Tones) {
 
     // In iOS a notice stays as it is.
     val still = Button(face, answer = null)
-    private val first = Hanging(face, stacked = false)
-    private val second = Hanging(face, stacked = true)
-    val titled = Titled(second)
-
-    fun hanging(on: Kind) = if (on == Kind.Menu) second else first
+    val hanging = Hanging(face)
+    val titled = Titled(hanging)
 }
 
 /**
@@ -691,7 +705,7 @@ private class Glassy(tinted: Boolean, override val solid: Boolean) : Skin by Pla
             Kind.Bar -> if (tabs) recipe.copy(shape = CircleShape) else recipe.copy(material = null)
             Kind.Float ->
                 if (context.container == GroupKind.List) recipe.copy(materials.opened) else recipe
-            Kind.Menu -> recipe.copy(glasses.hanging(context.on))
+            Kind.Menu -> recipe.copy(glasses.hanging)
             Kind.SubmenuMark,
             Kind.ChoiceMark -> marked(recipe, kind, context)
             Kind.Picture -> picture(recipe, context)

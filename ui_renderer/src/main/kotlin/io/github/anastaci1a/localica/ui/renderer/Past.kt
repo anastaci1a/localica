@@ -249,6 +249,6 @@ internal fun Modifier.scrolls(
 ): Modifier =
     if (yields)
         clipScrollableContainer(Orientation.Vertical)
-            .offset { IntOffset(0, -past.state.value) }
             .wrapContentHeight(Alignment.Top, unbounded = true)
+            .offset { IntOffset(0, past.by.roundToInt() - past.state.value) }
     else verticalScroll(past.state, past.effect(), enabled).run { with(past) { shifted() } }

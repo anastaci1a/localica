@@ -234,18 +234,24 @@ These are Apple's, read from iOS 26 and 27, which agree. Those marked "text" gro
 
 With letters g times as large, an item is 42g high and its baseline is 27g from its top, so its words stay in the middle. Android makes g 1.38 at its text size 1.5, but a length of 27 in sp only 1.07 times as long. So neither length is in sp.
 
+With smaller letters an item stays 42 high, and its words still lie in the middle.
+
 With letters g times as large, the words beside a check mark start at 28 + 15g, and its center is 14.17 + 13.5g from the edge. At 1.5 that is 50.5 and 34.42, and the arrow of a submenu is 32.5 from the edge.
 
 A [submenu](opening.md#a-menu) is a second glass over the menu. The places in it, the width and the check mark were read from iOS 26.6.2 ([issue 155](https://github.com/anastaci1a/localica/issues/155)). A spring is given as damping and response in seconds:
 
-| What            | Value                                                                                    |
-| --------------- | ---------------------------------------------------------------------------------------- |
-| Place           | 12 above its item, but at least 12 from the end at which the menu opened                 |
-| Title           | The item in semibold and 62 high, with 10 more above and below and its arrow turned down |
-| Line below it   | 1 high, 24 from both sides, at the top of the 10 above the first item                    |
-| The menu behind | 0.97 of its size, shrunk toward the edge at its button, and what lies on it at 0.5       |
-| It comes        | Its box and the menu behind on 0.85 and 0.4, its strength on 1 and 0.2                   |
-| It goes         | Its box and the menu behind on 1 and 0.4, its strength on 1 and 0.5                      |
+| What            | Value                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| Place           | 12 above its item, but at least 12 from the end at which the menu opened                          |
+| Title           | The item in semibold and 62 high, with 10 more above and below and its arrow turned down          |
+| Line below it   | 1 high, 24 from both sides, at the top of the 10 above the first item                             |
+| The menu behind | 0.97 of its size, shrunk toward the edge at its button, and its shadow and what lies on it at 0.5 |
+| It comes        | Its box, its glass and the menu behind on 0.85 and 0.4, its shadow and its items on 1 and 0.2     |
+| It goes         | Its box, its glass and the menu behind on 1 and 0.4, its shadow and its items on 1 and 0.5        |
+
+The title stands on its item from the first frame to the last, whole and alone ([issue 192](https://github.com/anastaci1a/localica/issues/192)). The glass of a submenu does not fade: it forms as that of [a button](glass_buttons.md) does, but on the spring of its box. So in the first frame it draws nothing.
+
+Its shadow does not follow the glass, as that of a button does, but the items. A solid surface does not form, and is there at once.
 
 [What a menu grows out of](opening.md#a-menu) is not drawn below it while it is open, but for a row that it rests over, because it would show through the glass (popup model 2.4, 9.3).
 
@@ -530,11 +536,14 @@ Each of these has the plainest value until it is known:
 - Where Apple's arrow of a submenu lies beside larger letters was not read.
 - Apple may treat the color of an arrow on glass as it does that of words there. Ours lies flat on it, as our words do.
 - Whether iOS shows an arrow in a row that floats was not read. Ours does if the row leads on.
-- The title of a submenu scrolls with its items. Apple's stays, with its line.
+- Items that scroll below the title of a submenu show between its words. Apple marks its title for an effect there, whose look was not read.
+- The title of a submenu is semibold with its arrow down from the first frame. Apple's fades from the words of the item, and its arrow turns.
+- A submenu whose item has scrolled away goes to where that was. Apple's fades and shrinks to 0.2.
+- How high an item of Apple's is with smaller letters was not read.
+- When a fling takes the items of a submenu past their start, its title stays. Apple's was only read while they lay scrolled.
+- At the sizes of text for accessibility Apple's title of a submenu scrolls with the items. Ours stays.
+- When a submenu and its menu close at once, its title fades like what a menu grows out of. How Apple's goes was not read.
 - New items of an open menu are there at once. Apple's fade in on the spring of the size, while the old ones fade out.
-- A submenu fades in and out as a whole. Apple's glass and title are whole from the start, and only the shadow and the other items fade.
-- The menu behind a submenu keeps its shadow. Apple's has half of it.
-- What a submenu opens from fades. Apple hides it at once and the menu draws it, as ours does with a [button or value](glass_flight.md).
 - iOS moves and shrinks a lifted row that has no room beside its menu. Ours stays, and its menu scrolls in what room there is.
 - A menu beside a row lies 2 off Apple's place, because Apple measures from its lifted row, which is 0.92 as large. Ours measures from the row.
 - The menu of a choice near the middle of the window keeps to a side of its value. Apple centers it within 5% of the middle.

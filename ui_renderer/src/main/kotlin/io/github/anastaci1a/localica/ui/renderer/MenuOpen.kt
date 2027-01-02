@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -36,25 +37,29 @@ import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.node.Ref
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrain
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.zIndex
 import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Place
 import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.Stacked
+import io.github.anastaci1a.localica.ui.skin.faded
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Choice
 import io.github.anastaci1a.localica.ui.spec.Chosen
@@ -291,10 +296,10 @@ private class Lying(
             if (open.owner is Choice || flies && open.button) Place.Over else opened.skin.menu
         val source = stage.source(opened.source.takeIf { flies }, stays = !open.button)
         val closed = remember { Ref<Origin>() }
+        val title = remember { Ref<Int>() }
         // In the frame in which a button goes it still lies there, and its menu closes to that.
         if (held.dismiss == null) closed.value = closed.value ?: origin(null, opened.source, from)
         val spot = remember(stage.skin.menu) { Ref<Spot>() }
-        val density = LocalDensity.current
         val over = menu != null || place == Place.Over
         val edge = if (place == Place.Over) 0.dp else spacing.edge
         val ends = if (over) edge else spacing.menu.edge
@@ -306,7 +311,7 @@ private class Lying(
             else room.at(spot, insets.takeUnless { over }, open.owner is Choice || !flies),
             held.goal,
             place = place,
-            end = { density.end(closed) },
+            end = { end(closed, title.value) },
             source = source,
             // On its button, one that has hardly left that is dismissed.
             below = {
@@ -316,20 +321,21 @@ private class Lying(
                     ?.let { { held.dismiss?.invoke(null) } }
             },
             onRest = { closed.value = null },
+            stacked = remember { Stacked() }.takeIf { menu != null && opened.surface.hidesSource },
+            title = title,
         )
     }
 
     /**
      * The closed end of its travel in this frame, which [last] keeps. For a submenu it is as much
-     * higher than its item as lets the title lie on that.
+     * higher than its item as lets the [title], which is so high, lie on that.
      */
-    private fun Density.end(last: Ref<Origin>): Rect? {
+    private fun end(last: Ref<Origin>, title: Int?): Rect? {
         val end = origin(last.value, opened.source, from)
         last.value = end
-        val title = menu?.let { stage.places[opened.shows.content.first().elements.first().id] }
         return end.box?.run {
             if (title == null) return this
-            val more = (title.size.height - height) / 2
+            val more = (title - height) / 2
             Rect(left, top - more, right, bottom + more)
         }
     }
@@ -416,7 +422,8 @@ private class Lying(
 
 /**
  * Scrolls the [rows] of a menu, with a scroll bar. The [chosen] one starts in the middle as far as
- * they scroll. A finger there has the rows, so none can take the thumb.
+ * they scroll. A finger there has the rows, so none can take the thumb. They are also given what
+ * keeps one of them at the top, over the others.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -424,7 +431,7 @@ private fun Scrolled(
     chosen: Element?,
     stage: Stage,
     modifier: Modifier,
-    rows: @Composable (Modifier) -> Unit,
+    rows: @Composable (Modifier, stays: Modifier) -> Unit,
 ) {
     val scroll = rememberScrollState()
     if (chosen != null)
@@ -444,7 +451,10 @@ private fun Scrolled(
                     // While it closes, what lies below it has every finger.
                     (if (stage.yields) Modifier else fingers)
                         .scrolls(past, scrolls, stage.yields)
-                        .look(stage.goals, scrolls, stage.appearance)
+                        .look(stage.goals, scrolls, stage.appearance),
+                    Modifier.zIndex(1f).offset {
+                        IntOffset(0, scroll.value - past.by.roundToInt())
+                    },
                 )
             }
         },
@@ -466,7 +476,8 @@ private fun Scrolled(
  * The rows of the menu [group]. All are built at once, so that the widest is known. The mark of the
  * chosen one comes before the words, in a column that every row has then. The arrow of an item that
  * leads into a submenu, or in that of the title, which leads [back], comes after them. The skin's
- * room at the ends lies around the items, so a title is above it.
+ * room at the ends lies around the items, so a title is above it. A title that stands for its item
+ * is always whole and stays while the others scroll below it.
  */
 @Composable
 private fun Rows(group: PageGroup, back: String?, stage: Stage, modifier: Modifier) {
@@ -476,7 +487,7 @@ private fun Rows(group: PageGroup, back: String?, stage: Stage, modifier: Modifi
     val lies = stage.skin.spacing.menu
     // What is left free at the ends takes the place of the room there.
     val flush = lies.ends == 0.dp
-    Scrolled(chosen, stage, modifier) { rows ->
+    Scrolled(chosen, stage, modifier) { rows, stays ->
         Column(rows.padding(bottom = lies.ends)) {
             for ((at, item) in items.withIndex()) {
                 val title = back != null && at == 0
@@ -485,14 +496,15 @@ private fun Rows(group: PageGroup, back: String?, stage: Stage, modifier: Modifi
                 val place = list.copy(selected = title)
                 val context = item.asked(place, stage.live)?.second ?: place
                 val marked = Kind.ChoiceMark.takeIf { item == chosen }
-                val says = Modifier.semantics {
-                    if (title) onClick(back, action = null)
-                    if (leads)
-                        expand {
-                            stage.onEvent(Tapped(item.id))
-                            true
-                        }
-                }
+                val says =
+                    Modifier.comes(title, stage, stays).semantics {
+                        if (title) onClick(back, action = null)
+                        if (leads)
+                            expand {
+                                stage.onEvent(Tapped(item.id))
+                                true
+                            }
+                    }
                 key(item.id) {
                     ElementView(
                         group,
@@ -517,9 +529,21 @@ private fun Rows(group: PageGroup, back: String?, stage: Stage, modifier: Modifi
 }
 
 /**
+ * How a row comes, which may be the [first] one of a submenu. Where that stands for its item it
+ * [stays], and the others fade.
+ */
+private fun Modifier.comes(first: Boolean, stage: Stage, stays: Modifier) =
+    when {
+        stage.stacked == null -> this
+        first -> then(stays)
+        else -> faded(0.dp) { stage.stacked.rows }
+    }.onSizeChanged { if (first) stage.title?.value = it.height }
+
+/**
  * The open [menu], and those that still close. Each has its own [Opening], so the menu of one owner
  * never goes over to another. It lies on what is [under] it, or [covered] by its submenu, and
- * [onEvent] is told what its rows report. What leads back from a submenu is called [back].
+ * [onEvent] is told what its rows report. What leads back from a submenu is called [back]. Its
+ * title fades where its menu, which [lies] below it while that is open, closes with it.
  */
 @Composable
 internal fun Stage.Menus(
@@ -527,6 +551,7 @@ internal fun Stage.Menus(
     back: String,
     under: Kind,
     covered: Boolean = false,
+    lies: Id? = null,
     onEvent: (Event) -> Unit,
 ) {
     val hears = remember(this, onEvent) { copy(onEvent = onEvent) }
@@ -544,6 +569,10 @@ internal fun Stage.Menus(
                     covered,
                     onClosed = { kept -= each },
                 ) { thing, own, box ->
+                    own.Fades(
+                        each.submenu?.back.takeIf { own.stacked != null },
+                        lies != each.owner.id,
+                    )
                     // One that closes keeps its rows too when their skin was chosen in it.
                     val rows =
                         own.copy(

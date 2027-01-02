@@ -52,7 +52,8 @@ import kotlinx.coroutines.launch
  * that opened from it lies over it, from 0 to 1. [onRest] hears each goal it came to rest at.
  * [source] is the button that it may draw as a part of itself. What [forms] has no other place, and
  * the skin may change all of its surface on that spring. [grown] is how much of its way to its
- * greatest size a finger has it or sends it, from 0 to 1. See docs/ui_skin.md.
+ * greatest size a finger has it or sends it, from 0 to 1. One that is [stacked] is never faded as a
+ * whole. See docs/ui_skin.md.
  */
 class Way(
     val other: () -> Rect?,
@@ -64,7 +65,22 @@ class Way(
     val source: Source? = null,
     val forms: Forms? = null,
     val grown: () -> Float = { 0f },
+    val stacked: Stacked? = null,
 )
+
+/**
+ * How far a thing has come that lies over the one it opened from. Its first row stands for its
+ * source and is whole from the start. Its box and its surface have [formed] so far, and its other
+ * [rows] and its shadow are so strong.
+ */
+class Stacked {
+    internal lateinit var thing: GrowNode
+    val formed
+        get() = thing.open.value
+
+    val rows
+        get() = thing.seen.value
+}
 
 /**
  * The [spring] on which a thing forms and dissolves, its [wait] before it forms, in ms, and how
@@ -111,7 +127,10 @@ internal fun Modifier.grow(
     rest: Modifier.(Shape) -> Modifier,
 ): Modifier {
     val cut = Cut(shape)
-    return then(Grow(cut, motion, way)).faded { cut.thing.seen.value }.rest(cut).fits(motion.change)
+    return then(Grow(cut, motion, way))
+        .faded { if (way.stacked == null) cut.thing.seen.value else 1f }
+        .rest(cut)
+        .fits(motion.change)
 }
 
 /**
@@ -173,7 +192,7 @@ internal fun Modifier.shift(at: () -> Float): Modifier = layout { measurable, co
  * clip Compose reads the semantics again while it sets the layer, and may then give this layer the
  * values of another one.
  */
-private data class Cut(val shape: Shape) : Shape {
+internal data class Cut(val shape: Shape) : Shape {
     lateinit var thing: GrowNode
 
     // A source may be larger than the thing, which draws nothing beyond its own size.
@@ -188,23 +207,28 @@ private data class Cut(val shape: Shape) : Shape {
     }
 }
 
-private class Grow(val cut: Cut, val motion: Motion, val way: Way) :
+internal class Grow(val cut: Cut, val motion: Motion, val way: Way) :
     ModifierNodeElement<GrowNode>() {
     // Never equal to another one, whose cut would then be left without its thing.
     override fun equals(other: Any?) = this === other
 
     override fun hashCode() = System.identityHashCode(this)
 
-    override fun create() = GrowNode(this).also { cut.thing = it }
+    override fun create() = GrowNode(this).also(::tells)
 
     override fun update(node: GrowNode) {
         node.now = this
+        tells(node)
+    }
+
+    private fun tells(node: GrowNode) {
         cut.thing = node
+        way.stacked?.thing = node
     }
 }
 
 // The travel is held by the node, so the skin holds nothing (P2.3).
-private class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
+internal class GrowNode(first: Grow) : Modifier.Node(), LayoutModifierNode {
     var now by mutableStateOf(first)
     val open = Animatable(first.way.goal())
     val seen = Animatable(first.way.goal())

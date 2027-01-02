@@ -102,6 +102,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyPress
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -2658,7 +2659,7 @@ class OpensTest : Shown() {
     private fun words(name: String) =
         compose.onAllNodesWithText(name, useUnmergedTree = true).onLast().getUnclippedBoundsInRoot()
 
-    /** Opens the submenu, whose title the first frame measures. */
+    /** Opens the submenu, and stops in its first frame. */
     private fun expand() {
         clock.autoAdvance = false
         named("More").performSemanticsAction(SemanticsActions.Expand)
@@ -2758,7 +2759,6 @@ class OpensTest : Shown() {
             assertHigh(104f)
             val item = words("More").top
             expand()
-            nextFrame()
             assertNear(item, words("More").top)
             clock.autoAdvance = true
             assertLies("More", before, 0f, high = 62f)
@@ -2781,10 +2781,10 @@ class OpensTest : Shown() {
      * a long length of text grow less than a short one.
      */
     @Test
-    fun aCheckMarkAndTheWordsBesideItLieAsInIosWithLargeLettersToo() {
+    fun aCheckMarkAndTheWordsBesideItLieAsInIosAtEverySize() {
         show({ Glassy }) { page(choice) }
-        // Android makes 23.5 of 17 there.
-        for ((size, grown) in listOf(1f to 1f, 1.5f to 23.5f / 17)) {
+        // Android makes 23.5 of 17 at the last.
+        for ((size, grown) in listOf(0.8f to 0.8f, 1f to 1f, 1.5f to 1.38f)) {
             large = size
             for (side in LayoutDirection.entries) {
                 direction = side
@@ -2792,8 +2792,10 @@ class OpensTest : Shown() {
                 val row = bounds("Option 15")
                 val edge = row.at(start = true)
                 listOf(
-                        42 * grown to row.height,
-                        27 * grown to named("Option 15").getAlignmentLinePosition(FirstBaseline),
+                        maxOf(42f, 42 * grown) to row.height,
+                        6 * grown to
+                            named("Option 15").getAlignmentLinePosition(FirstBaseline) -
+                                row.height / 2,
                         28 + 15 * grown to words("Option 15").at(start = true) - edge,
                         14 + 13.5f * grown to mark(Kind.ChoiceMark).run { left + right } / 2 - edge,
                     )
@@ -2801,6 +2803,45 @@ class OpensTest : Shown() {
                 pressBack()
             }
         }
+    }
+
+    /** The arrow of each has a color of its own here. */
+    @Test
+    @Category(Pixels::class)
+    fun theTitleOfASubmenuStandsForItsItemInEveryFrame() {
+        val arrows = GlassSkin.changed { kind, context ->
+            val color = if (context.selected) Color.Red else Color.Blue
+            if (kind == Kind.SubmenuMark) copy(fill = Shade(color, color)) else this
+        }
+        show({ arrows }) { page(owner("Row")) }
+        tap("Row")
+        // Whether it is the title that is drawn, and the item not, or the other way round. Every
+        // seventh pixel is enough to hit an arrow.
+        fun titled() =
+            picture().buffer.run {
+                val tones = List(size / 7) { Color(this[it * 7]).run { red - blue } }
+                (tones.max() + tones.min()).also { assertEquals(1f, abs(it), 0.1f) } > 0
+            }
+        expand()
+        val seen =
+            List(80) {
+                if (it == 20) pressBack()
+                titled().also { nextFrame() }
+            }
+        assertTrue("$seen", seen.lastIndexOf(true) in 20..<seen.indexOf(false))
+    }
+
+    @Test
+    fun theTitleOfASubmenuStaysAndLeadsBackWhileItsItemsScrollBelowIt() {
+        val more = action("More").copy(menu = actions(0..29))
+        show({ GlassSkin }) { page(action("Row").copy(menu = listOf(more))) }
+        tap("Row")
+        tap("More")
+        val title = bounds("More")
+        named("Row 29").performScrollTo()
+        assertEquals(title, bounds("More"))
+        tap("More")
+        lacks("Row 29")
     }
 
     /** Compose does not cut what a row draws below itself. */
