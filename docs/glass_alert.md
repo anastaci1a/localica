@@ -60,21 +60,27 @@ A sheet that has [grown](opening.md#a-sheet) is no glass any more. It turns once
 
 With [Reduce transparency](skin_glass.md#reduce-transparency) it is solid at every height, and only its shadow and edge light go, at the end of the turn.
 
-| What                            | Value                                                                   | Source          |
-| ------------------------------- | ----------------------------------------------------------------------- | --------------- |
-| Its color                       | 255, in dark 28 28 30                                                   | 2.19.18         |
-| With sections                   | 242 242 247, in dark 28 28 30                                           | Blocks: 5       |
-| To solid                        | The color comes below the glass, on 1 and 0.344. Then the glass is gone | 2.17.9, 2.17.11 |
-| To glass                        | The glass is there at once, and the color goes on the same spring       | 2.17.11         |
-| What lies on it, under a finger | Changes in one frame, at the start                                      | Reading         |
-| What lies on it, after a lift   | Changes with the color, on the same spring                              | Reading         |
-| The light of the finger on it   | Changes in one frame, at the start                                      | Reading         |
+| What                            | Value                                                                            | Source          |
+| ------------------------------- | -------------------------------------------------------------------------------- | --------------- |
+| Its color                       | 255, in dark 28 28 30                                                            | 2.19.18         |
+| With sections                   | 242 242 247, in dark 28 28 30                                                    | Blocks: 5       |
+| To solid                        | The color comes below the glass, on 1 and 0.344. Then the glass is gone          | 2.17.9, 2.17.11 |
+| To glass                        | The glass is there at once, and the color goes on the same spring                | 2.17.11         |
+| What lies on it, under a finger | Changes in one frame, at the start                                               | Reading         |
+| What lies on it, after a lift   | Changes with the color, on the same spring                                       | Reading         |
+| Its ground, under a finger      | Covers the glass and its edge light in that frame too, and is clear again in one | Reading         |
+| Its ground, after a lift        | Is not seen apart from the color below                                           | Own choice      |
+| The light of the finger         | Ends at the start                                                                | Reading         |
 
 What changes on it is the block of a [section](skin_glass.md#sections), the gray of a [pressed row](glass_presses.md#the-rule), the X and the check mark. A block and a gray have two colors, of which one fades in while the other fades out. The glass of a button goes from its [flat numbers](skin_glass.md#glass-on-glass) to the full ones.
 
-All of it can turn round on the way, and goes on from what is seen.
+The ground is that of the list on the sheet, and has its color. Under a finger to solid it hides the glass, and only the shadow is still seen until the color below is whole. To glass it is gone at once, so the color is seen to go.
 
-The glass shows the color as it would a page. So at the end it is up to 5 of 255 away from it, in dark 8, and goes in one step.
+Every sheet here holds a list. One without has no ground to draw.
+
+All of it can turn round on the way, and goes on from what is seen. A finger that trembles around the middle turns the ground each time, as in iOS.
+
+The glass shows the color as it would a page. So at the end of a turn after a lift it is up to 5 of 255 away from it, in dark 8, and goes in one step.
 
 The content takes the whole of B inside the sheet. A notice has the same edge, at its button.
 
@@ -118,6 +124,7 @@ These are simpler than in iOS:
 - A throw takes a sheet no higher than a finger can, and never off the bottom.
 - Above its highest place a sheet returns on 0.8 only if it is itself as fast as a throw. In iOS the finger has to be.
 - The words get smaller with the phone's text, where Apple's stop at the usual size (2.14.6).
+- The color below the glass is that of the ground, also with sections. In iOS it is 255 there in light (2.17.9, 2.19.18).
 - With very large text the glass stays 320 wide (2.9.9), and 12 the least beside the words of a button (2.17.6a).
 - Too long for the window: only the message scrolls. The distances do not shrink, and no title of a button does (2.17.6a, 2.17.6c).
 - The greatest height is that of [all that opens](opening.md#the-way-out-and-back), not Apple's (2.17.6b, G75).
@@ -135,10 +142,14 @@ These are not known, and something stands in for them:
 - How large a menu is that opens from a sheet. Here it keeps its size, and its button flies as large as it is seen.
 - Whether all of the glass shrinks with a sheet. Here its blur, bend, shadow and edge light do, as what lies on it does (2.17.12).
 - A sheet on a phone on its side or on a tablet (G69). Here it follows the same rules, and never grows.
+- Whether the ground of a `UICollectionView` changes in the frame of what lies on it. It was read for a `UITableView`. Here it always does.
+- What the ground does after a lift. Here it is not seen apart from the color below. In iOS it may fade too, and hide the glass sooner.
+- Whether the ground hides the edge light at once with Reduce transparency too. Here that stays until the end of the turn.
 - How the glass of a button changes after a lift. Here its numbers change, where iOS may fade in new glass over the old.
 - Whether a sheet that a button closes turns as after a lift. Here it does.
 - What a finger does that catches a sheet while it turns. Here what lies on it jumps if caught in the half it leaves, and else goes on softly.
-- Whether a grown sheet has a shadow. Here that goes with the glass.
+- Whether a grown sheet has a shadow. Here that goes once the color below is whole.
+- Whether the light of the finger fades as it ends. Here it does.
 - Whether a finger that turned a sheet back to glass lights it. Here only the next one does.
 - How a grown sheet closes by its X. Here it also gets its gaps back and turns to glass on the way.
 - Whether the scroll bar shows while a sheet grows. Here it does for a finger on the content.

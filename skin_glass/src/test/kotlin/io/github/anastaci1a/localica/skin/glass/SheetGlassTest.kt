@@ -37,6 +37,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 private const val PLACE = 100
+private val places =
+    listOf(0.5f to 0.5f, 1.5f to 1.5f, 2.5f to 2.5f, 1.5f to 2.999f, 0.14f to 2.92f)
 
 @RunWith(RobolectricTestRunner::class)
 class SheetGlassTest {
@@ -47,15 +49,18 @@ class SheetGlassTest {
     private var reduced by mutableStateOf(false)
     private var page by mutableStateOf(Color.Gray)
 
-    /** The colors of a sheet, of a button and of a block on it, after so many [frames]. */
-    private fun seen(frames: Int, pictures: Int = 2): String {
+    /**
+     * The colors of a sheet, of a button and of a block on it, after so many [frames]. Two more
+     * [spots] are its edge and its shadow.
+     */
+    private fun seen(frames: Int, pictures: Int = 2, spots: Int = 3): String {
         compose.waitForIdle()
         repeat(frames) { compose.mainClock.advanceTimeByFrame() }
         // Off a phone a copy of the page that is made anew is only in the second picture.
         val drawn = compose.runOnIdle { List(pictures) { compose.activity.picture() }.last() }
-        return (0..2).joinToString(" / ") {
-            val at = ((it + 0.5f) * PLACE * compose.density.density).toInt()
-            drawn.getPixel(at, at).run { "$red $green $blue" }
+        val place = PLACE * compose.density.density
+        return places.take(spots).joinToString(" / ") { (x, y) ->
+            drawn.getPixel((x * place).toInt(), (y * place).toInt()).run { "$red $green $blue" }
         }
     }
 
@@ -89,40 +94,50 @@ class SheetGlassTest {
     }
 
     @Test
-    fun `half way up a sheet of glass turns into its color, and back`() {
+    fun `under a finger a ground covers glass in one frame, and bares it in one`() {
         shows()
-        val light = "215 215 215 / 164 164 164 / 202 202 202"
-        val dark = "62 62 62 / 60 60 60 / 72 72 72"
-        for ((next, glass, solid) in
+        val light = "215 215 215 / 164 164 164 / 202 202 202 / 245 245 245"
+        // Glass, what covers it, and glass in the frame that bares it.
+        for ((next, colors) in
             listOf(
-                Triple(
-                    Tone.Light to GroupKind.List,
-                    light,
-                    "255 255 255 / 215 215 215 / 255 255 255",
-                ),
-                Triple(
-                    Tone.Light to GroupKind.Section,
-                    light,
-                    "242 242 247 / 215 215 215 / 255 255 255",
-                ),
-                Triple(Tone.Dark to GroupKind.Section, dark, "28 28 30 / 62 62 62 / 44 44 46"),
+                Tone.Light to
+                    GroupKind.List to
+                    Triple(
+                        light,
+                        "255 255 255 / 215 215 215 / 255 255 255 / 255 255 255",
+                        "252 252 252 / 164 164 164 / 237 237 237 / 254 254 254",
+                    ),
+                Tone.Light to
+                    GroupKind.Section to
+                    Triple(
+                        light,
+                        "242 242 247 / 215 215 215 / 255 255 255 / 242 242 247",
+                        "248 248 251 / 164 164 164 / 233 233 236 / 253 253 254",
+                    ),
+                Tone.Dark to
+                    GroupKind.Section to
+                    Triple(
+                        "62 62 62 / 60 60 60 / 72 72 72 / 111 111 111",
+                        "28 28 30 / 62 62 62 / 44 44 46 / 28 28 30",
+                        "37 37 38 / 60 60 60 / 49 49 50 / 79 79 82",
+                    ),
             )) {
+            val (glass, solid, bared) = colors
             look = next
             grown = 0.49f
-            assertEquals(glass, seen(60))
+            assertEquals(glass, seen(60, spots = 4))
+            val shadow = seen(0, spots = 5).substringAfterLast(" / ")
             grown = 0.51f
-            val parts = solid.substringAfter(" / ")
-            // Under a finger what lies on it changes at once, and the sheet on a spring.
-            val turns = List(4) { seen(4) }
-            assertEquals(List(4) { parts }, turns.map { it.substringAfter(" / ") })
-            val grays = (listOf(glass) + turns).map { it.substringBefore(" ").toInt() }
-            assertTrue(
-                "$grays",
-                grays.zipWithNext { a, b -> a < b == (glass == light) && a != b }.all { it },
-            )
-            assertEquals(solid, seen(60))
-            grown = 0.49f
-            assertEquals(glass, seen(60))
+            assertEquals(List(12) { "$solid / $shadow" }, List(12) { seen(1, spots = 5) })
+            assertEquals("$solid / 250 250 250", seen(60, spots = 5))
+            // It trembles around the middle.
+            for ((place, seen) in listOf(0.49f to bared, 0.51f to solid, 0.49f to bared)) {
+                grown = place
+                assertEquals(seen, seen(1, spots = 4))
+            }
+            val grays = List(30) { seen(1).substringBefore(" ").toInt() }
+            assertTrue("$grays", grays.zipWithNext { a, b -> abs(a - b) <= 5 }.all { it })
+            assertEquals(glass, seen(0, spots = 4))
         }
     }
 

@@ -138,7 +138,7 @@ The glass, its shadow and all that lies on it are drawn larger, around the middl
 
 A menu keeps its top edge in place, or its bottom edge above its button. From side to side it keeps its left edge, its middle or its right edge, whichever is nearest to the button. With the animations of the phone off it stays still.
 
-That program needs the glass and its words in one more layer, as large as the glass. The layer is there only until the light has faded. A light that still fades when the next one comes costs one more pass. At rest there is neither.
+That program needs the glass and its words in one more layer, two pixels larger than the glass on each side, because Android repeats a layer's last pixels around it. It is there only until the light has faded. A light that still fades when the next one comes costs one more pass. At rest there is neither.
 
 L is the longer side of the glass and M the shorter. "Quick tap" is the reading in [issue 185](https://github.com/anastaci1a/localica/issues/185). A spring is given by its damping and its response in seconds.
 

@@ -100,10 +100,12 @@ internal open class Glass(
     val stacked: Stacked? = null,
     val casts: () -> Float = { 1f },
 ) : Material {
-    /** What draws the color of a sheet that has [turned] so far into it, in its [outline]. */
-    fun solid(now: Frame, outline: Outline, tone: Tone, turned: Float): DrawScope.() -> Unit = {
-        val color = turns?.color?.at(tone) ?: Color.Transparent
-        placed(now.box.topLeft, now.grows) { drawOutline(outline, color, alpha = turned) }
+    /** What draws so much of the color that a sheet turns into, in its [outline]. */
+    fun solid(now: Frame, outline: Outline, tone: Tone): DrawScope.(Float) -> Unit = { share ->
+        if (turns != null && share > 0f)
+            placed(now.box.topLeft, now.grows) {
+                drawOutline(outline, turns.color.at(tone), alpha = share)
+            }
     }
 
     /** How far it is there, from 0 to 1 and a little beyond. */
@@ -267,7 +269,8 @@ private const val WIDEST = 80f
  * has lights, both go into one more layer, which a second program lights. Its marks lie above them.
  * What lies on glass that is flying goes under the glass program, which cuts it to the outline. So
  * only glass that never flies is the [Backing] of what lies on it, and that is as flat as it is
- * still glass. The color of a sheet that turns solid lies below its glass, and at last alone.
+ * still glass. The color of a sheet that turns solid lies below its glass, and as the ground of
+ * what lies on it also over that.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun Modifier.glass(
@@ -305,12 +308,11 @@ private fun Modifier.glass(
                     placed(now.menu.topLeft, now.grows) { this@onDrawWithContent.drawContent() }
                 }
                 val turned = backing.value.turned
-                var alone = of.solid(now, outline, appearance.tone, turned)
-                if (turned < 1f) {
-                    pane.below = turned to alone
-                    alone = pane.run { recorded(now, seen, part.value!!, words) }
+                val over = backing.value.over
+                pane.below = turned to of.solid(now, outline, appearance.tone)
+                val alone = pane.run { covered(over, now, seen, part.value!!, words) }
+                if (minOf(turned, over) < 1f)
                     shadow(now, appearance.tone.dark, of.casts(), of.shades, pane.melted)
-                }
                 backing.value?.layer?.record { back(now.menu.topLeft, now.grows, alone) }
                 val all: DrawScope.() -> Unit = {
                     alone()
@@ -344,7 +346,9 @@ private fun DrawScope.lit(
     all: DrawScope.() -> Unit,
     effect: (Offset) -> RenderEffect,
 ): DrawScope.() -> Unit {
-    val cut = now.box.inflate(1f).roundToIntRect()
+    // Android goes on beyond a layer with its last pixels. An edge between two pixels takes in the
+    // next one, so those lie one further out.
+    val cut = now.box.inflate(2f).roundToIntRect()
     val corner = cut.topLeft.toOffset()
     layer.renderEffect = effect(corner).asComposeRenderEffect()
     layer.record(cut.size) { translate(-corner.x, -corner.y) { all() } }
@@ -378,7 +382,7 @@ internal class Pane(
     var place = Offset.Zero to 1f
 
     /** How strong a color is between the page and large glass, and what draws it. */
-    var below: Pair<Float, DrawScope.() -> Unit> = 0f to {}
+    var below: Pair<Float, DrawScope.(Float) -> Unit> = 0f to {}
 
     /** The outline of what was recorded, if two pieces melt in it. */
     var melted: Melted? = null
@@ -457,6 +461,24 @@ internal class Pane(
         }
     }
 
+    /**
+     * What is [recorded], with the color [below] also [over] it. Glass that it hides is not made.
+     */
+    fun DrawScope.covered(
+        over: Float,
+        now: Frame,
+        seen: IntRect,
+        part: Part,
+        words: DrawScope.() -> Unit,
+    ): DrawScope.() -> Unit {
+        val glass = if (over < 1f) recorded(now, seen, part, words) else null
+        val (_, color) = below
+        return {
+            glass?.invoke(this)
+            color(over)
+        }
+    }
+
     /** Records the [words] of a flight and those of its button, and gives what draws them. */
     private fun DrawScope.flown(now: Frame, words: DrawScope.() -> Unit): DrawScope.() -> Unit {
         if (pair == null || now.both == null) return {}
@@ -481,7 +503,7 @@ internal class Pane(
                     val from = seen.topLeft.toOffset()
                     behind(appearance(), from)
                     val (at, scale) = place
-                    if (share > 0f) placed(at - from, Offset(scale, scale), color)
+                    placed(at - from, Offset(scale, scale)) { color(share) }
                 }
             }
         }

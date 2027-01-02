@@ -314,6 +314,18 @@ internal class Backing(turns: Turns?) : Modifier.Node(), TraversableNode {
 internal val Backing?.turned
     get() = this?.turning?.value?.coerceIn(0f, 1f) ?: 0f
 
+/** How much of its color lies over the glass, where what lies on it is ahead of it. */
+internal val Backing?.over
+    get() = this?.run { over(turned, above.value) } ?: 0f
+
+/**
+ * How strong a color is over glass that has it [below] so strong, for [all] of it to be seen: both
+ * together are 1 - (1 - over) * (1 - below). If more is below there is none. Once that is whole it
+ * covers the glass, unless nothing is to be seen.
+ */
+internal fun over(below: Float, all: Float) =
+    (if (below < 1) (all - below) / (1 - below) else ceil(all)).coerceIn(0f, 1f)
+
 /** How much of the sheet that this glass lies on is still glass for it, from 0 to 1. */
 internal val Backing?.flat
     get() = this?.findNearestAncestor()?.run { 1 - above.value } ?: 0f
