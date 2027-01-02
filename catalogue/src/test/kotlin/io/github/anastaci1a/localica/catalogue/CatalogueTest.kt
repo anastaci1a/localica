@@ -9,6 +9,7 @@ import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
 import io.github.anastaci1a.localica.ui.spec.Following
 import io.github.anastaci1a.localica.ui.spec.Further
+import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
 import io.github.anastaci1a.localica.ui.spec.Pick
 import io.github.anastaci1a.localica.ui.spec.Screen
@@ -41,10 +42,14 @@ class CatalogueTest {
                     .filterNotNull()
             )
 
-    private fun find(state: State, id: String): Action? {
-        val actions = elements(state).filterIsInstance<Action>()
-        return (actions + actions.flatMap { it.menu }).find { it.id == Id(id) }
-    }
+    /** With those of every menu, however deep. */
+    private fun actions(state: State): Sequence<Action> =
+        generateSequence(elements(state).filterIsInstance<Action>()) { all ->
+                all.flatMap { it.menu }.ifEmpty { null }
+            }
+            .flatten()
+
+    private fun find(state: State, id: String) = actions(state).find { it.id == Id(id) }
 
     private fun State.after(tap: String): State {
         assertTrue(tap, checkNotNull(find(this, tap)).enabled)
@@ -77,6 +82,18 @@ class CatalogueTest {
     @Test
     fun noScreenHasAProblem() {
         for (state in every) assertEquals(emptyList<String>(), problems(shown(state)))
+    }
+
+    /** In a set from outside, an icon that neither the skin nor the app has is misspelled. */
+    @Test
+    fun everySkinHasADrawingOfEveryIconThatIsNamed() {
+        val named =
+            every.flatMap { state -> actions(state).mapNotNull { it.image as? Icon } }.toSet()
+        for (look in Look.entries) {
+            val known = look.offer(emptyMap()).skin.icons.keys + ours.keys
+            assertEquals(emptySet<Icon>(), named - known)
+            assertEquals(emptySet<Icon>(), outside.keys - known)
+        }
     }
 
     @Test

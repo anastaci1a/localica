@@ -30,13 +30,14 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.spec.Element
+import io.github.anastaci1a.localica.ui.spec.Icon
 import kotlin.time.Duration
 
 /**
  * How everything looks and moves. A skin gives six basics, and a recipe for every kind follows from
- * them (P2.1). It also says once for the whole app where a [menu], a [dialog] and a [notice] rest,
- * the notice at the bottom. It holds no state and has no composable function (P2.3). See
- * docs/ui_skin.md.
+ * them (P2.1). It also draws [icons], and says once for the whole app where a [menu], a [dialog]
+ * and a [notice] rest, the notice at the bottom. It holds no state and has no composable function
+ * (P2.3). See docs/ui_skin.md.
  */
 interface Skin {
     val materials: Materials
@@ -45,6 +46,9 @@ interface Skin {
     val colors: Colors
     val spacing: Spacing
     val motion: Motion
+
+    /** The drawing of each icon it knows, in a square of [Spacing.icon]. See docs/ui_skin.md. */
+    val icons: Map<Icon, Shape>
     val menu: Place
     val dialog: Place.Fixed
     val notice: Place.Fixed

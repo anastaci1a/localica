@@ -117,10 +117,7 @@ private fun items(state: State): Screen {
     return Screen(
         id = Id("items"),
         title = "Catalog",
-        header =
-            listOf(
-                Toolbar(Id("items.bar"), listOf(Action(Id("eye"), "View", Icon(R.drawable.eye))))
-            ),
+        header = listOf(Toolbar(Id("items.bar"), listOf(Action(Id("eye"), "View", Icon("view"))))),
         content =
             listOf(
                 ElementList(
@@ -135,7 +132,7 @@ private fun items(state: State): Screen {
                 Toolbar(
                     Id("items.buttons"),
                     listOf(
-                        named("button", "Star", Icon(R.drawable.star))
+                        named("button", "Star", Icon("favorite"))
                             .copy(menu = List(FIVE) { named("star", "Star ${it + 1}") }),
                         named("button", "Play").copy(role = Role.Primary),
                         named("button", "Off").copy(enabled = false),
@@ -217,17 +214,17 @@ private class Items(val deleted: List<Int>) : AbstractList<Element>() {
                 if (leads) emptyList()
                 else
                     listOf(
-                        named(id, "Star", Icon(R.drawable.star)),
-                        named(id, "Repeat", Icon(R.drawable.restart)),
-                        named(id, "Special", Icon(R.drawable.sort))
+                        named(id, "Star", Icon("favorite")),
+                        named(id, "Repeat", Icon("repeat")),
+                        named(id, "Special", Icon("sort"))
                             .copy(
                                 menu = listOf("First", "Second").map { named("$id.Special", it) }
                             ),
-                        Action(Id("more.$item"), "More", Icon(R.drawable.eye)),
+                        Action(Id("more.$item"), "More", Icon("view")),
                         Action(
                             Id("delete.$item"),
                             "Delete",
-                            Icon(R.drawable.delete),
+                            Icon("delete"),
                             role = Role.Destructive,
                         ),
                     ),

@@ -522,7 +522,7 @@ Each of these has the plainest value until it is known:
 - How iOS goes on if another tab is chosen on the way is not known. Ours turns the same way round.
 - What iOS shows in the narrow rim around two smaller tabs is not known. Ours shows the window behind the app.
 - The covered page is cut along the round corners of the new one. In iOS the cut is a straight line.
-- The mark of the Back button is that of the plain skin.
+- The icons, in one weight, and the mark of the Back button are those of the plain skin.
 - The arrow of a submenu is that of a row, 7 x 12. Apple's is drawn for text of 15 there, and is 6.33 x 10.67.
 - The long leg of the check mark is 10.2, and Apple's was read as 10.3. The mark is as wide and as high as Apple's.
 - Whether Apple's check mark looks the other way from right to left was not read. Ours does not.

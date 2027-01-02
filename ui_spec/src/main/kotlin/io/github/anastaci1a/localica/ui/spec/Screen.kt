@@ -6,8 +6,8 @@ package io.github.anastaci1a.localica.ui.spec
 /** What an action shows beside its words. */
 sealed interface Image
 
-/** A drawable of the app, named by its resource number. See docs/ui_spec.md. */
-@JvmInline value class Icon(val resource: Int) : Image
+/** An icon, named by what it means. The skin or the app draws it. See docs/ui_spec.md. */
+@JvmInline value class Icon(val name: String) : Image
 
 /**
  * A picture that the app reads when it is asked for, such as a cover. Only the app understands its

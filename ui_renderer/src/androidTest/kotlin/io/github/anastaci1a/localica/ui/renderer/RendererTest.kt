@@ -211,7 +211,7 @@ private fun rows(places: IntRange) = list(texts(places))
 
 private fun actions(places: IntRange) = places.map { action("Row $it") }
 
-private val bin = Icon(android.R.drawable.ic_delete)
+private val bin = Icon("delete")
 
 private fun sign(name: String) = Action(Id(name), name, bin)
 

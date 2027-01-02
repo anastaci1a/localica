@@ -20,6 +20,7 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.core.content.edit
 import io.github.anastaci1a.localica.ui.renderer.Renderer
+import io.github.anastaci1a.localica.ui.skin.Skin
 
 class CatalogueActivity : ComponentActivity() {
     // Else Compose asks for a frame rate in every frame, which costs time in each. Its view reads
@@ -88,7 +89,13 @@ class CatalogueActivity : ComponentActivity() {
             }
             // The renderer builds all anew for another skin, so this is the same until a choice.
             val offer = remember(state.look, state.kept) { state.look.offer(state.kept) }
-            Renderer(catalogue(state, offer.options), offer.skin, app.pictures, "Back") {
+            val skin =
+                remember(offer) {
+                    object : Skin by offer.skin {
+                        override val icons = offer.skin.icons + ours + outside
+                    }
+                }
+            Renderer(catalogue(state, offer.options), skin, app.pictures, "Back") {
                 state = next(state, it)
             }
         }

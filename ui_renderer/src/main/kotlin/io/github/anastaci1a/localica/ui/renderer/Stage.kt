@@ -25,12 +25,13 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -40,7 +41,6 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.resolveAsTypeface
@@ -96,7 +96,7 @@ internal data class Stage(
     val onEvent: (Event) -> Unit,
     /** Each page puts its own in the place of this one, with which a bar shows all at once. */
     val arrival: Arrival = Arrival(LazyGridState(), { skin }, { false }),
-    private val icons: MutableMap<Icon, Painter> = mutableMapOf(),
+    private val icons: MutableMap<Icon, Outline> = mutableMapOf(),
     val room: Dp = skin.spacing.edge,
     val tiles: DpSize,
     val picture: Dp = skin.spacing.picture,
@@ -244,8 +244,11 @@ internal data class Stage(
         }
     }
 
-    /** One painter for each icon file, because each keeps the picture it drew, in one size. */
-    @Composable fun painter(icon: Icon) = icons.getOrPut(icon) { painterResource(icon.resource) }
+    /** One outline for each icon, because all have one size. */
+    fun DrawScope.outline(icon: Icon) =
+        icons.getOrPut(icon) {
+            skin.icons.getValue(icon).createOutline(size, layoutDirection, this)
+        }
 }
 
 /** Where the glass lies that the button of this id is on, under an id of its own. */

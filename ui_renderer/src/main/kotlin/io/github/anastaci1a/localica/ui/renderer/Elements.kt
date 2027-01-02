@@ -33,7 +33,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -362,11 +362,9 @@ private fun Part(
 /** An [icon] in the [color] of its tone, which is read only while it is drawn. */
 @Composable
 private fun Drawn(icon: Icon, color: Shade, stage: Stage, modifier: Modifier) {
-    val painter = stage.painter(icon)
     Spacer(
         modifier.requiredSize(stage.skin.spacing.icon).drawBehind {
-            val tint = ColorFilter.tint(color.at(stage.appearance.tone))
-            with(painter) { draw(size, colorFilter = tint) }
+            with(stage) { drawOutline(outline(icon), color.at(appearance.tone)) }
         }
     )
 }

@@ -153,7 +153,7 @@ class ProblemsTest {
 
     @Test
     fun imagesInAMenu() {
-        val icon = Icon(1)
+        val icon = Icon("a")
         fun check(faults: Int, second: Image?) {
             val items = listOf(Action(Id("a"), "A", icon), Action(Id("b"), "B", second))
             val more = Action(Id("more"), "More", menu = items)

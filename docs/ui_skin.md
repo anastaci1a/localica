@@ -4,13 +4,13 @@ What a skin gives, and how the look of every kind of thing follows from it. A sk
 
 ## Purpose
 
-A skin gives six basics and four places (P2.1 of the [principles](principles.md)). A recipe says how one kind looks in one context, and is made from the basics. A skin that gives no recipe of its own gets the default one.
+A skin gives six basics, four places and its icons (P2.1 of the [principles](principles.md)). A recipe says how one kind looks in one context, and is made from the basics. A skin that gives no recipe of its own gets the default one.
 
 | Contract line    | `Skin`                                                                                                                                            |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Job              | Say how everything looks, answers a finger and moves                                                                                              |
 | Given            | A `Kind` and a `Context` for a recipe, an `Appearance` for a surface                                                                              |
-| Can be           | Any six basics and four places, with or without recipes of its own                                                                                |
+| Can be           | Any six basics, four places and icons, with or without recipes of its own                                                                         |
 | Reports          | A `Recipe`, a Compose `Modifier` for a surface at rest, an `Indication` for a touch and a spec for movement                                       |
 | Always true      | No basic and no place is missing. A color has a light and a dark value (P1.6). A recipe never sees an id, so no single element is adjusted (P1.2) |
 | Relies on        | The skin: it holds no mutable field (P2.3), which the types do not prevent. Compose: a `Modifier` gets its size from layout                       |
@@ -25,6 +25,8 @@ A skin gives six basics and four places (P2.1 of the [principles](principles.md)
 | `colors`    | Text, quiet text, accent and what lies on it, fill, destructive and disabled                                                                                                                                                                                                                                                                                                                                                         |
 | `spacing`   | Every size and gap, the two margins, how far tiles are apart, how tabs and buttons lie, the room in and around a [section](#sections), the sizes of a switch, a slider and a scroll bar, how wide a sheet, a dialog and a notice are, and how a menu lies                                                                                                                                                                            |
 | `motion`    | How things travel, fade and change size, how a sheet slides, how a menu goes behind its submenu, how a page passes and [comes back](#past-the-end), how [tabs](#from-tab-to-tab) change, how a switch and its track change, how a fill changes color, how a [scroll bar](#a-scroll-bar) comes, goes and is held, how long it and a notice stay, how pages appear                                                                     |
+
+The `icons` of a skin draw what an icon means as a filled `Shape` in a square of `spacing.icon`. A skin knows only what an app without music would name too. An app lays its own over them, for what no skin knows, and its test goes through every icon: one without a drawing stops the app.
 
 A surface is drawn for an `Appearance`. It says what the phone is set to, and has what lies behind the surface as a layer to draw from. The renderer records [what lies there](opening.md#what-lies-behind). A material that shows nothing of it leaves it alone.
 
@@ -315,7 +317,7 @@ A skin made from another offers only the options that it lists itself. It hands 
 
 ## Usage
 
-A skin that is content with the default recipes gives only the basics and the places, as [`skin_android`](skin_android.md) does. A skin replaces a recipe where the default is not enough:
+A skin that is content with the default recipes gives only the basics, the places and its icons, as [`skin_android`](skin_android.md) does. A skin replaces a recipe where the default is not enough:
 
 ```kotlin
 class SquareThumbs(plain: Skin) : Skin by plain {
@@ -340,7 +342,7 @@ val surface =
 
 | Name            | What it is                                                                                                                                                                                                                                                                                          |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Skin`          | The six basics, the places `menu`, `dialog` and `notice`, how a `sheet` lies and the room of its `signs`, where a finger `roams`, whether it asks for `solid` surfaces, `recipe`, `between`, `light`, `travel`, `passes`, `title` and `bars`                                                        |
+| `Skin`          | The six basics, the `icons`, the places `menu`, `dialog` and `notice`, how a `sheet` lies and the room of its `signs`, where a finger `roams`, whether it asks for `solid` surfaces, `recipe`, `between`, `light`, `travel`, `passes`, `title` and `bars`                                           |
 | `Offer`         | A finished skin and the [options](#what-a-skin-offers) that an app shows for it                                                                                                                                                                                                                     |
 | `Materials`     | The four surfaces, the veil, and what dims behind the menu of a row                                                                                                                                                                                                                                 |
 | `Material`      | One surface: how it lies at `rest`, how it comes and goes with `appear`, and how it answers a `touch`. With `hidesSource`, what it grows out of is not drawn meanwhile                                                                                                                              |

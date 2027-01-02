@@ -34,6 +34,7 @@ android {
         }
     }
     buildFeatures { compose = true }
+    sourceSets.getByName("main").kotlin.srcDir(System.getenv("LOCALICA_ICONS") ?: "src/main/open")
 }
 
 dependencies {

@@ -1,6 +1,6 @@
 # Plain Android skin
 
-The skin that looks like a plain Android app, in light and dark. It gives the six basics and four places of the [skin contract](ui_skin.md) and one recipe, that of a control that is not available. Everything else follows from the default ones.
+The skin that looks like a plain Android app, in light and dark. What it does not give follows from the defaults of the [skin contract](ui_skin.md).
 
 ## Purpose
 
@@ -8,11 +8,11 @@ The skin that looks like a plain Android app, in light and dark. It gives the si
 
 Material has no scroll bar for Android, so the thumb has the sizes of its drag handle, and the bar stays as long as a tooltip. A notice stays as long as a snackbar.
 
-The arrow that marks a submenu is `KeyboardArrowRight` of Material Icons, under the Apache License 2.0. The arrows of a choice are `UnfoldMore`, and its check mark is `Check`.
+The arrow that marks a submenu is `KeyboardArrowRight` of Material Icons, under the Apache License 2.0. The arrows of a choice are `UnfoldMore`, its check mark is `Check`, and the sign that cancels a sheet is `Close`.
+
+None of its icons is turned from right to left.
 
 A row that leads to a further page has no arrow, and no mark grows with the text. Android's design guide ([a copy](https://iut-fbleau.fr/docs/android/design/patterns/pure-android.html)) said "Avoid them", [Material 1](https://m1.material.io/components/lists-controls.html) says the same, and the rows of Android's own settings have none.
-
-`Close` cancels a sheet in a skin with [signs](ui_skin.md#purpose). This one has words.
 
 No surface has an outline but one track: the colors alternate. What opens on the page is one step of Material's container colors above the bars. What opens over a sheet has the color of the page again. A submenu lies over two surfaces, so it has a color that nothing else has, one step further.
 
@@ -34,7 +34,7 @@ A tile has no surface of its own, so its ripple fills the rectangle of its pictu
 
 | Contract line    | `PlainSkin`                                                                                                                                                                                                                                                                              |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Give the six basics, four places and the look of a control that is not available from Material 3                                                                                                                                                                                         |
+| Job              | Give the six basics, four places and the look of a control that is not available from Material 3, and its icons                                                                                                                                                                          |
 | Given            | The tone of the phone                                                                                                                                                                                                                                                                    |
 | Can be           | Light or dark                                                                                                                                                                                                                                                                            |
 | Reports          | What the [skin contract](ui_skin.md#purpose) names                                                                                                                                                                                                                                       |

@@ -146,7 +146,7 @@ private fun controls(draft: Map<String, Float>): List<Element> {
         percent(brightness),
         Slider(Id("off"), "Switched off", 1f, enabled = false),
         named("row", "Order").copy(menu = listOf(named("order", "Name"), named("order", "Date"))),
-        named("row", "A row with everything", Icon(R.drawable.star))
+        named("row", "A row with everything", Icon("favorite"))
             .copy(subtitle = "And a second line", detail = "12"),
         named("row", "Delete everything").copy(role = Role.Destructive),
         named("row", "Switched off").copy(enabled = false),

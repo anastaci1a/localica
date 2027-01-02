@@ -46,6 +46,7 @@ import io.github.anastaci1a.localica.ui.skin.Skin
 import io.github.anastaci1a.localica.ui.skin.Spacing
 import io.github.anastaci1a.localica.ui.skin.TextStyles
 import io.github.anastaci1a.localica.ui.skin.defaultRecipe
+import io.github.anastaci1a.localica.ui.spec.Icon
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
@@ -110,6 +111,12 @@ private const val CHECK = "M-3,4.17L-7.17,0l-1.42,1.41L-3,7 9,-5l-1.41,-1.41z"
 private const val CLOSE =
     "M7,-5.59L5.59,-7 0,-1.41 -5.59,-7 -7,-5.59 -1.41,0 -7,5.59 -5.59,7 0,1.41 5.59,7 7,5.59 1.41,0z"
 private const val MARK_SIZE = 24
+
+// Drawn for this app, each around its center.
+private const val DELETE = "M-3,-9h6v2h-6zM-8,-6h16v2h-16zM-6,-2h12v11h-12z"
+private const val FAVORITE =
+    "M0,-9L2.4,-2.2 9.5,-2.1 3.8,2.2 5.9,9.1 0,5 -5.9,9.1 -3.8,2.2 -9.5,-2.1 -2.4,-2.2z"
+private const val SORT = "M-9,-6h18v2h-18zM-9,-1h12v2h-12zM-9,4h6v2h-6z"
 
 /**
  * The mark that [path] draws around the middle of a square of 24, which looks the other way in the
@@ -205,6 +212,13 @@ object PlainSkin : Skin {
             check = mark(CHECK),
             cancels = mark(CLOSE),
             picture = ShapeDefaults.Small,
+        )
+
+    override val icons =
+        mapOf(
+            Icon("delete") to mark(DELETE),
+            Icon("favorite") to mark(FAVORITE),
+            Icon("sort") to mark(SORT),
         )
 
     override val motion =

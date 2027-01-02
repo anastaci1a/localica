@@ -4,7 +4,7 @@ The demo app, shown on the phone as Localica Catalogue. It installs beside the o
 
 ## Purpose
 
-The catalogue is where the UI system is held and judged. Its screens are described in `Catalogue.kt`, `Opens.kt` and `Settings.kt` with the types of [`ui_spec`](ui_spec.md). The application holds the pictures. The activity keeps the state and lets the [renderer](ui_renderer.md) show them in the [plain skin](skin_android.md) or the [glass skin](skin_glass.md).
+The catalogue is where the UI system is held and judged. Its screens are described in `Catalogue.kt`, `Opens.kt` and `Settings.kt` with the types of [`ui_spec`](ui_spec.md).
 
 It has two tabs. Catalog is one list of 50,000 items in one to four columns, to feel the scrolling and to measure it. Everything that opens starts from there, but for the mini player, and most of it is made up.
 
@@ -43,13 +43,7 @@ Settings holds what is real. All of it and "Slow pictures" are kept when the app
 
 "Use the phone's animation speed" is off at first. The slider below it, at 1x at first, then sets how long animations take, from half to five times the time that the skin gives them. The phone's setting has no say, also when it turns animations off.
 
-Both groups there are [sections](ui_spec.md#purpose), as are those of the sheet "View", so each skin shows its look for them.
-
 What only waits does not follow, such as how long a notice stays. Nor do the light in what is not there yet, the ripple of the plain skin and a list that a finger lets go. The lens of the glass skin keeps the time of the clock while a finger [holds it](glass_controls.md#the-stretch).
-
-On both tabs the title lies large at the top of the page and moves up with it. In the plain skin it gets smaller and comes to rest in the bar. In the glass skin a small one takes its place there.
-
-A scroll bar shows where the page is, and a finger on its thumb takes the page anywhere.
 
 | Contract line    | The described screens                                                                                                                                                                                                                                                                                     |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,14 +79,17 @@ The APK is `catalogue/build/outputs/apk/release/catalogue-release.apk`. It is mi
 
 The release build is signed with the key that the environment names. Without `LOCALICA_RELEASE_KEYSTORE` it is signed with the debug key.
 
-| Variable                             | Holds                     |
-| ------------------------------------ | ------------------------- |
-| `LOCALICA_RELEASE_KEYSTORE`          | Path of the keystore file |
-| `LOCALICA_RELEASE_KEYSTORE_PASSWORD` | Password of the keystore  |
-| `LOCALICA_RELEASE_KEY_ALIAS`         | Alias of the key          |
-| `LOCALICA_RELEASE_KEY_PASSWORD`      | Password of the key       |
+| Variable                             | Holds                                                           |
+| ------------------------------------ | --------------------------------------------------------------- |
+| `LOCALICA_ICONS`                     | Absolute path of a folder in place of `catalogue/src/main/open` |
+| `LOCALICA_RELEASE_KEYSTORE`          | Path of the keystore file                                       |
+| `LOCALICA_RELEASE_KEYSTORE_PASSWORD` | Password of the keystore                                        |
+| `LOCALICA_RELEASE_KEY_ALIAS`         | Alias of the key                                                |
+| `LOCALICA_RELEASE_KEY_PASSWORD`      | Password of the key                                             |
 
 CI takes the last three from secrets of the same names. It writes the keystore file from the secret `LOCALICA_RELEASE_KEYSTORE_BASE64`.
+
+That folder holds another `Outside.kt`, whose icons lie over those of the skin and the app. Keep it outside the checkout, and publish no APK that is built with it.
 
 ## Interface
 
