@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.skin.android.PlainSkin
 import io.github.anastaci1a.localica.skin.glass.GlassSkin
@@ -84,7 +83,7 @@ class PicturesTest : Shown() {
             val list = Screen(Id(page), "List", content = listOf(ElementList(Id(view), rows)))
             if (page == "dialog") Screen(Id("below"), "", opens = Dialog(list, "Close")) else list
         }
-        clock.autoAdvance = false
+        stopClock()
     }
 
     private fun settle() = nextFrame(60)
@@ -309,14 +308,14 @@ class PicturesTest : Shown() {
         skin = Quick
         scrollBy(1f)
         nextFrame()
-        clock.autoAdvance = true
-        bar.performTouchInput {
+        startClock()
+        touchBar {
             down(center)
             moveBy(Offset(0f, 9999f))
         }
         waitFor("Row 199")
         compose.waitUntil { "199" in files }
-        clock.autoAdvance = false
+        stopClock()
         assertNull(files["100"])
         assertTrue(reads("199"))
         come("199", Color.RED)

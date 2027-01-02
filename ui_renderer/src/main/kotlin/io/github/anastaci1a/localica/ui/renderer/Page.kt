@@ -18,9 +18,12 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -92,6 +95,23 @@ private fun LazyGridState.fits(sliding: Sliding?): Boolean {
 }
 
 /**
+ * How an item of a page comes, goes and moves in this [skin], and goes past the end with the page.
+ * Compose alone knows where the rows stood, and would take their places in another skin for moves:
+ * RendererTest.
+ */
+@Composable
+private fun Past<*>.movesIn(skin: Skin): LazyGridItemScope.() -> Modifier {
+    var stood by remember { mutableStateOf(skin) }
+    SideEffect { stood = skin }
+    val same = stood == skin
+    return {
+        val item =
+            if (same) skin.motion.run { Modifier.animateItem(move(), move(), move()) } else Modifier
+        item.shifted()
+    }
+}
+
+/**
  * The groups in the content of [screen], as rows or as tiles, scrolled as [past] says: the page,
  * and what scrolls in a sheet, a dialog and a notice. It leaves [room] around them, and [top], if
  * any, comes first. While it [passes], no line in view stays. Its rows may be the [first] or the
@@ -131,6 +151,7 @@ internal fun Page(
         remember(stage, arrival, scrolls, pulls) {
             stage.copy(arrival = arrival, scrolls = { pulls || scrolls.value }, goals = null)
         }
+    val moves = past.movesIn(skin)
     val effect = past.effect()
     LazyVerticalGrid(
         GridCells.Fixed(columns),
@@ -156,9 +177,9 @@ internal fun Page(
     ) {
         // Not the id alone, which in a notice is also that of its words.
         // An empty line with no room above it would count as scrolled away, and a pull as a scroll.
-        if (top != null) line(screen.id.value to null, skin, past) { top() }
+        if (top != null) line(screen.id.value to null, moves) { top() }
         for (group in content) {
-            Rows(group, own, past).run {
+            Rows(group, own, moves).run {
                 title()
                 if (group is Toolbar) strip(group)
                 else
@@ -193,27 +214,17 @@ internal fun clear(room: PaddingValues): BringIntoViewSpec {
     }
 }
 
-/**
- * An item of a page in this [scope] comes, goes and moves as the [skin] says, and goes [past] the
- * end with the page.
- */
-private fun Modifier.moves(scope: LazyGridItemScope, skin: Skin, past: Past<*>): Modifier {
-    fun <T> move() = skin.motion.move<T>()
-    return scope.run { animateItem(move(), move(), move()) }.run { with(past) { shifted() } }
-}
-
 private fun LazyGridScope.line(
     key: Any,
-    skin: Skin,
-    past: Past<*>,
+    moves: LazyGridItemScope.() -> Modifier,
     content: @Composable (Modifier) -> Unit,
-) = item(key, { GridItemSpan(maxLineSpan) }) { content(Modifier.moves(this, skin, past)) }
+) = item(key, { GridItemSpan(maxLineSpan) }) { content(moves()) }
 
 /** What a page shows of a [group]. */
 private class Rows(
     private val group: PageGroup,
     private val stage: Stage,
-    private val past: Past<*>,
+    private val moves: LazyGridItemScope.() -> Modifier,
 ) {
     private val skin = stage.skin
     private val spacing = skin.spacing
@@ -253,7 +264,7 @@ private class Rows(
     ) {
         if (words == null || lettering == null) return
         val room = lettering.room ?: Modifier.padding(top = above, bottom = below)
-        line(key, skin, past) {
+        line(key, moves) {
             val sides = it.padding(horizontal = side + stage.room)
             Words(words, lettering, stage.appearance, sides.then(room).then(named))
         }
@@ -261,7 +272,7 @@ private class Rows(
 
     fun LazyGridScope.strip(toolbar: Toolbar) {
         val side = if (stage.on == Kind.Page) stage.room else spacing.edge
-        line(toolbar.id.value to GroupKind.Toolbar, skin, past) {
+        line(toolbar.id.value to GroupKind.Toolbar, moves) {
             Box(it.padding(horizontal = side)) { Strip(toolbar, stage) }
         }
     }
@@ -283,7 +294,7 @@ private class Rows(
                 it,
                 place,
                 lies,
-                Modifier.moves(this, skin, past).run {
+                moves().run {
                     if (group is Section) piece(group, it, follows)
                     else if (tile) padding(horizontal = stage.room - stage.tiles.width / 2)
                     else this

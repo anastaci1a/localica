@@ -493,6 +493,10 @@ abstract class Shown {
 
     protected fun scrollTo(place: Int) = front.performScrollToIndex(place)
 
+    /** How far the page is scrolled. */
+    protected fun scrolled() =
+        front.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
     /** Lets the page travel by [way] pixels. */
     protected fun scrollBy(way: Float, list: Int = 0) =
         compose.onAllNodes(hasScrollToIndexAction())[list].performSemanticsAction(
@@ -504,7 +508,9 @@ abstract class Shown {
     /** The thumb of the scroll bar, where the skin is [Marked] or [Glassy]. */
     protected val bar = compose.onNodeWithTag("${Kind.ScrollThumb}", true)
 
-    protected fun pullBar(y: Int) = bar.performTouchInput {
+    protected fun touchBar(act: TouchInjectionScope.() -> Unit) = bar.performTouchInput(act)
+
+    protected fun pullBar(y: Int) = touchBar {
         down(center)
         advanceEventTime(200)
         move(0, y)
@@ -555,9 +561,17 @@ abstract class Shown {
             clock.advanceTimeByFrame()
         }
 
+    protected fun stopClock() {
+        clock.autoAdvance = false
+    }
+
+    protected fun startClock() {
+        clock.autoAdvance = true
+    }
+
     /** Stops the clock, and draws so many. */
     protected fun frames(count: Int) {
-        clock.autoAdvance = false
+        stopClock()
         nextFrame(count)
     }
 
@@ -792,14 +806,14 @@ class BarsTest : Shown() {
             assertTrue(large.right < first.right + 1)
             // The words fill their box, or they would not stand at its start.
             if (right()) assertEquals(node.size.width.toFloat(), words.getLineRight(0), 1f)
-            clock.autoAdvance = false
+            stopClock()
             scrollBy(large.top)
             val steps =
                 List(60) {
                     nextFrame()
                     boxes()
                 }
-            clock.autoAdvance = true
+            startClock()
             // Laid out once.
             assertSame(words.multiParagraph, title.fetchSemanticsNode().words().multiParagraph)
             val (_, docked, bar) = steps.last()
@@ -917,7 +931,7 @@ class BarsTest : Shown() {
             val opens = if (covered) further("Next") else null
             Screen(Id("first"), "First", opens = Further(pageOf(rows(0..99), opens = opens)))
         }
-        clock.autoAdvance = false
+        stopClock()
         scrollTo(50)
         val title = all.last().title
         compose.waitUntil(10_000) {
@@ -950,7 +964,7 @@ class BarsTest : Shown() {
             )
         }
         scrollTo(50)
-        clock.autoAdvance = false
+        stopClock()
         repeat(400) {
             count++
             nextFrame()
@@ -1005,24 +1019,24 @@ class BarsTest : Shown() {
     fun theScrollThumbCatchesAPageThatMovesAndLeavesItTheRestOfTheEdge() {
         val rows = list(actions(0..99))
         show({ Marked }) { pageOf(rows) }
-        clock.autoAdvance = false
+        stopClock()
         front.performTouchInput { swipeUp(startY = centerY) }
         nextFrame(4)
         val caught = barAt()
-        bar.performTouchInput {
+        touchBar {
             down(center)
             move(0, 5)
         }
         nextFrame()
         assertEquals(caught + 5, barAt(), 1f)
-        bar.performTouchInput {
+        touchBar {
             up()
             down(center - Offset(44.dp.toPx(), 0f))
             move(0, 60)
         }
         nextFrame()
         assertTrue(barAt() < caught + 5)
-        bar.performTouchInput { up() }
+        touchBar { up() }
     }
 
     @Test
@@ -1130,7 +1144,7 @@ class BarsTest : Shown() {
     }
 
     private fun holdSwitch() {
-        clock.autoAdvance = false
+        stopClock()
         touch("Switch") { down(centerRight - Offset(40.dp.toPx(), 0f)) }
     }
 
@@ -1160,7 +1174,7 @@ class BarsTest : Shown() {
                 touch("Switch") { moveBy(Offset(40.dp.toPx(), 0f)) }
                 val all = off + below()
                 touch("Switch") { up() }
-                clock.autoAdvance = true
+                startClock()
                 compose.waitForIdle()
                 night = true
                 picture()
@@ -1196,7 +1210,7 @@ class BarsTest : Shown() {
             }
         // By computation it is 0.02, and 0.16 or more without the blur.
         assertTrue("$step", step < 0.1f)
-        clock.autoAdvance = true
+        startClock()
         assertArrayEquals(rest, row().toPixelMap().buffer)
     }
 
@@ -1218,7 +1232,7 @@ class BarsTest : Shown() {
         val window = compose.activity.window.decorView
         fun draw() = window.draw(RenderNode("window").beginRecording(window.width, window.height))
         compose.runOnIdle(::draw)
-        clock.autoAdvance = false
+        stopClock()
         tone = Tone.Dark
         compose.waitForIdle()
         // The phone draws nothing in between.
@@ -1243,21 +1257,21 @@ class BarsTest : Shown() {
         val next = compose.onAllNodes(hasText("Row", true)).fetchSemanticsNodes().size
         scrollTo(60)
         assertEquals(whole, page())
-        clock.autoAdvance = false
+        stopClock()
         pressBack()
         nextFrame()
         // From afar it travels one page: what follows the first page is already in view.
         has("Row $next")
-        clock.autoAdvance = true
+        startClock()
         assertEquals(top, bounds("Row 0"))
         scrollTo(1)
         val near = bounds("Row 0")
-        clock.autoAdvance = false
+        stopClock()
         pressBack()
         // The travel starts from where the page is.
         nextFrame()
         assertEquals(near, bounds("Row 0"))
-        clock.autoAdvance = true
+        startClock()
         assertEquals(top, bounds("Row 0"))
         assertEquals(0, left)
         pressBack()
@@ -1298,7 +1312,7 @@ class RendererTest : Shown() {
         val places = listOf(0, rows.lastIndex, rows.size / 2)
         scrollTo(places.last())
         scrollBy(1f)
-        bar.performTouchInput {
+        touchBar {
             down(center)
             move(0, 5000)
             up()
@@ -1431,7 +1445,7 @@ class RendererTest : Shown() {
     @Test
     fun aFingerThatStopsThePageTakesNoSlider() {
         show { sliders }
-        clock.autoAdvance = false
+        stopClock()
         finger { swipeUp(startY = centerY) }
         nextFrame(4)
         val row = compose.onAllNodesWithText("Slider")[4]
@@ -1535,14 +1549,14 @@ class RendererTest : Shown() {
             }
             shown = slider.copy(sort = Sort.Value)
             compose.waitForIdle()
-            clock.autoAdvance = false
+            stopClock()
             touch("Slider") { down(percentOffset(x(0.8f), 0.7f)) }
             for (at in listOf(0.7f, 0.6f)) {
                 touch("Slider") { moveTo(percentOffset(x(at), 0.7f)) }
                 nextFrame()
                 assertEquals(bounds("Slider").right.value * x(at), thumb(), 0.5f)
             }
-            clock.autoAdvance = true
+            startClock()
             // What the app describes meanwhile waits until the finger is gone.
             val held = thumb()
             shown = shown.copy(value = 0f)
@@ -1584,25 +1598,25 @@ class RendererTest : Shown() {
             count = if (number == 1) 50_000 else 300
             page.performTouchInput { swipeUp(startY = centerY) }
             val before = barAt()
-            clock.autoAdvance = false
+            stopClock()
             // A finger that rests is the row's, until it moves along the bar.
             val inward = if (side == LayoutDirection.Rtl) 1 else -1
-            bar.performTouchInput {
+            touchBar {
                 click()
                 down(center + Offset(inward * 36.dp.toPx(), 0f))
             }
             clock.advanceTimeBy(5000)
-            bar.performTouchInput { moveBy(Offset(0f, viewConfiguration.touchSlop + 5.dp.toPx())) }
+            touchBar { moveBy(Offset(0f, viewConfiguration.touchSlop + 5.dp.toPx())) }
             nextFrame()
             assertEquals(before + 5, barAt(), 1f)
-            clock.autoAdvance = true
+            startClock()
             // The page arrives there too, but for tiles of different heights.
-            bar.performTouchInput { move(0, 40) }
+            touchBar { move(0, 40) }
             assertEquals(before + 45, barAt(), 10f)
-            bar.performTouchInput { move(0, 5000) }
+            touchBar { move(0, 5000) }
             waitFor("Row ${count - 1}")
             // Past the end the page waits for the finger, also when rows come there.
-            bar.performTouchInput { move(0, -5) }
+            touchBar { move(0, -5) }
             // Half a gap below a tile is not its own.
             assertEquals(
                 if (number == 1) 0f else 8f,
@@ -1610,19 +1624,19 @@ class RendererTest : Shown() {
                 0.5f,
             )
             count *= 10
-            bar.performTouchInput { move(0, -5) }
+            touchBar { move(0, -5) }
             lacks("Row ${count - 1}")
-            bar.performTouchInput { move(60, -10000) }
+            touchBar { move(60, -10000) }
             waitFor("Row 0")
-            clock.autoAdvance = false
-            bar.performTouchInput { up() }
+            stopClock()
+            touchBar { up() }
             // Between tiles nothing takes the tap.
             if (number == 1) events.single()
             events.clear()
             clock.advanceTimeBy(1000)
             bar.assertExists()
             clock.advanceTimeBy(5000)
-            clock.autoAdvance = true
+            startClock()
             bar.assertDoesNotExist()
         }
     }
@@ -1647,7 +1661,7 @@ class RendererTest : Shown() {
             val before = barAt()
             val inward = if (side == LayoutDirection.Rtl) 1 else -1
             fun drag(x: Int, y: Int): Float {
-                bar.performTouchInput {
+                touchBar {
                     down(center + Offset(inward * 32.dp.toPx(), off()))
                     move(inward * x, y)
                 }
@@ -1669,8 +1683,8 @@ class RendererTest : Shown() {
         show({ Marked }) { pageOf(*content.toTypedArray()) }
         scrollBy(1f)
         val before = barAt()
-        clock.autoAdvance = false
-        bar.performTouchInput {
+        stopClock()
+        touchBar {
             down(center)
             move(0, 5)
         }
@@ -1684,8 +1698,8 @@ class RendererTest : Shown() {
         repeat(3) { finger { move(0, -5, finger = 1) } }
         nextFrame()
         assertEquals(before + 5, barAt(), 2f)
-        clock.autoAdvance = true
-        bar.performTouchInput {
+        startClock()
+        touchBar {
             up(1)
             down(center)
             move(0, 5000)
@@ -1712,14 +1726,14 @@ class RendererTest : Shown() {
         }
         fun place(row: Int) = bounds("Row $row").let { it.left to it.top }
         val before = place(5)
-        clock.autoAdvance = false
+        stopClock()
         touch("Slider") {
             down(percentOffset(0.1f, 0.7f))
             moveTo(percentOffset(1f, 0.7f))
         }
         nextFrame()
         assertEquals(before, place(5))
-        clock.autoAdvance = true
+        startClock()
         assertEquals(place(2).first to place(3).second, place(5))
         assertTrue(bounds("List title").right > place(2).first)
         compose.onAllNodesWithTag("${Kind.Text}", true).onFirst().assertExists()
@@ -1791,12 +1805,12 @@ class RendererTest : Shown() {
         // Pushed further towards the side it has, and again below when it is on.
         drag(-16)
         assertReported()
-        clock.autoAdvance = false
+        stopClock()
         on = true
         // Caught on its way, it is on the side its thumb is on.
         clock.advanceTimeBy(32)
         drag(16, back = 16)
-        clock.autoAdvance = true
+        startClock()
         assertReported(false)
         drag(16)
         assertReported()
@@ -1864,7 +1878,7 @@ class RendererTest : Shown() {
         val sheet = Screen(Id("Sheet"), "Sheet", content = content).opens(Kind.Sheet)
         show({ GlassSkin }) { pageOf(list("On the page"), opens = open) }
         for (name in listOf("On the page", "On glass")) {
-            clock.autoAdvance = false
+            stopClock()
             touch(name) { down(centerRight - Offset(40.dp.toPx(), 0f)) }
             val darkest =
                 List(40) {
@@ -1878,7 +1892,7 @@ class RendererTest : Shown() {
             // that Android cuts at the lens gives 0.22, and the track without a lens 0.7.
             assertTrue("$name $darkest", darkest.all { it > 0.35f })
             assertTrue("$name $darkest", darkest.any { it < 0.65f })
-            clock.autoAdvance = true
+            startClock()
             open = sheet
             // Without a finger the lens comes to rest.
             compose.waitForIdle()
@@ -1955,7 +1969,7 @@ class NotAvailableTest : Shown() {
             enabled = false
             frames(1)
             val weak = rows()
-            clock.autoAdvance = true
+            startClock()
             for ((first, last) in weak.zip(rows())) assertArrayEquals(first.buffer, last.buffer)
             val (line) = weak
             val across = List(line.height) { line[line.width / 2, it] } - line[0, 0]
@@ -1980,7 +1994,7 @@ class GlassScrollBarTest : Shown() {
         bar.assertDoesNotExist()
         last = 99
         compose.waitForIdle()
-        clock.autoAdvance = false
+        stopClock()
         front.performTouchInput {
             down(center)
             move(0, -60)
@@ -2000,27 +2014,27 @@ class GlassScrollBarTest : Shown() {
     @Test
     fun theScrollThumbIsHeldAfterARest() {
         showLong()
-        clock.autoAdvance = true
+        startClock()
         val before = barAt()
         fun TouchInjectionScope.beside() = topCenter - Offset(36.dp.toPx(), 15.dp.toPx())
-        bar.performTouchInput { click(beside()) }
+        touchBar { click(beside()) }
         assertEquals(1, events.size)
         // A finger that moves at once has the page, which hardly moves its thumb.
-        bar.performTouchInput {
+        touchBar {
             down(beside())
             move(0, 60)
             advanceEventTime(200)
             up()
         }
         assertEquals(before, barAt(), 1f)
-        bar.performTouchInput {
+        touchBar {
             down(beside())
             advanceEventTime(200)
             move(0, 40)
         }
         assertNear(8f, barBox().width)
         assertEquals(before + 40, barAt(), 1f)
-        bar.performTouchInput {
+        touchBar {
             advanceEventTime(200)
             up()
         }
@@ -2031,7 +2045,7 @@ class GlassScrollBarTest : Shown() {
         val rows = list(actions(0 until count))
         show({ Glassy }) { pageOf(rows) }
         scrollTo(count / 2)
-        clock.autoAdvance = false
+        stopClock()
         scrollBy(1f)
         nextFrame()
     }
@@ -2040,7 +2054,7 @@ class GlassScrollBarTest : Shown() {
      * Lets go of the thumb in one go with its [way], so that the page is still where it was. The
      * [last] two moves may be others.
      */
-    private fun throwThumb(way: Int, last: Int = way) = bar.performTouchInput {
+    private fun throwThumb(way: Int, last: Int = way) = touchBar {
         down(center)
         advanceEventTime(200)
         repeat(3) { move(0, way) }
@@ -2048,13 +2062,10 @@ class GlassScrollBarTest : Shown() {
         up()
     }
 
-    private fun place() =
-        front.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
-
     private fun places() =
         List(5) {
             nextFrame()
-            place()
+            scrolled()
         }
 
     @Test
@@ -2062,7 +2073,7 @@ class GlassScrollBarTest : Shown() {
         showLong()
         for (way in listOf(16, -16)) {
             val start = barAt()
-            val before = place()
+            val before = scrolled()
             throwThumb(way)
             assertEquals(start + 5 * way, barAt(), 1f)
             val places = listOf(before) + places()
@@ -2153,7 +2164,7 @@ class PastTest : Shown() {
 
     private fun showStill(screen: () -> Screen) {
         show({ Glassy }, screen)
-        clock.autoAdvance = false
+        stopClock()
     }
 
     private fun settle() = clock.advanceTimeBy(2000)
@@ -2440,7 +2451,7 @@ class OpensTest : Shown() {
             pressBack()
             heard(Dismissed(Id(name)), Dismissed(Id(name)))
         }
-        clock.autoAdvance = true
+        startClock()
         tap("Menu")
         lacks("OK")
         pressBack()
@@ -2508,7 +2519,7 @@ class OpensTest : Shown() {
             val top = thing().top
             describe(opened(kind))
             assertEquals(top, thing().top)
-            clock.autoAdvance = true
+            startClock()
             assertTrue(thing().top > top)
             // The dialog keeps away from the edge of the window, and the sheet does not.
             val window = window()
@@ -2661,7 +2672,7 @@ class OpensTest : Shown() {
 
     /** Opens the submenu, and stops in its first frame. */
     private fun expand() {
-        clock.autoAdvance = false
+        stopClock()
         named("More").performSemanticsAction(SemanticsActions.Expand)
         nextFrame()
     }
@@ -2694,7 +2705,7 @@ class OpensTest : Shown() {
                 nextFrame()
                 assertNear(item.top, bounds("More").top)
             }
-            clock.autoAdvance = true
+            startClock()
             assertColumns("More", "Move")
             pressBack()
             pressBack()
@@ -2760,7 +2771,7 @@ class OpensTest : Shown() {
             val item = words("More").top
             expand()
             assertNear(item, words("More").top)
-            clock.autoAdvance = true
+            startClock()
             assertLies("More", before, 0f, high = 62f)
             // The room above an item chooses nothing, and the title leads back from its edge too.
             touch("First") { click(Offset(centerX, -1.dp.toPx())) }
@@ -2951,7 +2962,7 @@ class OpensTest : Shown() {
         // Another skin lays it out anew.
         skin = Found(Place.Beside)
         assertEquals(rest, tops())
-        clock.autoAdvance = false
+        stopClock()
         // On its row, which does not get the tap.
         tap { DpOffset(left, top - 8.dp) }
         var last = 0f
@@ -2976,7 +2987,7 @@ class OpensTest : Shown() {
         assertEquals(wide, thing().right)
         // Its row is out of view, so it fades where it is.
         val rest = tops()
-        clock.autoAdvance = false
+        stopClock()
         tap { DpOffset(left, bottom + 8.dp) }
         describe(null, 3)
         assertEquals(rest, tops())
@@ -3000,7 +3011,7 @@ class RoamingTest : Shown() {
     private fun menu(owner: Element) {
         show({ roams }) { page(owner) }
         tap(owner.id.value)
-        clock.autoAdvance = false
+        stopClock()
     }
 
     private fun litAfter(millis: Long): Boolean {
@@ -3155,14 +3166,14 @@ class RoamingTest : Shown() {
             hold("Yes")
             told(Press::class)
             pressBack()
-            clock.autoAdvance = false
+            stopClock()
             open = after
             nextFrame(2)
             told(Cancel::class)
             move(-8, 0)
             lift()
             told()
-            clock.autoAdvance = true
+            startClock()
         }
         heard(Dismissed(Id("ask")), Dismissed(Id("next")))
     }
@@ -3221,7 +3232,7 @@ class FrontTest : Shown() {
 
     /** What [seen] is in each of so many [frames] after a further page has this [header]. */
     private fun <T> frames(header: List<Toolbar>?, frames: Int, seen: () -> T): Set<T> {
-        clock.autoAdvance = false
+        stopClock()
         next = header
         return List(frames) {
                 nextFrame()
@@ -3443,9 +3454,36 @@ class ChangeTest : Shown() {
         assertEquals(taps, events.toList())
         assertEquals(before, nodes())
         // Its button was in two tabs, and Compose does not say again where the one that stays lies.
-        clock.autoAdvance = true
+        startClock()
         tap("Menu")
         has("Copy")
+    }
+
+    /** Compose takes each new place of a row for a move. */
+    @Test
+    fun inTheFirstFrameOfAnotherSkinEveryRowLiesWhereItStays() {
+        val blocks = List(10) { Section(Id("B$it"), texts(it * 10..it * 10 + 9), "T$it", "D$it") }
+        show { pageOf(*blocks.toTypedArray(), opens = open) }
+        fun places() =
+            compose
+                .onAllNodes(hasText("", true))
+                .fetchSemanticsNodes()
+                .filter { it.layoutInfo.isPlaced }
+                .associate { it.id to it.boundsInRoot }
+        for (kind in bothKinds + null) {
+            open = kind?.let { Screen(Id("$it"), "", content = blocks).opens(it) }
+            for (row in listOf(0, 60)) {
+                scrollTo(row)
+                for (next in listOf(GlassSkin, PlainSkin)) {
+                    val before = scrolled()
+                    skin = next
+                    frames(1)
+                    val first = places()
+                    startClock()
+                    assertEquals(first to before, places() to scrolled())
+                }
+            }
+        }
     }
 
     @Test
@@ -3471,7 +3509,7 @@ class SheetTest : Shown() {
 
     private fun showSheet(vararg behind: PageGroup) {
         show { pageOf(*behind, opens = open) }
-        clock.autoAdvance = false
+        stopClock()
     }
 
     private val top
@@ -3648,7 +3686,7 @@ class SheetTest : Shown() {
             nextFrame()
             assertEquals(90f, (end() - thumb).value, 2f)
             assertEquals(rest, top)
-            bar.performTouchInput { lift() }
+            touchBar { lift() }
             settle()
             assertEquals(rest, top)
             lacks("Row 100")
@@ -4115,7 +4153,7 @@ class GlassMenuTest : Shown() {
                 assertEquals(1, minOf(places(Rect::left), places(Rect::right)))
                 assertTrue(places(Rect::height) > 30)
                 pressBack()
-                clock.autoAdvance = true
+                startClock()
             }
         }
     }
@@ -4134,7 +4172,7 @@ class GlassMenuTest : Shown() {
         slide("Copy", -60)
         bar.assertDoesNotExist()
         touch("Copy") { up() }
-        clock.autoAdvance = true
+        startClock()
         pressBack()
         tap("Option 15")
         slide("Option 15", -60)
@@ -4163,7 +4201,7 @@ class GlassMenuTest : Shown() {
             touch(name)
             frames(3)
             assertEquals(name, 0f, place.contrast(), before / 4)
-            clock.autoAdvance = true
+            startClock()
             assertEquals(name, 0f, place.contrast(), before / 4)
             pressBack()
             assertEquals(name, before, place.contrast(), before / 10)
@@ -4397,12 +4435,12 @@ class GlassMenuTest : Shown() {
         lateinit var way: Way
         showChoice(9, Watched { way = it })
         tap("Choice")
-        clock.autoAdvance = false
+        stopClock()
         tap("Option 10")
         frames(9)
         assertTrue(way.source!!.taken)
         val lands = way.other()!!
-        clock.autoAdvance = true
+        startClock()
         val words = place("Option 10")
         val room = with(compose.density) { Offset(12.dp.toPx(), 7.dp.toPx()) }
         assertEquals(words.left - room.x, lands.left, 1f)
@@ -4413,7 +4451,7 @@ class GlassMenuTest : Shown() {
     fun aButtonClosesItsMenuThatHasHardlyLeftItAndOpensOneAgainThatCloses() {
         show({ GlassSkin }) { button }
         val at = place("Button").center
-        clock.autoAdvance = false
+        stopClock()
         for ((frames, chosen) in
             listOf(2 to listOf<Event>(), 60 to listOf(Tapped(Id("Button copy"))))) {
             for (next in listOf(frames, 3, 60)) {
@@ -4517,7 +4555,7 @@ class GlassMenuTest : Shown() {
         frames(9)
         finger { click(at) }
         finger { up(1) }
-        clock.autoAdvance = true
+        startClock()
         assertArrayEquals(before, picture().buffer)
     }
 
@@ -4550,7 +4588,7 @@ class GlassMenuTest : Shown() {
         }
         val (same, new) =
             listOf(2, 9).map {
-                clock.autoAdvance = true
+                startClock()
                 count = it
                 tap("Button")
                 count = 2
@@ -4580,11 +4618,11 @@ class GlassMenuTest : Shown() {
         val place = place("Option 15")
         val before = place.contrast()
         tap("Choice")
-        clock.autoAdvance = false
+        stopClock()
         tap("Option 14")
         nextFrame()
         assertEquals(0f, place.contrast(), before / 4)
-        clock.autoAdvance = true
+        startClock()
         assertEquals(place.width, place("Option 14").width, 2f)
         assertEquals(before, place.contrast(), before / 10)
     }
@@ -4651,7 +4689,7 @@ class NoticeTest : Shown() {
         from: Int = 0,
     ): Offset {
         settle()
-        clock.autoAdvance = false
+        stopClock()
         touch(words) {
             down(center + Offset(0f, from.dp.toPx()))
             for ((x, y) in steps) move(x, y)
@@ -4662,7 +4700,7 @@ class NoticeTest : Shown() {
     }
 
     private fun settle() {
-        clock.autoAdvance = true
+        startClock()
         compose.waitForIdle()
     }
 
@@ -4813,12 +4851,12 @@ class NoticeTest : Shown() {
         }
         fun assertShows(atOnce: Boolean, words: String) {
             compose.waitForIdle()
-            clock.autoAdvance = false
+            stopClock()
             heard.clear()
             touch(words) { down(bottomCenter - Offset(0f, 4.dp.toPx())) }
             nextFrame()
             assertEquals(words, atOnce, heard.isNotEmpty())
-            clock.autoAdvance = true
+            startClock()
             touch(words) {
                 move(0, -40)
                 up()
