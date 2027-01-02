@@ -1,8 +1,10 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import android.graphics.RenderNode
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Indication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,9 +16,16 @@ import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
@@ -26,6 +35,7 @@ import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Tone
 import java.nio.ByteBuffer
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
@@ -34,6 +44,7 @@ import kotlinx.coroutines.yield
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,6 +88,93 @@ class LensTest {
         assertArrayEquals(rest, drawn())
         assertFalse(rest.contentEquals(held))
         assertEquals(1, touches.size)
+    }
+
+    private var tone by mutableStateOf<Tone>(Tone.Light)
+    private val source = MutableInteractionSource()
+
+    /** The colors that the shadow of iOS gives the page 4 and 10 below a lens. */
+    @Test
+    fun `the shadow of a held switch has its hue and follows it`() {
+        var on by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val look = Appearance(tone, solid = false, rememberGraphicsLayer())
+            val context = Context(GroupKind.List, Kind.Page, selected = on)
+            val track = GlassSkin.recipe(Kind.SwitchTrack, context).fill!!.at(tone)
+            val thumb = GlassSkin.recipe(Kind.SwitchThumb, context)
+            val page =
+                with(GlassSkin.materials.content) {
+                    Modifier.size(200.dp).rest(RectangleShape, null, look)
+                }
+            Box(page, Alignment.Center) {
+                Box(Modifier.size(63.dp, 28.dp).background(track, CircleShape))
+                with(thumb.material!!) {
+                    val lies = Modifier.indication(source, touch(look)).size(37.dp, 24.dp)
+                    Box(lies.rest(CircleShape, thumb.fill, look))
+                }
+            }
+        }
+        fun rested(): PixelMap {
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(1000)
+            return compose.runOnIdle { compose.activity.picture() }.asImageBitmap().toPixelMap()
+        }
+        val found =
+            listOf(Tone.Light, Tone.Dark).flatMap { day ->
+                tone = day
+                // The thumb hears a finger only from its second frame on.
+                rested()
+                val start = DragInteraction.Start()
+                source.tryEmit(start)
+                val held =
+                    listOf(false, true).flatMap {
+                        on = it
+                        val colors = rested()
+                        listOf(4.dp, 10.dp).map { far ->
+                            val below = 100.dp + ofSwitch.large.height / 2 + far
+                            with(compose.density) {
+                                colors[100.dp.roundToPx(), below.toPx().toInt()]
+                            }
+                        }
+                    }
+                source.tryEmit(DragInteraction.Stop(start))
+                rested()
+                held
+            }
+        val shades =
+            listOf(0xEDEDED, 0xF7F7F7, 0xEBEFEC, 0xF7F8F7, 0x0D0D10, 0x060607, 0x0C110D, 0x050706)
+        for ((shade, color) in shades.map { Color(it) } zip found) {
+            val apart =
+                listOf(color.red - shade.red, color.green - shade.green, color.blue - shade.blue)
+            assertTrue("$found", apart.all { abs(it) < 2.5f / 255 })
+        }
+    }
+
+    /** Its surface is drawn anew before the layer in which it lies. */
+    @Test
+    fun `a lens that is held before it was drawn is drawn`() {
+        compose.setContent {
+            val look = Appearance(Tone.Light, solid = false, rememberGraphicsLayer())
+            val thumb = GlassSkin.recipe(Kind.SliderThumb, Context(GroupKind.List, Kind.Page))
+            val touch = Modifier.indication(source, thumb.material!!.touch(look.copy(tone = tone)))
+            val page =
+                with(GlassSkin.materials.content) { Modifier.rest(RectangleShape, null, look) }
+            Box(page.graphicsLayer()) { Box(Modifier.graphicsLayer().then(touch).size(50.dp)) }
+        }
+        val window = compose.activity.window.decorView
+        fun draw() = window.draw(RenderNode("window").beginRecording(window.width, window.height))
+        compose.runOnIdle(::draw)
+        compose.mainClock.autoAdvance = false
+        tone = Tone.Dark
+        compose.waitForIdle()
+        // The phone draws nothing in between.
+        compose.runOnUiThread {
+            compose.mainClock.advanceTimeByFrame()
+            source.tryEmit(DragInteraction.Start())
+            compose.mainClock.advanceTimeBy(100)
+            draw()
+        }
     }
 
     @Test

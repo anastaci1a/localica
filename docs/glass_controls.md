@@ -107,7 +107,7 @@ It is the [one glass](skin_glass.md#how-glass-is-drawn) with these numbers of it
 
 The shadow is that of iOS 26.6.2, where the model has none (2.16.3). It is the same in light and dark. Around a thumb it has the hue of the tint, a quarter of its HSL saturation, and a lightness of 0.45. So it darkens a light page and lightens a dark one.
 
-The tint is the accent for a slider, and for a switch the color of its track, on or off. How opaque it is does not count. `BarsTest` holds the colors below a held switch.
+The tint is the accent for a slider, and for a switch the color of its track, on or off. How opaque it is does not count. `LensTest` holds the colors below a held switch.
 
 A switch has the glass of a slider, each number by its own M. That is a reading of iOS 26.6.2, which ran its own builder of the glass. The model still says that the lens of a switch bends only outward and splits no colors (2.3.21, 2.3.22, 2.3.26, G99), and is wrong there.
 

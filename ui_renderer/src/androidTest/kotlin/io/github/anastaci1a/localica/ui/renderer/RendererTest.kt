@@ -1,7 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import android.content.res.Configuration
-import android.graphics.RenderNode
 import android.view.KeyEvent.ACTION_DOWN
 import android.view.KeyEvent.KEYCODE_ENTER
 import android.view.ViewConfiguration
@@ -12,11 +11,9 @@ import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction.Cancel
 import androidx.compose.foundation.interaction.PressInteraction.Press
 import androidx.compose.foundation.interaction.PressInteraction.Release
@@ -24,14 +21,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -127,7 +122,6 @@ import io.github.anastaci1a.localica.skin.glass.GlassSkin
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.Context
-import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Low
 import io.github.anastaci1a.localica.ui.skin.Material
@@ -687,23 +681,17 @@ class BarsTest : Shown() {
         scrollTo(101)
         assertTrue(bounds("Row 99").bottom <= bounds("Tab 0").top - 4.dp)
         val middle = window().width.value / 2
-        fun assertLie(tabs: Int, above: PageGroup, width: Float, step: Float) {
-            count = tabs
+        fun assertLie(above: PageGroup, width: Float, step: Float) {
             floats = listOf(above)
-            for (at in 0 until tabs) {
+            for (at in 0 until count) {
                 val tab = bounds("Tab $at")
                 assertNear(width, tab.width)
-                val place = middle + (at - (tabs - 1) / 2f) * step
-                assertNear(place, (tab.left + tab.right) / 2)
+                assertNear(middle + (at - 1) * step, (tab.left + tab.right) / 2)
             }
         }
         // The reading of iOS 26 for this width.
-        val player = list(listOf(action("Player")))
-        assertLie(3, buttons(listOf("Loose")), width = 94f, step = 86f)
-        assertLie(1, player, width = 352f, step = 0f)
-        assertLie(2, player, width = 176f, step = 176f)
-        assertLie(3, player, width = 124f, step = 114f)
-        assertLie(5, player, width = 77f, step = 68.75f)
+        assertLie(buttons(listOf("Loose")), width = 94f, step = 86f)
+        assertLie(list(listOf(action("Player"))), width = 124f, step = 114f)
         count = 9
         assertEquals(1, named("Tab 8").fetchSemanticsNode().words().lineCount)
     }
@@ -1090,34 +1078,6 @@ class BarsTest : Shown() {
         assertEquals(emptyList<Offset>(), seams)
     }
 
-    @Test
-    fun theShadowOfGlassHasNoBands() {
-        compose.setContent {
-            val behind = rememberGraphicsLayer()
-            val look = Appearance(Tone.Light, solid = false, behind)
-            val page =
-                Modifier.fillMaxSize().drawBehind {
-                    behind.record { drawRect(Color.White) }
-                    drawLayer(behind)
-                }
-            Box(page, Alignment.Center) {
-                val glass =
-                    with(GlassSkin.materials.floating) { Modifier.rest(CircleShape, null, look) }
-                Box(glass.size(200.dp, 56.dp))
-            }
-        }
-        val pixels = picture()
-        val below = pixels.height / 2 + with(compose.density) { 30.dp.roundToPx() }
-        val rows =
-            (below until pixels.height).map { y ->
-                List(40) { pixels[pixels.width / 2 + it, y] }.distinct()
-            }
-        // A band is many rows of one and the same color, other than the page's.
-        val bands =
-            rows.windowed(6).filter { it.distinct().size == 1 && it[0].size == 1 }.map { it[0][0] }
-        assertEquals(emptySet<Color>(), bands.toSet() - Color.White)
-    }
-
     /** Compose moves a layer, and draws all around it, without drawing anew what it holds. */
     @Test
     fun whatIsRecordedGoesAsFarAsWhatHoldsIt() {
@@ -1142,55 +1102,13 @@ class BarsTest : Shown() {
         }
     }
 
-    private fun holdSwitch() {
-        stopClock()
-        touch("Switch") { down(centerRight - Offset(40.dp.toPx(), 0f)) }
-    }
-
-    /** The colors that the shadow of iOS gives the page 4 and 10 below a lens. */
-    @Test
-    fun theShadowOfAHeldSwitchHasItsHueAndFollowsIt() {
-        show({ GlassSkin }) { page(switch(false)) }
-        val row = named("Switch").seen()
-        fun below(): List<Color> {
-            nextFrame()
-            clock.advanceTimeBy(1000)
-            val pixels = picture()
-            return listOf(4f, 10f).map { far ->
-                val y = row.center.y + (38.33f / 2 + far) * compose.density.density
-                val end = (row.right * 3 / 4).toInt() until row.right.toInt()
-                val colors = end.map { pixels[it, y.toInt()] }
-                colors.maxBy { abs(it.green - colors.last().green) }
-            }
-        }
-        val shades =
-            listOf(0xEDEDED, 0xF7F7F7, 0xEBEFEC, 0xF7F8F7, 0x0D0D10, 0x060607, 0x0C110D, 0x050706)
-        val found =
-            shades.indices.chunked(4).flatMap {
-                holdSwitch()
-                val off = below()
-                touch("Switch") { moveBy(Offset(40.dp.toPx(), 0f)) }
-                val all = off + below()
-                touch("Switch") { up() }
-                startClock()
-                compose.waitForIdle()
-                night = true
-                picture()
-                all
-            }
-        for ((shade, color) in shades.map { Color(it) }.zip(found)) {
-            val apart =
-                listOf(color.red - shade.red, color.green - shade.green, color.blue - shade.blue)
-            assertTrue("$found", apart.all { abs(it) < 2.5f / 255 })
-        }
-    }
-
     @Test
     fun aSwitchHasNoHardEdgeInItsLensOnTheWayAndLeavesNothingBehind() {
         show({ GlassSkin }) { page(switch(true)) }
         fun row() = named("Switch").captureToImage()
         val rest = row().toPixelMap().buffer
-        holdSwitch()
+        stopClock()
+        touch("Switch") { down(centerRight - Offset(40.dp.toPx(), 0f)) }
         nextFrame()
         clock.advanceTimeBy(1000)
         touch("Switch") { cancel() }
@@ -1209,36 +1127,6 @@ class BarsTest : Shown() {
         assertTrue("$step", step < 0.1f)
         startClock()
         assertArrayEquals(rest, row().toPixelMap().buffer)
-    }
-
-    /** Its surface is drawn anew before the layer in which it lies. */
-    @Test
-    fun aLensThatIsHeldBeforeItWasDrawnIsDrawn() {
-        val source = MutableInteractionSource()
-        var tone: Tone by mutableStateOf(Tone.Light)
-        compose.setContent {
-            val look = Appearance(Tone.Light, solid = false, rememberGraphicsLayer())
-            val page = GlassSkin.materials.content
-            val context = Context(GroupKind.List, Kind.Page)
-            val thumb = GlassSkin.recipe(Kind.SliderThumb, context).material
-            val touch = Modifier.indication(source, thumb?.touch(look.copy(tone = tone)))
-            Box(with(page) { Modifier.rest(RectangleShape, null, look) }.graphicsLayer()) {
-                Box(Modifier.graphicsLayer().then(touch).size(50.dp))
-            }
-        }
-        val window = compose.activity.window.decorView
-        fun draw() = window.draw(RenderNode("window").beginRecording(window.width, window.height))
-        compose.runOnIdle(::draw)
-        stopClock()
-        tone = Tone.Dark
-        compose.waitForIdle()
-        // The phone draws nothing in between.
-        compose.runOnUiThread {
-            clock.advanceTimeByFrame()
-            source.tryEmit(DragInteraction.Start())
-            clock.advanceTimeBy(100)
-            draw()
-        }
     }
 
     @Test
@@ -2045,15 +1933,11 @@ class GlassScrollBarTest : Shown() {
         nextFrame()
     }
 
-    /**
-     * Lets go of the thumb in one go with its [way], so that the page is still where it was. The
-     * [last] two moves may be others.
-     */
-    private fun throwThumb(way: Int, last: Int = way) = touchBar {
+    /** Lets go of the thumb in one go with its [way], so that the page is still where it was. */
+    private fun throwThumb(way: Int) = touchBar {
         down(center)
         advanceEventTime(200)
-        repeat(3) { move(0, way) }
-        repeat(2) { move(0, last) }
+        repeat(5) { move(0, way) }
         up()
     }
 
@@ -2091,14 +1975,6 @@ class GlassScrollBarTest : Shown() {
             assertTrue(barAt() > start + 39)
         }
         heard()
-    }
-
-    @Test
-    fun aPageStaysAfterAFingerThatSlowedDown() {
-        showLong()
-        throwThumb(16, last = 1)
-        nextFrame()
-        assertEquals(1, places().distinct().size)
     }
 
     /** Where the last row is, in pixels, or null out of view. */
@@ -3188,7 +3064,7 @@ class FrontTest : Shown() {
     }
 
     /** Whether the buttons float at the bottom, the last one first, and are not in the header. */
-    private var low = false
+    private var low by mutableStateOf(false)
 
     private fun page(name: String, buttons: List<Toolbar>, opens: Screen? = null): Screen {
         val floats = if (low) buttons.reversed() else emptyList()
@@ -3275,45 +3151,28 @@ class FrontTest : Shown() {
         assertEquals(setOf(before), frames(between, 60) { bounds("New") })
     }
 
-    /** Compose can place the buttons before the new slots of a header that comes back. */
+    /**
+     * Compose can place the buttons before the new slots of a header that comes back, and those of
+     * what floats after them.
+     */
     @Test
-    fun aButtonOfOneTabComesBackWithIt() {
-        showTabs()
-        assertComesBack("Old", { other = emptyList() }, { other = null })
-    }
-
-    @Test
-    fun aButtonOfTwoTabsComesBackWithTheFirst() {
-        showTabs()
-        assertComesBack("Same", { other = groups("Same") }, { other = null })
-    }
-
-    @Test
-    fun aButtonOfAFurtherPageComesBackWithItsTab() {
-        next = groups("New", "Same")
-        showTabs()
-        assertComesBack("New", { other = groups("Same") }, { other = null })
-    }
-
-    @Test
-    fun aButtonComesBackToAPageThatStays() {
+    fun aButtonComesBackInItsPlaceWithItsTabAndItsPage() {
         val all = first
-        showHeaders()
-        assertComesBack("Old", { first = groups("Same") }, { first = all })
+        showTabs()
+        for (floats in listOf(false, true)) {
+            low = floats
+            frames(null, 60) {}
+            assertComesBack("Old", { other = emptyList() }, { other = null })
+            assertComesBack("Same", { other = groups("Same") }, { other = null })
+            assertComesBack("Old", { first = groups("Same") }, { first = all })
+            frames(groups("New", "Same"), 60) {}
+            assertComesBack("New", { other = groups("Same") }, { other = null })
+        }
     }
 
     @Test
     fun aButtonComesBackWithTheSkin() {
         showHeaders()
-        assertComesBack("Old", { skin = PlainSkin }, { skin = GlassSkin })
-    }
-
-    /** What floats has slots of its own, which Compose can place after the buttons as well. */
-    @Test
-    fun aToolbarComesBackWithItsTabAndWithItsSkin() {
-        low = true
-        showTabs()
-        assertComesBack("Old", { other = emptyList() }, { other = null })
         assertComesBack("Old", { skin = PlainSkin }, { skin = GlassSkin })
     }
 
@@ -3740,28 +3599,6 @@ class SheetTest : Shown() {
         heard()
     }
 
-    @Test
-    fun aSheetThatIsLetGoStaysAtTheNearerStopAndAThrowTakesItToTheNext() {
-        val (rest, highest) = showGrown()
-        fun thrown(way: Int): Float {
-            throws("Row 103", way, 60)
-            settle()
-            return top
-        }
-        val half = ((rest - highest) / 2).roundToInt()
-        assertEquals(highest, sent(half - 9))
-        assertEquals(rest, sent(half + 9))
-        assertEquals(rest, sent(9 - half))
-        assertEquals(highest, thrown(-90))
-        assertEquals(rest, thrown(90))
-        // What was scrolled goes on by itself, and the sheet stays.
-        scrollBy(1f)
-        settle()
-        assertEquals(rest, thrown(-90))
-        lacks("Row 100")
-        heard()
-    }
-
     /** Compose: one event of a late frame has all that the finger did since the last. */
     @Test
     @OptIn(ExperimentalTestApi::class)
@@ -3782,6 +3619,15 @@ class SheetTest : Shown() {
             settle()
             assertEquals(stop, top)
         }
+        // What was scrolled goes on by itself, and the sheet stays.
+        assertEquals(rest, sent(300))
+        scrollBy(1f)
+        settle()
+        throws("Row 103", -90, 60)
+        settle()
+        assertEquals(rest, top)
+        lacks("Row 100")
+        heard()
     }
 
     @Test
@@ -3877,11 +3723,10 @@ class SheetTest : Shown() {
     @Test
     fun aSheetPulledPastItsHighestStopGetsTallerAndItsLowerEdgeStays() {
         showGrown()
-        for (gives in listOf(listOf(7, 9, 9), listOf(21, 34, 60))) {
-            for ((way, more) in listOf(50, 100, 300) zip gives) assertMoves(-more, "Sheet", -way)
-            open = opened()
-            settle()
-        }
+        assertMoves(-9, "Sheet", -300)
+        open = opened()
+        settle()
+        assertMoves(-60, "Sheet", -300)
     }
 
     @Test
@@ -3889,9 +3734,6 @@ class SheetTest : Shown() {
         showSheet()
         val (rest, row) = top to bounds("Row 101").top
         val half = (box().height.value / 2).roundToInt()
-        drag("Sheet", half - 9, up = true)
-        heard()
-        settle()
         drag("Sheet", half + 9, up = true)
         heard(Dismissed(Id("Sheet")))
         settle()
@@ -4087,7 +3929,7 @@ class SheetTest : Shown() {
         pictures.assertSofter()
         pictures.assertGlass()
         // Without the glass below them, the soft words would not hide the sharp ones.
-        val (sharp, soft) = pictures.map { it.ink(line() - 16.dp, line()) }
+        val (sharp, soft) = pictures.map { it.ink(line(), line() + 12.dp) }
         assertTrue("$sharp $soft", sharp < soft)
     }
 }

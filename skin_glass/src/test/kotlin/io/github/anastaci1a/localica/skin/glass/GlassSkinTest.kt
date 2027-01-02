@@ -108,6 +108,13 @@ class GlassSkinTest {
         }
     }
 
+    // The reading of iOS 26 for a window of 402.
+    @Test
+    fun `so many tabs that fill their bar are as wide as in iOS`() {
+        val widths = mapOf(1 to 352.dp, 2 to 176.dp, 3 to 124.dp, 5 to 77.dp)
+        assertEquals(widths, widths.mapValues { GlassSkin.spacing.tabs.share(it.key, 352.dp) })
+    }
+
     @Test
     fun `a page flies on from the thumb of its scroll bar as in iOS`() {
         // A page of 3000 with 199 for its bars, in a window of 874.
