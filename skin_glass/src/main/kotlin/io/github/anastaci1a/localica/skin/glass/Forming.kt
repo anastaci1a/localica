@@ -23,10 +23,13 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.ui.skin.Forms
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Way
 import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlinx.coroutines.delay
@@ -112,8 +115,26 @@ internal fun radius(wide: Float) = (wide - ADDS).coerceAtLeast(minimumValue = 0.
 internal fun soft(wide: Float) =
     if (wide <= ADDS) null else radius(wide).let { BlurEffect(it, it, TileMode.Decal) }
 
-/** How wide a Gaussian is, in pixels, that Android gives this [radius]. */
-internal fun wide(radius: Float) = radius * SOFTENS + ADDS
+// The size of the copy of the page that iOS blurs, and the factor of its radius there.
+private const val COPY = 0.25f
+private const val FACTOR = 1.6f
+
+// What blurring a copy once adds, and what mixing its pixels when it is enlarged does, both squared
+// and in its pixels.
+private const val ONCE = 1.336f
+private const val MIXED = 1 / 6f
+
+/**
+ * How wide, in pixels of the page, the blur is that iOS makes of a [radius]. It has copies of which
+ * each is half as large as the last and blurred once more, and mixes the two around a level.
+ */
+internal fun wide(radius: Float, density: Float): Float {
+    val pixels = radius * density * COPY * FACTOR
+    val level = maxOf(log2(if (pixels < 2) 1 + pixels / 2 else pixels), 0f)
+    fun squared(at: Float) = 4f.pow(at).let { ONCE * (it - 1) + MIXED * it }
+    val whole = floor(level)
+    return sqrt(lerp(squared(whole), squared(whole + 1), level - whole)) / COPY
+}
 
 // What halving a picture and drawing it enlarged blurs, squared and in pixels of the half:
 // (1 - 1 / 4^n) / 12 for n halvings, and 1/6 between those pixels, so nearly this.

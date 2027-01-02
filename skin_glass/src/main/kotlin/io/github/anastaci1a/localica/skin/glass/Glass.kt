@@ -75,19 +75,18 @@ private val flatSolid =
     Shade(Color(red = 215, green = 215, blue = 215), Color(red = 15, green = 15, blue = 15))
 
 /**
- * Glass of any size and any shape with equal corners at an end. Its [face] is that of a look, by
- * how dark its tone is, until it lies on other glass. It is solid where that is asked for or the
- * phone is too old. Under a finger it does what [answer] says for its size in dp, or nothing, and
- * what lies on it is [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu
- * comes [from] the box of its button, is [less] of its size smaller under its submenu, and [takes]
- * a finger or, while it closes, none. A fill is its tint, and [ground] its color where it is solid.
- * Its edge has the soft corners of iOS, while its shape cuts what lies on it round: Android cuts to
- * a path only with a mask, anew in every frame. A menu may be [flying], and a button [forming]. A
- * sheet [turns] solid. A submenu is [stacked], and its shadow is there on a way of its own, which
- * is what it [casts].
+ * Glass of any size and any shape with equal corners at an end. Its [glaze] is that of a look,
+ * until it lies on other glass. It is solid where that is asked for or the phone is too old. Under
+ * a finger it does what [answer] says for its size in dp, or nothing, and what lies on it is
+ * [pressed]. It starts larger and shrinks when its [goal] is first 1. A menu comes [from] the box
+ * of its button, is [less] of its size smaller under its submenu, and [takes] a finger or, while it
+ * closes, none. A fill is its tint, and [ground] its color where it is solid. Its edge has the soft
+ * corners of iOS, while its shape cuts what lies on it round: Android cuts to a path only with a
+ * mask, anew in every frame. A menu may be [flying], and a button [forming]. A sheet [turns] solid.
+ * A submenu is [stacked], and its shadow is there on a way of its own, which is what it [casts].
  */
 internal open class Glass(
-    val face: (Float) -> Tones,
+    val glaze: Glaze,
     private val answer: ((Size) -> Answer)?,
     private val pressed: Pressed = glassRow,
     private val goal: () -> Float = { 1f },
@@ -173,10 +172,10 @@ internal open class Glass(
 
 /** Glass that can form in its place and dissolve there. A solid one fades. */
 internal open class Button(
-    face: (Float) -> Tones,
+    glaze: Glaze,
     private val answer: ((Size) -> Answer)?,
     private val pressed: Pressed = glassRow,
-) : Glass(face, answer, pressed) {
+) : Glass(glaze, answer, pressed) {
     override fun Modifier.appear(
         shape: Shape,
         fill: Shade?,
@@ -186,7 +185,7 @@ internal open class Button(
     ): Modifier {
         val forms = way.forms.takeIf { appearance.glassy }
         val forming = forms?.let { Ref<Forming>() }
-        return with(Glass(face, answer, pressed, forming = forming)) {
+        return with(Glass(glaze, answer, pressed, forming = forming)) {
             if (forming == null) appear(shape, fill, appearance, motion, way)
             else then(Appears(forming, way, forms)).rest(shape, fill, appearance)
         }
@@ -197,7 +196,7 @@ internal open class Button(
  * The glass of what floats. A solid one has no light of a finger, so what lies on it answers more
  * strongly.
  */
-internal class Floating(face: (Float) -> Tones) : Button(face, ::swells, onGlass) {
+internal class Floating(glaze: Glaze) : Button(glaze, ::swells, onGlass) {
     override fun touch(appearance: Appearance): Indication =
         if (appearance.glassy) super.touch(appearance) else filledButton.touch(appearance)
 }
@@ -239,11 +238,6 @@ internal object Bare : Material {
 
     override fun touch(appearance: Appearance): Indication = Presses(Pressed(), appearance.tone)
 }
-
-// The densities between which the blur was fitted, and the radius in the middle.
-private const val MIDDLE = 2.625f
-private const val MOST = 3f
-private const val AT_MIDDLE = 5.755008753607619f
 
 // The shorter side, in dp, up to which glass shares one blur with all other that lies over the same
 // page. On larger glass more pixels would each take more of the page than Android's blur does.
@@ -288,7 +282,7 @@ private fun Modifier.glass(
     val part = Ref<Part>()
     return onGloballyPositioned { place = it.positionInRoot() to it.scale }
         .drawWithCache {
-            val pane = Pane(of.face, this::obtainGraphicsLayer, melts = of.flies) { appearance }
+            val pane = Pane(of.glaze, this::obtainGraphicsLayer, melts = of.flies) { appearance }
             val lit = obtainGraphicsLayer()
             onDrawWithContent {
                 val flight = of.flying?.value
@@ -371,7 +365,7 @@ private fun RoundRect.rim(density: Float, flat: Float): Rim {
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class Pane(
-    private val face: (Float) -> Tones,
+    private val glaze: Glaze,
     layer: () -> GraphicsLayer,
     var fill: Shade? = null,
     melts: Boolean = false,
@@ -398,24 +392,16 @@ internal class Pane(
     // What the copy shows of the page, its blur, and how much of a color lies on the page.
     private var copied: Triple<IntRect, Float, Float>? = null
 
-    /**
-     * Android's radius for the blur of [glass], in pixels of the copy. The fit is for the smallest
-     * glass.
-     */
-    private fun Density.blur(glass: Rim): Float {
-        val at = density.coerceIn(2f, MOST)
-        val fitted =
-            if (at < MIDDLE) lerp(start = 5.16559357624602f, AT_MIDDLE, (at - 2) / (MIDDLE - 2))
-            else lerp(AT_MIDDLE, stop = 6.062170952331097f, (at - MIDDLE) / (MOST - MIDDLE))
-        return fitted * glass.traits(density).blur
-    }
+    /** How wide the blur of [glass] is that has [formed] so far, in pixels of the copy. */
+    private fun Density.blur(glass: Rim, formed: Float = 1f) =
+        wide(glass.traits(density).blur(glaze) * formed, density) / 2
 
     /** What glass shows [now] of the window. */
     fun Density.sees(now: Frame): IntRect {
         val (at, scale) = place
         return Rect(now.box.topLeft * scale, now.box.size * scale)
             .translate(at)
-            .inflate((BENDS * now.box.minDimension + BLURS * blur(now.glass)) * scale)
+            .inflate((BENDS * now.box.minDimension + BLURS * radius(blur(now.glass))) * scale)
             .roundToIntRect()
             .intersect(
                 appearance().behind.run {
@@ -438,13 +424,13 @@ internal class Pane(
         val (at, scale) = place
         melted = melt?.run { melted(now.glass) }
         val forms = formed < 1f
-        val blur = blur(now.glass) * formed * scale
+        val blur = blur(now.glass, formed) * scale
         val blurred =
             if (now.both == null && now.glass.size.minDimension <= SMALL * density)
-                part.run { blurred(appearance().behind, seen, wide(blur)) }
+                part.run { blurred(appearance().behind, seen, blur) }
             else {
                 part.leave()
-                blurred(seen, blur)
+                blurred(seen, radius(blur))
             }
         val rows = if (now.opacity < 1f) ROWS else if (now.both == null && !forms) 1 else 2
         Programs.glass.setFloatUniform("clear", 0f, 0f, 0f, if (now.both == null) 0f else 1f)
@@ -564,7 +550,9 @@ internal class Pane(
         val traits = glass.traits(density)
         Programs.lights(Programs.glass, traits, tone.dark, formed)
         val (own, laid) =
-            listOf(face, ::flatFace).map { it(tone.dark).face(formed * traits.face, tone.dark) }
+            listOf(glaze, flatGlaze).map {
+                it.face(tone.dark).face(formed * traits.face, tone.dark)
+            }
         // So mixed each pixel has the color that it would have if the one faded in over the other.
         Programs.glass.setFloatUniform(
             "face",

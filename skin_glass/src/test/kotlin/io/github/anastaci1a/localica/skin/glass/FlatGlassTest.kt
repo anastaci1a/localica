@@ -52,7 +52,7 @@ class FlatGlassTest {
     private var place by mutableStateOf(Place(Tone.Light, solid = null, listOf(0, 0, 0)))
     // A solid one has grown.
     private val turns = Turns(solid) { if (place.solid == true) 1f else 0f }
-    private val sheetGlass = Glass(::clearFace, answer = null, turns = turns)
+    private val sheetGlass = Glass(clearGlaze, answer = null, turns = turns)
 
     private fun Modifier.small() =
         graphicsLayer(place.scale, place.scale, transformOrigin = TransformOrigin(0f, 0f))

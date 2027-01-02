@@ -298,7 +298,7 @@ class FlightTest {
     }
 
     private fun Traits.numbers() =
-        listOf(blur * 4 / 3, inner.y, inner.x, outer.y, outer.x, shadow, spread)
+        listOf(blur(clearGlaze), inner.y, inner.x, outer.y, outer.x, shadow, spread)
 
     /** Of a menu of 250 dp and a button of 48, which the reading has. */
     private fun Flight.traits(at: Int) =

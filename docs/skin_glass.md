@@ -95,7 +95,9 @@ With [solid surfaces](#reduce-transparency) it is flat in the same places: in a 
 
 iOS 26 has a setting for the look of its glass, and so has this skin. Clear is there until the other is chosen, as in iOS. Tinted shows less of the page, and its colors twice as strong.
 
-Only the [face](#where-the-values-come-from) of regular glass follows the look. Blur, bends, edge light and shadow stay as they are. So do glass on glass and each [lens](glass_controls.md#clear-glass), which is clear glass in both looks. Each piece is given its face when it is made, and the types allow none without.
+Only the [face](#where-the-values-come-from) of regular glass follows the look. Blur, bends, edge light and shadow stay as they are. So do glass on glass and each [lens](glass_controls.md#clear-glass), which is clear glass in both looks.
+
+Each piece is given its look when it is made, as one `Glaze`: its face, and the radius iOS has for the blur of the smallest and of the largest glass. Glass on glass has one of its own.
 
 [`FormingTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/FormingTest.kt) holds both faces to the colors that iOS makes of black, gray, white and a teal.
 
@@ -359,7 +361,7 @@ So the number of pieces is not fixed. Beyond its edge the last pixel of a part g
 
 A piece records the picture anew when it is drawn itself. It takes the first free place that is wide enough and keeps it, so no other part moves. A page that changes below still glass changes the picture without the glass. Glass over another page, such as a sheet, is in the picture of that.
 
-The blur is a Gaussian of the width that Android's would have. Android's own is the same up to a width of 4 pixels of the copy. Above, it blurs a still smaller copy, which is up to 14 of 255 off at the edge of a letter. Ours is up to 1, to which `CopiesTest` holds it.
+The blur is a Gaussian. Android's own is the same up to a width of 4 pixels of the copy. Above, it blurs a still smaller copy, which is up to 14 of 255 off at the edge of a letter. Ours is up to 1, to which `CopiesTest` holds it.
 
 Glass above M = 80, and glass that flies, keeps a copy of its own and Android's blur. It mostly lies alone over its page, and so many pixels that each read so many would cost more than the changes do.
 
@@ -401,7 +403,7 @@ Two sources, and the second wins where they differ. "Model" is a row of the [mod
 
 | What           | Value                                                                                                                                                                                                                                                  | Source                                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| Blur           | One Gaussian at half size, by density, 1 to 3 times as wide for M from 48 to 160                                                                                                                                                                       | Model: S1b for M = 48, growing as 2.1.2                             |
+| Blur           | One Gaussian at half size, [as wide](#how-wide-the-blur-is) as iOS makes a radius of 4/3 to 4, for M from 48 to 160                                                                                                                                    | Model: 2.1.2                                                        |
 | Inner bend     | 0.25 M high but at most 20, 0.8 M far but at most 60                                                                                                                                                                                                   | Model: 2.1.3                                                        |
 | Outer bend     | 0.125 M high, 0.2 M far, a share of 0.3 in the outermost point only                                                                                                                                                                                    | Model: 2.1.4, the share: reading                                    |
 | Face, fill     | By the [look](#clear-and-tinted). Multiplied into one line per tone, the same at every size, and then times 0.97                                                                                                                                       | Model: 2.1.5 to 2.1.7, 2.1.13a                                      |
@@ -424,13 +426,28 @@ Each look has a face of its own. Where there are two values, the second is for d
 
 [Glass on glass](#glass-on-glass) has these instead, and all else is as above. The reading is that of [issue 174](https://github.com/anastaci1a/localica/issues/174).
 
-| What                            | Value                                                                 | Source                            |
-| ------------------------------- | --------------------------------------------------------------------- | --------------------------------- |
-| Blur                            | 3 to 4.5 times as wide as on the smallest glass, for M from 48 to 120 | Model: 2.4.7a, where it is 4 to 6 |
-| Face                            | Black becomes 0.2 or 0.15, and white 0.95 or 0.6                      | Model: 2.4.7a                     |
-| Fill                            | White at 0.1, or black at 0.4                                         | Model: 2.4.7a                     |
-| Bends, edge light, shadow, 0.97 | None                                                                  | Model: 2.4.7a, reading            |
-| Tint                            | At its full opacity, by the [same law](glass_buttons.md#the-values)   | Reading, instead of 2.4.7         |
+| What                            | Value                                                                                  | Source                    |
+| ------------------------------- | -------------------------------------------------------------------------------------- | ------------------------- |
+| Blur                            | [As wide](#how-wide-the-blur-is) as iOS makes a radius of 4 to 6, for M from 48 to 120 | Model: 2.4.7a             |
+| Face                            | Black becomes 0.2 or 0.15, and white 0.95 or 0.6                                       | Model: 2.4.7a             |
+| Fill                            | White at 0.1, or black at 0.4                                                          | Model: 2.4.7a             |
+| Bends, edge light, shadow, 0.97 | None                                                                                   | Model: 2.4.7a, reading    |
+| Tint                            | At its full opacity, by the [same law](glass_buttons.md#the-values)                    | Reading, instead of 2.4.7 |
+
+### How wide the blur is
+
+iOS copies the page at a quarter of its size. There its radius is r = radius · density · 0.25 · 1.6 pixels.
+
+It halves the copy again and again, blurs each half, and mixes two of them. The level log2(r), or log2(1 + r/2) for r below 2, tells which: 2.3 is the second with 0.3 of the third.
+
+The half n has a Gaussian with the square 1.336 · (4ⁿ − 1) + 4ⁿ/6. The skin draws one Gaussian with the mixed square, 4 times as wide for the whole page. So the width in dp differs by density:
+
+| Radius | At 2 | At 2.625 | At 3 |
+| ------ | ---- | -------- | ---- |
+| 4/3    | 3.43 | 2.9      | 2.66 |
+| 4      | 8.22 | 8.03     | 8.61 |
+
+The source is a reading of iOS 26 (23G90). [`FormingTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/FormingTest.kt) holds the skin to the table.
 
 The tab bar has these of its own, all from the reading:
 
@@ -502,7 +519,8 @@ Each of these has the plainest value until it is known:
 - Glass does not stretch when it is itself moved (2.11.6, G41).
 - iOS stops a scale of a menu 0.001 from its goal. Here it swings on, and is up to about 0.001 off.
 - In iOS 27 the pulse of a menu turns with the edge it keeps, not with the half of the window.
-- The blur was fitted for M = 48 alone (G15). Apple's grows with M by the same share, but its shape at other sizes is not known.
+- How wide iOS blurs was read for a lens, and is taken to hold for all glass (G15).
+- One Gaussian for the two copies of iOS is up to 2 of 255 off. Glass on glass was not reckoned.
 - Above M = 64, glass on iOS also takes color from far around it (2.1.10). It is left out: its second, much wider blur is not known.
 - Apple says that large glass is more opaque. No value for that is known (G4).
 - How flat glass changes its look when a menu grows out of it is not known. Here no button on a sheet has a menu.

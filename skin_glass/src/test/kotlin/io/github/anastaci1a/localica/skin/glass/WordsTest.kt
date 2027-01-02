@@ -141,7 +141,7 @@ class WordsTest {
         page: Brush,
         words: @Composable (Modifier) -> Unit,
         sign: @Composable (Modifier) -> Unit,
-        own: Recipe = Recipe(Floating(::clearFace), shape = CircleShape),
+        own: Recipe = Recipe(Floating(clearGlaze), shape = CircleShape),
         at: Rect = button,
         source: Source = Source(),
         tone: Tone = Tone.Light,

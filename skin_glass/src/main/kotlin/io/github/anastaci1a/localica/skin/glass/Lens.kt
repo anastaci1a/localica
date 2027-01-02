@@ -182,7 +182,7 @@ internal abstract class Lifts : DelegatingNode(), GlobalPositionAwareModifierNod
 
     override fun onAttach() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-            pane = Pane(::clearFace, ::layer) { appearance }
+            pane = Pane(clearGlaze, ::layer) { appearance }
         inside = layer()
         join()
     }

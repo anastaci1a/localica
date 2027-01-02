@@ -305,7 +305,7 @@ class MeltTest {
             val behind = layers.createGraphicsLayer()
             behind.topLeft = window.topLeft
             val look = Appearance(Tone.Light, solid = false, behind)
-            val pane = Pane(::clearFace, layers::createGraphicsLayer, melts = true) { look }
+            val pane = Pane(clearGlaze, layers::createGraphicsLayer, melts = true) { look }
             val picture =
                 drawn(IntSize(768, 384)) {
                     behind.record(window.size) { drawRect(Color.Gray) }
@@ -330,7 +330,7 @@ class MeltTest {
         val made = mutableListOf<GraphicsLayer>()
         val behind = layers.createGraphicsLayer()
         val look = Appearance(Tone.Light, solid = false, behind)
-        val pane = Pane(::clearFace, { layers.createGraphicsLayer().also(made::add) }) { look }
+        val pane = Pane(clearGlaze, { layers.createGraphicsLayer().also(made::add) }) { look }
         val box = Rect(Offset(100f, 100f), Size(400f, 400f))
         val glass = Rim(box.size, corner = 20f)
         val now = Frame(glass, box, menu = box, grows = Offset(1f, 1f), fill = null, share = 1f)

@@ -88,7 +88,7 @@ internal const val GAUSS =
         float4 sum = picture.eval(clamp(pixel, from, to));
         float all = 1;
         // Between two pixels Android mixes them, so each reading takes two.
-        for (float far = 1; far < 32; far += 2) {
+        for (float far = 1; far < 64; far += 2) {
             if (far > most) break;
             float one = exp(-far * far / (2 * wide * wide));
             float two = far + 1 > most ? 0 : exp(-(far + 1) * (far + 1) / (2 * wide * wide));

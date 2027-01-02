@@ -91,19 +91,19 @@ class SheetGlassTest {
     @Test
     fun `half way up a sheet of glass turns into its color, and back`() {
         shows()
-        val light = "215 215 215 / 163 163 163 / 202 202 202"
+        val light = "215 215 215 / 164 164 164 / 202 202 202"
         val dark = "62 62 62 / 60 60 60 / 72 72 72"
         for ((next, glass, solid) in
             listOf(
                 Triple(
                     Tone.Light to GroupKind.List,
                     light,
-                    "255 255 255 / 216 216 216 / 255 255 255",
+                    "255 255 255 / 215 215 215 / 255 255 255",
                 ),
                 Triple(
                     Tone.Light to GroupKind.Section,
                     light,
-                    "242 242 247 / 216 216 216 / 255 255 255",
+                    "242 242 247 / 215 215 215 / 255 255 255",
                 ),
                 Triple(Tone.Dark to GroupKind.Section, dark, "28 28 30 / 62 62 62 / 44 44 46"),
             )) {
@@ -163,14 +163,14 @@ class SheetGlassTest {
         assertTrue("$last", last[1] in 180..200)
         goes(0f, frames = 4)
         goes(1f, frames = 60)
-        assertEquals(listOf(255, 216, 255), last)
+        assertEquals(listOf(255, 215, 255), last)
         goes(0f, frames = 60)
-        assertEquals(listOf(215, 163, 202), last)
+        assertEquals(listOf(215, 164, 202), last)
         // A finger had them solid before the sheet was.
         grown = 0.51f
         next(2)
         goes(0f, frames = 60, together = false)
-        assertEquals(listOf(215, 163, 202), last)
+        assertEquals(listOf(215, 164, 202), last)
     }
 
     @Test

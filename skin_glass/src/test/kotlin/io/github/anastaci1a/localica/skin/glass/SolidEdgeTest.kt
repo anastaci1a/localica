@@ -57,7 +57,7 @@ class SolidEdgeTest {
                 translationY = look.moved
             }
         Box(Modifier.fillMaxSize().background(look.page)) {
-            Box(with(Floating(::clearFace)) { place.rest(CircleShape, look.fill, appearance) })
+            Box(with(Floating(clearGlaze)) { place.rest(CircleShape, look.fill, appearance) })
         }
     }
 

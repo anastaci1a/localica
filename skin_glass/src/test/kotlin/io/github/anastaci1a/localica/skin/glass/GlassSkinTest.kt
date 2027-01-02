@@ -24,16 +24,16 @@ import org.junit.Test
 
 class GlassSkinTest {
     @Test
-    fun `the look that was kept gives the glass its face, and any other value is Clear`() {
+    fun `the look that was kept gives the glass its glaze, and any other value is Clear`() {
         fun look(vararg kept: Pair<String, Float>) =
             glassSkin(mapOf(*kept)).run {
-                (options.last() as Choice).chosen to (skin.materials.floating as Glass).face
+                (options.last() as Choice).chosen to (skin.materials.floating as Glass).glaze
             }
-        assertEquals(1 to ::tintedFace, look("glass.look" to 1f))
+        assertEquals(1 to tintedGlaze, look("glass.look" to 1f))
         for (kept in listOf("glass.look" to 0f, "glass.look" to 7f, "gone" to 1f)) {
-            assertEquals("$kept", 0 to ::clearFace, look(kept))
+            assertEquals("$kept", 0 to clearGlaze, look(kept))
         }
-        assertEquals(0 to ::clearFace, look())
+        assertEquals(0 to clearGlaze, look())
     }
 
     @Test

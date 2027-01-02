@@ -12,7 +12,7 @@ private const val FLAT_LARGEST = 120f
 private const val SPREADS_FROM = 166f
 private const val SPREADS_TO = 201.3f
 
-// What is left of a number that must be above 0.
+// What is left of an angle that must be above 0.
 private const val SOME = 0.01f
 
 /**
@@ -29,12 +29,8 @@ internal open class Traits(private vararg val like: Pair<Float?, Float>) {
     open val edge
         get() = face
 
-    /** How many times as wide as on the smallest glass, above 0. */
-    open val blur
-        get() = number {
-            lerp(start = 1f, stop = 3f, grown(it, LEAST, LARGEST))
-        }
-            .coerceAtLeast(SOME)
+    /** What iOS has as the radius of the blur of its [glaze]. */
+    open fun blur(glaze: Glaze) = number { glaze.blur(grown(it, LEAST, LARGEST)) }
 
     open val shadow
         get() =
@@ -74,17 +70,30 @@ internal open class Traits(private vararg val like: Pair<Float?, Float>) {
     }
 }
 
-/** The face of regular glass by how [dark] its tone is, in the look Clear of iOS. */
-internal fun clearFace(dark: Float) =
+/**
+ * What glass does to its page: it blurs it, with what iOS has as the radius from the [smallest] to
+ * the [largest] glass, and makes it the colors of its [face], by how dark its tone is.
+ */
+internal class Glaze(
+    private val smallest: Float = 1.3333334f,
+    private val largest: Float = 4f,
+    val face: (dark: Float) -> Tones,
+) {
+    fun blur(grown: Float) = lerp(smallest, largest, grown)
+}
+
+/** That of regular glass in the look Clear of iOS. */
+internal val clearGlaze = Glaze { dark ->
     Tones(
         black = lerp(start = 0.5f, stop = 0.2f, dark),
         white = lerp(start = 1.03f, stop = 0.6f, dark),
         fill = 0.4f,
         screen = 0.97f,
     )
+}
 
 /** The same in the look Tinted. */
-internal fun tintedFace(dark: Float) =
+internal val tintedGlaze = Glaze { dark ->
     Tones(
         black = lerp(start = 0.25f, stop = 0.2f, dark),
         white = lerp(start = 1.03f, stop = 0.75f, dark),
@@ -92,14 +101,17 @@ internal fun tintedFace(dark: Float) =
         colors = 2f,
         screen = 0.97f,
     )
+}
 
 /** That of glass on other glass, which is the same in both looks. */
-internal fun flatFace(dark: Float) =
-    Tones(
-        black = lerp(start = 0.2f, stop = 0.15f, dark),
-        white = lerp(start = 0.95f, stop = 0.6f, dark),
-        fill = lerp(start = 0.1f, stop = 0.4f, dark),
-    )
+internal val flatGlaze =
+    Glaze(smallest = 4f, largest = 6f) { dark ->
+        Tones(
+            black = lerp(start = 0.2f, stop = 0.15f, dark),
+            white = lerp(start = 0.95f, stop = 0.6f, dark),
+            fill = lerp(start = 0.1f, stop = 0.4f, dark),
+        )
+    }
 
 /**
  * What a face makes of black and of white, how strong it makes [colors], how much of that its
@@ -136,9 +148,8 @@ internal class FlatTraits(private val side: Float, override val flat: Float) :
     Traits(side to 1 - flat) {
     override val edge = 1 - flat
 
-    override val blur
-        get() =
-            lerp(super.blur, lerp(start = 3f, stop = 4.5f, grown(side, LEAST, FLAT_LARGEST)), flat)
+    override fun blur(glaze: Glaze) =
+        lerp(super.blur(glaze), flatGlaze.blur(grown(side, LEAST, FLAT_LARGEST)), flat)
 
     override val shadow
         get() = super.shadow * (1 - flat)

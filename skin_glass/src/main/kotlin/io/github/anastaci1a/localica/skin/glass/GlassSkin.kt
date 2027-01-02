@@ -131,14 +131,14 @@ private class Changes(motion: Motion, response: Float) : Motion by motion {
 }
 
 /**
- * The glass of a sheet with this [face]. It turns into one [color] when it has grown, and is so on
+ * The glass of a sheet with this [glaze]. It turns into one [color] when it has grown, and is so on
  * the [ground] where no glass is.
  */
 private class Sheet(
-    private val face: (Float) -> Tones,
+    private val glaze: Glaze,
     private val color: Shade,
     private val ground: Shade = color,
-) : Material by Glass(face, ::swells) {
+) : Material by Glass(glaze, ::swells) {
     override fun Modifier.appear(
         shape: Shape,
         fill: Shade?,
@@ -148,7 +148,7 @@ private class Sheet(
     ): Modifier {
         val turns = Turns(color, way.grown)
         // What is solid has no light and does not swell.
-        val glass = Glass(face, ::swells, takes = turns::clear, ground = ground, turns = turns)
+        val glass = Glass(glaze, ::swells, takes = turns::clear, ground = ground, turns = turns)
         return with(glass) {
             appear(shape, fill, appearance, Changes(motion, response = 0.344f), way)
         }
@@ -168,8 +168,7 @@ private class Stacks(private val goal: () -> Float) : Motion by GlassSkin.motion
  * finger stretches it from the edge at its button. That of a submenu forms while it grows, and the
  * shadow of the one behind and what lies on that are half as strong.
  */
-private class Hanging(private val face: (Float) -> Tones) :
-    Material by Glass(face, ::hangs, Pressed()) {
+private class Hanging(private val glaze: Glaze) : Material by Glass(glaze, ::hangs, Pressed()) {
     override val hidesSource = true
 
     override fun Modifier.appear(
@@ -189,7 +188,7 @@ private class Hanging(private val face: (Float) -> Tones) :
         val casts = { strong() * (stacked?.rows ?: 1f) }
         val glass =
             Glass(
-                face,
+                glaze,
                 ::hangs,
                 Pressed(),
                 { 1f },
@@ -303,16 +302,16 @@ private fun picture(recipe: Recipe, context: Context) =
         fill = pictureLine,
     )
 
-/** All glass of a skin, with one [face]. */
-private class Glasses(face: (Float) -> Tones) {
-    val floating = Floating(face)
-    val sheet = Sheet(face, Shade(Color.White, deep), ground = solid)
-    val blocks = Sheet(face, Shade(gray, deep))
-    val alert = Alert { Glass(face, ::swells, goal = it) }
+/** All glass of a skin, with one [glaze]. */
+private class Glasses(glaze: Glaze) {
+    val floating = Floating(glaze)
+    val sheet = Sheet(glaze, Shade(Color.White, deep), ground = solid)
+    val blocks = Sheet(glaze, Shade(gray, deep))
+    val alert = Alert { Glass(glaze, ::swells, goal = it) }
 
     // In iOS a notice stays as it is.
-    val still = Button(face, answer = null)
-    val hanging = Hanging(face)
+    val still = Button(glaze, answer = null)
+    val hanging = Hanging(glaze)
     val titled = Titled(hanging)
 }
 
@@ -505,7 +504,7 @@ private val dims = Color(red = 0.086f, green = 0.082f, blue = 0.165f, alpha = 0.
 
 /** The plain skin in Inter and in the colors of iOS, with glass for what floats or opens. */
 private class Glassy(tinted: Boolean, override val solid: Boolean) : Skin by Plain {
-    private val glasses = Glasses(if (tinted) ::tintedFace else ::clearFace)
+    private val glasses = Glasses(if (tinted) tintedGlaze else clearGlaze)
 
     override val materials =
         PlainSkin.materials.copy(

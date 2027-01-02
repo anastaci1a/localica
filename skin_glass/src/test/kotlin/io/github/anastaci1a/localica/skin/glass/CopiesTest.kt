@@ -76,7 +76,7 @@ class CopiesTest {
             listOf(
                 IntRect(IntOffset(300, 100), IntSize(200, 200)) to 0.5f,
                 IntRect(IntOffset(0, 0), IntSize(200, 180)) to 3.9f,
-                IntRect(IntOffset(200, 60), IntSize(400, 240)) to 6f,
+                IntRect(IntOffset(200, 60), IntSize(400, 240)) to 20f,
             )
         val random = Random(1)
         val white = List(50) { BooleanArray(100) { random.nextBoolean() } }
@@ -100,7 +100,7 @@ class CopiesTest {
         }
         val drawn = picture()
         parts.forEachIndexed { row, (seen, wide) ->
-            val far = -20..20
+            val far = -60..60
             val shares = far.map { exp(-it * it / (2 * wide * wide)) }
             val (width, height) = seen.size / 2
             val across =
@@ -109,13 +109,13 @@ class CopiesTest {
                         far.sumOf { by ->
                             val from = (x + by).coerceIn(0, width - 1) + seen.left / 2
                             val lit = white[(y + seen.top / 2) / 3][from / 3]
-                            if (lit) 255.0 * shares[by + 20] else 0.0
+                            if (lit) 255.0 * shares[by + 60] else 0.0
                         } / shares.sum()
                     }
                 }
             for (y in 0 until height) for (x in 0 until width) {
                 val expected =
-                    far.sumOf { across[(y + it).coerceIn(0, height - 1)][x] * shares[it + 20] } /
+                    far.sumOf { across[(y + it).coerceIn(0, height - 1)][x] * shares[it + 60] } /
                         shares.sum()
                 val found = drawn.getPixel(x, y + 200 * row).red
                 assertEquals("$row $x $y", expected.roundToInt().toFloat(), found.toFloat(), 1f)
@@ -140,7 +140,7 @@ class CopiesTest {
             val appearance = Appearance(Tone.Light, solid = false, page)
             for (at in places.takeLast(glass)) key(at) {
                 val room = Modifier.offset { IntOffset(at, 0) }.size(60.dp)
-                Box(with(Floating(::clearFace)) { room.rest(CircleShape, fill = null, appearance) })
+                Box(with(Floating(clearGlaze)) { room.rest(CircleShape, fill = null, appearance) })
             }
         }
         for (count in 3 downTo 1) for (over in places) {
@@ -180,7 +180,7 @@ class CopiesTest {
             val appearance = Appearance(Tone.Light, solid = false, page)
             repeat(glass) { at ->
                 val room = Modifier.offset { IntOffset(at * 101, at * at) }.size(48.dp)
-                Box(with(Floating(::clearFace)) { room.rest(CircleShape, fill = null, appearance) })
+                Box(with(Floating(clearGlaze)) { room.rest(CircleShape, fill = null, appearance) })
             }
         }
         for (count in 0..7) {
