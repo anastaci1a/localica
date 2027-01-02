@@ -19,17 +19,15 @@ The preview of a picture is no look: it is a part of what the picture shows, as 
 | How it is proven | By the types. `Group`, `Element` and `Event` are sealed, parts and areas are named fields, the content, a header, a toolbar and a tab bar take only what belongs there, and the constructors of a slider and a choice refuse other values                                                          |
 | How it is judged | By reading a screen: [`Catalogue.kt`](../catalogue/src/main/kotlin/io/github/anastaci1a/localica/catalogue/Catalogue.kt) says what is there and nothing else                                                                                                                                       |
 
-A `Section` holds rows that belong together, as in settings. It may have a title above them and a `description` below them, and says no more. An `ElementList` is for the things a person has, such as songs. So each [skin](ui_skin.md#the-default-recipes) can show the two in its own way.
+A `Section` says only that its rows belong together, as in settings. An `ElementList` is for the things a person has, such as songs. So each [skin](ui_skin.md#sections) can show the two in its own way.
 
-A list may have `columns`: how many of its elements are side by side. At 1 they are rows, above that they are tiles. The number is live, so the page follows while a finger moves the slider that sets it.
+The number of `columns` of a list is a setting of the person, not a design of the screen, so it names no look (P1.1). How wide a tile is follows from the window. No type prevents a fixed number: it would be a fault of the app, like a look in words.
 
-The number is a setting of the person, not a design of the screen, so it names no look (P1.1). How wide a tile is follows from the window. No type prevents a fixed number: it would be a fault of the app, like a look in words.
+The title and the description of a list or a section that floats are not shown.
 
-A group in `floats` stays in front of the content while that scrolls, such as a button that is always at hand. If it is no toolbar, its title and its description are not shown.
+How a [sheet or a dialog](opening.md) and a [further page](ui_renderer.md#further-pages) come and go is up to the renderer.
 
-A screen says with `opens` what lies open over it or which page comes next. How a [sheet or a dialog](opening.md) and a [further page](ui_renderer.md#further-pages) come and go is up to the renderer.
-
-A screen with a tab bar says in `floats` what is there on every tab, such as a small player. The screen inside says what floats on its own tab alone.
+The screen inside a tab bar says what floats on its own tab alone.
 
 | Contract line    | What a screen opens: `Presentation`                                                                                                                                                                                                                                          |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,7 +40,7 @@ A screen with a tab bar says in `floats` what is there on every tab, such as a s
 | How it is proven | By the types and by the rules of `problems` below                                                                                                                                                                                                                            |
 | How it is judged | By reading a screen                                                                                                                                                                                                                                                          |
 
-The outermost screen says with `notice` that something worked. It is not one of the things a screen `opens`, because it blocks nothing and can be there together with one of them.
+A `notice` is not one of the things a screen `opens`, because it blocks nothing and can be there together with one of them.
 
 | Contract line    | `Notice`                                                                                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -55,27 +53,19 @@ The outermost screen says with `notice` that something worked. It is not one of 
 | How it is proven | By the type, by the rules of `problems` below, and by the [renderer's tests](opening.md#a-notice)                                                            |
 | How it is judged | By reading a screen                                                                                                                                          |
 
-An `Action` may have a `menu`: a list of actions. A tap on it then opens the menu, and the app hears only the item that was chosen. It cannot open the menu or see that it is open (P3.1).
+An app that says `further` of an action still opens the page itself, and only its own tests can tell if it does. A tile, a button and an item of a menu never [show it](ui_renderer.md#further-pages).
 
-An `Action` says `further` if a tap leads to a further page. That is a statement about the tap, as its menu is. The app still opens the page itself, and only its own tests can tell if it does.
-
-The [skin](ui_skin.md#purpose) decides whether a row shows it. A tile, a button and an item of a menu never do.
-
-An item may have a menu of its own, a submenu. The [renderer](opening.md#a-menu) decides where a menu lies and how it changes.
-
-A `Choice` is one value of several, as in settings: its `options`, and the place of the `chosen` one. The app hears `Chosen` with the place of another option, and nothing if the same one is chosen again. How the options are offered is not said, so it names no look (P1.1).
+How the options of a `Choice` are offered is not said, so it names no look (P1.1).
 
 A `Pick` is one thing of a group that is always in view, such as a tab. A `Choice` is one element with one label, and holds its options itself.
 
-A slider has a `Sort`, which says what its value is. How it answers a finger, and that only `Progress` has a thin track, is the same in [every skin](ui_renderer.md#purpose). The [skin](ui_skin.md#purpose) gives both thicknesses and the rest of the look.
+How a slider of each `Sort` answers a finger, and that only `Progress` has a thin track, is the same in [every skin](ui_renderer.md#purpose).
 
 | `Sort`     | Its value is                    |
 | ---------- | ------------------------------- |
 | `Value`    | Any plain value, as in settings |
 | `Level`    | A level, such as a volume       |
 | `Progress` | A place in something that plays |
-
-A slider with `steps` is one of these with that many steps from 0 to 1, and not a sort of its own.
 
 | Contract line    | A live value: `Live` and `Following`                                                                                                                                          |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -187,42 +177,42 @@ A group's elements may be any `List`. For many thousand things an app gives one 
 
 ## Interface
 
-| Name           | What it is                                                                                                                                                     |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Id`           | The name of one thing                                                                                                                                          |
-| `Image`        | What an action shows beside its words: one of the two below                                                                                                    |
-| `Icon`         | An icon, named by what it means                                                                                                                                |
-| `Picture`      | What the app reads when it is asked for, such as a cover. Only the app understands its name. It may bring a color for its place while it is [read](loading.md) |
-| `Screen`       | A title, a header of toolbars, content, what floats over it, perhaps a tab bar as navigation, what it opens, and perhaps a notice                              |
-| `Presentation` | What a screen opens                                                                                                                                            |
-| `Sheet`        | A large opened screen                                                                                                                                          |
-| `Dialog`       | A small opened screen                                                                                                                                          |
-| `Further`      | A further page, in the place of the screen that opens it                                                                                                       |
-| `Notice`       | Words that something worked and may answer a tap, and perhaps one action                                                                                       |
-| `Group`        | Elements that belong together: one of the four below                                                                                                           |
-| `PageGroup`    | A group that can lie in the content or float over it: a list, a section or a toolbar                                                                           |
-| `ElementList`  | Any elements but picks, perhaps with columns                                                                                                                   |
-| `Section`      | Any elements but picks, with a title and a description if it needs them                                                                                        |
-| `Toolbar`      | Actions, in the header, in the content or over it                                                                                                              |
-| `TabBar`       | Picks, and the screen of the chosen one inside                                                                                                                 |
-| `Element`      | One thing in a group: one of the seven below                                                                                                                   |
-| `Action`       | Something to tap, perhaps with a menu, or leading to a further page. Reports `Tapped`                                                                          |
-| `Switch`       | On or off by itself. Reports `Switched`                                                                                                                        |
-| `Pick`         | One of its group. Reports `Tapped`                                                                                                                             |
-| `Choice`       | One of several options, with a label. Reports `Chosen`                                                                                                         |
-| `Slider`       | A value from 0 to 1, with a sort and perhaps steps. Reports `Changed`                                                                                          |
-| `Text`         | Words to read. Reports nothing                                                                                                                                 |
-| `Following`    | An element that follows a slider or a switch                                                                                                                   |
-| `Live`         | What follows from a slider or a switch                                                                                                                         |
-| `Sort`         | What the value of a slider is: a plain value, a level or a progress                                                                                            |
-| `Role`         | What an action means: normal, primary or destructive                                                                                                           |
-| `Event`        | What the app hears: one of the five below, with the id of its element, of the opened screen or of the notice                                                   |
-| `Tapped`       | An action, an item of a menu or a pick was tapped                                                                                                              |
-| `Switched`     | A switch was set to the other side                                                                                                                             |
-| `Changed`      | A slider was set to another value                                                                                                                              |
-| `Chosen`       | Another option of a choice was chosen                                                                                                                          |
-| `Dismissed`    | An opened screen was asked to close, or a notice is to go                                                                                                      |
-| `problems`     | The rules a screen breaks                                                                                                                                      |
+| Name           | What it is                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `Id`           | The name of one thing                                                                                        |
+| `Image`        | What an action shows beside its words: one of the two below                                                  |
+| `Icon`         | An icon, named by what it means                                                                              |
+| `Picture`      | What the app [reads](loading.md) when it is asked for, such as a cover, perhaps with a preview color         |
+| `Screen`       | What is on one screen                                                                                        |
+| `Presentation` | What a screen opens                                                                                          |
+| `Sheet`        | A large opened screen                                                                                        |
+| `Dialog`       | A small opened screen                                                                                        |
+| `Further`      | A further page, in the place of the screen that opens it                                                     |
+| `Notice`       | Words that something worked, and perhaps one action                                                          |
+| `Group`        | Elements that belong together: one of the four below                                                         |
+| `PageGroup`    | A group that can lie in the content or float over it: a list, a section or a toolbar                         |
+| `ElementList`  | Any elements but picks, perhaps with columns                                                                 |
+| `Section`      | Any elements but picks, with a title and a description if it needs them                                      |
+| `Toolbar`      | Actions, in the header, in the content or over it                                                            |
+| `TabBar`       | Picks, and the screen of the chosen one inside                                                               |
+| `Element`      | One thing in a group: one of the seven below                                                                 |
+| `Action`       | Something to tap, perhaps with a menu, or leading to a further page. Reports `Tapped`                        |
+| `Switch`       | On or off by itself. Reports `Switched`                                                                      |
+| `Pick`         | One of its group. Reports `Tapped`                                                                           |
+| `Choice`       | One of several options, with a label. Reports `Chosen`                                                       |
+| `Slider`       | A value from 0 to 1, with a sort and perhaps steps. Reports `Changed`                                        |
+| `Text`         | Words to read. Reports nothing                                                                               |
+| `Following`    | An element that follows a slider or a switch                                                                 |
+| `Live`         | What follows from a slider or a switch                                                                       |
+| `Sort`         | What the value of a slider is: a plain value, a level or a progress                                          |
+| `Role`         | What an action means: normal, primary or destructive                                                         |
+| `Event`        | What the app hears: one of the five below, with the id of its element, of the opened screen or of the notice |
+| `Tapped`       | An action, an item of a menu or a pick was tapped                                                            |
+| `Switched`     | A switch was set to the other side                                                                           |
+| `Changed`      | A slider was set to another value                                                                            |
+| `Chosen`       | Another option of a choice was chosen                                                                        |
+| `Dismissed`    | An opened screen was asked to close, or a notice is to go                                                    |
+| `problems`     | The rules a screen breaks                                                                                    |
 
 ## Dependencies
 

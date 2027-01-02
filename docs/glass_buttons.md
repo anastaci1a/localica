@@ -70,7 +70,7 @@ At p = 0.1, 0.5 and 0.9 no pixel of a word is more than 2 of 255 from the blur t
 
 ## The title
 
-A page has a large title in its own room, which scrolls away with it like a row. Once nothing of that room is left, a small one comes in the bar. The change takes its own time, not the finger's, and turns round from where it is.
+A page has a large title in its own room, which scrolls away with it like a row, and a small one in the bar. The change takes its own time, not the finger's, and turns round from where it is.
 
 | What                | Value                                                                                                                 | Model            |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------- |
@@ -114,8 +114,6 @@ The blur is [one of the skin](skin_glass.md#a-blur-by-pixel), and the page goes 
 What is drawn again goes to 18 outside the line. Android draws the end of a gradient a little late, and a copy that ends before it would show its last row twice.
 
 Both bars share one blur. The strip at the bottom is drawn right below the one at the top, blurred with it, and laid back in its place. Neither reads the other, because both end without a radius. So two bars cost as many passes as one, and a page that is fast, or has no band, costs none.
-
-Without a lower bar, as on a sheet, there is no lower strip.
 
 The speed is that of the finger, or of the page once it flies on. That of a finger is a fifth of its last way and four fifths of the one before, each in its own time.
 
@@ -196,7 +194,7 @@ Android takes the surface of the measure away in the background, so each measure
 - That the glass takes the size as well as its words is inferred (G78).
 - Around p = 0.7 words are 3 and icons 5 of 255 from Android's blur at full size. By calculation that is less near the Gaussian on a GPU.
 - A button that turns round to come again is not larger anew, which is our own choice (2.6.5a).
-- With solid surfaces, or before Android 13, the surface of a button [fades](ui_skin.md#purpose) instead.
+- With solid surfaces, or before Android 13, the surface of a button fades instead.
 - The header goes on in lines 12 apart, which is our own choice.
 - What floats above a tab bar has the sides of the bar, as in iOS 26. In iOS 27 it is 28 from the sides.
 - A glass that icons share also answers under one that is switched off. In iOS it does not (2.12.11).

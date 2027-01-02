@@ -8,9 +8,9 @@ Everything that opens is a screen. A menu grows out of the element it comes from
 
 A sheet, a dialog and a notice have no source. Each is whole from the start. A sheet [slides](#a-sheet) in from below the window and out again.
 
-By default the other two slide in a short way from the edge they rest near and fade in, and leave the same way. In the middle of the window they come from below. A dialog in the glass skin [does otherwise](glass_alert.md).
+By default the other two slide in by a `spacing.edge` from the edge they rest near and fade in, and leave the same way. In the middle of the window they come from below. A dialog in the glass skin [does otherwise](glass_alert.md).
 
-An app describes a sheet or a dialog with [`opens`](ui_spec.md#purpose), and a notice with `notice`. Each is open for as long as it is described. A menu is described on its owner, an action or a choice. The renderer opens and closes it by itself.
+The owner of a menu is the action or the choice that holds it.
 
 | Contract line    | What opens                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,23 +23,21 @@ An app describes a sheet or a dialog with [`opens`](ui_spec.md#purpose), and a n
 | How it is proven | [`OpeningTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/OpeningTest.kt): the closed end, where a sheet goes. [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): the way from a source, into one that moved, with one out of view, and without one, two turns, sliding, a sheet's bar and growth, and for a sheet and a dialog the touches, the pane, the parts, the room, the fade, the finger, and another in its place |
 | How it is judged | By eye: the travel, the veil, the three parts and the bar of a sheet. By hand: turning it round, a finger on a sheet, and what a screen reader says and where it goes                                                                                                                                                                                                                                                                                                                                                     |
 
-The skin chooses once for each kind [where it rests](ui_skin.md#interface): beside its source, over it, or at one spot of the window. The menu of a choice lies over its value in every skin, and one that can take its button along over that. All but a menu always rest at a spot, for they have no source.
+The menu of a choice lies over its value in every skin, and one that can take its button along over that.
 
-A sheet lies at the bottom of the window in every skin. The skin says in which shape, how far from the edges, how high at most and how high when it has grown ([`Low`](ui_skin.md#interface)). It reaches below the system's bar, and its content ends above that.
+A sheet lies at the bottom of the window in every skin, as [`Low`](ui_skin.md#interface) says. It reaches below the system's bar, and its content ends above that.
 
 A sheet is laid out as wide as the window and drawn so much smaller that its gap is free. So its lines break as they would without one, and a button in it is smaller than one on the page.
 
-A notice is at the bottom too, and a dialog in the plain skin. In the glass skin a dialog is in the middle.
+A dialog in the plain skin lies at the bottom too.
 
-All else stays a `spacing.edge` inside the safe area, and a menu `spacing.menu.edge` above and below. But a notice has the sides of [what floats below it](ui_skin.md#purpose), and what lies over its source stays only inside the safe area.
-
-A menu is as wide as its widest item, between the two widths that the skin gives, and all else as wide as the skin says.
+All else but a [notice](ui_skin.md#purpose) stays a `spacing.edge` inside the safe area, and a menu `spacing.menu.edge` above and below. What lies over its source stays only inside the safe area.
 
 Each is as tall as its content, but at least as large as a source it lies over, where the window allows it. One that takes a button of a `Toolbar` along has its own size.
 
-A dialog or a menu can lie over a sheet, and all three over a notice. What an item opens lies over its menu, which still closes. Behind a sheet and a dialog lies a veil that dims.
+A dialog or a menu can lie over a sheet, and all three over a notice. What an item opens lies over its menu, which still closes.
 
-A skin can dim the page behind the menu of a row too. No other menu dims anything, nor does a notice.
+A sheet and a dialog dim what lies behind them. Of the menus only that of a row can, and a notice never does.
 
 ## What lies behind
 
@@ -71,7 +69,7 @@ Two final actions share one row in equal halves, and the last one is at the end.
 
 What confirms is the main one. What cancels is it if it stands alone (P2.11). How a button looks is the skin's (P2.10).
 
-A skin can give a sheet [signs](ui_skin.md#purpose) in place of the words. Then the title and both actions are one bar at the top, and nothing is at the bottom:
+A skin can give a sheet [signs](ui_skin.md#interface) in place of the words. Then the title and both actions are one bar at the top, and nothing is at the bottom:
 
 - The sign that cancels is at the start, also if it is alone. The one that confirms is at the end, and the title is between them.
 - The bar is the row of the [header](ui_renderer.md#purpose), with its buttons and its small title. Its glass or its tone follows the sheet.
@@ -81,8 +79,6 @@ A skin can give a sheet [signs](ui_skin.md#purpose) in place of the words. Then 
 - A low window or an open keyboard: the content gets what the other two leave, perhaps nothing. Actions that are too tall for the window scroll.
 
 A dialog cuts its content at the other two parts. In a sheet and a notice the content goes on below them and [fades](ui_skin.md#where-a-page-ends) there. Its first and its last row still end clear of them.
-
-What fits in a dialog does not scroll, so its buttons answer [at once](ui_renderer.md#purpose). In a sheet all wait as on a page that scrolls, for the finger may mean the sheet.
 
 A menu shows no title and has no final actions, so all of it scrolls, but for the title of a submenu that [stands for its item](#a-menu).
 
@@ -105,7 +101,7 @@ $$
 - A button follows the corner itself (P2.9), so it stays an edge from the sides and the bottom.
 - A switch or a picture in the last row ends below the words beside it, so there the room lies below it.
 - A very large line can need more room above its letters than this. They then lie lower, and nothing is cut.
-- A skin can leave `spacing.menu.ends` free above and below the items of a menu. That scrolls with them, and takes the place of this room there.
+- What `spacing.menu.ends` leaves free in a menu scrolls with the items, and takes the place of this room there.
 - The title of a submenu lies above what a skin leaves free there.
 - A row that can be tapped is at least `spacing.touch` high, or `spacing.menu.height` in a menu. If it is alone, its words lie in the middle.
 - A text lies one `spacing.gap` below a title or another text, for they belong together. The room down to the final actions is larger.
@@ -116,7 +112,7 @@ A sheet has one place, or two if its skin lets it grow (`Low.tall`) and its cont
 
 How far a sheet is from its lower place is one number, from which its height and its gaps follow. The veil is as strong as the share of the way that the sheet has come.
 
-By itself the sheet goes on as the skin's [`slide`](ui_skin.md#interface) says, and a finger moves it at any time. It turns round where it is, with the speed it has.
+By itself the sheet goes on as `motion.slide` says, and a finger moves it at any time.
 
 | The finger moves                                                    | What follows it                                                             |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -157,7 +153,7 @@ One that goes away reports `Dismissed`, and goes to its lower place if the app s
 
 The page keeps its place unless it is at its end.
 
-A finger slides every notice away, and no screen asks for it. At the touch slop its direction is settled: down or to a side, whichever the finger has moved more. From there on the notice follows without a jump, and nothing in it hears the finger. What lies in it waits as on a page that scrolls.
+A finger slides every notice away, and no screen asks for it. At the touch slop its direction is settled: down or to a side, whichever the finger has moved more. From there on the notice follows without a jump, and nothing in it hears the finger.
 
 | The finger                                                               | The notice                                                      |
 | ------------------------------------------------------------------------ | --------------------------------------------------------------- |
@@ -180,7 +176,7 @@ Its time stands still meanwhile, for nobody can answer it. It goes on when the l
 | Contract line    | A menu                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Job              | Show the items of an action, or the options of a choice                                                                                                                                                                                                                                                                                                                                                                               |
-| Given            | An `Action` with a [`menu`](ui_spec.md#purpose), and its place in its group. Or a `Choice`                                                                                                                                                                                                                                                                                                                                            |
+| Given            | An `Action` with a [`menu`](ui_spec.md#interface), and its place in its group. Or a `Choice`                                                                                                                                                                                                                                                                                                                                          |
 | Can be           | Closed, open, or open under one submenu                                                                                                                                                                                                                                                                                                                                                                                               |
 | Reports          | `Tapped` of the chosen item, or `Chosen` with the place of another option, and nothing else (P3.1)                                                                                                                                                                                                                                                                                                                                    |
 | Always true      | It opens when a finger lifts from its owner, and a chosen item closes it. At most one is open. Its owner is on a described screen that nothing covers. It lies inside the safe area, and the edges it hangs from stay where they were when it opened                                                                                                                                                                                  |
@@ -204,13 +200,13 @@ The owner of a choice's menu is the value with its arrows and the [room around t
 
 Its rows share three columns: the check mark of the chosen option, icons and words. One that no row needs takes no room. An item that has a menu of its own ends with an arrow, and the words of the others take that room too.
 
-All are `spacing.menu.gap` apart, and lie [the room](#the-room-inside) from the edge. The column of the icons is `spacing.icon` wide, and the marks are as wide as `spacing.menu` says, times `spacing.grown`. A larger mark reaches over both sides evenly, but for a check mark that the skin puts past the middle.
+The columns lie [the room](#the-room-inside) from the edge, and that of the icons is `spacing.icon` wide. A larger mark reaches over both sides evenly, but for a check mark that the skin puts past the middle.
 
 The items touch each other, so a finger between two of them always finds one, however low they are.
 
 A menu is short, so all its rows are built at once, and the widest is known. A long menu is as tall as the window and the skin allow and scrolls inside. That of a choice starts with the chosen option in the middle. A label too long for the width goes on in the next line.
 
-An item with a menu of its own opens that submenu over the menu, as a second thing whose source is the item. The menu stays behind it, as the skin draws one that is [`covered`](ui_skin.md#purpose).
+The menu stays behind its submenu, as the skin draws one that is [`covered`](ui_skin.md#purpose).
 
 The first row of a submenu is its title: the item again, with the mark `back` in the place of its arrow. At the closed end the title lies on the item, and both have the same words, so the item seems to become it.
 
@@ -229,15 +225,15 @@ It reads a choice as a list to open, with its label and its value, and says whic
 
 Each owner's menu is a thing of its own. One can therefore close into its row while the menu of another row opens. It closes in the skin it opened in, also when another skin was chosen in it.
 
-The surface of a menu says whether what it grows out of is drawn meanwhile (`hidesSource`). By default it is. Else that fades out while the menu comes, and in while it closes or turns round, with the skin's `motion`. It is whole when the menu is gone, with its new value after a choice.
+What a menu with `hidesSource` grows out of fades out while the menu comes, and in while it closes or turns round, with the skin's `motion`. It is whole when the menu is gone, with its new value after a choice.
 
-A menu grows out of a button or the value of a choice. A submenu grows out of its item, which does not fade but [goes at once](#a-menu). The menu of any other row lies beside that, so the row does not fade.
+A menu grows out of a button or the value of a choice. The menu of any other row lies beside that, so the row does not fade.
 
-The menu of a button in a `Toolbar` takes that along instead, and that of a choice its value, if its surface hides it. Then the skin gets a [`Source`](ui_skin.md#purpose), and says from when to when it draws the button or the value. If icons share a surface, that and all on it are the button.
+The menu of a button in a `Toolbar` takes that along instead, and that of a choice its value, if its surface hides it. If icons share a surface, that and all on it are the button.
 
-The menu of a row takes the row, with its piece of the block and its line, and [lifts it](glass_flight.md#the-menu-of-a-row). Where it rests over the row, the page still draws that.
+The menu of a row takes the row, with its piece of the block and its line, and [lifts it](glass_flight.md#the-menu-of-a-row).
 
-The `Source` is made with the menu and ends with it. So what it took is back whatever else changes, such as the page, the skin or the tone. Where the skin does not take it, it fades.
+The [`Source`](ui_skin.md#interface) is made with the menu and ends with it. So what it took is back whatever else changes, such as the page, the skin or the tone. Where the skin does not take it, it fades.
 
 Only the drawing goes, with the glass or the fill that is the owner's own. A surface that the owner of a fading menu shares with others, its block and the line below it stay. It keeps its place, its size, its touches and what a screen reader finds.
 
@@ -258,14 +254,13 @@ Until then nothing in it takes a finger, and its glass lets go of the one it had
 
 Where a menu lies over the source it takes along, a tap on that closes it for the first half of its way out, as one beside it does.
 
-A skin can let a finger [slide](ui_skin.md#purpose) among the final actions of a sheet or a dialog, or the items of a menu (P6.1). Here all of these are actions. The finger can also start on words, or where there is nothing:
+A skin can let a finger [slide](ui_skin.md#interface) among the final actions of a sheet or a dialog, or the items of a menu (P6.1). Here all of these are actions. The finger can also start on words, or where there is nothing:
 
 - The action it is on is pressed, and the lift does that one. Off all of them the lift does nothing.
 - The next action is pressed before the last one is let go.
-- The finger feels a tick at each new one, as far as the phone's setting for touch feedback lets it.
-- The one it starts on never ticks. If it starts on none, the skin says whether the first one does.
+- The tick at each new one follows the phone's setting for touch feedback.
 - It is pressed at once, or after the `rest` of the skin, also where the actions scroll. A lift before that does it too.
-- A scroll takes the finger, and then nothing is pressed or done. In a menu the skin can hold a finger that has rested for a way.
+- A scroll takes the finger, and then nothing is pressed or done.
 - A menu does the action at once. That stays pressed as long as the skin says, but one with a material of its own is let go.
 - The title of a submenu is such an action, and leads back. One that is switched off is not.
 - A control, a row or a button of the content keeps a finger that starts on it, and no slide chooses it.
@@ -280,8 +275,7 @@ Two limits are known. A box smaller than 48 dp on its way also takes a touch clo
 
 | This happens                                         | To a sheet or a dialog                                                              |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| It is no longer described while it opens             | It turns round where it is, with the speed it has                                   |
-| It is described again while it closes                | It turns round the same way and answers again                                       |
+| It is described again while it closes                | It turns round where it is (P5.1) and answers again                                 |
 | Another screen is described in its place             | The content is new at once and at its own top. The size travels, and nothing closes |
 | A sheet with a dialog over it is no longer described | Both close at once                                                                  |
 | The phone is turned                                  | It is shown at rest                                                                 |
@@ -299,21 +293,18 @@ The renderer alone holds which menu is open and at which submenu, and the app he
 | Its owner was out of view before it begins to close                   | It fades where it is, or [closes in its own middle](glass_flight.md#the-rule) if it takes its source along. From a fixed spot it also goes toward the edge it rests near |
 | A sheet or a dialog is described, or another tab or page              | It closes, below the sheet or the dialog, and over the page                                                                                                              |
 | The sheet it was opened in closes                                     | It closes with it                                                                                                                                                        |
-| Its owner is tapped while it closes                                   | It turns round where it is                                                                                                                                               |
 | Another owner is tapped while it closes                               | It goes on closing, and the other menu opens                                                                                                                             |
 | The phone is turned                                                   | It is forgotten                                                                                                                                                          |
 | A notice comes or goes                                                | It stays open where it is                                                                                                                                                |
 
 The app describes a notice and takes it away. The renderer holds only its clock and how far a finger has it:
 
-| This happens                                     | To a notice                                                                                                                                                  |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| It is described anew, also with other words      | It stays, and its time runs on                                                                                                                               |
-| It is tapped, its time is up, or it is sent away | The app hears it. The notice stays until it is no longer described                                                                                           |
-| It is no longer described under a finger         | It closes from where it is, and the finger does nothing more                                                                                                 |
-| It is tapped while it closes                     | Nothing happens, also not below it                                                                                                                           |
-| Another is described in its place                | The content is new at once, the size travels, and the time of the new one starts. A finger keeps it, and one that was sent away returns with the new content |
-| The tab or the screen changes                    | It stays, and its time runs on                                                                                                                               |
-| A sheet, a dialog or a menu opens or closes      | It stays at its place, and its time [stands still](#under-what-opens) while one is open                                                                      |
-| The app is in the background                     | Its time runs on                                                                                                                                             |
-| The phone is turned                              | It is shown at rest, and its time starts anew                                                                                                                |
+| This happens                                | To a notice                                                                                                                                                  |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| It is described anew, also with other words | It stays, and its time runs on                                                                                                                               |
+| It is no longer described under a finger    | It closes from where it is, and the finger does nothing more                                                                                                 |
+| It is tapped while it closes                | Nothing happens, also not below it                                                                                                                           |
+| Another is described in its place           | The content is new at once, the size travels, and the time of the new one starts. A finger keeps it, and one that was sent away returns with the new content |
+| The tab or the screen changes               | It stays, and its time runs on                                                                                                                               |
+| The app is in the background                | Its time runs on                                                                                                                                             |
+| The phone is turned                         | It is shown at rest, and its time starts anew                                                                                                                |

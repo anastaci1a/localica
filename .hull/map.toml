@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 64711
+budget = 60375
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -53,9 +53,9 @@ names = ["Appearance", "Bars", "Buttons", "Colors", "Context", "Fade", "Flow", "
 deps = ["ui_spec"]
 public = ["name:Appearance", "name:Bars", "name:Buttons", "name:Colors", "name:Context", "name:Fade", "name:Flow", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Low", "name:Material", "name:Materials", "name:Motion", "name:Offer", "name:Place", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Slides", "name:Source", "name:Spacing", "name:Stacked", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:Window", "name:defaultRecipe", "name:faded"]
 uses = ["name:Element", "name:Icon", "name:Role", "name:Sort"]
-budget = 4009
+budget = 4015
 page = "docs/ui_skin.md"
-stamp = "ff22898b15b4c750e0e0de35640b8d7987dab4261590b2130d5aed04133fadac"
+stamp = "fdca752dd46cfe6e3a4362134716d67f521abe4ba41bd4c7b75591fd4d9de603"
 
 [components.skin_android]
 role = "skin-android"

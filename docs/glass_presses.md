@@ -19,7 +19,6 @@ The material a thing lies on says how it answers. One indication serves them all
 | The primary action                           | On the page                                                | A filled button                                                                                        |
 | Any button                                   | In a sheet, a dialog or a notice                           | A pill of an alert                                                                                     |
 | A button with or without words               | On glass that floats                                       | Words on glass                                                                                         |
-| A tab                                        | In the tab bar                                             | Nothing, because its [mark](glass_controls.md#the-mark-of-the-tab-bar) answers                         |
 
 While a sheet turns solid after a lift, the gray of its pressed row fades from the one to the other.
 
@@ -61,8 +60,6 @@ Where there are two values, the first is for light and the second for dark. The 
 | Words on glass            | Words times 0.75, in light only                                                                                                             | At once                  | In 0.47 s                                         | 2.11.19, 2.11.20                                               |
 
 A pill eases on the curve (0.42, 0, 0.58, 1). Each way starts at its beginning, whatever is seen then, so a quick tap shows the full gray too. A tile turns round where it is and as fast as it is. Any other press has come in full before it goes.
-
-Glass that swells and lights up starts with the first frame after the touch, so a short tap shows too ([its values](skin_glass.md#under-a-finger)). One that ends before that frame shows nothing, as in iOS.
 
 What has a keyboard's focus or a pointer over it has the color of the text at 0.1 on it, as in Material.
 

@@ -45,7 +45,7 @@ A spring is given by its damping and its response in seconds. M is the shorter s
 | A switch crosses   | On 1 and 0.3                                                                                              | 2.16.8 |
 | Its track          | Gets its color on 1 and 0.68, and loses it on 1 and 0.4                                                   | 2.16.8 |
 
-A tap on a switch runs the same way as a hold, only shorter: it becomes glass when the switch [has the finger](ui_renderer.md#purpose), and a pill again when the finger is gone, but not before the shortest time is over. [`LensTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/LensTest.kt) holds the code to the times that the model computes for a tap.
+[`LensTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/LensTest.kt) holds the code to the times that the model computes for a tap.
 
 ### The stretch
 

@@ -4,7 +4,7 @@ How a dialog and a [sheet](#a-sheet) lie, come and go, as a part of the [glass s
 
 ## The rule
 
-The skin gives the words their [room](ui_skin.md#interface), measured to baselines, so another font moves nothing. The buttons are fills, not a second glass. They share a row only [if their words fit](opening.md#title-content-and-final-actions).
+The skin gives the words their [room](opening.md#the-room-inside), measured to baselines, so another font moves nothing. The buttons are fills, not a second glass. They share a row only [if their words fit](opening.md#title-content-and-final-actions).
 
 An alert comes a fifth larger and shrinks to its size while it fades in. Its glass is whole from the first frame, and glass, edge, words and buttons are one picture. It goes by fading alone. Both can be turned round at any moment, and go on from where they are.
 

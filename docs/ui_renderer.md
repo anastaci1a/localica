@@ -105,7 +105,7 @@ So does a sheet, a dialog, a notice or a menu whose content scrolls. There the t
 
 A finger on the content of a sheet shows it also while the sheet alone [grows](opening.md#a-sheet): the thumb stays at the top and gets longer.
 
-The thumb is drawn at the outer edge of the page, [where the skin says](ui_skin.md#a-scroll-bar), in front of the page and of the header's surface, also while that is on its way.
+The thumb is drawn at the outer edge of the page, where `spacing.bar` says, in front of the page and of the header's surface, also while that is on its way.
 
 A finger can take it in an area `spacing.touch` wide, which also lies over controls. It goes `spacing.reach` beyond both ends of the thumb, but not beyond the two bars.
 
@@ -149,7 +149,7 @@ The speed of the finger comes from its last three moves. A move is one event, of
 
 A flight goes by pixels, as any scroll. `scrollBy` of Compose lays out every line that it passes. So where a frame takes the page farther than the window, it jumps by elements instead, as if all were as high as those in view. A page of any length then costs at most one window of lines a frame.
 
-It tells each step as nested scrolling does, so that a skin hears this flight as one from a finger on the page. At the end at most 3 dp a millisecond of its speed takes it past that.
+It tells each step as nested scrolling does, so that a skin hears this flight as one from a finger on the page. At the end at most 3 dp a millisecond of its speed takes it past that, as in iOS.
 
 Six rules of the trailing page depend on timing, and no test proves them:
 
@@ -222,12 +222,12 @@ When a finger lets go of a switch, the furthest it went from where it was taken 
 
 Every element looks as the [recipe](ui_skin.md#purpose) of its kind says for its group and what it lies on. A bar does too, for the group it holds. So do the page and what opens, for whether they hold a section, and what a group lies on, with its title and its description. These have none:
 
-| Thing                                        | Drawn with                                                                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| The title in the header                      | `text.title` in `colors.text`, scaled to the size of `text.largeTitle` in its large place. A large title of its own is in `text.largeTitle` |
-| The title in the bar of a sheet              | `text.title` in `colors.text`                                                                                                               |
-| What dims the page under a sheet or a dialog | `materials.veil`, below a sheet as strong as that has come                                                                                  |
-| What dims the page behind the menu of a row  | `materials.held`, where the skin takes the row                                                                                              |
+| Thing                                        | Drawn with                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| The title in the header                      | `text.title` in `colors.text`. A large title of its own is in `text.largeTitle` |
+| The title in the bar of a sheet              | `text.title` in `colors.text`                                                   |
+| What dims the page under a sheet or a dialog | `materials.veil`                                                                |
+| What dims the page behind the menu of a row  | `materials.held`, where the skin takes the row                                  |
 
 ### Past the end
 
@@ -271,7 +271,7 @@ A list that a page itself lets float changes at once. The page's buttons there c
 | How it is proven | [`ChainTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/ChainTest.kt): what is drawn and where, on the way and at rest. `RendererTest`: the touches on the way, the scroll place, a page that comes anew, and the buttons in every frame. [`ReadingTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/ReadingTest.kt): the order of reading |
 | How it is judged | By hand in both skins: a chain of three and back, quick taps on rows and on Back, another tab on the way, the header and the glass of the tab bar, and a screen reader                                                                                                                                                                                                                                  |
 
-A row that says it leads to a further page ends with the [mark](ui_skin.md#purpose) of the skin, if it has one. It is a part of the row, so it comes, fades and travels with it, and it is not read aloud.
+A row that says it leads to a further page ends with the mark of a submenu, if the skin gives `spacing.further`. It is a part of the row, so it comes, fades and travels with it, and it is not read aloud.
 
 The [skin](ui_skin.md#from-page-to-page) draws the way. A page that is alone is not moved, cut or recorded for one. A covered page is not drawn, but its bars keep their look for its return.
 
@@ -283,7 +283,7 @@ The buttons that float over a page are shown so too, if `spacing.floats` has `fo
 
 Such a button stays where it is if the next page has it too. That is so for Back, and for any other whose surface begins with an element of the same id (P4.1).
 
-Those of one page alone come and go in their places, as the [skin](ui_skin.md#purpose) says. What the chain shows at first is just there. One whose header comes back is in its place at once.
+Those of one page alone come and go in their places, as the [skin](ui_skin.md#interface) says. What the chain shows at first is just there. One whose header comes back is in its place at once.
 
 A button that goes takes every touch, does nothing and is not read (P6.3). A new one at its place lies over it and answers from its first frame. A screen reader finds Back first, then the title, the other buttons and the page.
 

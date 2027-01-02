@@ -6,7 +6,7 @@ How a menu comes out of its button and goes back, as a part of the [glass skin](
 
 There are two bodies, the menu and the button. Each has a size, a place, a corner and what lies on it. Close together, their outlines run into each other like drops, by one length, the melt. Every number is on a spring, and keeps its value and its speed when the menu is turned round (P5.1).
 
-The skin draws both in one piece of glass, with one shadow and one line of light. So it takes the button as a [`Source`](ui_skin.md#purpose), from the first frame until the menu is gone. What lies on each is [blurred and zoomed](#what-lies-on-both) on the way.
+The skin draws both in one piece of glass, with one shadow and one line of light. So it takes the button as a [`Source`](ui_skin.md#interface), from the first frame until the menu is gone. What lies on each is [blurred and zoomed](#what-lies-on-both) on the way.
 
 The glass depends on [the shorter side](skin_glass.md#where-the-values-come-from), so it is mixed out of that of the menu and that of the button. Each has a weight on a spring, and each number is that of glass without a size, plus each weight times what that piece's has more. So a turn changes no number at once.
 
@@ -62,7 +62,7 @@ Meanwhile the row is lifted: it grows a little and gets a shadow, and the page b
 
 From back to front lie the page, what dims it, the menu and the row. Where the menu rests over the row, that is not lifted and lies below.
 
-The skin draws the row at the end of the menu's own drawing, as long as that is there. It is the picture of its [`Source`](ui_skin.md#purpose), with its piece of the block and its line. Its shadow lies outside its outline only, so a row without a ground stays clear.
+The skin draws the row at the end of the menu's own drawing, as long as that is there. It is the picture of its [`Source`](ui_skin.md#interface), with its piece of the block and its line. Its shadow lies outside its outline only, so a row without a ground stays clear.
 
 The program of the glass mixes the page into a menu that is not opaque yet, before it [scatters](skin_glass.md#where-the-values-come-from) its colors. So the sharp page lies below the words as a third row of the layer until it is opaque. A layer that fades would round them once more after that, and a dark menu would show bands.
 

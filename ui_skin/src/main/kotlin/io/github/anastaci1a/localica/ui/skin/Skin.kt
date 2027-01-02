@@ -108,7 +108,7 @@ interface Skin {
 
     /**
      * How a finger slides among the final actions of what opens as [kind], or the items of a menu.
-     * The lift does the one it is on, wherever it started. Null if it cannot. See docs/ui_skin.md.
+     * The lift does the one it is on, wherever it started. Null if it cannot. See docs/opening.md.
      */
     fun roams(kind: Kind): Slides? = null
 
@@ -121,7 +121,7 @@ interface Skin {
     /**
      * Marks the chosen one of the tabs that this draws. The [goal] is the box of that tab, or where
      * a finger wants the mark as long as it is [held]. By default only the recipe of a tab says
-     * which one is chosen. See docs/ui_skin.md.
+     * which one is chosen. See docs/ui_renderer.md.
      */
     fun Modifier.mark(
         goal: () -> Rect?,
@@ -326,11 +326,11 @@ data class Colors(
  * leaves its [ends] free, by default as far as the middle of the [thumb] goes. The words in a row
  * of a section keep [row] above and below them. A row that leads to a further page ends with a mark
  * in a column [further] wide, or without both. Each mark of a row is [grown] times as large, and so
- * is its column. A section keeps [blocks] above it if it has no title, and below it if it has no
- * description. The thumb of a scroll bar keeps [bar] to the side and to the ends of its way.
- * Without one it lies in the middle of [edge], and keeps [gap] there. A finger can take it up to
- * [reach] above and below it. A page past its end shortens the thumb, but not below [pulled]. A
- * button that floats takes a finger in its [cell], on what it lies on.
+ * is its column. A section keeps [blocks] above it if it has no title and is not the first group,
+ * and below it if it has no description. The thumb of a scroll bar keeps [bar] to the side and to
+ * the ends of its way. Without one it lies in the middle of [edge], and keeps [gap] there. A finger
+ * can take it up to [reach] above and below it. A page past its end shortens the thumb, but not
+ * below [pulled]. A button that floats takes a finger in its [cell], on what it lies on.
  */
 data class Spacing(
     val edge: Dp,

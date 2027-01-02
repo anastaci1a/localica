@@ -1,30 +1,23 @@
 # Glass skin
 
-The skin of Apple's glass. All that floats or opens over a page is glass. The words are in Inter, and [switches and sliders](glass_controls.md) have Apple's shapes. All [colors](#the-colors) are those of iOS. Rows and buttons answer [a press](glass_presses.md) as in iOS. Everything else is the [plain skin](skin_android.md).
+The skin of Apple's glass. All that floats or opens over a page is glass. The words are in [Inter](#the-font), and [switches and sliders](glass_controls.md) have Apple's shapes. All [colors](#the-colors) are those of iOS. Rows and buttons answer [a press](glass_presses.md) as in iOS. Everything else is the [plain skin](skin_android.md).
 
 ## Purpose
 
 Glass is one [material](ui_skin.md#purpose) for every size and shape. It shows the page below it, blurred, bent at the edge and in other colors, with a line of light along the edge. All that differs at rest between a small and a large piece follows from its shorter side. Under a finger it [lights up and swells](#under-a-finger).
 
-| Surface                                              | Is                                                                                                                                           |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| The tab bar, which floats as a capsule               | Glass                                                                                                                                        |
-| A list that [floats](ui_spec.md#purpose) over a page | Glass, with the corners of the plain skin, which make one line a [pill](#the-small-player)                                                   |
-| A button that floats, or is in the header            | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                                        |
-| Such a button on a sheet that is not grown           | [Flat glass](#glass-on-glass)                                                                                                                |
-| The chosen tab                                       | The glass below it in other colors, so no second glass. Under a finger a [lens](glass_controls.md#the-mark-of-the-tab-bar) of clear glass    |
-| A dialog                                             | Glass, which lies and moves as [Apple's alert](glass_alert.md)                                                                               |
-| A sheet                                              | Glass, which lies and moves as [Apple's](glass_alert.md#a-sheet), and turns [solid](glass_alert.md#from-glass-to-solid) when it grows        |
-| A notice                                             | Glass, with corners as large as in the plain skin, and its travel                                                                            |
-| A menu                                               | The same, with [distances and corners](#a-menu) of its own. It [flies out of its button](glass_flight.md) or grows from behind its row       |
-| The bar of the header                                | None, so that its buttons and its [title](glass_buttons.md#the-title) lie over the [edge of the page](glass_buttons.md#the-edge-of-the-page) |
-| A button that scrolls with its page                  | Flat, in the plain skin's shape, until it is [pressed](glass_presses.md)                                                                     |
-| Rows, tiles and the page                             | Never glass, because they are the content                                                                                                    |
-| A [section](#sections)                               | A block with round corners: a color of its own on the page and on a solid sheet, and on glass a shade that darkens it                        |
-| The thumb of a [scroll bar](#a-scroll-bar)           | Flat, black or white with an alpha                                                                                                           |
-| The thumb of a switch or a slider                    | [Clear glass](glass_controls.md#under-a-finger) while it is held                                                                             |
-
-Its six text styles have the [sizes, line heights and weights of iOS](#the-text-styles), in a [font](#the-font) that is like Apple's.
+| Surface                                              | Is                                                                                                                                        |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| The tab bar, which floats as a capsule               | Glass                                                                                                                                     |
+| A list that [floats](ui_spec.md#purpose) over a page | Glass, with the corners of the plain skin, which make one line a [pill](#the-small-player)                                                |
+| A button that floats, or is in the header            | [Glass](glass_buttons.md) of its own, or one with the icons beside it                                                                     |
+| The chosen tab                                       | The glass below it in other colors, so no second glass. Under a finger a [lens](glass_controls.md#the-mark-of-the-tab-bar) of clear glass |
+| A dialog                                             | Glass, which lies and moves as [Apple's alert](glass_alert.md)                                                                            |
+| A sheet                                              | Glass, which lies and moves as [Apple's](glass_alert.md#a-sheet), and turns [solid](glass_alert.md#from-glass-to-solid) when it grows     |
+| A notice                                             | Glass, with corners as large as in the plain skin, and its travel                                                                         |
+| A menu                                               | The same, with [distances and corners](#a-menu) of its own. It [flies out of its button](glass_flight.md) or grows from behind its row    |
+| Rows, tiles and the page                             | Never glass, because they are the content                                                                                                 |
+| A [section](#sections)                               | A block with round corners                                                                                                                |
 
 | Contract line    | `glassSkin`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,11 +78,11 @@ The mark of the chosen tab is no pass at rest. It recolors the glass below it by
 
 Regular glass that lies in other glass is flat, as in iOS (1.4.11). The glass finds that out by itself, from the nodes around it. No screen, no element and no bar says so.
 
-It is drawn in the same way with [other numbers](#where-the-values-come-from): one even blur and a weaker face. It bends nothing and has no edge light, and its shadow is not drawn at all. Its tint and what a finger does to it stay.
+It is drawn in the same way with [other numbers](#where-the-values-come-from). Its tint and what a finger does to it stay.
 
-On a page and on a grown sheet the same button is full glass. It changes [as its sheet turns](glass_alert.md#from-glass-to-solid).
+A button on a sheet changes [as the sheet turns](glass_alert.md#from-glass-to-solid).
 
-With [solid surfaces](#reduce-transparency) it is flat in the same places: in a color of its own, without shadow and edge light. Menus and dialogs lie beside the sheet and not in it, so they are full glass too. A [lens](glass_controls.md#under-a-finger) stays a lens.
+With [solid surfaces](#reduce-transparency) it is flat in the same places: in a color of its own, without shadow and edge light. Menus and dialogs lie beside the sheet and not in it, so they are full glass too.
 
 ### Clear and Tinted
 
@@ -203,7 +196,7 @@ The line also lies on a place that waits, as on a missing cover in Music. Nothin
 
 ### The small player
 
-A list that floats is the small player of Music, read from iOS 26 as well. A row in it has these values, and all else is that of a [row](ui_skin.md#purpose):
+A list that floats is the small player of Music, read from iOS 26 as well. A row in it has these values, and all else is that of a row:
 
 | What            | Value                                                                   |
 | --------------- | ----------------------------------------------------------------------- |
@@ -293,12 +286,11 @@ All values were read from iOS 26.6.2 ([issue 143](https://github.com/anastaci1a/
 | At the lift     | It flies on at 0.66 P / V times the speed of the finger, of which at most 3 dp a millisecond count. Below 0.25 it stops. That speed is 0.2 of the one between the last two moves, and 0.8 of the one before |
 | Past an end     | Shorter by the way of the page, but at least 7 ([reading](#past-the-end))                                                                                                                                   |
 | Its flight      | Keeps 0.998 of its speed each millisecond, and ends at 10 dp a second                                                                                                                                       |
-| At the end      | The speed that is left, at most 3 dp a millisecond, takes it [past the end](#past-the-end)                                                                                                                  |
 | Touch area      | 48 wide, and up to 20 above and below the thumb. The width is our own choice: iOS takes a finger up to 20 beside the bar                                                                                    |
 
 It differs from iOS in these:
 
-- P is [an estimate](ui_renderer.md#purpose), because only the heights in view are known, and the place is counted in elements. Where rows differ in height, both can be off.
+- P is [an estimate](ui_renderer.md#purpose), and the place is counted in elements. Where rows differ in height, both can be off.
 - The thumb goes with the finger from the first pixel, so it stays where it was taken. In iOS the first 10 points do not count.
 - For the same reason it does not lag at the least length. In iOS it does a little.
 - The thumb can be taken as long as it is seen. In iOS it cannot while it fades.
@@ -380,8 +372,6 @@ The values are read from iOS 26 and 27, which agree. A width is that of the page
 
 The shadow is a picture that is made once for a slide, 34 wide beside the page, and goes through the scatter. It lies only outside the page, for a page in a sheet has no ground and would show it. `PassingTest` holds it to the Gaussian.
 
-The title goes with its page. The buttons [stay in front of the pages](ui_renderer.md#further-pages), where they [form and dissolve](glass_buttons.md#how-they-come-and-go).
-
 ### Another tab
 
 All of a tab [fades as one picture](ui_renderer.md#from-tab-to-tab), with its glass at full strength. That is 2.22.21 and 2.22.22 of the model, and the values are those of its table "A change of tabs" for a phone:
@@ -401,21 +391,21 @@ Two sources, and the second wins where they differ. "Model" is a row of the [mod
 
 "From 48 to 160" means that the value goes evenly from one to the other while M does, and stays there beyond.
 
-| What           | Value                                                                                                                                                                                                                                                  | Source                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| Blur           | One Gaussian at half size, [as wide](#how-wide-the-blur-is) as iOS makes a radius of 4/3 to 4, for M from 48 to 160                                                                                                                                    | Model: 2.1.2                                                        |
-| Inner bend     | 0.25 M high but at most 20, 0.8 M far but at most 60                                                                                                                                                                                                   | Model: 2.1.3                                                        |
-| Outer bend     | 0.125 M high, 0.2 M far, a share of 0.3 in the outermost point only                                                                                                                                                                                    | Model: 2.1.4, the share: reading                                    |
-| Face, fill     | By the [look](#clear-and-tinted). Multiplied into one line per tone, the same at every size, and then times 0.97                                                                                                                                       | Model: 2.1.5 to 2.1.7, 2.1.13a                                      |
-| Corners        | Soft on glass: each begins 1.53 times its radius along a side, or goes over to a part of a circle where there is no room for that. Solid surfaces have them too from Android 13 on. All else has parts of a circle, but for the mark of the chosen tab | Model: 2.21.1 to 2.21.6, 2.21.10                                    |
-| Edge light     | A line 1 wide that falls to 0.3, its colors, and two lights across from each other                                                                                                                                                                     | Reading, instead of 2.1.11                                          |
-| Its spread     | 90° to each side, and 160° for M from 166 to 201.3                                                                                                                                                                                                     | Reading                                                             |
-| Shadow         | 8 down, 48 around, at every size                                                                                                                                                                                                                       | Model: 2.1.8, S1b                                                   |
-| Its strength   | 0.2 to 0.36, times 0.5 to 0.25, both for M from 48 to 160, and none in dark                                                                                                                                                                            | Model: 2.1.9, 2.1.13a                                               |
-| Scatter        | At most 0.43 of a level to either side, in a pattern of 0.753 across and 0.433 down, and for how much it covers the other way round                                                                                                                    | Own trial: the most that leaves a level as it is, in half precision |
-| Solid          | 0.9506 in light and 0.0776 in dark: 0.98 and 0.08, times 0.97                                                                                                                                                                                          | Model: 2.1.21a, 2.1.13a                                             |
-| Solid and flat | 215, in dark 15: what the face and the fill of [glass on glass](#glass-on-glass) make of 242 and 20                                                                                                                                                    | Model: 2.4.7a                                                       |
-| Solid, shadow  | That of glass. On Android 9 to 12 a Gaussian of 17 instead, at most 0.4% off on straight sides                                                                                                                                                         | Model: 2.1.8, the 17: fitted to it                                  |
+| What           | Value                                                                                                                               | Source                                                              |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Blur           | One Gaussian at half size, [as wide](#how-wide-the-blur-is) as iOS makes a radius of 4/3 to 4, for M from 48 to 160                 | Model: 2.1.2                                                        |
+| Inner bend     | 0.25 M high but at most 20, 0.8 M far but at most 60                                                                                | Model: 2.1.3                                                        |
+| Outer bend     | 0.125 M high, 0.2 M far, a share of 0.3 in the outermost point only                                                                 | Model: 2.1.4, the share: reading                                    |
+| Face, fill     | By the [look](#clear-and-tinted). Multiplied into one line per tone, the same at every size, and then times 0.97                    | Model: 2.1.5 to 2.1.7, 2.1.13a                                      |
+| Corners        | Each begins 1.53 times its radius along a side, or goes over to a part of a circle where there is no room for that                  | Model: 2.21.1 to 2.21.6, 2.21.10                                    |
+| Edge light     | A line 1 wide that falls to 0.3, its colors, and two lights across from each other                                                  | Reading, instead of 2.1.11                                          |
+| Its spread     | 90° to each side, and 160° for M from 166 to 201.3                                                                                  | Reading                                                             |
+| Shadow         | 8 down, 48 around, at every size                                                                                                    | Model: 2.1.8, S1b                                                   |
+| Its strength   | 0.2 to 0.36, times 0.5 to 0.25, both for M from 48 to 160, and none in dark                                                         | Model: 2.1.9, 2.1.13a                                               |
+| Scatter        | At most 0.43 of a level to either side, in a pattern of 0.753 across and 0.433 down, and for how much it covers the other way round | Own trial: the most that leaves a level as it is, in half precision |
+| Solid          | 0.9506 in light and 0.0776 in dark: 0.98 and 0.08, times 0.97                                                                       | Model: 2.1.21a, 2.1.13a                                             |
+| Solid and flat | 215, in dark 15: what the face and the fill of [glass on glass](#glass-on-glass) make of 242 and 20                                 | Model: 2.4.7a                                                       |
+| Solid, shadow  | That of glass. On Android 9 to 12 a Gaussian of 17 instead, at most 0.4% off on straight sides                                      | Model: 2.1.8, the 17: fitted to it                                  |
 
 Each look has a face of its own. Where there are two values, the second is for dark, here and below.
 
@@ -600,10 +590,10 @@ Renderer(screen(offer.options), offer.skin, pictures) { state = next(state, it) 
 
 ## Interface
 
-| Name        | What it is                                                                                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `glassSkin` | The plain skin in Inter and in the colors of iOS, with glass for what floats or opens, in the look that was kept. It offers the switch for solid surfaces and the choice of the look |
-| `GlassSkin` | The same skin as it is without any choice                                                                                                                                            |
+| Name        | What it is                                               |
+| ----------- | -------------------------------------------------------- |
+| `glassSkin` | The skin and its options, from the values that were kept |
+| `GlassSkin` | The same skin as it is without any choice                |
 
 ## Dependencies
 
