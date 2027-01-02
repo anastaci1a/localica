@@ -1,5 +1,6 @@
 package io.github.anastaci1a.localica.skin.glass
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FloatSpringSpec
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,8 +32,10 @@ import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.node.requireDensity
+import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
@@ -57,6 +60,7 @@ private val settles = Pull(damping = 0.8f, response = 0.315f)
 private val flattens = Pull(damping = 1f, response = 0.28f)
 private val rises = Pull(damping = 0.8f, response = 0.3f)
 private val lifts = Pull(damping = 0.6f, response = 0.4f)
+private val fades = Pull(damping = 1f, response = 0.2f)
 
 // How far the two pieces run into each other, in dp, and how little of that is seen no more.
 private const val MELT = 20f
@@ -144,7 +148,8 @@ private class Lane(private var from: Float, private val rest: Float) {
  * a share of its width, how far the menu is [kicked] and the button is [pushed] down, how far the
  * two [melt] into each other, all three in dp, and the share of the full [zoom]. How much of the
  * glass is [asMenu] and [asButton], and how [high] and how [far] the lens over both bends, in dp.
- * The menu of a row has only its [way] and how far that is [lifted].
+ * The menu of a row has only its [way] and how far that is [lifted]. The picture on top of all is
+ * as strong as [above].
  */
 internal data class Moment(
     val way: Float,
@@ -158,6 +163,7 @@ internal data class Moment(
     val high: Float,
     val far: Float,
     val lifted: Float,
+    val above: Float,
 )
 
 /**
@@ -176,6 +182,7 @@ internal class Flight(way: Float, corner: Float, high: Float = 0f) {
     private val high = Lane(high, FLAT)
     private val far = Lane(from = 0f, FLAT)
     private val lifted = Lane(way, NO_SHARE)
+    private val above = Lane(from = 1f, NO_SHARE)
     private val lanes =
         listOf(
             this.way,
@@ -189,6 +196,7 @@ internal class Flight(way: Float, corner: Float, high: Float = 0f) {
             this.high,
             far,
             lifted,
+            above,
         )
     private var steps = emptyList<Pair<Long, (Long) -> Unit>>()
 
@@ -202,6 +210,7 @@ internal class Flight(way: Float, corner: Float, high: Float = 0f) {
             0L to
                 { now ->
                     way.go(to = 1f, leaves, now)
+                    above.go(to = 1f, fades, now)
                     corner.go(to = 1f, leaves, now)
                     kicked.go(kick, kicks, now)
                     melt.go(MELT, melts, now)
@@ -230,6 +239,7 @@ internal class Flight(way: Float, corner: Float, high: Float = 0f) {
             0L to
                 { now ->
                     way.go(to = 0f, returns, now)
+                    above.go(to = 0f, fades, now)
                     corner.go(to = 0.5f, returns, now)
                     kicked.go(kick, kicks, now)
                     pushed.go(-kick / 2, returns, now)
@@ -258,6 +268,7 @@ internal class Flight(way: Float, corner: Float, high: Float = 0f) {
                     val goal = if (open) 1f else 0f
                     way.go(goal, rises, now)
                     lifted.go(goal, if (open) lifts else rises, now)
+                    above.go(goal, fades, now)
                 },
         )
 
@@ -279,6 +290,7 @@ internal class Flight(way: Float, corner: Float, high: Float = 0f) {
             high.at(time),
             far.at(time),
             lifted.at(time),
+            above.at(time),
         )
     }
 
@@ -416,10 +428,15 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) :
         private set
 
     private var flight = Flight(way = 0f, corner = 0f)
+    private val has = Animatable(1f)
+
+    /** How far its button is there, which may leave while the menu closes. */
+    val formed
+        get() = maxOf(has.value, 0f)
 
     override fun onAttach() {
         var last = way.goal()
-        source.taken = last == 1f
+        lands(last)
         source.leads = last == 0f
         coroutineScope.launch {
             snapshotFlow { way.goal() }
@@ -427,9 +444,19 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) :
                     val flies = goal != last
                     last = goal
                     if (flies) fly(open = goal == 1f)
-                    source.taken = goal == 1f
+                    lands(goal)
                     source.leads = goal == 0f
                     way.onRest(goal)
+                }
+        }
+        coroutineScope.launch {
+            snapshotFlow { source.way?.goal?.takeIf { way.goal() == 0f }?.invoke() ?: 1f }
+                .collect { goal ->
+                    // Started beside the old way, as in Forming.
+                    launch {
+                        source.way?.forms?.let { has.animateTo(goal, it.spring) }
+                        source.way?.onRest?.invoke(goal)
+                    }
                 }
         }
     }
@@ -440,8 +467,16 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) :
     }
 
     override fun onDetach() {
-        source.taken = false
+        lands(0f)
         source.leads = false
+        source.fills = { IntRect.Zero }
+    }
+
+    /** From here on the menu is drawn on top alone, where it is at this [goal]. */
+    private fun lands(goal: Float) {
+        source.flight?.let(requireGraphicsContext()::releaseGraphicsLayer)
+        source.flight = null
+        source.above = goal
     }
 
     private suspend fun fly(open: Boolean) {
@@ -459,14 +494,25 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) :
                 val next = flight.at(time)
                 // A closed menu keeps its last moment until its button is back.
                 if (next != null || open) moment = next
-                if (next != null) source.leads = next.way < LEADS
+                if (next != null) {
+                    source.leads = next.way < LEADS
+                    if (source.flight != null) source.above = next.above
+                    if (open && next.above > 1 - NO_SHARE) lands(1f)
+                }
                 next != null
             }
         } while (flies)
     }
 
     private fun begin(open: Boolean, time: Long) {
-        source.taken = true
+        if (source.flight == null) {
+            source.above = 1f
+            if (!open && source.floors.isNotEmpty())
+                source.flight =
+                    requireGraphicsContext().createGraphicsLayer().apply {
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    }
+        }
         if (source.stays) {
             if (moment == null) flight = Flight(way = if (open) 0f else 1f, corner = 0f)
             return flight.hold(time, open)
@@ -486,24 +532,18 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) :
      * This frame, of a menu whose size at rest is [size] and whose edges a finger has [moved]. Its
      * button is [plain] if that has no glass.
      */
-    fun DrawScope.flown(size: Size, moved: Rect, plain: Boolean): Frame? = moment?.let {
+    fun Density.flown(size: Size, moved: Rect, plain: Boolean): Frame? = moment?.let {
         if (source.stays) grown(it, size, moved) else flown(it, size, moved, plain)
     }
 
-    private fun DrawScope.flown(now: Moment, size: Size, moved: Rect, plain: Boolean): Frame {
+    private fun Density.flown(now: Moment, size: Size, moved: Rect, plain: Boolean): Frame {
         val button = button(size)
         val recipe = source.recipe
         val first = now.menu(size, button, density)
         val second = now.button(size, button, recipe.shape.corner(button.size, this), density)
         val menu = first.box.moved(moved)
         val goes = second.box
-        val box =
-            Rect(
-                minOf(menu.left, goes.left),
-                minOf(menu.top, goes.top),
-                maxOf(menu.right, goes.right),
-                maxOf(menu.bottom, goes.bottom),
-            )
+        val box = menu.with(goes)
         val glass =
             Rim(
                 menu.size,
@@ -518,7 +558,7 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) :
         val grows = Offset(menu.width / size.width, tall)
         val zoom = now.zoomed(size.height / density)
         val weak = if (plain) null else soft(SOFT * now.way * density)
-        val share = (if (plain) 1 - now.way else now.asButton).coerceIn(0f, 1f)
+        val share = (if (plain) 1 - now.way else now.asButton).coerceIn(0f, 1f) * tinted(formed)
         val blur = SOFT * maxOf(now.zoom, 0f) * density
         return Frame(glass, box, menu, grows, recipe.fill, share, blur) { words ->
             cut(menu, first.corner, zoom, words)
@@ -526,7 +566,8 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) :
             picture.renderEffect = weak
             // Without a blur also without one more layer, for nothing on a button overlaps.
             picture.compositingStrategy = CompositingStrategy.ModulateAlpha
-            picture.alpha = ((1 - now.way) / if (plain) PLAIN else 1f).coerceIn(0f, 1f)
+            picture.alpha =
+                ((1 - now.way) / if (plain) PLAIN else 1f).coerceIn(0f, 1f) * minOf(formed, 1f)
             val corner = goes.topCenter - Offset(button.width / 2 * second.scale, 0f)
             cut(goes, second.corner, zoom) {
                 placed(corner, Offset(second.scale, second.scale)) { drawLayer(picture) }
@@ -535,7 +576,7 @@ internal class Flying(var shape: Shape, way: Way, val source: Source) :
     }
 
     /** The frame of a menu that grows from behind its row. */
-    private fun DrawScope.grown(now: Moment, size: Size, moved: Rect): Frame {
+    private fun Density.grown(now: Moment, size: Size, moved: Rect): Frame {
         val piece = now.held(size, button(size), shape.corner(size, this))
         val box = piece.box.moved(moved)
         val glass = Rim(piece.box.size / piece.scale, piece.corner / piece.scale)

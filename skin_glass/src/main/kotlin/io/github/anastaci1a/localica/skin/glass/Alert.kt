@@ -52,7 +52,7 @@ internal class Alert(
         way: Way,
     ): Modifier =
         with(of(way.goal)) {
-            val still = Way(way.other, way.goal, onRest = way.onRest)
+            val still = Way(way.other, way.goal, onRest = way.onRest, home = way.home)
             appear(shape, fill, appearance, by(way.goal), still)
         }
 }

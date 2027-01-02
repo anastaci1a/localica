@@ -54,7 +54,7 @@ That one bounces, so p goes 3 % beyond 1. Bends, blur, the fills of the face and
 | It goes                   | On the same springs, at once                                                                                                                                                                              | 2.13.14, 2.13.14a, 2.13.14f |
 | It turns round on the way | From its place and speed, without a wait                                                                                                                                                                  | 2.6.5a                      |
 
-While p is not 1, there is one more pass, the sharp page as a second row below the glass, and what lies on the glass is blurred. At 0 nothing is drawn. Glass that stands runs the same program, as a phone needs long to translate a second one.
+While p is not 1, there is one more pass, the sharp page as a third row below the glass, and what lies on the glass is blurred. At 0 nothing is drawn. Glass that stands runs the same program, as a phone needs long to translate a second one.
 
 ### How the words are blurred
 

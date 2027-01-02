@@ -65,6 +65,7 @@ import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Tone
+import io.github.anastaci1a.localica.ui.skin.scale
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlinx.coroutines.CoroutineScope
@@ -99,7 +100,7 @@ private val inside = 10.dp
 
 // How far an edge goes to both sides of its line, and how far what it blurs goes outside. The blur
 // ends at 16, but Android draws the end of a gradient a little late.
-private val reach = 54.dp
+private val ends = 54.dp
 private val soft = 18.dp
 
 // How a bar turns with the page.
@@ -151,6 +152,7 @@ internal class GlassBars(val appearance: Appearance, last: Bars?) : Bars(appeara
     override val header = Ground(appearance.tone)
     override val tabs = Ground(appearance.tone, last?.tabs ?: appearance.tone)
     override val title = header.words
+    override val reach = ends
 
     override fun Modifier.fade(
         page: Recipe?,
@@ -395,8 +397,8 @@ internal class EdgesNode(first: Edges) :
                 val below = edge(foot, now.bars.tabs)
                 val soften = if (now.bars.appearance.glassy) softened(layer) else null
                 // Android runs the program of a layer only as far as the layer is drawn.
-                val up = if (now.top() > 0.dp) ceil((head + reach).toPx()) else 0f
-                val high = if (foot > 0.dp) ceil((foot + reach).toPx()) else 0f
+                val up = if (now.top() > 0.dp) ceil((head + ends).toPx()) else 0f
+                val high = if (foot > 0.dp) ceil((foot + ends).toPx()) else 0f
                 val down = (size.height - high).coerceAtLeast(up)
                 val faded: DrawScope.() -> Unit = {
                     clipRect(bottom = up) { drawLayer(whole) }
@@ -562,8 +564,8 @@ internal class EdgesNode(first: Edges) :
         val cut = high(top)
         val all = Size(size.width, cut + high(bottom))
         val down = size.height - all.height
-        val from = Offset(0f, (top - reach).toPx())
-        val to = Offset(0f, (top + reach).toPx())
+        val from = Offset(0f, (top - ends).toPx())
+        val to = Offset(0f, (top + ends).toPx())
         val radius =
             scattered(LinearGradientShader(from, to, radii), all.height + (top - bottom).toPx())
         fun DrawScope.strips(of: GraphicsLayer) {
@@ -595,8 +597,8 @@ internal class EdgesNode(first: Edges) :
 
     /** One edge at the top, with its line at [line]. It is told how much of it is there. */
     private fun CacheDrawScope.edge(line: Dp, ground: Ground): DrawScope.(Float) -> Unit {
-        val from = (line - reach).toPx()
-        val to = (line + reach).toPx()
+        val from = (line - ends).toPx()
+        val to = (line + ends).toPx()
         return {
             val page = now.page
             val color = if (page == null) Color.Black.copy(alpha = VEIL) else ground.cover(page)
@@ -641,11 +643,11 @@ internal class EdgesNode(first: Edges) :
                 val high = size.height
                 setInputShader(
                     "above",
-                    gradient((head - reach).toPx(), (head + reach).toPx(), above),
+                    gradient((head - ends).toPx(), (head + ends).toPx(), above),
                 )
                 setInputShader(
                     "below",
-                    gradient(high - (foot - reach).toPx(), high - (foot + reach).toPx(), below),
+                    gradient(high - (foot - ends).toPx(), high - (foot + ends).toPx(), below),
                 )
                 RenderEffect.createRuntimeShaderEffect(this, "picture").asComposeRenderEffect()
             }

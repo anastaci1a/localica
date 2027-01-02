@@ -147,11 +147,10 @@ private class Side(least: Float, most: Float, middle: Float?, melt: Float, large
 
 /**
  * The [picture] of a melt. The first of its so many pixels is [start] from the middle of the glass,
- * and one is so [large], both in dp. The shadow of the glass has the layer [shade].
+ * and one is so [large], both in dp.
  */
 internal class Melted(
     val picture: GraphicsLayer,
-    val shade: GraphicsLayer,
     val start: Offset,
     val large: Float,
     val count: Offset,
@@ -167,7 +166,6 @@ internal class Melt(layer: () -> GraphicsLayer) {
 
     // Android would run the passes anew for each clip this is drawn in, and cut all to that.
     private val picture = layer().apply { compositingStrategy = CompositingStrategy.Offscreen }
-    private val shade = layer()
 
     /** The picture for this [glass], if it melts. */
     fun DrawScope.melted(glass: Rim): Melted? {
@@ -204,7 +202,7 @@ internal class Melt(layer: () -> GraphicsLayer) {
         val size = IntSize(filled(points.x), filled(points.y))
         sums.record(size) { drawRect(Color.Black) }
         picture.record(size) { drawLayer(sums) }
-        return Melted(picture, shade, start / PIXELS, large / PIXELS, count)
+        return Melted(picture, start / PIXELS, large / PIXELS, count)
     }
 
     /** How many numbers it takes along each side for so many sums, so far [apart]. */

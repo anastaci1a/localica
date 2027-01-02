@@ -205,7 +205,9 @@ private class Hanging(private val glaze: Glaze) : Material by Glass(glaze, ::han
                     then(Flies(flying, shape, way, source))
                         .rest(shape, fill, appearance)
                         .fits(moves.change)
-                        .fades(SOFT) { flying.value?.moment?.way?.coerceIn(0f, 1f) }
+                        .fades(SOFT) {
+                            flying.value?.run { moment?.way?.times(formed)?.coerceIn(0f, 1f) }
+                        }
             }
             .faded(alpha = strong)
     }

@@ -60,7 +60,7 @@ A row stays what it is, so its menu is one finished piece of glass, without a me
 
 Meanwhile the row is lifted: it grows a little and gets a shadow, and the page below both is dimmed. All of it goes back the same way. The last frame has the same pill and the row as it was. Then the page draws that again.
 
-From back to front lie the page, what dims it, the menu and the row. Where the menu rests over the row, that is not lifted and lies below.
+From back to front lie the page, what dims it, the menu and the row. On [the way home](#the-way-home) menu and row are in the page, so they are dimmed too, but not on top. Where the menu rests over the row, that is not lifted and lies below.
 
 The skin draws the row at the end of the menu's own drawing, as long as that is there. It is the picture of its [`Source`](ui_skin.md#interface), with its piece of the block and its line. Its shadow lies outside its outline only, so a row without a ground stays clear.
 
@@ -82,6 +82,22 @@ These values were read from iOS 26.6.2 ([issue 154](https://github.com/anastaci1
 | That comes, goes        | 0.8 and 0.32, 0.85 and 0.35                                                                                    | Run                         |
 | The glass on the way    | That of the piece's shorter side before its scale                                                              | Own choice                  |
 | What lies on the menu   | From the middle of the piece's top edge, as in the flight of a button                                          | Own choice                  |
+
+## The way home
+
+A menu that closes is drawn by [what its button lies on](opening.md#a-menu). Else it would lie over all that comes until its last spring rests. So that it does not jump below a bar, the same picture also lies on top of all and fades there.
+
+iOS fades the lower one in meanwhile. Ours is whole from the first frame, or the page would show through both. Then what is opaque has the same color in both, and only what lets the page through could be seen twice:
+
+- The shadow is split: the lower picture has 1 − a. The upper, at a, shows that again and adds a. That makes one.
+- What dims the page dims the glass of the menu by a only, as the rest of it lies over that.
+- Words without a ground and soft edges are heavier at first. What covers half covers 0.75, after 50 ms 0.63 and after 150 ms 0.51.
+
+The lower one begins at a whole pixel of the window. Else its words would be soft on a sheet, which is [drawn smaller](glass_alert.md#a-sheet).
+
+The glass shows the page without its bars, or it would show itself. When the menu turns round, the upper picture comes back, and then the lower one goes.
+
+A button of a bar that leaves while its menu closes takes that along: both fade as it would alone.
 
 ## The values
 
@@ -121,6 +137,10 @@ These values were read from iOS 26.6.2 ([issue 154](https://github.com/anastaci1
 | The end of the lens                                                     | 0.0025 from its goal                                                                                                                                                                          | Model: 3.4                     |
 | A Gaussian up to half a pixel                                           | None, because no blur of Android is narrower                                                                                                                                                  | Model: 11.3                    |
 | How far the blur of both is drawn                                       | 3 times its Gaussian beyond both pieces, where less than 1 of 255 is left                                                                                                                     | Own choice, not seen           |
+| The picture on top goes, comes back                                     | 1 and 0.2                                                                                                                                                                                     | Reading, back: own choice      |
+| How far a menu is drawn on its way home                                 | 64 beyond it, more than any shadow here. As far beyond a row while its shadow shows, else 1                                                                                                   | Own choice                     |
+| The least shadow of a row that shows                                    | 0.3 times the lift is 1/510, half a step of 8 bits                                                                                                                                            | Own choice                     |
+| A button of a bar that leaves                                           | The spring that it goes on alone                                                                                                                                                              | Own choice                     |
 | A button that is gone                                                   | 10 by 10, empty                                                                                                                                                                               | Reading                        |
 | The end of a spring                                                     | 0.001 from its goal, for a share of the way 0.001 of 250                                                                                                                                      | Reading, the share: own choice |
 | The button is the stronger one                                          | Up to half the way, so for the first 83 ms                                                                                                                                                    | Own choice                     |
@@ -148,6 +168,8 @@ The menu of a row it holds to the springs, worked out apart.
 
 [`WordsTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/WordsTest.kt) finds the pixels of rest in the last frame of a flight, within 1 of 255, and in the first one out of a button without glass. So it does where a row is taken and given back.
 
+On the way home that is within 2. The first frame differs from the open menu only where that is half clear.
+
 A dark menu that is hardly there yet has the color between page and menu there, within 0.1 of 255, which no layer that fades can show.
 
 It also draws steps 1 to 5 plainly for a frame in the middle of a flight, and looks up each pixel where the lens and then the glass bend it to. The skin has the same colors, within 4 of 255.
@@ -171,4 +193,9 @@ It also draws steps 1 to 5 plainly for a frame in the middle of a flight, and lo
 - Whether iOS draws the row over its menu was not read, nor what casts the shadow of a row without a ground.
 - A view of a closing menu goes to a scale of 0.2, on 0.85 and 0.35. How that adds up was not read, so ours leaves it out.
 - The menu of a row that is gone closes into an empty 10 by 10, in iOS where the preview was, here in its own middle.
+- What the glass of a menu shows on its way home was not read.
+- Whether a row cuts the menu of its value was not read. Here only the page does.
+- In iOS a tile keeps its place among the others while its menu closes. Here the menu lies over all rows.
+- How long the menu of a button goes that leaves its bar was not read. In iOS such a button also shrinks to half.
+- iOS lets both pictures go when a list is loaded anew. Here the menu flies on.
 - iOS puts a menu in a bar 8 from the side of the window. Ours keeps to the edge of its button.

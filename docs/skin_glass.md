@@ -347,6 +347,8 @@ Before each frame Android walks through the page once for each way that leads to
 
 Words at half size move to whole pixels of that, so a page looks different from an odd pixel than from an even one. So what glass shows begins an even number of pixels from the corner of its page, if need be one further out. All pieces over a page then share one picture, wherever they lie.
 
+Those that [meet a menu that closes](opening.md#what-lies-behind) share another meanwhile.
+
 Each part keeps its own width, which grows with the glass and as it forms. Six rows above the part tell the program its columns, its last row, the width and where it begins in the page, as colors of 16 bits. It reads them as whole numbers, like the [distance in a flight](glass_flight.md#the-outline).
 
 So the number of pieces is not fixed. Beyond its edge the last pixel of a part goes on.

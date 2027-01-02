@@ -39,6 +39,12 @@ The button around the value of a choice takes no room in the row, but the menu l
 
 What opens has two places, its own and the one it comes from. A `Way` tells them, and the material draws everything between with `appear`.
 
+A menu that closes can have a home: what its button lies on. A material then draws it once into the `flight` of its source, which the home draws, and that once more on top, so far `above`. So whatever covers the home covers the menu. Its glass shows the `floors`, which are without it.
+
+The material also says which pixels of the window that `flight` `fills`. So the page below a surface is there without the menu, as `behind`, and with it, as `flown`. `page` gives a surface the second one only while the part of the window that it shows meets a menu that closes. So [nothing else is drawn anew](opening.md#what-lies-behind).
+
+Only the control that it came from, the `holder`, is then its button. One that is built anew with the same id is drawn as ever.
+
 A material that has `taken` a button gives it back in the frame in which it stops to draw the thing, and before `onRest`.
 
 | Contract line    | `Material.appear`                                                                                                                                                                                                                                                                                 |
@@ -259,6 +265,7 @@ val surface =
 | `defaultRecipe`                             | The recipe that follows from the basics                                                             |
 | `faded`                                     | Draws a thing as one, as strongly as asked                                                          |
 | `fits`                                      | Lets another size of the content travel                                                             |
+| `scale`                                     | How large a thing is drawn in the window                                                            |
 
 ## Dependencies
 

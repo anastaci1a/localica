@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.toArgb
@@ -60,6 +61,7 @@ import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Stacked
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.Way
+import io.github.anastaci1a.localica.ui.skin.scale
 import kotlin.math.pow
 
 // The source of every value here is in docs/skin_glass.md, and of a lens in docs/glass_controls.md.
@@ -110,7 +112,8 @@ internal open class Glass(
 
     /** How far it is there, from 0 to 1 and a little beyond. */
     val formed
-        get() = forming?.value?.by ?: stacked?.formed?.coerceAtLeast(0f) ?: 1f
+        get() =
+            forming?.value?.by ?: stacked?.formed?.coerceAtLeast(0f) ?: flying?.value?.formed ?: 1f
 
     /** How far its shadow has formed, which for a submenu is there in full. */
     val shades
@@ -250,8 +253,8 @@ private const val SMALL = 80f
 private const val BENDS = 0.2f
 private const val BLURS = 4f
 
-// The rows of the layer below glass that is not opaque: the page, the words, the page without a
-// blur.
+// The rows of the layer below glass that forms or is not opaque: the page, the words, the page
+// without a blur.
 private const val ROWS = 3
 
 // How far a Gaussian reaches, in its widths.
@@ -283,10 +286,14 @@ private fun Modifier.glass(
     var place by mutableStateOf(Offset.Zero to 1f)
     val backing = Ref<Backing>()
     val part = Ref<Part>()
-    return onGloballyPositioned { place = it.positionInRoot() to it.scale }
+    return onGloballyPositioned {
+            place = it.positionInRoot() to it.scale
+            of.flying?.value?.fills(press, place.first)
+        }
         .drawWithCache {
-            val pane = Pane(of.glaze, this::obtainGraphicsLayer, melts = of.flies) { appearance }
+            val pane = Pane(of.glaze, this::obtainGraphicsLayer, of.flies) { appearance }
             val lit = obtainGraphicsLayer()
+            val twice = Twice(this, this::obtainGraphicsLayer)
             onDrawWithContent {
                 val flight = of.flying?.value
                 if (flight?.source?.taken == false) return@onDrawWithContent
@@ -299,7 +306,6 @@ private fun Modifier.glass(
                 val now =
                     flight?.run { flown(rest.size, moved, source.recipe.material !is Glass) }
                         ?: rest.frame(moved, fill, tinted(of.formed))
-                pane.fill = now.fill?.times(now.share)
                 pane.formed = of.formed
                 pane.place = place
                 val seen = pane.run { sees(now) }
@@ -311,8 +317,11 @@ private fun Modifier.glass(
                 val over = backing.value.over
                 pane.below = turned to of.solid(now, outline, appearance.tone)
                 val alone = pane.run { covered(over, now, seen, part.value!!, words) }
-                if (minOf(turned, over) < 1f)
-                    shadow(now, appearance.tone.dark, of.casts(), of.shades, pane.melted)
+                val shadows: DrawScope.(Lazy<GraphicsLayer>, Float) -> Unit = { shade, strong ->
+                    val melted = pane.melted?.to(shade.value)
+                    if (minOf(turned, over) < 1f)
+                        shadow(now, appearance.tone.dark, of.casts() * strong, of.shades, melted)
+                }
                 backing.value?.layer?.record { back(now.menu.topLeft, now.grows, alone) }
                 val all: DrawScope.() -> Unit = {
                     alone()
@@ -321,22 +330,82 @@ private fun Modifier.glass(
                 val drawn =
                     if (finger?.lights.isNullOrEmpty()) all
                     else lit(lit, now, all) { finger.lit(rest, now, it, appearance.tone, density) }
-                drawn()
-                val below: DrawScope.() -> Unit = {
-                    back(now.menu.topLeft, now.grows) {
-                        // The lens reaches beyond the glass.
-                        behind(appearance, place.first, place.second)
+                twice.run {
+                    drawn(flight, place.first, shadows) {
                         drawn()
+                        marked(finger, now, pane, drawn)
                     }
                 }
-                placed(now.menu.topLeft, now.grows) {
-                    for (mark in finger?.marks.orEmpty()) mark(below)
-                }
-                lifted(flight, rest.size)
             }
         }
         .then(if (of.flying == null) Backs(backing, of.turns) else Modifier)
         .then(Shares(part))
+}
+
+/**
+ * Draws the marks of a [finger] on the glass [now], which each shows once more, as it is [drawn].
+ */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun DrawScope.marked(
+    finger: Press?,
+    now: Frame,
+    pane: Pane,
+    drawn: DrawScope.() -> Unit,
+) =
+    placed(now.menu.topLeft, now.grows) {
+        for (mark in finger?.marks.orEmpty()) mark {
+            back(now.menu.topLeft, now.grows) {
+                // The lens reaches beyond the glass.
+                pane.run { behind(page, place.first, place.second) }
+                drawn()
+            }
+        }
+    }
+
+/**
+ * Draws a flight with a home once, in the layer of its [Source], and that here once more. Of the
+ * shadow, which would else be there twice, each copy has as much as makes it whole again.
+ */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private class Twice(private val scope: Density, layer: () -> GraphicsLayer) {
+    private val low = lazy(layer)
+    private val high = lazy(layer)
+    private val top by lazy {
+        layer().apply { compositingStrategy = CompositingStrategy.ModulateAlpha }
+    }
+
+    /** Draws [what] is there over its [shadows], and what [flight] lifts. It lies [at] this. */
+    fun DrawScope.drawn(
+        flight: Flying?,
+        at: Offset,
+        shadows: DrawScope.(Lazy<GraphicsLayer>, Float) -> Unit,
+        what: DrawScope.() -> Unit,
+    ) {
+        val rest = size
+        fun DrawScope.whole(strong: Float) {
+            shadows(low, strong)
+            what()
+            lifted(flight, rest, strong)
+        }
+        val source = flight?.source
+        val home = source?.flight ?: return whole(1f)
+        // Its corner is a whole pixel of the window, or its words would blur.
+        val cut = source.lies
+        val corner = cut.topLeft.toOffset() - at
+        // Compose lets a layer that is recorded here ask itself for its density: WordsTest.
+        home.record(scope, layoutDirection, cut.size) {
+            translate(-corner.x, -corner.y) { whole(1 - source.above) }
+        }
+        home.topLeft = cut.topLeft
+        if (source.above == 0f) return
+        top.alpha = source.above
+        top.record(scope, layoutDirection, size.toIntSize()) {
+            shadows(high, source.above)
+            translate(-at.x, -at.y) { drawLayer(home) }
+            lifted(flight, rest, source.above, alone = true)
+        }
+        drawLayer(top)
+    }
 }
 
 /** Records [all] in a [layer] with an [effect], which hears its corner, and says what draws it. */
@@ -371,12 +440,13 @@ private fun RoundRect.rim(density: Float, flat: Float): Rim {
 internal class Pane(
     private val glaze: Glaze,
     layer: () -> GraphicsLayer,
-    var fill: Shade? = null,
     melts: Boolean = false,
     private val appearance: () -> Appearance,
 ) {
     /** How far the glass is there, above 0 and up to a little beyond 1. */
     var formed = 1f
+
+    private var fill: Shade? = null
 
     /** Where it lies in the window, and how large it is drawn there, as a share of its own size. */
     var place = Offset.Zero to 1f
@@ -394,7 +464,11 @@ internal class Pane(
     private val pair = if (melts) layer() else null
 
     // What the copy shows of the page, its blur, and how much of a color lies on the page.
-    private var copied: Triple<IntRect, Float, Float>? = null
+    private var copied = emptyList<Any>()
+
+    /** What it reads of the window. */
+    lateinit var page: GraphicsLayer
+        private set
 
     /** How wide the blur of [glass] is that has [formed] so far, in pixels of the copy. */
     private fun Density.blur(glass: Rim, formed: Float = 1f) =
@@ -403,21 +477,19 @@ internal class Pane(
     /** What glass shows [now] of the window. */
     fun Density.sees(now: Frame): IntRect {
         val (at, scale) = place
-        return Rect(now.box.topLeft * scale, now.box.size * scale)
-            .translate(at)
-            .inflate((BENDS * now.box.minDimension + BLURS * radius(blur(now.glass))) * scale)
-            .roundToIntRect()
-            .within(
-                appearance().behind.run {
-                    IntRect(topLeft, (size.toSize() * scaleX).roundToIntSize())
-                }
-            )
+        val seen =
+            Rect(now.box.topLeft * scale, now.box.size * scale)
+                .translate(at)
+                .inflate((BENDS * now.box.minDimension + BLURS * radius(blur(now.glass))) * scale)
+                .roundToIntRect()
+        page = appearance().page(seen)
+        return seen.within(page.run { IntRect(topLeft, (size.toSize() * scaleX).roundToIntSize()) })
     }
 
     /**
      * Records it, and gives what draws it, also into another layer. In a flight the [words] and
-     * those of the button lie right below what the glass shows. While it forms, the page without a
-     * blur does, and below the words of a menu that is not opaque yet.
+     * those of the button lie right below what the glass shows. While it forms or is not opaque
+     * yet, the page without a blur lies below that.
      */
     fun DrawScope.recorded(
         now: Frame,
@@ -427,16 +499,17 @@ internal class Pane(
     ): DrawScope.() -> Unit {
         val (at, scale) = place
         melted = melt?.run { melted(now.glass) }
+        fill = now.fill?.times(now.share)
         val forms = formed < 1f
         val blur = blur(now.glass, formed) * scale
         val blurred =
             if (now.both == null && now.glass.size.minDimension <= SMALL * density)
-                part.run { blurred(appearance().behind, seen, blur) }
+                part.run { blurred(page, seen, blur) }
             else {
                 part.leave()
                 blurred(seen, radius(blur))
             }
-        val rows = if (now.opacity < 1f) ROWS else if (now.both == null && !forms) 1 else 2
+        val rows = if (now.opacity < 1f || forms) ROWS else if (now.both == null) 1 else 2
         Programs.glass.setFloatUniform("clear", 0f, 0f, 0f, if (now.both == null) 0f else 1f)
         // Of whole pixels, for the program would read half of one at its end as darker.
         val lies =
@@ -445,19 +518,16 @@ internal class Pane(
                 (seen.size.toSize() / scale).toIntSize().toSize(),
             )
         val both = flown(now, words)
-        fun DrawScope.row(at: Int, sharp: Boolean, above: DrawScope.() -> Unit = {}) =
+        fun DrawScope.row(at: Int, what: DrawScope.() -> Unit) =
             translate(0f, at * lies.height) {
-                clipRect(0f, 0f, lies.width, lies.height) {
-                    if (sharp) behind(appearance(), seen.topLeft.toOffset(), scale)
-                    above()
-                }
+                clipRect(0f, 0f, lies.width, lies.height, block = what)
             }
         return shown(now.glass, now.box, lies, rows, now.opacity) {
             clipRect(right = lies.width, bottom = lies.height) {
                 scale(2f / scale, Offset.Zero, blurred)
             }
-            row(1, sharp = forms) { translate(-lies.left, -lies.top, both) }
-            if (rows == ROWS) row(2, sharp = true)
+            row(1) { translate(-lies.left, -lies.top, both) }
+            if (rows == ROWS) row(2) { behind(page, seen.topLeft.toOffset(), scale) }
         }
     }
 
@@ -494,14 +564,14 @@ internal class Pane(
     /** What draws the [seen] part of the page for glass that shares no copy. */
     private fun DrawScope.blurred(seen: IntRect, blur: Float): DrawScope.() -> Unit {
         val (share, color) = below
-        val shows = Triple(seen, blur, share)
+        val shows = listOf(page, seen, blur, share)
         if (copied != shows) {
             copied = shows
             copy.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
             copy.record(IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)) {
                 scale(scale = 0.5f, Offset.Zero) {
                     val from = seen.topLeft.toOffset()
-                    behind(appearance(), from)
+                    behind(page, from)
                     val (at, scale) = place
                     placed(at - from, Offset(scale, scale)) { color(share) }
                 }
@@ -648,7 +718,7 @@ private fun DrawScope.shadow(
     dark: Float,
     casts: Float,
     formed: Float = 1f,
-    melted: Melted? = null,
+    melted: Pair<Melted, GraphicsLayer>? = null,
     own: Color = Color.Transparent,
 ) {
     val share = minOf(formed, 1f)
@@ -668,7 +738,7 @@ private fun DrawScope.shadow(
 
 /**
  * The shadow alone, so [low] and up to twice so [wide] around, but for a [hole]. What casts it lies
- * over it, or has a color of its [own] here.
+ * over it, or has a color of its [own] here. That of [melted] glass has a layer.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal fun DrawScope.shadow(
@@ -679,7 +749,7 @@ internal fun DrawScope.shadow(
     low: Float = LOW,
     wide: Float,
     hole: Rect = Rect(box.center, radius = 0f),
-    melted: Melted? = null,
+    melted: Pair<Melted, GraphicsLayer>? = null,
     own: Color = Color.Transparent,
 ) {
     val grows = glass.grows(box)
@@ -696,7 +766,7 @@ internal fun DrawScope.shadow(
     val beside = shadow.copy(top = hole.top, bottom = hole.bottom)
     val from = if (melted == null) Offset.Zero else shadow.topLeft
     Programs.shadow.outline(glass, box.center - from, density, grows)
-    Programs.shadow.reads(melted, down = 0f)
+    Programs.shadow.reads(melted?.first, down = 0f)
     val drawn: DrawScope.() -> Unit
     if (melted == null) {
         val paint = Paint().also { it.shader = Programs.shadow }
@@ -705,12 +775,12 @@ internal fun DrawScope.shadow(
         drawn = { drawContext.canvas.drawRect(shadow, paint) }
     } else {
         // A brush cannot read a layer.
-        val shade = melted.shade
+        val (melt, shade) = melted
         shade.renderEffect =
             RenderEffect.createRuntimeShaderEffect(Programs.shadow, "blurred")
                 .asComposeRenderEffect()
         shade.record(IntSize(filled(shadow.width), filled(shadow.height))) {
-            drawLayer(melted.picture)
+            drawLayer(melt.picture)
         }
         drawn = { translate(from.x, from.y) { drawLayer(shade) } }
     }
@@ -726,15 +796,11 @@ internal fun DrawScope.shadow(
         }
 }
 
-/**
- * What lies below the surfaces of the window, seen [from] a place in it that is drawn in [scale].
- */
-internal fun DrawScope.behind(appearance: Appearance, from: Offset, scale: Float = 1f) =
+/** The [page] below the surfaces of the window, seen [from] a place that is drawn in [scale]. */
+internal fun DrawScope.behind(page: GraphicsLayer, from: Offset, scale: Float = 1f) =
     scale(1 / scale, Offset.Zero) {
-        translate(-from.x, -from.y) { drawLayer(appearance.behind) }
+        translate(-from.x, -from.y) { drawLayer(page) }
     }
-
-private operator fun Offset.times(by: Offset) = Offset(x * by.x, y * by.y)
 
 /**
  * The lights of this finger and of those before it, over glass that is so at [rest] and lies [now]
@@ -948,11 +1014,10 @@ private const val PAGE =
  * The glass. In this order: the two bends, the face with its fill, the tint, and the edge light,
  * which reads the color that is ready here. Clear glass has one bend, below which the page may bend
  * first, and its two lights differ. It splits the colors at its edge. It has its words and a shadow
- * over the light. All of this grows with its lift. Glass that forms has its sharp page in the
- * second row. Its bends can go a little beyond their ends, and no opacity does. In a flight a lens
- * lies over all that the glass shows: the page and the words, but not the line of light. What is
- * not opaque has its sharp page in the third row and mixes with it here, before the scatter. A
- * layer that fades would round once more after that, and show bands.
+ * over the light. All of this grows with its lift. Glass that forms can have its bends a little
+ * beyond their ends, and no opacity. In a flight a lens lies over all that the glass shows: the
+ * page and the words, but not the line of light. What is not opaque mixes with the sharp page here,
+ * before the scatter. A layer that fades would round once more after that, and show bands.
  */
 private const val GLASS =
     """
@@ -968,15 +1033,15 @@ private const val GLASS =
     uniform float opacity;
     uniform float3 face;
 
-    // The page without a blur, so many rows down.
-    float3 sharp(float2 pixel, float rows) {
-        return blurred.eval(clamp(pixel, float2(0.5), seen - 0.5) + float2(0, rows * seen.y)).rgb;
+    // The page without a blur.
+    float3 sharp(float2 pixel) {
+        return blurred.eval(clamp(pixel, float2(0.5), seen - 0.5) + float2(0, 2 * seen.y)).rgb;
     }
 
     // The page through glass that forms: that without a blur goes.
     float3 through(float2 pixel) {
         if (formed >= 1) return behind(pixel);
-        return mix(sharp(pixel, 1), behind(pixel), formed);
+        return mix(sharp(pixel), behind(pixel), formed);
     }
 
     // The tones of the tint: the brighter the glass is without it, the brighter they are.
@@ -1080,7 +1145,7 @@ private const val GLASS =
             float shadow = soft(-edge(at - float2(0, 7 * clear.z)).z, 4.242641 * clear.z);
             color *= 1 - 0.12 * clear.z * shadow;
         }
-        if (opacity < 1) color = mix(sharp(pixel, 2), color, opacity);
+        if (opacity < 1) color = mix(sharp(pixel), color, opacity);
         return half4(half3(color * inside), inside);
     }
     """

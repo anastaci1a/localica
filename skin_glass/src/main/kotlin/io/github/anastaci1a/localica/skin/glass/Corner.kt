@@ -107,6 +107,15 @@ private fun round(corner: Float, side: Float): Float {
 /** This box with each edge so far from its place. */
 internal fun Rect.moved(by: Rect) = Rect(topLeft + by.topLeft, bottomRight + by.bottomRight)
 
+/** The box around both. */
+internal fun Rect.with(other: Rect) =
+    Rect(
+        minOf(left, other.left),
+        minOf(top, other.top),
+        maxOf(right, other.right),
+        maxOf(bottom, other.bottom),
+    )
+
 /** The whole pixels in this box, which are all that iOS records of the page below a lens. */
 internal fun Rect.whole() = Rect(ceil(left), ceil(top), floor(right), floor(bottom))
 
@@ -145,3 +154,5 @@ private data class End(private val shape: Shape, private val first: Boolean) : S
 internal fun Modifier.cut(shape: Shape): Modifier =
     if (shape !is CornerBasedShape || shape.topStart == shape.bottomStart) clip(shape)
     else clip(End(shape, first = true)).clip(End(shape, first = false))
+
+internal operator fun Offset.times(by: Offset) = Offset(x * by.x, y * by.y)

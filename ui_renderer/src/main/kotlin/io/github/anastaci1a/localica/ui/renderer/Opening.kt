@@ -27,13 +27,18 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.CompositingStrategy as Composes
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -282,6 +287,10 @@ private fun Modifier.read(opened: Opened, dismiss: ((Offset?) -> Unit)?): Modifi
             }
         }
 
+/** The whole box in the window of what lies there, also of the part that is cut off. */
+internal fun LayoutCoordinates?.whole(): Rect? =
+    this?.takeIf { it.isAttached }?.boundsInWindow(clipBounds = false)
+
 /**
  * The one way anything opens and closes (P7.1). It shows the screen that is [wanted], coming from
  * its source or, without one, from the edge it rests near, and keeps showing it while it closes,
@@ -318,6 +327,7 @@ internal fun Opening(
     val behind = animateFloatAsState(if (covered) 1f else 0f, stage.skin.motion.stack(covered))
     val lies = manner.lies(stage, opened, Held({ if (open) 1f else 0f }, dismisses, gone))
     stage.Fades(opened.source.takeIf { opened.surface.hidesSource }, lies.hides(open))
+    val floor = rememberGraphicsLayer()
     val way =
         Way(
             other = lies.end,
@@ -333,21 +343,16 @@ internal fun Opening(
             source = lies.source,
             grown = lies::grown,
             stacked = lies.stacked,
+            home = Modifier.holds(floor, stage),
         )
     val over = stage.over()
-    Veil(
-        stage.skin.dims(opened, lies),
-        stage,
-        over,
-        lies,
-        dismisses.takeIf { manner.blocks },
-    )
+    Veil(stage.skin.dims(opened, lies), stage, over, lies, dismisses.takeIf { manner.blocks })
     val deaf = wanted == null || manner.waits && !stands
     val looks =
         with(opened.surface) {
             lies.rests.appear(lies.shape, fill = null, over.appearance, stage.skin.motion, way)
         }
-    val own = opened.holds(lies, stage, closes = wanted == null)
+    val own = opened.stage(lies, stage, listOf(over.appearance.behind, floor), wanted == null)
     val box =
         with(stage) { looks.then(lies.box).placed(opened.box) }
             .dead(deaf, own.yields, lies.below)
@@ -356,10 +361,11 @@ internal fun Opening(
     inside(opened, own, box)
 }
 
-/** This [stage] for what is in this, which [lies] so and may be one that [closes]. */
+/** This [stage] for what is in this, which [lies] so on [floors] and may be one that [closes]. */
 @Composable
-private fun Opened.holds(lies: Lies, stage: Stage, closes: Boolean) =
+private fun Opened.stage(lies: Lies, stage: Stage, floors: List<GraphicsLayer>, closes: Boolean) =
     stage.copy(
+        floors = floors,
         on = kind,
         surface = surface,
         shape = lies.shape,
@@ -392,7 +398,8 @@ private fun Opened.goals(): Goals? {
 
 /**
  * Takes the touches beside a thing: [onTap], or none without that. It draws what [dims] all behind,
- * as the thing [lies], and records the two for what lies [over] them.
+ * as the thing [lies], and records the two for what lies [over] them. That of a flight shows its
+ * floors instead, or it would show itself, and the dark as strong as its picture on top of them.
  */
 @Composable
 private fun Veil(
@@ -402,11 +409,16 @@ private fun Veil(
     lies: Lies,
     onTap: ((Offset) -> Unit)?,
 ) {
+    val dark = rememberGraphicsLayer()
+    dark.compositingStrategy = Composes.ModulateAlpha
     val clear =
         Modifier.fillMaxSize().drawWithContent {
+            val flies = lies.source?.takeIf { it.flight != null }
+            dark.alpha = flies?.above ?: 1f
+            dark.record { this@drawWithContent.drawContent() }
             over.appearance.behind.record {
-                drawLayer(stage.appearance.behind)
-                this@drawWithContent.drawContent()
+                for (floor in flies?.floors ?: listOf(stage.appearance.behind)) drawLayer(floor)
+                drawLayer(dark)
             }
             drawContent()
         }

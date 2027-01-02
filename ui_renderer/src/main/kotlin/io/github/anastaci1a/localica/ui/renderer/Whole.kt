@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onPlaced
@@ -78,13 +80,14 @@ internal fun Whole(
     val read =
         if (!front) Modifier.clearAndSetSemantics {}
         else if (leaf.back == null) Modifier else Modifier.semantics { paneTitle = shown.title }
+    val inside = remember(stage) { stage.copy(floors = listOf(leaf.floor)) }
     val things =
         @Composable {
             ScrollBar(past, trail, stage) { fingers ->
-                val paper = fingers.grips(past, trail, stage).paper(shown, past, stage, own, tabs)
+                val paper = fingers.grips(past, trail, stage).paper(shown, past, inside, own, tabs)
                 val flown = paper.nestedScroll(trail, trail.flight)
-                Page(shown, past, stage, own, flown, trail::passes) {
-                    Large(shown, past, stage, own)
+                Page(shown, past, inside, own, flown, trail::passes) {
+                    Large(shown, past, inside, own)
                 }
                 Header(shown, past, stage, leaf.back, leaf.slots)
             }
@@ -144,7 +147,9 @@ private fun Status(words: Tone) {
 /**
  * The surface of the page [shown], which [scroll] moves. The skin lets it fade at the header, which
  * is as high as [room] says at the top, and at a tab bar, which is as high as [tabs] does. It is
- * recorded, with all that lies on it.
+ * recorded, with all that lies on it. What closes into it goes below the fade only where that is
+ * seen, for what shows the page apart from that stands still then. Of more than one all do, or two
+ * that overlap could change their order.
  */
 private fun Modifier.paper(
     shown: Screen,
@@ -154,12 +159,24 @@ private fun Modifier.paper(
     tabs: State<Dp>?,
 ): Modifier {
     val bottom = { tabs?.value ?: 0.dp }
-    val behind = stage.appearance.behind
     val skin = stage.skin
     val recipe = skin.recipe(Kind.Page, stage.asks(shown.ground))
-    val page =
-        with(stage.bars) {
-            recorded(behind).fade(recipe, room::calculateTopPadding, bottom, scroll)
+    val floor = stage.floors.last()
+    fun DrawScope.fades(): Boolean {
+        fun reaches(bar: Dp) =
+            if (bar > 0.dp) (bar + stage.bars.reach).toPx() else Float.NEGATIVE_INFINITY
+        val top = reaches(room.calculateTopPadding())
+        val low = size.height - reaches(bottom())
+        return derivedStateOf {
+            stage.flights(floor).any { it.lies.top < top || it.lies.bottom > low }
         }
-    return page.surface(recipe, stage).fillMaxSize()
+            .value
+    }
+    val (behind, flown) = stage.appearance.run { behind to flown }
+    val page = recorded(flown).lands(floor, stage) { !fades() }.recorded(behind)
+    return with(stage.bars) { page.fade(recipe, room::calculateTopPadding, bottom, scroll) }
+        .lands(floor, stage) { fades() }
+        .recorded(floor)
+        .surface(recipe, stage)
+        .fillMaxSize()
 }

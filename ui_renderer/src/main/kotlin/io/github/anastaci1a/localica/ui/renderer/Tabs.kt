@@ -118,7 +118,7 @@ private fun Modifier.mixes(tabs: Tabs): Modifier {
     return drawWithContent {
         drawContent()
         for (tab in tabs.all) {
-            tab.layers.last().record { drawLayer(tab.chain.around.appearance.behind) }
+            tab.layers.last().record { drawLayer(tab.chain.around.appearance.flown) }
             for (layer in tab.layers) {
                 layer.alpha = fade.alpha(tab.page.at())
                 layer.scaleX = fade.scale(tab.page.at())

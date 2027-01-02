@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
@@ -34,7 +33,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
@@ -64,6 +62,7 @@ import io.github.anastaci1a.localica.ui.skin.Stacked
 import io.github.anastaci1a.localica.ui.skin.Tone
 import io.github.anastaci1a.localica.ui.skin.Way
 import io.github.anastaci1a.localica.ui.skin.faded
+import io.github.anastaci1a.localica.ui.skin.scale
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Event
@@ -120,6 +119,8 @@ internal data class Stage(
     val stacked: Stacked? = null,
     /** How high the title of a submenu is, known before it is placed. */
     val title: Ref<Int>? = null,
+    /** What the glass of a menu that closes into something here shows. That into the last one. */
+    val floors: List<GraphicsLayer> = emptyList(),
 ) {
     /** A menu that closes leaves every touch to what lies below (P6.3). */
     val yields = closes && on == Kind.Menu
@@ -129,7 +130,8 @@ internal data class Stage(
 
     /** Where each element in view lies, for what opens from it. Of two with one id the last one. */
     val places: Map<Id, LayoutCoordinates>
-        get() = lies.values.toMap()
+        get() =
+            lies.filter { (own, lies) -> sources[lies.first]?.isAt(own) != false }.values.toMap()
 
     /** What the skin is asked with for what lies here. */
     fun asks(container: GroupKind, tile: Boolean = false) = Context(container, on, tile = tile)
@@ -143,12 +145,6 @@ internal data class Stage(
     /** The surface that buttons share here. They have none of their own but on the page. */
     val bed: Recipe
         get() = if (on == Kind.Page) skin.recipe(Kind.Float, asks(GroupKind.Toolbar)) else Recipe()
-
-    /** What the words of an element in [place] keep to their sides. */
-    fun side(place: Context): Dp =
-        if (place.container == GroupKind.Toolbar) button.width
-        else if (place.container == GroupKind.TabBar) skin.spacing.tabs.edge
-        else if (place.tile) tiles.width / 2 else room
 
     /** Whether what [state] scrolls or something around that could take a finger now. */
     fun scrolls(state: ScrollableState) =
@@ -170,8 +166,10 @@ internal data class Stage(
 
     /** Keeps where the element [id] lies as long as that is there, and draws it as it [Fades]. */
     @Composable
-    fun Modifier.placed(id: Id): Modifier {
-        val own = remember(id) { Ref<LayoutCoordinates>() }
+    fun Modifier.placed(
+        id: Id,
+        own: Ref<LayoutCoordinates> = remember(id) { Ref() },
+    ): Modifier {
         // The one that is placed or chosen last is the last one.
         val counts = {
             own.value?.let {
@@ -186,7 +184,8 @@ internal data class Stage(
             counts()
         }
             .faded {
-                if (sources[id]?.run { stays || taken } == true) 1f else fades[id]?.value ?: 1f
+                if (sources[id]?.run { stays || taken || !isAt(own) } == true) 1f
+                else fades[id]?.value ?: 1f
             }
     }
 
@@ -199,39 +198,61 @@ internal data class Stage(
     fun Modifier.bears(buttons: List<Element>, recipe: Recipe): Modifier {
         val ids = buttons.map { it.id.glass }
         var box = this
-        for (id in ids) key(id) { box = box.placed(id) }
-        val taking = ids.mapNotNull { sources[it] }
+        val owns = ids.map { key(it) { remember { Ref<LayoutCoordinates>() } } }
+        for ((id, own) in ids.zip(owns)) key(id) { box = box.placed(id, own) }
+        val taking = ids.zip(owns).mapNotNull { (id, own) -> sources[id]?.takeIf { it.isAt(own) } }
+        if (taking.isEmpty()) return box.surface(recipe, this@Stage)
+        val floor = rememberGraphicsLayer()
         for (source in taking) key(source) {
             val picture = rememberGraphicsLayer()
             SideEffect {
                 source.picture = picture
                 source.recipe = recipe
+                source.floors = floors.ifEmpty { listOf(appearance.flown, floor) }
+                source.way = way
+            }
+            DisposableEffect(Unit) {
+                // A flight that has begun goes on where it was.
+                onDispose { if (source.flight == null) source.floors = emptyList() }
             }
         }
-        if (taking.any { it.taken && !it.covered })
+        if (taking.any { it.taken && !it.covered }) {
+            if (floors.isEmpty()) box = box.holds(floor, this@Stage)
             box = box.drawWithContent {
                 // The menu lies on no sheet, so its button is drawn for it as small as it is seen.
-                val seen = places.getValue(ids.first()).boundsInWindow(clipBounds = false)
+                val seen = checkNotNull(owns.first().value).scale
                 for (source in taking) source.picture?.record {
-                    scale(seen.width / size.width, Offset.Zero) {
-                        this@drawWithContent.drawContent()
-                    }
+                    scale(seen, Offset.Zero) { this@drawWithContent.drawContent() }
                 }
             }
+        }
+        // Compose tells this to what reads it after the layout and before it draws.
+        box = box.onGloballyPositioned { for (source in taking) source.at = it.positionInRoot() }
         return if (taking.any { it.taken && !it.stays }) box else box.surface(recipe, this@Stage)
     }
 
+    /** What closes now into what is kept without that in [floor]. */
+    fun flights(floor: GraphicsLayer): List<Source> =
+        sources.values.filter { it.flight != null && it.floors.last() === floor }
+
     /**
      * What the skin is told of the button [id], if any, as long as what opened from it is there. A
-     * row [stays].
+     * row [stays]. Once that is not [open] any more, the button is the control that had the id
+     * then.
      */
     @Composable
-    fun source(id: Id?, stays: Boolean): Source? {
+    fun source(id: Id?, stays: Boolean, open: Boolean): Source? {
         if (id == null) return null
         val source = remember(id) { Source(stays) }
         DisposableEffect(id) {
             sources[id] = source
             onDispose { sources -= id }
+        }
+        SideEffect {
+            source.holder =
+                if (open) null
+                else
+                    source.holder ?: lies.entries.lastOrNull { it.value.first == id }?.key ?: source
         }
         return source
     }
@@ -266,7 +287,8 @@ internal val Id.glass
 internal fun Stage.over(scrolls: () -> Boolean = this.scrolls): Stage {
     val behind = rememberGraphicsLayer()
     return remember(this) {
-        copy(appearance = appearance.copy(behind = behind), scrolls = scrolls)
+        val own = appearance.run { Appearance(tone, solid, behind) }
+        copy(appearance = own, scrolls = scrolls)
     }
 }
 
@@ -276,12 +298,15 @@ internal fun Stage.at(tone: Tone = appearance.tone, room: Dp = this.room): Stage
     remember(this, tone, room) { copy(appearance = appearance.copy(tone = tone), room = room) }
 
 /**
- * Keeps in [layer] all that this draws, and its place in the window. A layer that moves is not
- * drawn anew, so what is drawn here does not know the place. Nor is it recorded anew with what lies
- * beside it.
+ * Keeps in [layer] all that this draws, and its place and size in the window. A layer that moves is
+ * not drawn anew, so what is drawn here does not know the place. Nor is it recorded anew with what
+ * lies beside it.
  */
 internal fun Modifier.recorded(layer: GraphicsLayer): Modifier = onGloballyPositioned {
     layer.topLeft = it.positionInRoot().round()
+    layer.pivotOffset = Offset.Zero
+    layer.scaleX = it.scale
+    layer.scaleY = it.scale
 }
     .graphicsLayer()
     .drawWithContent {
@@ -300,10 +325,6 @@ internal val Screen.ground
 /** This element, or what it is now if it follows a control. */
 internal fun Element.now(live: Map<Id, Float>): Element =
     if (this is Following) this.live.now(live) else this
-
-/** The whole box in the window of what lies there, also of the part that is cut off. */
-internal fun LayoutCoordinates?.whole(): Rect? =
-    this?.takeIf { it.isAttached }?.boundsInWindow(clipBounds = false)
 
 /** This recipe with a fill that goes to its color as the skin [moves] it. */
 @Composable
@@ -333,6 +354,12 @@ internal fun TextStyle.capital(): Dp {
         Bounds().also { paint.getTextBounds("H", 0, 1, it) }.height().toDp()
     }
 }
+
+/** What the words of an element in [place] keep to their sides. */
+private fun Stage.side(place: Context): Dp =
+    if (place.container == GroupKind.Toolbar) button.width
+    else if (place.container == GroupKind.TabBar) skin.spacing.tabs.edge
+    else if (place.tile) tiles.width / 2 else room
 
 /**
  * The height and the room of [element] inside its box, or around that of a tile. Its [words]

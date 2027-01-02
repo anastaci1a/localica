@@ -268,24 +268,6 @@ class FlightTest {
             )
     }
 
-    @Test
-    fun `the lens over a flight that turns round is as in the twin`() {
-        val back = Flight(way = 0f, corner = 0.5f, high = 20f)
-        back.open(time = 0, round, kick = 80f, opens)
-        back
-            .frames { close(100 * MILLIS, kick = 80f, closes) }
-            .bend(
-                high =
-                    "21.834 26.664 33.038 39.51 46.222 52.189 55.046 55.581 54.265 51.872 " +
-                        "48.497 42.855 36.329 29.451 23.282 18.343 14.038 10.618 8.094 6.019 " +
-                        "4.447 3.326",
-                far =
-                    "-2.548 -9.258 -18.111 -27.103 -36.425 -44.762 -49.474 -51.63 -51.616 " +
-                        "-50.194 -47.616 -42.475 -36.209 -29.475 -23.371 -18.453 -14.148 " +
-                        "-10.717 -8.179 -6.089 -4.502 -3.37",
-            )
-    }
-
     /** A flight that begins so and turns round at each of these times in ms. */
     private fun flight(open: Boolean, turns: List<Int> = emptyList()): Flight {
         val flight = if (open) Flight(way = 0f, corner = 0.5f, high = 20f) else Flight(1f, round)

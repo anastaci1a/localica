@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntSize
 import androidx.compose.ui.util.lerp
+import androidx.core.graphics.green
 import androidx.core.graphics.red
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Context
@@ -135,6 +136,7 @@ class WordsTest {
         at: Rect = button,
         source: Source = Source(),
         tone: Tone = Tone.Light,
+        home: Boolean = false,
     ): Source {
         source.recipe = own
         val density = compose.density.density
@@ -146,9 +148,11 @@ class WordsTest {
             val below = rememberGraphicsLayer()
             val picture = rememberGraphicsLayer().also { source.picture = it }
             val look = Appearance(tone, solid = false, below)
+            if (home) source.floors = listOf(below)
             val behind = Modifier.drawWithContent {
                 below.record { drawRect(page) }
                 drawLayer(below)
+                source.flight?.let { drawLayer(it) }
                 drawContent()
             }
             Box(Modifier.fillMaxSize().then(behind)) {
@@ -177,7 +181,7 @@ class WordsTest {
         }
 
     /** The last frame of a flight, which lasts longer than these [millis], is that of rest. */
-    private fun assertEnds(to: Float, millis: Long) {
+    private fun assertEnds(to: Float, millis: Long, near: Float = 1f) {
         goal = to
         picture()
         rests = false
@@ -189,7 +193,7 @@ class WordsTest {
             compose.mainClock.advanceTimeByFrame()
         } while (!rests)
         compose.mainClock.advanceTimeByFrame()
-        assertArrayEquals("$to", picture().colors(), last.colors(), 1f)
+        assertArrayEquals("$to", picture().colors(), last.colors(), near)
     }
 
     @Test
@@ -229,6 +233,47 @@ class WordsTest {
         assertTrue(Color(below).green > 0.95f)
         assertEnds(to = 0f, millis = 200)
         assertArrayEquals(rest, picture().colors(), 0f)
+    }
+
+    /**
+     * Two copies cover a pixel more than one does, but not where that covers it whole or not at
+     * all.
+     */
+    @Test
+    fun `the first frame of a menu that closes is heavier only where it is half clear`() {
+        val row = Rect(Offset(x = 40f, y = 260f), button.size)
+        flies(
+            SolidColor(Color.Cyan),
+            { BasicText("Select", it.padding(24.dp)) },
+            {
+                Box(it.background(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black))))
+            },
+            Recipe(),
+            row,
+            Source(stays = true),
+            home = true,
+        )
+        goal = 1f
+        picture()
+        compose.mainClock.advanceTimeBy(1000)
+        val open = picture()
+        goal = 0f
+        picture()
+        compose.mainClock.advanceTimeByFrame()
+        val closes = picture()
+        var heavier = 0
+        for (y in 0 until 1000) for (x in 0 until 700) {
+            val one = open.getPixel(x, y).green
+            val two = closes.getPixel(x, y).green
+            assertTrue("$x $y $one $two", two in one * one / 255 - 2..one + 2)
+            if (two < one - 2) heavier++
+        }
+        assertTrue(heavier > 1000)
+        // With nothing left on top the picture in the page still moves, and ends as the row.
+        compose.mainClock.advanceTimeBy(300)
+        val late = picture().colors()
+        assertEnds(to = 0f, millis = 50, near = 2f)
+        assertFalse(late.contentEquals(picture().colors()))
     }
 
     /** What a layer fades it rounds once more, to one level for all that is nearly the same. */

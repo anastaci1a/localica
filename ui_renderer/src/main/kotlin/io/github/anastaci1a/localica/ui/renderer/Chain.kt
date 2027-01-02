@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.unit.Dp
 import io.github.anastaci1a.localica.ui.skin.GroupKind
@@ -112,9 +114,16 @@ internal fun kept(
 
 /**
  * A [page] on the [stage] that it has. If it is not the first, a button called [back] leaves it.
- * Its header may have only [slots] for its buttons.
+ * Its header may have only [slots] for its buttons. It is kept in [floor] without what closes into
+ * it.
  */
-internal class Leaf(val page: Passing, val stage: Stage, val back: String?, val slots: Slots)
+internal class Leaf(
+    val page: Passing,
+    val stage: Stage,
+    val back: String?,
+    val slots: Slots,
+    val floor: GraphicsLayer,
+)
 
 /**
  * What is drawn of the chain of the tab called [id], from back to front, and which of it is in
@@ -147,8 +156,9 @@ internal fun chain(
     val all = now.map {
         key(it.shows.id) {
             val slots = remember { Slots() }
-            if (it.shows.id == tab.id) Leaf(it, stage, null, slots)
-            else Leaf(it, stage.own(), back, slots)
+            val floor = rememberGraphicsLayer()
+            if (it.shows.id == tab.id) Leaf(it, stage.page(floor), null, slots, floor)
+            else Leaf(it, stage.own().page(floor), back, slots, floor)
         }
     }
     val leaves = all.takeLast(now.seen().size)

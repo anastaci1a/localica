@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -255,17 +256,23 @@ private fun Beside(groups: List<PageGroup>, stage: Stage, slots: Slots?) {
     val floor = stage.on(Kind.Float, recipe.material)
     val buttons = skin.spacing.floats
     val gap = Arrangement.spacedBy(buttons.apart)
-    val inside =
-        remember(floor) {
-            skin.spacing.run { floor.copy(room = edge, picture = floatPicture) }
-        }
     FlowRow(Modifier, gap, gap) {
         for (group in groups) {
             key(group.id) {
                 if (group is Toolbar) Pieces(group, buttons, stage, slots = slots)
                 else {
+                    val own = rememberGraphicsLayer()
+                    val inside =
+                        remember(floor) {
+                            skin.spacing.run {
+                                val floors = listOf(stage.appearance.flown, own)
+                                floor.copy(room = edge, picture = floatPicture, floors = floors)
+                            }
+                        }
                     // The page gets no touch through it (P6.5).
-                    Column(Modifier.surface(recipe, stage).pointerInput(Unit) {}) {
+                    Column(
+                        Modifier.holds(own, stage).surface(recipe, stage).pointerInput(Unit) {}
+                    ) {
                         for (at in group.elements.indices) {
                             ElementView(group, at, inside.asks(GroupKind.List), inside)
                         }

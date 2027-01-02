@@ -8,6 +8,8 @@ import androidx.compose.foundation.Indication
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import io.github.anastaci1a.localica.ui.spec.Element
 import io.github.anastaci1a.localica.ui.spec.Icon
@@ -160,6 +163,9 @@ open class Bars(tone: Tone) {
     open val title: Tone = tone
     open val header: Tone = tone
     open val tabs: Tone = tone
+
+    /** How far beyond its bars [fade] changes the page at most. */
+    open val reach: Dp = 0.dp
 
     /**
      * Lets the page, which this draws, go out of sight at its bars while it is moved by [scroll].
@@ -516,10 +522,23 @@ class Fade(val lasts: Duration, val alpha: (at: Float) -> Float, val scale: (at:
 
 /**
  * What a surface is drawn for: its [tone], whether the phone or the skin asks for [solid] surfaces,
- * and what lies [behind] this one, recorded where `topLeft` has it in the window. The renderer
- * fills it in; a screen never sees it.
+ * and what lies [behind] this one, recorded where `topLeft` has it in the window. A page is also
+ * there with the [flights] that close into it, as [flown]. The renderer fills it in; a screen never
+ * sees it.
  */
-data class Appearance(val tone: Tone, val solid: Boolean, val behind: GraphicsLayer)
+data class Appearance(
+    val tone: Tone,
+    val solid: Boolean,
+    val behind: GraphicsLayer,
+    val flown: GraphicsLayer = behind,
+    val flights: () -> List<Source> = ::emptyList,
+) {
+    /** What a surface that shows this [part] of the window reads. It draws anew as that changes. */
+    fun page(part: IntRect): GraphicsLayer {
+        val meets by derivedStateOf { flights().any { it.lies.overlaps(part) } }
+        return if (meets) flown else behind
+    }
+}
 
 /**
  * How [dark] a surface and what lies on it are, from 0 to 1. It is one of the two that the phone

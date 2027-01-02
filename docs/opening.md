@@ -49,7 +49,11 @@ A surface can show [what lies behind it](ui_skin.md#purpose), so the renderer re
 | A sheet, a dialog and a menu | The page with its bars, what floats over it, a notice, and the veil of the thing. For the last two also an open sheet with its veil, and for the first two the menus that still close |
 | A notice                     | The page with its bars, and what floats over it                                                                                                                                       |
 
-A layer keeps commands and no pixels, but for the page under a sheet. So the same page can be in several of them. Glass is drawn once more for each other glass that shows it. A submenu also shows its menu. The menus of two owners that travel at once do not show each other.
+A layer keeps commands and no pixels, but for the page under a sheet. So the same page can be in several of them. Glass is drawn once more for each other glass that shows it. A submenu also shows its menu. Two menus that close at once do not show each other.
+
+A menu that closes changes in every frame, and so does all that shows it. So the page is there [with it and without it](ui_skin.md#purpose), and the same but for the menu. A surface shows the first only where it meets the menu, so it changes over unseen, and the others are not drawn anew.
+
+Where the page fades, a menu must lie below the fade. It is then in both, and all glass over the page is drawn anew. If one of several that close lies there, all of them are in both, or two that overlap would change their order. [`FloorTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/FloorTest.kt) counts what is drawn.
 
 What moves such a page moves its layer and draws nothing anew. So the drawing of a page never holds its place. Nor is it recorded anew while a sheet beside it grows.
 
@@ -233,6 +237,8 @@ The menu of a button in a `Toolbar` takes that along instead, and that of a choi
 
 The menu of a row takes the row, with its piece of the block and its line, and [lifts it](glass_flight.md#the-menu-of-a-row).
 
+When such a menu closes, what its button lies on draws it: the page, the sheet or the floating list, or for a button of a bar its own box. So a bar, another page or tab and the next menu lie over it, and their glass shows it. It also [stays on top](glass_flight.md#the-way-home) for a moment.
+
 The [`Source`](ui_skin.md#interface) is made with the menu and ends with it. So what it took is back whatever else changes, such as the page, the skin or the tone. Where the skin does not take it, it fades.
 
 Only the drawing goes, with the glass or the fill that is the owner's own. A surface that the owner of a fading menu shares with others, its block and the line below it stay. It keeps its place, its size, its touches and what a screen reader finds.
@@ -289,9 +295,11 @@ The renderer alone holds which menu is open and at which submenu, and the app he
 | The page scrolls, as by a finger that was already down                | It stays where it opened. It closes into its owner where that is then                                                                                                    |
 | Its owner moves while it opens or closes                              | The closed end follows it in every frame                                                                                                                                 |
 | Its owner leaves the view while it opens or closes                    | The closed end stays where it was until the travel ends                                                                                                                  |
-| Its owner lies under a bar                                            | It counts as in view. The menu travels over the bar                                                                                                                      |
+| Its owner is built anew while it closes                               | It closes to where the last one was. The new one is whole from its first frame                                                                                           |
+| The button it came from leaves its bar                                | It goes with the button, as fast                                                                                                                                         |
+| Its owner lies under a bar                                            | It counts as in view. The menu opens over the bar, and closes below it if it has a `Source`                                                                              |
 | Its owner was out of view before it begins to close                   | It fades where it is, or [closes in its own middle](glass_flight.md#the-rule) if it takes its source along. From a fixed spot it also goes toward the edge it rests near |
-| A sheet or a dialog is described, or another tab or page              | It closes, below the sheet or the dialog, and over the page                                                                                                              |
+| A sheet or a dialog is described, or another tab or page              | It closes, below what comes. Without a `Source` it closes over the page                                                                                                  |
 | The sheet it was opened in closes                                     | It closes with it                                                                                                                                                        |
 | Another owner is tapped while it closes                               | It goes on closing, and the other menu opens                                                                                                                             |
 | The phone is turned                                                   | It is forgotten                                                                                                                                                          |

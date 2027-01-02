@@ -25,11 +25,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.node.DelegatingNode
@@ -65,10 +63,6 @@ import kotlinx.coroutines.launch
 @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
 internal val Appearance.glassy
     get() = !solid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-
-/** How large this is drawn in the window, as a share of its own size. */
-internal val LayoutCoordinates.scale
-    get() = Matrix().also { findRootCoordinates().transformFrom(this, it) }[0, 0]
 
 internal val systemBackground = Shade(Color.White, Color.Black)
 

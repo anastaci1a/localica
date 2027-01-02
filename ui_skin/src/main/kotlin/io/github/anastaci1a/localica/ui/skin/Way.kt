@@ -4,7 +4,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -17,6 +19,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
@@ -24,10 +27,12 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.withSaveLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -35,6 +40,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -53,7 +59,8 @@ import kotlinx.coroutines.launch
  * [source] is the button that it may draw as a part of itself. What [forms] has no other place, and
  * the skin may change all of its surface on that spring. [grown] is how much of its way to its
  * greatest size a finger has it or sends it, from 0 to 1. One that is [stacked] is never faded as a
- * whole. See docs/ui_skin.md.
+ * whole. [home] draws what closes into something on it, and wraps all that [rest]s, so that no
+ * surface cuts that. See docs/ui_skin.md.
  */
 class Way(
     val other: () -> Rect?,
@@ -66,6 +73,7 @@ class Way(
     val forms: Forms? = null,
     val grown: () -> Float = { 0f },
     val stacked: Stacked? = null,
+    val home: Modifier = Modifier,
 )
 
 /**
@@ -93,14 +101,40 @@ class Forms(val spring: AnimationSpec<Float>, val wait: Long = 0, val larger: Fl
  * into [picture], and without its surface, whose look is [recipe]. The skin also says whether the
  * button [leads], which then has the finger over the thing. A row [stays] itself: its picture has
  * its surface too, and where the thing rests over it, [covered], it is still drawn in its place.
+ *
+ * A thing that closes is drawn twice: its [flight] as a whole by what the button lies on, and once
+ * more on top, so far [above]. Its glass shows the [floors], the last of which is the home of that
+ * flight. Without one it stays on top. Only its [holder] is the button then, and no other control
+ * with that id. That button lies [at] a place in the window, and may leave on a [way].
+ *
+ * The skin says which pixels of the window that flight [fills], with all of its soft edge. It is
+ * reckoned from what is set before anything is drawn. So what reads where it [lies] is never a
+ * frame late.
  */
 class Source(val stays: Boolean = false) {
     var picture by mutableStateOf<GraphicsLayer?>(null)
     var recipe = Recipe()
-    var taken by mutableStateOf(false)
     var covered by mutableStateOf(false)
     var leads = false
+    var above by mutableFloatStateOf(0f)
+    var flight by mutableStateOf<GraphicsLayer?>(null)
+    var floors = emptyList<GraphicsLayer>()
+    var holder by mutableStateOf<Any?>(null)
+    var way by mutableStateOf<Way?>(null)
+    var at by mutableStateOf(Offset.Zero)
+    var fills by mutableStateOf({ IntRect.Zero })
+
+    // The place of a button is no state, so what is reckoned is told here that it has moved.
+    val lies by derivedStateOf { at.run { fills() } }
+    val taken by derivedStateOf { above > 0f || flight != null }
+
+    /** Whether the control with this [key] can be its button. */
+    fun isAt(key: Any) = holder == null || holder === key
 }
+
+/** How large this is drawn in the window, as a share of its own size. */
+val LayoutCoordinates.scale
+    get() = Matrix().also { findRootCoordinates().transformFrom(this, it) }[0, 0]
 
 /**
  * Where a thing that opens rests. Only what has a source can rest [Beside] it or [Over] its whole
@@ -129,6 +163,7 @@ internal fun Modifier.grow(
     val cut = Cut(shape)
     return then(Grow(cut, motion, way))
         .faded { if (way.stacked == null) cut.thing.seen.value else 1f }
+        .then(way.home)
         .rest(cut)
         .fits(motion.change)
 }

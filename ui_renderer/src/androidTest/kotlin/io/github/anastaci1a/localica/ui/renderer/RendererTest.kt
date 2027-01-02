@@ -188,7 +188,7 @@ import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 
-private fun pageOf(
+internal fun pageOf(
     vararg content: PageGroup,
     bar: Toolbar? = null,
     floats: List<PageGroup> = emptyList(),
@@ -198,9 +198,9 @@ private fun pageOf(
 
 private fun page(vararg elements: Element) = pageOf(list(elements.asList() + texts(0..99)))
 
-private fun list(elements: List<Element>) = ElementList(Id("List"), elements, "List title")
+internal fun list(elements: List<Element>) = ElementList(Id("List"), elements, "List title")
 
-private fun toolbar(actions: List<Action>) = Toolbar(Id("Toolbar"), actions, "Toolbar title")
+internal fun toolbar(actions: List<Action>) = Toolbar(Id("Toolbar"), actions, "Toolbar title")
 
 private fun action(name: String) = Action(Id(name), name)
 
@@ -212,19 +212,19 @@ private fun rows(places: IntRange) = list(texts(places))
 
 private fun actions(places: IntRange) = places.map { action("Row $it") }
 
-private val bin = Icon("delete")
+internal val bin = Icon("delete")
 
 private fun sign(name: String) = Action(Id(name), name, bin)
 
 private val choice = Choice(Id("Choice"), "Choice", (0..29).map { "Option $it" }, chosen = 15)
 
 /** An action with a menu and a submenu. */
-private fun owner(name: String): Action {
+internal fun owner(name: String): Action {
     val more = Action(Id("$name more"), "More", menu = listOf(Action(Id("$name move"), "Move")))
     return action(name).copy(menu = listOf(Action(Id("$name copy"), "Copy"), more))
 }
 
-private fun tabs(
+internal fun tabs(
     chosen: String,
     inside: Screen,
     names: List<String> = listOf("One", "The second tab"),
@@ -320,7 +320,7 @@ private fun TouchInjectionScope.pull(x: Int) =
 private fun TouchInjectionScope.move(x: Int, y: Int, finger: Int = 0) =
     moveBy(finger, Offset(x.dp.toPx(), y.dp.toPx()))
 
-private class Tagged(val own: Material, val tag: Modifier) : Material by own {
+internal class Tagged(val own: Material, val tag: Modifier) : Material by own {
     constructor(own: Material, tag: String) : this(own, Modifier.testTag(tag))
 
     override fun Modifier.appear(
@@ -356,7 +356,7 @@ private class Watched(
             way: Way,
         ): Modifier {
             val shown = if (drawn) this else drawWithContent {}
-            if (alone) way.source?.taken = true
+            if (alone) way.source?.above = 1f
             told(way)
             val goes = if (alone) Way(way.other, way.goal, onRest = way.onRest) else way
             return with(own) {
@@ -403,7 +403,7 @@ internal object Marked : Skin by PlainSkin {
         }
 }
 
-private fun Skin.changed(change: Recipe.(Kind, Context) -> Recipe): Skin =
+internal fun Skin.changed(change: Recipe.(Kind, Context) -> Recipe): Skin =
     object : Skin by this {
         override fun recipe(kind: Kind, context: Context) =
             this@changed.recipe(kind, context).change(kind, context)
@@ -4611,6 +4611,70 @@ class GlassMenuTest : Shown() {
         startClock()
         assertEquals(place.width, place("Option 14").width, 2f)
         assertEquals(before, place.contrast(), before / 10)
+    }
+
+    /**
+     * A layer shows wherever Compose draws it what it got last, and so below all that covers it. It
+     * is as large as what draws it, and a sheet is drawn smaller than it is. Compose lets go of the
+     * picture of a page with that, and the glass of the menu draws it.
+     */
+    @Test
+    fun aMenuThatClosesHidesNothing() {
+        val values = list(List(2) { choice.copy(id = Id("Choice $it"), chosen = it) })
+        val tiles = Section(Id("Section"), List(30) { owner("Tile $it") })
+        fun app(tab: String, content: PageGroup, opens: Presentation? = null) =
+            tabs(tab, Screen(Id(tab), tab, content = listOf(content), opens = opens))
+        var screen by mutableStateOf(app("One", tiles))
+        show({ GlassSkin }) { screen }
+        val all = compose.onRoot().seen()
+        fun assertSeen(
+            before: Screen,
+            button: String,
+            box: Rect = all,
+            after: Int = 16,
+            comes: () -> Unit,
+        ) {
+            val (never, closes) =
+                listOf(false, true).map { opens ->
+                    // Closes what the last one opened.
+                    screen = pageOf()
+                    compose.waitForIdle()
+                    screen = before
+                    if (opens) named(button).performSemanticsAction(SemanticsActions.OnClick)
+                    compose.waitForIdle()
+                    frames(1)
+                    if (opens) pressBack()
+                    nextFrame(2)
+                    comes()
+                    nextFrame(after)
+                    picture().also { clock.autoAdvance = true }
+                }
+            for (y in box.top.toInt() until box.bottom.toInt()) {
+                for (x in box.left.toInt() until box.right.toInt()) {
+                    assertEquals(button, never[x, y].green, closes[x, y].green, 0.01f)
+                }
+            }
+        }
+        val tab = place("The second tab")
+        val tile = (0..29).first { named("Tile $it").seen().overlaps(tab) }
+        assertSeen(screen, "Tile $tile", tab) {}
+        val page = app("One", values)
+        assertSeen(page, "Option 0") { screen = app("One", values, further("Next")) }
+        assertSeen(page, "Option 0") { screen = app("The second tab", tiles) }
+        assertSeen(page, "Option 1", after = 30) { tap("Option 0") }
+        // A value that is built anew is there in its first frame.
+        val further =
+            app("One", tiles, Further(Screen(Id("Next"), "Next", content = listOf(values))))
+        assertSeen(further, "Option 0", after = 1) {
+            screen = app("One", tiles)
+            nextFrame(35)
+            screen = further
+        }
+        fun bar(vararg names: String) =
+            pageOf(bar = Toolbar(Id("Bar"), names.map { owner(it).copy(image = bin) }))
+        assertSeen(bar("New", "Same"), "New", after = 45) { screen = bar("Same") }
+        screen = pageOf(opens = opened())
+        assertSeen(screen, "Menu", place("Menu"), after = 28) {}
     }
 }
 
