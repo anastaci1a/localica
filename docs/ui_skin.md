@@ -262,7 +262,7 @@ val surface =
 
 ## Dependencies
 
-[`ui_spec`](ui_spec.md), for `Role`, `Sort` and `Element`.
+[`ui_spec`](ui_spec.md), for `Role`, `Sort`, `Element` and `Icon`.
 
 ## Outputs
 
