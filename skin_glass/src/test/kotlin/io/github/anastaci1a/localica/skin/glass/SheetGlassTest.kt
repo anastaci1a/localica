@@ -104,14 +104,14 @@ class SheetGlassTest {
                     GroupKind.List to
                     Triple(
                         light,
-                        "255 255 255 / 215 215 215 / 255 255 255 / 255 255 255",
+                        "255 255 255 / 216 216 216 / 255 255 255 / 255 255 255",
                         "252 252 252 / 164 164 164 / 237 237 237 / 254 254 254",
                     ),
                 Tone.Light to
                     GroupKind.Section to
                     Triple(
                         light,
-                        "242 242 247 / 215 215 215 / 255 255 255 / 242 242 247",
+                        "242 242 247 / 216 216 216 / 255 255 255 / 242 242 247",
                         "248 248 251 / 164 164 164 / 233 233 236 / 253 253 254",
                     ),
                 Tone.Dark to
@@ -178,7 +178,7 @@ class SheetGlassTest {
         assertTrue("$last", last[1] in 180..200)
         goes(0f, frames = 4)
         goes(1f, frames = 60)
-        assertEquals(listOf(255, 215, 255), last)
+        assertEquals(listOf(255, 216, 255), last)
         goes(0f, frames = 60)
         assertEquals(listOf(215, 164, 202), last)
         // A finger had them solid before the sheet was.

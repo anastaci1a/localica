@@ -68,13 +68,12 @@ internal class Part : Modifier.Node() {
         val half = half(seen)
         // With a pixel on each side, which glass at the edge of the window takes in as it grows.
         val size = IntSize(filled(half.width + 2f), filled(TOP + half.height + 1f))
-        val drawn = Drawn(page, seen.left and 1, seen.top and 1)
         val now =
-            copies?.takeIf { it.drawn == drawn && place.size == size }
+            copies?.takeIf { it.page == page && place.size == size }
                 ?: run {
                     leave()
                     pages
-                        .getOrPut(drawn) { Copies(drawn, requireGraphicsContext()) }
+                        .getOrPut(page) { Copies(page, requireGraphicsContext()) }
                         .also {
                             place = IntRect(IntOffset(it.free(size.width), y = 0), size)
                             it.parts += this@Part
@@ -122,14 +121,12 @@ internal class Part : Modifier.Node() {
 /** The size at half of its own. */
 private fun half(seen: IntRect) = IntSize((seen.width + 1) / 2, (seen.height + 1) / 2)
 
-/**
- * A [page] at half its size. Its words move to whole pixels of that, so it is another picture from
- * an odd pixel [across] or [down] than from an even one.
- */
-private data class Drawn(val page: GraphicsLayer, val across: Int, val down: Int)
+/** What a copy of the [page] shows of this: from an even pixel of it, or words would differ. */
+internal fun IntRect.within(page: IntRect) =
+    intersect(page).run { IntRect(topLeft - (topLeft - page.topLeft) % 2, bottomRight) }
 
 /** Every page over which small glass lies now. The glass takes its page out when it goes. */
-private val pages = mutableMapOf<Drawn, Copies>()
+private val pages = mutableMapOf<GraphicsLayer, Copies>()
 
 /**
  * The [parts] of one page, beside each other in one picture. So Android changes its target as often
@@ -137,7 +134,7 @@ private val pages = mutableMapOf<Drawn, Copies>()
  * draws it, and again for each piece of glass, so this draws it once for all.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private class Copies(val drawn: Drawn, private val context: GraphicsContext) {
+private class Copies(val page: GraphicsLayer, private val context: GraphicsContext) {
     val parts = mutableListOf<Part>()
     private val sharp = context.createGraphicsLayer().apply { renderEffect = Beside.blur }
 
@@ -158,7 +155,7 @@ private class Copies(val drawn: Drawn, private val context: GraphicsContext) {
             clipRect(top = TOP.toFloat()) {
                 translate(top = TOP.toFloat()) {
                     scale(scale = 0.5f, Offset.Zero) {
-                        translate(-at.x.toFloat(), -at.y.toFloat()) { drawLayer(drawn.page) }
+                        translate(-at.x.toFloat(), -at.y.toFloat()) { drawLayer(page) }
                     }
                 }
             }
@@ -167,7 +164,7 @@ private class Copies(val drawn: Drawn, private val context: GraphicsContext) {
     }
 
     fun release() {
-        pages -= drawn
+        pages -= page
         context.releaseGraphicsLayer(sharp)
         context.releaseGraphicsLayer(blurred)
     }

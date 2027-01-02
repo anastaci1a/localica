@@ -353,7 +353,7 @@ So the copies of all small glass over one page lie beside each other in one pict
 
 Before each frame Android walks through the page once for each way that leads to it. So the picture shows it only once, at half its size and as far as the pieces see it, and each part is blurred out of that. If each part showed the page itself, seven pieces would cost 49 walks. [`CopiesTest`](../skin_glass/src/test/kotlin/io/github/anastaci1a/localica/skin/glass/CopiesTest.kt) counts them.
 
-Words at half size move to whole pixels of that, so a page looks different from an odd pixel than from an even one. Pieces share a picture only if they begin at the same kind, across and down. So a page has up to four, each with four changes.
+Words at half size move to whole pixels of that, so a page looks different from an odd pixel than from an even one. So what glass shows begins an even number of pixels from the corner of its page, if need be one further out. All pieces over a page then share one picture, wherever they lie.
 
 Each part keeps its own width, which grows with the glass and as it forms. Six rows above the part tell the program its columns, its last row, the width and where it begins in the page, as colors of 16 bits. It reads them as whole numbers, like the [distance in a flight](glass_flight.md#the-outline).
 

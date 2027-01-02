@@ -407,7 +407,7 @@ internal class Pane(
             .translate(at)
             .inflate((BENDS * now.box.minDimension + BLURS * radius(blur(now.glass))) * scale)
             .roundToIntRect()
-            .intersect(
+            .within(
                 appearance().behind.run {
                     IntRect(topLeft, (size.toSize() * scaleX).roundToIntSize())
                 }

@@ -71,20 +71,21 @@ class CopiesTest {
     /** Off a phone Android blurs with boxes, so this holds each part to what its GPU works out. */
     @Test
     fun `parts beside each other are each a Gaussian of their own width`() {
-        // The narrowest, one at the edge of the window, and the widest.
+        val lies = IntRect(IntOffset(1, 1), IntSize(600, 300))
+        // The narrowest, one that the page cuts, and the widest.
         val parts =
             listOf(
-                IntRect(IntOffset(300, 100), IntSize(200, 200)) to 0.5f,
-                IntRect(IntOffset(0, 0), IntSize(200, 180)) to 3.9f,
-                IntRect(IntOffset(200, 60), IntSize(400, 240)) to 20f,
+                IntRect(302, 102, 501, 301).within(lies) to 0.5f,
+                IntRect(-4, -3, 201, 181).within(lies) to 3.9f,
+                IntRect(201, 62, 700, 400).within(lies) to 20f,
             )
         val random = Random(1)
         val white = List(50) { BooleanArray(100) { random.nextBoolean() } }
         compose.setContent {
-            val page = rememberGraphicsLayer()
+            val page = rememberGraphicsLayer().apply { topLeft = lies.topLeft }
             val refs = parts.map { Ref<Part>() }
             Canvas(refs.fold(Modifier.fillMaxSize()) { all, ref -> all.then(Shares(ref)) }) {
-                page.record(size = IntSize(width = 600, height = 300)) {
+                page.record(size = lies.size) {
                     for (y in 0 until 50) for (x in 0 until 100) {
                         val color = if (white[y][x]) Color.White else Color.Black
                         drawRect(color, Offset(6f * x, 6f * y), Size(6f, 6f))
