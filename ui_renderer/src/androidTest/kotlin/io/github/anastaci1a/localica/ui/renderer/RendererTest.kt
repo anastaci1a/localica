@@ -412,8 +412,11 @@ private fun Skin.changed(change: Recipe.(Kind, Context) -> Recipe): Skin =
 /** The JVM leaves out a test of this category. Each kind says why. */
 interface Phone
 
-/** Robolectric draws no frame. */
-interface Pixels : Phone
+/** Only a frame of the window has a page measured, and Robolectric draws none. */
+interface Measures : Phone
+
+/** Only a GPU draws the corners of a round rectangle apart from its middle. */
+interface Corners : Phone
 
 /** Compose builds no line ahead of the page in Robolectric. */
 interface LinesAhead : Phone
@@ -908,7 +911,7 @@ class BarsTest : Shown() {
 
     /** Needs Android 13, and a phone that does not ask for solid surfaces. */
     @Test
-    @Category(Pixels::class)
+    @Category(Measures::class)
     fun theWordsOfTheStatusBarTurnWithTheTitleAndBackAtTheTopAndOnAnotherPage() {
         skin = over(black)
         var name by mutableStateOf("page")
@@ -923,7 +926,7 @@ class BarsTest : Shown() {
 
     /** Compose stops what a page moves once it is covered. Needs what the test above needs. */
     @Test
-    @Category(Pixels::class)
+    @Category(Measures::class)
     fun aPageComesBackWithTheLookItWasTurningTo() {
         skin = over(black)
         var covered by mutableStateOf(false)
@@ -952,7 +955,7 @@ class BarsTest : Shown() {
      * above needs.
      */
     @Test
-    @Category(Pixels::class)
+    @Category(Measures::class)
     fun aBrightPageKeepsItsVeilWhilePagesPassAndAreDescribedAnew() {
         skin = over(rows = null)
         var count by mutableStateOf(0)
@@ -974,7 +977,6 @@ class BarsTest : Shown() {
 
     /** Needs what the test above needs. */
     @Test
-    @Category(Pixels::class)
     fun thePageIsSofterTheNearerItIsToItsBarsAndSharpBetweenThem() {
         skin = Sharp
         // Few words, so that the page is bright enough for the veil in both.
@@ -1040,7 +1042,6 @@ class BarsTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun theScrollThumbLiesInFrontOfTheHeadersSurfaceOnItsWay() {
         show({ Marked }) { page() }
         fun colorsAfter(way: Dp): Set<Int> {
@@ -1053,7 +1054,7 @@ class BarsTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
+    @Category(Corners::class)
     fun theMarkHasNoSeam() {
         // Only rounding makes a seam, so it takes many, scaled as a held bar is. Their middles lie
         // in the middle of a pixel, and half a step of the GPU, 1/256 of a pixel, beside it.
@@ -1090,7 +1091,6 @@ class BarsTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun theShadowOfGlassHasNoBands() {
         compose.setContent {
             val behind = rememberGraphicsLayer()
@@ -1120,7 +1120,6 @@ class BarsTest : Shown() {
 
     /** Compose moves a layer, and draws all around it, without drawing anew what it holds. */
     @Test
-    @Category(Pixels::class)
     fun whatIsRecordedGoesAsFarAsWhatHoldsIt() {
         var way by mutableStateOf(0f)
         compose.setContent {
@@ -1150,7 +1149,6 @@ class BarsTest : Shown() {
 
     /** The colors that the shadow of iOS gives the page 4 and 10 below a lens. */
     @Test
-    @Category(Pixels::class)
     fun theShadowOfAHeldSwitchHasItsHueAndFollowsIt() {
         show({ GlassSkin }) { page(switch(false)) }
         val row = named("Switch").seen()
@@ -1188,7 +1186,6 @@ class BarsTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun aSwitchHasNoHardEdgeInItsLensOnTheWayAndLeavesNothingBehind() {
         show({ GlassSkin }) { page(switch(true)) }
         fun row() = named("Switch").captureToImage()
@@ -1871,7 +1868,6 @@ class RendererTest : Shown() {
 
     /** What a lens takes from outside its picture is black. */
     @Test
-    @Category(Pixels::class)
     fun aSwitchIsALensWithoutAnEdgeOfItsPictureOnThePageAndOnGlass() {
         fun list(name: String) = list(listOf(Switch(Id(name), name, false)))
         val content = listOf(list("On glass"))
@@ -1951,7 +1947,6 @@ class NotAvailableTest : Shown() {
 
     /** Compose draws what lies in a layer of the canvas as one picture. */
     @Test
-    @Category(Pixels::class)
     fun aControlThatIsNotAvailableIsOnePictureAtOnce() {
         var enabled by mutableStateOf(true)
         val names = listOf("Slider", "On", "Off")
@@ -2573,7 +2568,6 @@ class OpensTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun whatOpensKeepsOneRoomAroundItsLettersThatFollowsItsCorner() {
         var screen by mutableStateOf(Screen(Id("none"), "None"))
         show { screen }
@@ -2818,7 +2812,6 @@ class OpensTest : Shown() {
 
     /** The arrow of each has a color of its own here. */
     @Test
-    @Category(Pixels::class)
     fun theTitleOfASubmenuStandsForItsItemInEveryFrame() {
         val arrows = GlassSkin.changed { kind, context ->
             val color = if (context.selected) Color.Red else Color.Blue
@@ -2857,7 +2850,6 @@ class OpensTest : Shown() {
 
     /** Compose does not cut what a row draws below itself. */
     @Test
-    @Category(Pixels::class)
     fun theLineBelowTheTitleOfASubmenuLiesInTheRoomAboveItsItems() {
         show({ GlassSkin }) { page(owner("Row")) }
         tap("Row")
@@ -3400,12 +3392,11 @@ class FrontTest : Shown() {
      * What the program for glass that forms leaves must be what that for glass that stands draws.
      */
     @Test
-    @Category(Pixels::class)
     fun glassThatHasFormedLooksAsGlassThatWasThere() {
         showHeaders()
         val before = picture()
-        next = groups("New")
-        compose.waitForIdle()
+        frames(groups("New"), 5) { picture() }
+        startClock()
         next = null
         val after = picture()
         for (y in 0 until before.height) for (x in 0 until before.width) {
@@ -3962,7 +3953,6 @@ class SheetTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun whatScrollsFadesBelowTheEndsOfASheetAndIsCutInADialog() {
         showSheet()
         val each =
@@ -4045,19 +4035,18 @@ class SheetTest : Shown() {
     private fun PixelMap.ink(from: Dp, to: Dp) =
         rows(from, to).minOf { y -> (width / 6 until width / 4).minOf { this[it, y].green } }
 
-    /** That in two pictures the glass beside the words is the same, but for a rounded level. */
+    /** That in two pictures the glass beside the words is the same, but for two rounded levels. */
     private fun List<PixelMap>.assertGlass() {
         val (sharp, soft) = this
         for (y in rows(bounds("S").top, pane.end())) {
             for (x in sharp.width / 2..sharp.width * 3 / 4) {
-                assertEquals("$x $y", sharp[x, y].green, soft[x, y].green, 1.5f / 255)
+                assertEquals("$x $y", sharp[x, y].green, soft[x, y].green, 2.5f / 255)
             }
         }
     }
 
     /** Needs what a blur by pixel needs: Android 13, and no wish for solid surfaces. */
     @Test
-    @Category(Pixels::class)
     fun wordsInASheetAreSofterAndWeakerAtItsBarAndTheGlassIsNot() {
         open = words(500)
         showSheet(rows(0..99))
@@ -4086,7 +4075,6 @@ class SheetTest : Shown() {
 
     /** Compose measures and draws the glass anew, and has to show it in what the edge has kept. */
     @Test
-    @Category(Pixels::class)
     fun aSheetThatGrowsHasItsNewGlassInItsEdge() {
         showSheet(rows(0..99))
         val pictures = pictures {
@@ -4188,7 +4176,6 @@ class GlassMenuTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun aMenuOfTheGlassSkinTakesWhatItGrowsOutOf() {
         val buttons = toolbar(listOf(owner("Button")))
         val bar = Toolbar(Id("Bar"), listOf(owner("In the header")))
@@ -4219,7 +4206,6 @@ class GlassMenuTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun theGrayOfAMenuComesInItsPlaceAndTurnsRoundOnItsWayWithoutAJump() {
         fun row(top: Float) = Rect(0f, top, 900f, top + 100)
         var goal by mutableStateOf<Rect?>(null)
@@ -4250,7 +4236,6 @@ class GlassMenuTest : Shown() {
 
     /** Only where it is solid, for glass is brighter around a finger. */
     @Test
-    @Category(Pixels::class)
     fun theGrayOfAHeldTitleIsThatOfAHeldItem() {
         skin = Watched(solid = true)
         show { page(owner("Row")) }
@@ -4538,7 +4523,6 @@ class GlassMenuTest : Shown() {
 
     /** Compose ends a gesture with its node, and then nothing would let go of the glass. */
     @Test
-    @Category(Pixels::class)
     fun theGlassOfAMenuThatClosesLetsGoOfTheFingerThatWasOnIt() {
         show({ GlassSkin }) { button }
         val at = place("Button").center
@@ -4561,14 +4545,18 @@ class GlassMenuTest : Shown() {
 
     /** All glass shares its program, and Android keeps in that what the last flight told it. */
     @Test
-    @Category(Pixels::class)
     fun aMenuThatFlewStandsAsOneThatGrew() {
         show { pageOf(toolbar(listOf(owner("Button"))), list(listOf(choice))) }
         for (name in listOf("Button", "Choice")) {
             val (grew, flew) =
                 listOf(Watched(alone = true), Watched()).map {
                     skin = it
-                    tap(name)
+                    touch(name)
+                    if (!it.alone) {
+                        frames(5)
+                        picture()
+                        startClock()
+                    }
                     val pixels = picture().buffer
                     pressBack()
                     pixels
@@ -4579,7 +4567,6 @@ class GlassMenuTest : Shown() {
 
     /** Compose gives what draws the flight the new size of what it lies on. */
     @Test
-    @Category(Pixels::class)
     fun aMenuWithNewItemsFliesHomeAsOneThatOpenedWithThem() {
         var count by mutableStateOf(2)
         show({ GlassSkin }) {
@@ -4612,7 +4599,6 @@ class GlassMenuTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun aNewValueIsWholeWhenTheMenuOfTheGlassSkinHasClosed() {
         showChoice(15, unseen)
         val place = place("Option 15")

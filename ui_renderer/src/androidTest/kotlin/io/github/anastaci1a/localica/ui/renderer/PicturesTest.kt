@@ -123,7 +123,6 @@ class PicturesTest : Shown() {
         }
 
     @Test
-    @Category(Pixels::class)
     fun aPageThatOpensShowsAllFromTheTopOnceNothingInViewIsAwaited() {
         skin = Quick
         nextFrame()
@@ -143,7 +142,6 @@ class PicturesTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun aPageThatMovesOrIsShownAgainHidesNoWords() {
         assertFalse(reads("1"))
         scrollBy(100f)
@@ -158,7 +156,6 @@ class PicturesTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun anotherViewOfThePageOpensAtItsTopAndOneThatWasShownHidesNoWords() {
         skin = Quick
         settle()
@@ -175,7 +172,6 @@ class PicturesTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun aPictureFadesInWithoutMovingAnythingAndIsThereAtOnceWhenItIsKept() {
         // The page no longer waits.
         settle()
@@ -201,7 +197,6 @@ class PicturesTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun aPictureAndTheLightBeforeItHaveRoundCorners() {
         skin = Lit()
         settle()
@@ -216,7 +211,6 @@ class PicturesTest : Shown() {
      * ends of both steps by up to half a level: 4 in all.
      */
     @Test
-    @Category(Pixels::class)
     fun theLightChangesACoverOfAnyColorAsMuchAsAGrayOne() {
         previews =
             listOf("#000000", "#402010", "#47B285", "#FFD060", "#FAFAFA").map(Color::parseColor)
@@ -246,7 +240,6 @@ class PicturesTest : Shown() {
 
     /** Compose draws a layer again without what lies in it, also while a list scrolls. */
     @Test
-    @Category(Pixels::class)
     fun theLightGoesOnWhileThePageMovesUntilNothingWaits() {
         // From red to blue and red, which is magenta.
         val colors = listOf(Red, Red.copy(blue = 1f))
@@ -285,7 +278,6 @@ class PicturesTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun aLargerPlaceShowsWhatItHasUntilALargerPictureComes() {
         settle()
         come("0", Color.RED, side = 8)
@@ -327,7 +319,6 @@ class PicturesTest : Shown() {
     }
 
     @Test
-    @Category(Pixels::class)
     fun theLightEndsWhereItsListDoes() {
         skin =
             object : Skin by Lit() {

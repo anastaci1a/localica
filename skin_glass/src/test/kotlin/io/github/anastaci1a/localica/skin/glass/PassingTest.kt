@@ -1,9 +1,5 @@
 package io.github.anastaci1a.localica.skin.glass
 
-import android.graphics.Bitmap
-import android.os.Handler
-import android.os.Looper
-import android.view.PixelCopy
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -44,12 +40,7 @@ class PassingTest {
         val expected = mapOf(0.25f to shadow, 0.75f to shadow, 1f to FloatArray(3))
         for ((way, levels) in expected) {
             at = way
-            val seen = compose.runOnIdle {
-                val window = compose.activity.window
-                window.decorView
-                    .run { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) }
-                    .also { PixelCopy.request(window, it, {}, Handler(Looper.getMainLooper())) }
-            }
+            val seen = compose.runOnIdle { compose.activity.picture() }
             val density = compose.density.density
             val room = 40 * density
             val edge = room + (1 - way) * (seen.width - room)

@@ -39,8 +39,6 @@ class FlightTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>(pace)
 
-    private val menu = Size(width = 254f, height = 238f)
-    private val button = Rect(left = 201f, top = 1f, right = 245f, bottom = 45f)
     private val round = 26 / menu.width
     private val opens = lens(menu, density = 1f)
     private val closes = lens(button.size, density = 1f)
@@ -54,17 +52,17 @@ class FlightTest {
     }
 
     /** The middle, the size and the corner of the menu and of the button, and then the melt. */
-    private fun Flight.goes(at: Int, menu: String, button: String, melt: String) {
+    private fun Flight.goes(at: Int, large: String, small: String, melt: String) {
         val now = checkNotNull(at(at * MILLIS)) { "It has ended at $at ms" }
         val pieces =
             listOf(
-                now.menu(this@FlightTest.menu, this@FlightTest.button, density = 1f),
-                now.button(this@FlightTest.menu, this@FlightTest.button, round = 22f, 1f),
+                now.menu(menu, button, density = 1f),
+                now.button(menu, button, round = 22f, 1f),
             )
         val actual = pieces.flatMap {
             it.box.run { listOf(center.x, center.y, width, height, it.corner) }
         }
-        val expected = "$menu $button $melt".split(" ").map { it.toFloat() }
+        val expected = "$large $small $melt".split(" ").map { it.toFloat() }
         assertArrayEquals(
             "at $at ms",
             expected.toFloatArray(),
@@ -171,10 +169,10 @@ class FlightTest {
         )
 
     /** The zoom, the blur of both pieces and that of the menu alone. */
-    private fun List<Moment>.blurs(zoom: String, both: String, menu: String) {
-        hold(zoom) { it.zoomed(this@FlightTest.menu.height) }
+    private fun List<Moment>.blurs(zoom: String, both: String, alone: String) {
+        hold(zoom) { it.zoomed(menu.height) }
         hold(both) { SOFT * maxOf(it.zoom, 0f) }
-        hold(menu) { SOFT * maxOf(1 - it.way, 0f) }
+        hold(alone) { SOFT * maxOf(1 - it.way, 0f) }
     }
 
     @Test
@@ -190,7 +188,7 @@ class FlightTest {
                 both =
                     "0.335 1.038 1.763 2.348 2.837 3.187 3.203 2.939 2.526 2.092 1.64 1.234 " +
                         "0.907 0.625 0.406 0.251 0.132 0.052 0.003 0 0 0",
-                menu =
+                alone =
                     "3.857 3.481 2.985 2.482 1.959 1.484 1.095 0.751 0.478 0.28 0.125 0.018 0 " +
                         "0 0 0 0 0 0 0 0 0",
             )
@@ -209,7 +207,7 @@ class FlightTest {
                 both =
                     "0.335 1.038 1.763 2.348 2.831 2.96 2.792 2.447 2.031 1.635 1.247 0.911 " +
                         "0.651 0.432 0.266 0.153 0.068 0.013 0 0 0 0",
-                menu =
+                alone =
                     "0.075 0.285 0.582 0.906 1.272 1.64 1.973 2.304 2.606 2.859 3.096 3.298 " +
                         "3.46 3.604 3.721 3.81 3.885 3.942 3.983 4.014 4.036 4.049",
             )
@@ -228,7 +226,7 @@ class FlightTest {
                 both =
                     "0.335 1.038 1.763 2.348 2.837 3.187 3.378 3.551 3.684 3.778 3.843 3.646 " +
                         "3.241 2.709 2.161 1.681 1.236 0.869 0.594 0.371 0.208 0.101",
-                menu =
+                alone =
                     "3.857 3.481 2.985 2.482 1.959 1.484 1.176 1.054 1.085 1.213 1.418 1.666 " +
                         "1.918 2.19 2.455 2.689 2.917 3.121 3.291 3.447 3.579 3.683",
             )

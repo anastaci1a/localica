@@ -1,9 +1,5 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import android.graphics.Bitmap
-import android.os.Handler
-import android.os.Looper
-import android.view.PixelCopy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.BroadcastFrameClock
@@ -122,16 +118,11 @@ class TabsTest : Shown() {
         chosen = "Two"
         compose.waitForIdle()
         clock.advanceTimeBy(300)
-        val seen = compose.runOnIdle {
-            val window = compose.activity.window
-            window.decorView
-                .run { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) }
-                .also { PixelCopy.request(window, it, {}, Handler(Looper.getMainLooper())) }
-        }
+        val seen = picture()
         // How much of the page lies on the red beside the smaller one, below it, and in it.
         val found =
             listOf(0.1f to 0.5f, 0.5f to 0.9f, 0.5f to 0.5f).map { (x, y) ->
-                Color(seen.getPixel((seen.width * x).toInt(), (seen.height * y).toInt())).blue
+                seen[(seen.width * x).toInt(), (seen.height * y).toInt()].blue
             }
         assertArrayEquals(floatArrayOf(0.4f, 0.4f, 0.76f), found.toFloatArray(), 0.02f)
     }

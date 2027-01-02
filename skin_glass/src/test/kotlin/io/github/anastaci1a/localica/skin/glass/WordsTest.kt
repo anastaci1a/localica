@@ -2,9 +2,6 @@ package io.github.anastaci1a.localica.skin.glass
 
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
-import android.os.Handler
-import android.os.Looper
-import android.view.PixelCopy
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
@@ -76,14 +73,7 @@ import org.robolectric.annotation.Config
 class WordsTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun picture(): Bitmap = compose.runOnIdle {
-        val window = compose.activity.window
-        window.decorView
-            .run { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) }
-            .also {
-                PixelCopy.request(window, it, {}, Handler(Looper.getMainLooper()))
-            }
-    }
+    private fun picture() = compose.runOnIdle { compose.activity.picture() }
 
     @Test
     fun `words come out of the same blur as one that Android works out in each frame`() {
