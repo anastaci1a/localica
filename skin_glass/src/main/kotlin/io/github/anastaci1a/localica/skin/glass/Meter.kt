@@ -21,10 +21,9 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toSize
-import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -79,14 +78,6 @@ internal class Frames(private val view: View, private val measured: (rests: Bool
 /** Finds how bright strips of a page are, from a tiny picture of them. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal object Meter {
-    private val pictures =
-        ImageReader.newInstance(
-            WIDE,
-            2 * HIGH,
-            PixelFormat.RGBA_8888,
-            2,
-            HardwareBuffer.USAGE_CPU_READ_OFTEN or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT,
-        )
     private val root = RenderNode("strips").apply { setPosition(0, 0, WIDE, 2 * HIGH) }
     private val renderer = HardwareRenderer().apply { setContentRoot(root) }
 
@@ -119,30 +110,33 @@ internal object Meter {
                     }
                 }
                 root.endRecording()
-                // Android takes the surface away with its memory in the background, and then
-                // drawing ends the app. A surface that is new is also always drawn to.
-                renderer.setSurface(pictures.surface)
-                // Android may drop a picture, and then none after it would be asked for.
-                withContext(NonCancellable) {
-                    withTimeoutOrNull(LATE) {
-                        suspendCancellableCoroutine<Unit> { drawn ->
-                            pictures.setOnImageAvailableListener(
-                                {
-                                    it.setOnImageAvailableListener(null, null)
-                                    drawn.resume(Unit)
-                                },
-                                null,
-                            )
-                            renderer.createRenderRequest().syncAndDraw()
+                // A picture that comes late, or once its page has gone, stays in the queue of its
+                // own measure. Android takes a surface away with its memory in the background, and
+                // then drawing ends the app. A surface that is new is also always drawn to.
+                ImageReader.newInstance(
+                        WIDE,
+                        2 * HIGH,
+                        PixelFormat.RGBA_8888,
+                        2,
+                        HardwareBuffer.USAGE_CPU_READ_OFTEN or
+                            HardwareBuffer.USAGE_GPU_COLOR_OUTPUT,
+                    )
+                    .use { pictures ->
+                        val drawn = Job()
+                        pictures.setOnImageAvailableListener({ drawn.complete() }, null)
+                        renderer.setSurface(pictures.surface)
+                        renderer.createRenderRequest().syncAndDraw()
+                        // Android may drop a picture, and then none after it would be asked for.
+                        withContext(NonCancellable) { withTimeoutOrNull(LATE) { drawn.join() } }
+                        withContext(Dispatchers.Default) {
+                            pictures.acquireNextImage()?.use { picture ->
+                                val (pixels) = picture.planes
+                                strips.mapIndexed { at, strip ->
+                                    strip?.let { mean(pixels, at * HIGH) }
+                                }
+                            } ?: strips.map { null }
                         }
                     }
-                }
-                withContext(Dispatchers.Default) {
-                    pictures.acquireLatestImage()?.use { picture ->
-                        val (pixels) = picture.planes
-                        strips.mapIndexed { at, strip -> strip?.let { mean(pixels, at * HIGH) } }
-                    } ?: strips.map { null }
-                }
             }
         }
     }

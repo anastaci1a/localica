@@ -163,7 +163,7 @@ Only a frame leads to a measure, so a page at rest costs nothing. A late picture
 
 It relies on Android, and only a phone can show it. What is posted for a time that is over comes before the frame of Compose. The window is dirty once something in it has changed. An `ImageReader` tells when it has the picture.
 
-Android takes the surface of the measure away in the background, so each measure sets it anew. With solid surfaces, so also before Android 13, there is always the veil.
+A surface keeps late pictures, and goes away in the background, so each measure has its own. With solid surfaces, so also before Android 13, there is always the veil.
 
 ## What is open
 

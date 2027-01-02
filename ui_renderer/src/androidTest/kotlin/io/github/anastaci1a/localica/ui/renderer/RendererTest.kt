@@ -1,6 +1,7 @@
 package io.github.anastaci1a.localica.ui.renderer
 
 import android.content.res.Configuration
+import android.os.SystemClock
 import android.view.KeyEvent.ACTION_DOWN
 import android.view.KeyEvent.KEYCODE_ENTER
 import android.view.ViewConfiguration
@@ -406,7 +407,7 @@ internal fun Skin.changed(change: Recipe.(Kind, Context) -> Recipe): Skin =
 /** The JVM leaves out a test of this category. Each kind says why. */
 interface Phone
 
-/** Only a frame of the window has a page measured, and Robolectric draws none. */
+/** Only a frame of the window has a page measured, and Robolectric draws none by itself. */
 interface Measures : Phone
 
 /** Only a GPU draws the corners of a round rectangle apart from its middle. */
@@ -914,7 +915,6 @@ class BarsTest : Shown() {
 
     /** Compose stops what a page moves once it is covered. Needs what the test above needs. */
     @Test
-    @Category(Measures::class)
     fun aPageComesBackWithTheLookItWasTurningTo() {
         skin = over(black)
         var covered by mutableStateOf(false)
@@ -924,8 +924,11 @@ class BarsTest : Shown() {
         }
         stopClock()
         scrollTo(50)
+        // Robolectric draws only for a picture, and its time passes only in a sleep.
+        picture()
         val title = all.last().title
         compose.waitUntil(10_000) {
+            SystemClock.sleep(16)
             nextFrame()
             title.dark in 0.1f..0.9f
         }

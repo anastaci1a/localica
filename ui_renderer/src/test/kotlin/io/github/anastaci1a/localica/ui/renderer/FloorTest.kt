@@ -1,10 +1,6 @@
 package io.github.anastaci1a.localica.ui.renderer
 
-import android.graphics.Bitmap
 import android.graphics.RenderNode
-import android.os.Handler
-import android.os.Looper
-import android.view.PixelCopy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -57,11 +53,8 @@ class FloorTest : Shown() {
                 pressBack()
                 nextFrame(2)
             }
-            compose.runOnIdle {
-                val all = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
-                walks = 0
-                PixelCopy.request(compose.activity.window, all, {}, Handler(Looper.getMainLooper()))
-            }
+            walks = 0
+            picture()
             startClock()
             return walks / 2
         }
