@@ -131,7 +131,8 @@ private data class Reach(
 internal class Slots {
     /**
      * How large each is. [Front] sets another map as it is composed, and fills it before the slots
-     * are measured. So Compose measures each again, in the same frame: FrontTest.
+     * are measured. So Compose measures each again, in the same frame:
+     * theHeaderHasTheRoomForItsButtonsInTheFrameInWhichTheyChange.
      */
     var sizes by mutableStateOf(emptyMap<Id?, IntSize>(), referentialEqualityPolicy())
     val places = mutableMapOf<Id?, LayoutCoordinates>()
@@ -160,7 +161,8 @@ internal fun Slot(slots: Slots, key: Id?) {
                     layout(width, height) {}
                 }
         }
-    // Compose can place the buttons before a header that comes back: FrontTest.
+    // Compose can place the buttons before a header that comes back:
+    // aButtonComesBackInItsPlaceWithItsTabAndItsPage.
     DisposableEffect(slots, key) { onDispose { slots.places -= key } }
     Spacer(room)
 }

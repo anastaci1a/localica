@@ -117,7 +117,7 @@ Below the mark the bar bends along with the page, before the glass does. So the 
 
 Of the page a lens records only the pixels that lie wholly inside its box, and beyond them the last one goes on. So iOS does it below a switch and in a tab bar (`capture_backdrop`, 26.6.2). In iOS a slider records no page, so that ours goes the same way is our own choice.
 
-Beyond the window a lens shows white, and in dark black. If Android cut the picture at the clip, it would be black from there on. So `RendererTest` holds that the lens is never darker than its edge light, on the page and on a sheet.
+Beyond the window a lens shows white, and in dark black. If Android cut the picture at the clip, it would be black from there on. So `PageDeviceTest` holds that the lens is never darker than its edge light, on the page and on a sheet.
 
 The outline of a thumb is sharp, and so is its middle. Between them, most of all 4.5 inside, each pixel is the mean of four places around it. They are 1 - d / 10 away, where d is the depth and the length of the inner bend there together.
 
@@ -155,7 +155,7 @@ Its picture changes in one frame, on the way up and down, once the first whole p
 
 The numbers are those of iOS 26.6.2. An amount a makes k / (1 + (1 - k) · (1 / a - 2)) of a strength k. M is that of the lifted thumb all the way. For the mark it is that of the moment, which is our own choice.
 
-The bend and the blur take a layer of their own, only on the way. Past a lift of 1 there is no blur, and all else goes on. `LensTest` holds the bends and the blur to these numbers, and `BarsTest` that no hard edge is in the lens on its way.
+The bend and the blur take a layer of their own, only on the way. Past a lift of 1 there is no blur, and all else goes on. `LensTest` holds the bends and the blur to these numbers, and `BarsDeviceTest` that no hard edge is in the lens on its way.
 
 #### Where it is drawn
 

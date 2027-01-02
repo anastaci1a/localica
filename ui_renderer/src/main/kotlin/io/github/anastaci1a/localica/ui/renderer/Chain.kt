@@ -191,7 +191,8 @@ internal fun Pages(chain: Chain, room: PaddingValues, tabs: State<Dp>?, closes: 
             for (leaf in chain.leaves) {
                 val id = leaf.page.shows.id
                 key(id) {
-                    // Compose keeps the scroll place of a page that is not drawn: RendererTest.
+                    // Compose keeps the scroll place of a page that is not drawn:
+                    // aCoveredPageKeepsItsPlaceUntilItIsGone.
                     chain.states.SaveableStateProvider(chain.id.value to id.value) {
                         Whole(leaf, chain, room, tabs, closes)
                     }

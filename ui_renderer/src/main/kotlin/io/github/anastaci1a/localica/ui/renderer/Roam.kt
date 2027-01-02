@@ -127,7 +127,7 @@ internal class Goals(
     /**
      * Lets a finger choose [goal] here if it is [enabled], and takes none if this [yields]. This
      * lies inside a `clickable` on its [Goal.touches], which hears no finger whose touch is taken
-     * in it: RendererTest.
+     * in it: aFingerChoosesWhatItLiftsFromWhereverItStarted.
      */
     @Composable
     fun Modifier.goal(
@@ -186,7 +186,8 @@ internal class Goals(
                 val held = from.takeIf { scrolls }
                 // A finger that is not held goes to the scroll in it first.
                 if (held == null) awaitPointerEvent()
-                // By a scroll, or by the system, which says so with a lift: RendererTest.
+                // By a scroll, or by the system, which says so with a lift:
+                // aFingerChoosesWhatItLiftsFromWhereverItStarted.
                 val taken =
                     change.isConsumed ||
                         held != null && (at - held).getDistance() >= slides.holds.toPx()

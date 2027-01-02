@@ -86,7 +86,7 @@ public = ["name:GlassSkin", "name:glassSkin"]
 uses = ["name:Appearance", "name:Bars", "name:Buttons", "name:Choice", "name:Colors", "name:Context", "name:Fade", "name:Forms", "name:GroupKind", "name:Id", "name:Kind", "name:Low", "name:Material", "name:Menu", "name:Motion", "name:Offer", "name:Place", "name:PlainSkin", "name:Recipe", "name:Role", "name:Shade", "name:Skin", "name:Slides", "name:Source", "name:Stacked", "name:Switch", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:Window", "name:defaultRecipe", "name:faded", "name:fits", "name:mark", "name:scale"]
 budget = 40697
 page = "docs/skin_glass.md"
-stamp = "b11fb6d8f75c2cc2ee1396b59e3626bf233ef88d2a653e602eda368b37587f02"
+stamp = "4ffffa15b2e94b0a55df1a3b642d589a5bf500b6575a99c5acccb47df02f6115"
 
 [components.ui_renderer]
 role = "ui-renderer"
@@ -99,7 +99,7 @@ names = ["Pictures", "Renderer"]
 deps = ["skin_android", "skin_glass", "ui_skin", "ui_spec"]
 public = ["name:Pictures", "name:Renderer"]
 uses = ["name:Action", "name:Appearance", "name:Bars", "name:Buttons", "name:Changed", "name:Choice", "name:Chosen", "name:Context", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Fade", "name:Flow", "name:Following", "name:Forms", "name:Further", "name:GlassSkin", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Image", "name:Kind", "name:Layout", "name:Lettering", "name:Live", "name:Low", "name:Material", "name:Motion", "name:Notice", "name:PageGroup", "name:Pick", "name:Picture", "name:Place", "name:PlainSkin", "name:Presentation", "name:Recipe", "name:Role", "name:Screen", "name:Section", "name:Shade", "name:Shapes", "name:Sheet", "name:Skin", "name:Slider", "name:Slides", "name:Sort", "name:Source", "name:Spacing", "name:Stacked", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Tone", "name:Toolbar", "name:Way", "name:Window", "name:defaultRecipe", "name:faded", "name:fits", "name:scale"]
-budget = 46458
-testexcess = 299
+budget = 47034
+testexcess = 254
 page = "docs/ui_renderer.md"
-stamp = "f05497263e4c8be7459a2de4598517f96a3ee049cbd7ebc45b77d81d2d151b89"
+stamp = "6881e6272020b346a735ff16acd65f745a6580713880e25a17c502edff29af08"

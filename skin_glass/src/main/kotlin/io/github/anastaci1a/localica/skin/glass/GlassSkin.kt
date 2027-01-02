@@ -224,7 +224,8 @@ private class Titled(submenu: Material) : Material by submenu {
     override fun touch(appearance: Appearance): Indication = Presses(menuTitle, appearance.tone)
 }
 
-// Android makes a long length of text grow less than a short one: RendererTest.
+// Android makes a long length of text grow less than a short one:
+// aCheckMarkAndTheWordsBesideItLieAsInIosAtEverySize.
 private val menuItem = Modifier.composed {
     val grown = GlassSkin.spacing.grown(LocalDensity.current)
     // A row keeps its least height where its letters are small.

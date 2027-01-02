@@ -81,7 +81,8 @@ internal fun LazyGridLayoutInfo.aim(place: Float, step: Float): Pair<Int, Int>? 
     val lines = (way(place, step, above, below) ?: return null) / line - gone
     return when {
         place <= 0f -> 0 to 0
-        // Far into the last element, which may be taller than the window: RendererTest.
+        // Far into the last element, which may be taller than the window:
+        // theScrollThumbTakesThePageToBothEndsAndLeavesTheTapToTheRow.
         place >= 1f -> totalItemsCount - 1 to Int.MAX_VALUE / 2
         else -> {
             val part = lines.mod(1f)

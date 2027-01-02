@@ -84,7 +84,7 @@ private fun Recipe.piece(at: Int, last: Int) =
 
 /**
  * Whether all is seen at once, in a sheet also at its lower stop: one that has grown keeps the
- * finger it was led by (RendererTest).
+ * finger it was led by (aSheetGrowsIfItsContentFitsOnlyTheHigherStopAndNotIfItFitsTheLower).
  */
 @Composable
 private fun LazyGridState.fits(sliding: Sliding?): Boolean {
@@ -107,7 +107,8 @@ private typealias Moves = @Composable LazyGridItemScope.(at: Int) -> Modifier
 /**
  * How an item of a page comes and goes in this [skin], and goes past the end with the page. It
  * travels where [content] or [columns] are new and give it another number. Else what lies above it
- * says where it is in every frame, and Compose would let it lag behind that: RendererTest.
+ * says where it is in every frame, and Compose would let it lag behind that:
+ * whatLiesBelowARowGoesAlongWithItsHeightAndTravelsOnlyToAnotherPlace.
  */
 @Composable
 private fun Past<*>.movesIn(skin: Skin, content: List<PageGroup>, columns: Int): Moves {
@@ -171,7 +172,8 @@ internal fun Page(
     LazyVerticalGrid(
         GridCells.Fixed(columns),
         modifier
-            // Compose tells the effect of a list that fits nothing: RendererTest.
+            // Compose tells the effect of a list that fits nothing:
+            // aPageThatFitsMovesAtBothEndsAndAMenuAndADialogThatFitDoNot.
             .scrollable(
                 rememberScrollableState { 0f },
                 Orientation.Vertical,
@@ -302,7 +304,8 @@ private class Rows(
         val from = next(group.elements.size)
         val place = stage.asks(container, tile)
         val lies = block.material?.let { stage.copy(surface = it, texts = null) } ?: stage
-        // Compose asks for the keys a few hundred places around what is in view: RendererTest.
+        // Compose asks for the keys a few hundred places around what is in view:
+        // aLongListIsAskedOnlyForPlacesNearbyAndForIdsWithoutElements.
         items(
             group.elements.size,
             { group.idAt(it).value },

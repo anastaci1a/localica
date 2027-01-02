@@ -118,7 +118,8 @@ internal class Slide {
             movement,
             sequentialAnimation = true,
         ) {
-            // Compose gives it one more frame before a finger stops it: SheetTest.
+            // Compose gives it one more frame before a finger stops it:
+            // aSheetIsAtRestFromTheStartOrComesAndIsCaught.
             if (touched) return@animateTo
             by = value
             speed = velocity
@@ -157,7 +158,8 @@ internal fun Modifier.slides(slide: Slide, enough: Dp, onSent: () -> Unit): Modi
                 do {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     tracker.follow(down.id, event)
-                    // Taken away by the system, which says so with a lift: RendererTest.
+                    // Taken away by the system, which says so with a lift:
+                    // aNoticeComesBackFromAShortSlideAndDoesNotGoUp.
                     taken = event.changes.any { it.isConsumed }
                     way += event.changes.find { it.id == down.id }?.positionChange() ?: Offset.Zero
                     if (!held) {
@@ -416,7 +418,8 @@ internal class Sliding(
                                 val finger = event.changes.first { it.id == down.id }
                                 tracker.addPointerInputChange(finger)
                                 now = finger.uptimeMillis
-                                // By the system, which says so with a lift: RendererTest.
+                                // By the system, which says so with a lift:
+                                // aNoticeComesBackFromAShortSlideAndDoesNotGoUp.
                                 taken = finger.isConsumed
                             } while (finger.pressed)
                         }

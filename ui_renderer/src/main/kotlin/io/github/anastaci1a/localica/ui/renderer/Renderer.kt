@@ -87,7 +87,8 @@ fun Renderer(
     val low = tabs.front.low
     val rests = remember(margin, low) { Room(PaddingValues(margin), bottom = low::value) }
     // It stands still, and so sees each move of a finger. Compose drops one that nothing sees, and
-    // a sheet and a notice move with the finger: RendererTest.
+    // a sheet and a notice move with the finger:
+    // aNoticeFollowsAFingerAndLeavesTheWayItWasSentFarOrFastEnough.
     Box(Modifier.pointerInput(Unit) {}) {
         Box(Modifier.recorded(above.appearance.behind)) {
             stage.Bears(open.takeIf { sheet != null }, back, Kind.Sheet, hears) {

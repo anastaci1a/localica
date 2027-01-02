@@ -67,16 +67,16 @@ How a slider of each `Sort` answers a finger, and that only `Progress` has a thi
 | `Level`    | A level, such as a volume       |
 | `Progress` | A place in something that plays |
 
-| Contract line    | A live value: `Live` and `Following`                                                                                                                                          |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job              | Say what follows from a slider or a switch at every moment                                                                                                                    |
-| Given            | The slider or the switch as it is described, and a function of its value or its side                                                                                          |
-| Can be           | `Live`: anything that is computed. `Following`: an element, of which all but the id may follow                                                                                |
-| Reports          | Nothing. A backend does not hear a volume while it is dragged yet. That comes with the backend                                                                                |
-| Always true      | It follows from the finger's value, or from the described one when no finger has the control. A switch is on the side its thumb is on                                         |
-| Relies on        | The app: the function only computes, and what it gives is an ordinary element with the same id every time                                                                     |
-| How it is proven | [`RendererTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/RendererTest.kt): a text beside a slider, and a row that depends on a switch |
-| How it is judged | By eye: what follows, and the thumb, together                                                                                                                                 |
+| Contract line    | A live value: `Live` and `Following`                                                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job              | Say what follows from a slider or a switch at every moment                                                                                                                        |
+| Given            | The slider or the switch as it is described, and a function of its value or its side                                                                                              |
+| Can be           | `Live`: anything that is computed. `Following`: an element, of which all but the id may follow                                                                                    |
+| Reports          | Nothing. A backend does not hear a volume while it is dragged yet. That comes with the backend                                                                                    |
+| Always true      | It follows from the finger's value, or from the described one when no finger has the control. A switch is on the side its thumb is on                                             |
+| Relies on        | The app: the function only computes, and what it gives is an ordinary element with the same id every time                                                                         |
+| How it is proven | [`PageDeviceTest`](../ui_renderer/src/androidTest/kotlin/io/github/anastaci1a/localica/ui/renderer/PageDeviceTest.kt): a text beside a slider, and a row that depends on a switch |
+| How it is judged | By eye: what follows, and the thumb, together                                                                                                                                     |
 
 `problems` finds what the types cannot rule out.
 

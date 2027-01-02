@@ -165,7 +165,8 @@ internal class Past<out S : ScrollableState>(
 
     /** Returns to the end from this [speed], and says what is left of that if it goes through. */
     suspend fun comesBack(speed: Float): Float = coroutineScope {
-        // The page's own drag, which ended when the bar took the finger: GlassScrollBarTest.
+        // The page's own drag, which ended when the bar took the finger:
+        // aFlightIntoTheEndBouncesAsInIosRestsExactlyThereAndIsHeldByATouch.
         returns?.cancel()
         returns = coroutineContext.job
         val from = by

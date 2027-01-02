@@ -213,7 +213,8 @@ internal class Room(
 
 /**
  * A page and what rests at its lower edge, both by [content]. That tells its height to [low] first,
- * for the page reads it while it is measured: RendererTest.
+ * for the page reads it while it is measured:
+ * aTabKeepsItsPlaceAndEndsAboveWhatFloatsOnEachAsWideAsTheBar.
  */
 @Composable
 internal fun Resting(
@@ -447,7 +448,8 @@ private fun Veil(
         if (onTap == null) dim
         else
             dim.pointerInput(Unit) { detectTapGestures(onTap = onTap) }
-                // Takes a drag, which would count as a tap where it ends: RendererTest.
+                // Takes a drag, which would count as a tap where it ends:
+                // whatLiesBehindTakesNoTouchAndAClosingThingPassesNoneOn.
                 .pointerInput(Unit) { detectDragGestures { _, _ -> } }
     )
 }

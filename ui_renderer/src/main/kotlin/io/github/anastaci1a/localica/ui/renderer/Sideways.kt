@@ -73,7 +73,8 @@ internal suspend fun PointerInputScope.sideways(
             val travel = moved / way
             furthest = maxOf(furthest, abs(travel))
             finger().onTravel(if (mirrored) -travel else travel, if (mirrored) 1 - left else left)
-            // A list takes the finger back at the first sample left to it: RendererTest.
+            // A list takes the finger back at the first sample left to it:
+            // aSliderKeepsTheFingerItTook.
             change.consume()
             if (change.pressed) {
                 change = awaitPointerEvent().changes.first { it.id == down.id }

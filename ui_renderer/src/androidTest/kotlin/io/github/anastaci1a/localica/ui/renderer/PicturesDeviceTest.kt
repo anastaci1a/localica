@@ -62,7 +62,7 @@ private open class Lit(private val brush: Brush = SolidColor(Red)) : Hearing() {
 }
 
 /** A list with a picture in each row, which comes when the test says so. */
-class PicturesTest : Shown() {
+class PicturesDeviceTest : Shown() {
     /** What each row asked for last. */
     private val files = mutableMapOf<String, CompletableDeferred<ImageBitmap?>>()
     private var page by mutableStateOf("list")

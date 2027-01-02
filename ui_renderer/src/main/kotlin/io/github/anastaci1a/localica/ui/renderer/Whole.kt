@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
  * moves it, and only the one in front takes a finger (P6.3), is read and answers Back, which
  * [closes] what is open, if anything. The [room] says what lies at the bottom, and [tabs] how high
  * a tab bar there is. The header comes first, for the page reads its height while it is measured:
- * RendererTest.
+ * backScrollsToTheTopBeforeItLeavesTheScreen.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
