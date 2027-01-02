@@ -53,7 +53,7 @@ A layer keeps commands and no pixels, but for the page under a sheet. So the sam
 
 A menu that closes changes in every frame, and so does all that shows it. So the page is there [with it and without it](ui_skin.md#purpose), and the same but for the menu. A surface shows the first only where it meets the menu, so it changes over unseen, and the others are not drawn anew.
 
-Where the page fades, a menu must lie below the fade. It is then in both, and all glass over the page is drawn anew. If one of several that close lies there, all of them are in both, or two that overlap would change their order. [`FloorTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/FloorTest.kt) counts what is drawn.
+Where the page fades, the menu lies below the fade. [`FloorTest`](../ui_renderer/src/test/kotlin/io/github/anastaci1a/localica/ui/renderer/FloorTest.kt) counts what is drawn.
 
 What moves such a page moves its layer and draws nothing anew. So the drawing of a page never holds its place. Nor is it recorded anew while a sheet beside it grows.
 

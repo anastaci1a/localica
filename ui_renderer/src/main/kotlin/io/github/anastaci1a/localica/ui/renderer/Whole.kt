@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,7 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onPlaced
@@ -147,9 +145,7 @@ private fun Status(words: Tone) {
 /**
  * The surface of the page [shown], which [scroll] moves. The skin lets it fade at the header, which
  * is as high as [room] says at the top, and at a tab bar, which is as high as [tabs] does. It is
- * recorded, with all that lies on it. What closes into it goes below the fade only where that is
- * seen, for what shows the page apart from that stands still then. Of more than one all do, or two
- * that overlap could change their order.
+ * recorded with all that lies on it, and also without what closes into it.
  */
 private fun Modifier.paper(
     shown: Screen,
@@ -162,20 +158,12 @@ private fun Modifier.paper(
     val skin = stage.skin
     val recipe = skin.recipe(Kind.Page, stage.asks(shown.ground))
     val floor = stage.floors.last()
-    fun DrawScope.fades(): Boolean {
-        fun reaches(bar: Dp) =
-            if (bar > 0.dp) (bar + stage.bars.reach).toPx() else Float.NEGATIVE_INFINITY
-        val top = reaches(room.calculateTopPadding())
-        val low = size.height - reaches(bottom())
-        return derivedStateOf {
-            stage.flights(floor).any { it.lies.top < top || it.lies.bottom > low }
+    val look = stage.appearance
+    return recorded(look.flown)
+        .lies(look.behind)
+        .lands(floor, stage) {
+            with(stage.bars) { fade(recipe, look, room::calculateTopPadding, bottom, scroll, it) }
         }
-            .value
-    }
-    val (behind, flown) = stage.appearance.run { behind to flown }
-    val page = recorded(flown).lands(floor, stage) { !fades() }.recorded(behind)
-    return with(stage.bars) { page.fade(recipe, room::calculateTopPadding, bottom, scroll) }
-        .lands(floor, stage) { fades() }
         .recorded(floor)
         .surface(recipe, stage)
         .fillMaxSize()

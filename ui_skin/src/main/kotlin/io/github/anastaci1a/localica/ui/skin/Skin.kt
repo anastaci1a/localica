@@ -9,7 +9,6 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
@@ -164,23 +163,28 @@ open class Bars(tone: Tone) {
     open val header: Tone = tone
     open val tabs: Tone = tone
 
-    /** How far beyond its bars [fade] changes the page at most. */
-    open val reach: Dp = 0.dp
-
     /**
      * Lets the page, which this draws, go out of sight at its bars while it is moved by [scroll].
      * The header reaches as far as [top] says, and the tab bar as [bottom] does, which is zero
-     * without one. A [page] has this recipe, and by default stays as it is. Without one this is
-     * what scrolls in a thing that opened, below its title and its final actions. That has no
-     * color, so it gets weaker itself.
+     * without one. A [page] has this recipe, and by default stays as it is. It is recorded as the
+     * [appearance] has it `behind`, and drawn with what [lands] on it below the fade. Without a
+     * recipe this is what scrolls in a thing that opened, below its title and its final actions.
+     * That has no color, so it gets weaker itself.
      */
     open fun Modifier.fade(
         page: Recipe?,
+        appearance: Appearance,
         top: () -> Dp,
         bottom: () -> Dp,
         scroll: ScrollableState,
+        lands: DrawScope.() -> Unit = {},
     ): Modifier =
-        if (page != null) this
+        if (page != null)
+            drawWithContent {
+                appearance.behind.record { this@drawWithContent.drawContent() }
+                drawContent()
+                lands()
+            }
         else
             graphicsLayer {
                 if (scroll.canScrollBackward || scroll.canScrollForward)
@@ -533,11 +537,11 @@ data class Appearance(
     val flown: GraphicsLayer = behind,
     val flights: () -> List<Source> = ::emptyList,
 ) {
-    /** What a surface that shows this [part] of the window reads. It draws anew as that changes. */
-    fun page(part: IntRect): GraphicsLayer {
-        val meets by derivedStateOf { flights().any { it.lies.overlaps(part) } }
-        return if (meets) flown else behind
-    }
+    /** Whether what closes lies in this [part] of the window. It draws anew as that changes. */
+    fun meets(part: IntRect) = derivedStateOf { flights().any { it.lies.overlaps(part) } }.value
+
+    /** What a surface that shows this [part] of the window reads. */
+    fun page(part: IntRect) = if (meets(part)) flown else behind
 }
 
 /**

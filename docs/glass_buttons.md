@@ -105,13 +105,13 @@ Both bars have one rule, and the band at the bottom is the one at the top turned
 | It comes and goes  | On a spring of 0.35 s without a bounce, of 0.2 s under a finger. A new page has it at once                              | 2.18.18                    |
 | Fast scrolling     | Takes the blur alone: all of it is there up to 0.3 in a ms and none from 0.6 on, in 16 steps, by the spring of the band | 2.18.19                    |
 
-The color is two rectangles in the drawing of the page. The page is recorded in a layer of its own below them, so that it can be blurred, and measured without them.
+The color is two rectangles in [each drawing](opening.md#what-lies-behind) of the page. Below them the page has a layer of its own, so that it can be blurred, and measured without them.
 
 In [a sheet](glass_alert.md#a-sheet) the color is that of the glass, so it is taken out of the content instead. The [bar](glass_alert.md#its-bar) there is its header.
 
 The blur is [one of the skin](skin_glass.md#a-blur-by-pixel), and the page goes softer pixel by pixel toward the bar. It begins 16 outside the line. With solid surfaces, so also before Android 13, there is none (2.18.10).
 
-What is drawn again goes to 18 outside the line. Android draws the end of a gradient a little late, and a copy that ends before it would show its last row twice.
+What is drawn again goes to 18 outside the line. Android draws the end of a gradient a little late, and a copy that ends before it would show its last row twice. While a menu closes inside that, there is a second blur with it.
 
 Both bars share one blur. The strip at the bottom is drawn right below the one at the top, blurred with it, and laid back in its place. Neither reads the other, because both end without a radius. So two bars cost as many passes as one, and a page that is fast, or has no band, costs none.
 

@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -40,11 +41,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScrollModifierNode
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
-import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.node.Ref
@@ -53,11 +51,13 @@ import androidx.compose.ui.node.findNearestAncestor
 import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.node.requireView
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.roundToIntSize
+import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import io.github.anastaci1a.localica.ui.skin.Appearance
@@ -65,7 +65,6 @@ import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Shade
 import io.github.anastaci1a.localica.ui.skin.Tone
-import io.github.anastaci1a.localica.ui.skin.scale
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlinx.coroutines.CoroutineScope
@@ -152,20 +151,23 @@ internal class GlassBars(val appearance: Appearance, last: Bars?) : Bars(appeara
     override val header = Ground(appearance.tone)
     override val tabs = Ground(appearance.tone, last?.tabs ?: appearance.tone)
     override val title = header.words
-    override val reach = ends
 
     override fun Modifier.fade(
         page: Recipe?,
+        appearance: Appearance,
         top: () -> Dp,
         bottom: () -> Dp,
         scroll: ScrollableState,
+        lands: DrawScope.() -> Unit,
     ) =
         then(
             Edges(
-                page?.run { (fill ?: systemBackground).at(appearance.tone) },
+                page?.run { (fill ?: systemBackground).at(this@GlassBars.appearance.tone) },
+                appearance,
                 top,
                 bottom,
                 scroll,
+                lands,
                 this@GlassBars,
             )
         )
@@ -339,14 +341,17 @@ internal val DelegatableNode.onSolid
 /**
  * The edges under which a [page] goes out of sight at its bars, which are as high as [top] and
  * [bottom] say. One is there while [scroll] has more of the page on that side. The [bars] are told
- * how bright the page is there. What scrolls on glass has no color of a page. It gets weaker
- * itself, so that nothing but the glass covers it.
+ * how bright the page is there. What [lands] on it lies below them, and the [appearance] gets it
+ * without that too. What scrolls on glass has no color of a page. It gets weaker itself, so that
+ * nothing but the glass covers it.
  */
 internal data class Edges(
     val page: Color?,
+    val appearance: Appearance,
     val top: () -> Dp,
     val bottom: () -> Dp,
     val scroll: ScrollableState,
+    val lands: DrawScope.() -> Unit,
     val bars: GlassBars,
 ) : ModifierNodeElement<EdgesNode>() {
     override fun create() = EdgesNode(this)
@@ -357,8 +362,7 @@ internal data class Edges(
     }
 }
 
-internal class EdgesNode(first: Edges) :
-    DelegatingNode(), PointerInputModifierNode, GlobalPositionAwareModifierNode {
+internal class EdgesNode(first: Edges) : DelegatingNode(), PointerInputModifierNode {
     var now by mutableStateOf(first)
     private var held = false
 
@@ -389,13 +393,15 @@ internal class EdgesNode(first: Edges) :
             CacheDrawModifierNode {
                 val layer =
                     page ?: requireGraphicsContext().createGraphicsLayer().also { page = it }
+                val bare = obtainGraphicsLayer()
                 val whole = obtainGraphicsLayer()
                 whole.compositingStrategy = CompositingStrategy.Offscreen
                 val head = now.top() - inside
                 val foot = now.bottom()
                 val above = edge(head, now.bars.header)
                 val below = edge(foot, now.bars.tabs)
-                val soften = if (now.bars.appearance.glassy) softened(layer) else null
+                val plain = softened(bare)
+                val mixed by lazy { softened(layer) }
                 // Android runs the program of a layer only as far as the layer is drawn.
                 val up = if (now.top() > 0.dp) ceil((head + ends).toPx()) else 0f
                 val high = if (foot > 0.dp) ceil((foot + ends).toPx()) else 0f
@@ -407,29 +413,40 @@ internal class EdgesNode(first: Edges) :
                 }
                 // For the glass of the buttons over it.
                 if (now.page == null && now.top() > 0.dp)
-                    now.bars.appearance.behind.record {
+                    now.appearance.behind.record {
                         glass?.let { drawLayer(it) }
                         faded()
                     }
                 onDrawWithContent {
                     val (top, bottom) = shown.value
-                    layer.record { this@onDrawWithContent.drawContent() }
-                    val plain: DrawScope.() -> Unit = {
-                        drawLayer(layer)
-                        if (shown.value != Offset.Zero && left.value > 0) soften?.invoke(this)
+                    bare.record { this@onDrawWithContent.drawContent() }
+                    layer.record {
+                        drawLayer(bare)
+                        now.lands(this)
                     }
-                    val all: DrawScope.() -> Unit = {
-                        plain()
+                    val over =
+                        if (shown.value != Offset.Zero && left.value > 0) plain?.invoke(this)
+                        else null
+                    fun DrawScope.edged(page: GraphicsLayer, over: (DrawScope.() -> Unit)?) {
+                        drawLayer(page)
+                        over?.invoke(this)
                         above(top)
                         rotate(degrees = 180f) { below(bottom) }
                     }
-                    if (now.page != null) return@onDrawWithContent all()
+                    if (now.page != null) {
+                        now.appearance.behind.record { edged(bare, over) }
+                        val on = if (over != null && meets()) mixed?.invoke(this) else over
+                        return@onDrawWithContent edged(layer, on)
+                    }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         whole.renderEffect =
                             if (shown.value == Offset.Zero) null
                             else weaker(shown.value, head, foot)
-                        whole.record(block = plain)
-                    } else whole.record(block = all)
+                        whole.record {
+                            drawLayer(layer)
+                            over?.invoke(this)
+                        }
+                    } else whole.record { edged(layer, over) }
                     faded()
                 }
             }
@@ -465,16 +482,6 @@ internal class EdgesNode(first: Edges) :
         for (bar in listOf(now.bars.header, now.bars.tabs)) bar.run { coroutineScope.returns() }
         val view = requireView()
         view.viewTreeObserver.addOnPreDrawListener(Frames(view, ::measure).also { frames = it })
-    }
-
-    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-        if (now.page == null)
-            now.bars.appearance.behind.run {
-                topLeft = coordinates.positionInRoot().round()
-                pivotOffset = Offset.Zero
-                scaleX = coordinates.scale
-                scaleY = scaleX
-            }
     }
 
     fun ask() {
@@ -553,21 +560,17 @@ internal class EdgesNode(first: Edges) :
      * with the one at the bottom right below it. What scrolls on glass is blurred together with it,
      * and has no blur on glass that offers none.
      */
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun CacheDrawScope.softened(page: GraphicsLayer): (DrawScope.() -> Unit)? {
-        if (now.page == null && glass == null) return null
+    private fun CacheDrawScope.softened(
+        page: GraphicsLayer
+    ): (DrawScope.() -> DrawScope.() -> Unit)? {
+        if (!now.bars.appearance.glassy || now.page == null && glass == null) return null
         val top = now.top() - inside
         // So high that nothing is left of its strip, if there is no bar.
         val bottom = now.bottom().takeIf { it > 0.dp } ?: -soft
-        // Even, or the copy of half the size would not begin at a whole pixel of it.
-        fun high(line: Dp) = 2 * ceil((line + soft).toPx() / 2)
         val cut = high(top)
         val all = Size(size.width, cut + high(bottom))
         val down = size.height - all.height
-        val from = Offset(0f, (top - ends).toPx())
-        val to = Offset(0f, (top + ends).toPx())
-        val radius =
-            scattered(LinearGradientShader(from, to, radii), all.height + (top - bottom).toPx())
+        val radius = scattered(gradient(top)(radii), all.height + (top - bottom).toPx())
         fun DrawScope.strips(of: GraphicsLayer) {
             clipRect(bottom = cut) { drawLayer(of) }
             if (cut < all.height) clipRect(top = cut) { translate(top = -down) { drawLayer(of) } }
@@ -590,21 +593,36 @@ internal class EdgesNode(first: Edges) :
             }
         return {
             val over = blur(left.value)
-            clipRect(bottom = cut) { over() }
-            if (cut < all.height) translate(top = down) { clipRect(top = cut) { over() } }
+            ({
+                clipRect(bottom = cut) { over() }
+                if (cut < all.height) translate(top = down) { clipRect(top = cut) { over() } }
+            })
         }
+    }
+
+    /** Whether something lands in a strip that is blurred. Neither strip reads beyond itself. */
+    private fun DrawScope.meets(): Boolean {
+        val (at, scale) = now.appearance.behind.run { topLeft.toOffset() to scaleX }
+        val (above, below) = shown.value
+        fun meets(top: Float, high: Float) =
+            now.appearance.meets(
+                Rect(Offset(0f, top) * scale + at, Size(size.width, high) * scale).roundToIntRect()
+            )
+        val foot = high(now.bottom())
+        return above > 0 && meets(0f, high(now.top() - inside)) ||
+            below > 0 && meets(size.height - foot, foot)
     }
 
     /** One edge at the top, with its line at [line]. It is told how much of it is there. */
     private fun CacheDrawScope.edge(line: Dp, ground: Ground): DrawScope.(Float) -> Unit {
-        val from = (line - ends).toPx()
-        val to = (line + ends).toPx()
+        val gradient = gradient(line)
+        val high = (line + ends).toPx()
         return {
             val page = now.page
             val color = if (page == null) Color.Black.copy(alpha = VEIL) else ground.cover(page)
-            val fade = scattered(gradient(from, to, color))
+            val fade = scattered(gradient(masked(color)))
             val blend = if (page == null) BlendMode.DstOut else BlendMode.SrcOver
-            drawRect(fade, size = Size(size.width, to), alpha = it, blendMode = blend)
+            drawRect(fade, size = Size(size.width, high), alpha = it, blendMode = blend)
         }
     }
 
@@ -623,13 +641,17 @@ internal class EdgesNode(first: Edges) :
                 .plus(0f)
                 .map { Color.Black.copy(alpha = blurred(it)) }
 
-        /** An edge of this [color], which ends at [to]. */
-        fun gradient(from: Float, to: Float, color: Color) =
-            LinearGradientShader(
-                Offset(0f, from),
-                Offset(0f, to),
-                mask.map { color.copy(alpha = color.alpha * it) },
-            )
+        // Even, or the copy of half the size would not begin at a whole pixel of it.
+        fun Density.high(line: Dp) = 2 * ceil((line + soft).toPx() / 2)
+
+        fun masked(color: Color) = mask.map { color.copy(alpha = color.alpha * it) }
+
+        /** An edge with its line at [line], of the colors that it is told. */
+        fun Density.gradient(line: Dp): (List<Color>) -> Shader {
+            val from = Offset(0f, (line - ends).toPx())
+            val to = Offset(0f, (line + ends).toPx())
+            return { LinearGradientShader(from, to, it) }
+        }
 
         /**
          * What takes both edges out of a layer, with their lines so far from its [head] and [foot].
@@ -640,14 +662,10 @@ internal class EdgesNode(first: Edges) :
                 val (top, bottom) = shown
                 val above = Color.Black.copy(alpha = VEIL * top)
                 val below = Color.Black.copy(alpha = VEIL * bottom)
-                val high = size.height
-                setInputShader(
-                    "above",
-                    gradient((head - ends).toPx(), (head + ends).toPx(), above),
-                )
+                setInputShader("above", gradient(head)(masked(above)))
                 setInputShader(
                     "below",
-                    gradient(high - (foot - ends).toPx(), high - (foot + ends).toPx(), below),
+                    gradient(size.height.toDp() - foot)(masked(below).reversed()),
                 )
                 RenderEffect.createRuntimeShaderEffect(this, "picture").asComposeRenderEffect()
             }

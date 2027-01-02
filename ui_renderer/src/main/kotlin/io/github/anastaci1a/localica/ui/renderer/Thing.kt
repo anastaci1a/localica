@@ -203,7 +203,8 @@ internal val Thing: @Composable (Opened, Stage, Modifier) -> Unit = { thing, sta
                             if (cuts) held.cut { with(density) { list.left().toDp() } }
                             else {
                                 val foot = { if (last.elements.any()) bottom else 0.dp }
-                                held.fade(null, { top }, foot, past)
+                                val look = own.appearance
+                                held.lies(look.behind).fade(null, look, { top }, foot, past)
                             }
                         }
                     Page(

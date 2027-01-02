@@ -41,7 +41,7 @@ What opens has two places, its own and the one it comes from. A `Way` tells them
 
 A menu that closes can have a home: what its button lies on. A material then draws it once into the `flight` of its source, which the home draws, and that once more on top, so far `above`. So whatever covers the home covers the menu. Its glass shows the `floors`, which are without it.
 
-The material also says which pixels of the window that `flight` `fills`. So the page below a surface is there without the menu, as `behind`, and with it, as `flown`. `page` gives a surface the second one only while the part of the window that it shows meets a menu that closes. So [nothing else is drawn anew](opening.md#what-lies-behind).
+The material also says which pixels of the window that `flight` `fills`. So the page below a surface is there without the menu, as `behind`, and with it, as `flown`. `page` gives a surface the second one only while the part of the window that it shows `meets` a menu that closes. So [nothing else is drawn anew](opening.md#what-lies-behind).
 
 Only the control that it came from, the `holder`, is then its button. One that is built anew with the same id is drawn as ever.
 
@@ -143,7 +143,7 @@ One that is not seen has to be fully transparent. So a screen reader finds one t
 
 ### Where a page ends
 
-The `fade` of its `bars` lets the page go out of sight, in place of a surface under the bars.
+The `fade` of its `bars` lets the page go out of sight, in place of a surface under the bars. A menu that closes `lands` below that. As `behind` the page is kept without it.
 
 It serves a sheet and a notice too. There it is given no recipe, for a color of its own would lie on the material.
 

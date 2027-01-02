@@ -12,7 +12,6 @@ import io.github.anastaci1a.localica.skin.glass.GlassSkin
 import io.github.anastaci1a.localica.ui.skin.Kind
 import java.lang.reflect.Proxy
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FloorTest : Shown() {
@@ -45,24 +44,20 @@ class FloorTest : Shown() {
         }
         val bar = toolbar(List(3) { owner("Sign $it").copy(image = bin) })
         show({ own }) { tabs("One", pageOf(list(List(30) { owner("Row $it") }), bar = bar)) }
-        /** How many layers Android draws the menus of these [rows] into while they close. */
-        fun layers(vararg rows: String): Int {
-            for (row in rows) {
-                named(row).performSemanticsAction(SemanticsActions.OnClick)
-                frames(9)
-                pressBack()
-                nextFrame(2)
-            }
+        /** How many layers Android draws the menu of this [row] into while it closes. */
+        fun layers(row: String): Int {
+            named(row).performSemanticsAction(SemanticsActions.OnClick)
+            frames(9)
+            pressBack()
+            nextFrame(2)
             walks = 0
             picture()
             startClock()
             return walks / 2
         }
-        // The page, and the copy on top.
-        assertEquals(2, layers("Row 7"))
-        // The blurred edge of the page shows the other, and all the glass over it shows that.
-        val edge = layers("Row 0")
-        assertTrue(edge > 2)
-        assertEquals(2 * edge, layers("Row 7", "Row 0"))
+        // The page, and the copy on top. Of the edge of the page this meets only the color.
+        assertEquals(2, layers("Row 10"))
+        // The blur begins at the next row. It shows the menu, and so does all the glass over it.
+        assertEquals(11, layers("Row 11"))
     }
 }

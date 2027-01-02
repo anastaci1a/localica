@@ -79,7 +79,7 @@ class ScatterTest {
         val scroll = rememberScrollState(initial = 100)
         val ends =
             with(GlassBars(look, last = null)) {
-                Modifier.fade(page = null, { 64.dp }, { 54.dp }, scroll)
+                Modifier.fade(page = null, look, { 64.dp }, { 54.dp }, scroll)
             }
         Box(ends.verticalScroll(scroll)) { Box(Modifier.background(color).size(30.dp, 900.dp)) }
     }

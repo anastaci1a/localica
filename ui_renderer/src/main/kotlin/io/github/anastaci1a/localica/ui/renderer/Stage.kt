@@ -45,7 +45,6 @@ import androidx.compose.ui.text.font.resolveAsTypeface
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import io.github.anastaci1a.localica.ui.skin.Appearance
 import io.github.anastaci1a.localica.ui.skin.Bars
 import io.github.anastaci1a.localica.ui.skin.Context
@@ -298,22 +297,17 @@ internal fun Stage.at(tone: Tone = appearance.tone, room: Dp = this.room): Stage
     remember(this, tone, room) { copy(appearance = appearance.copy(tone = tone), room = room) }
 
 /**
- * Keeps in [layer] all that this draws, and its place and size in the window. A layer that moves is
- * not drawn anew, so what is drawn here does not know the place. Nor is it recorded anew with what
- * lies beside it.
+ * Keeps in [layer] all that this draws, and where it [lies]. A layer that moves is not drawn anew,
+ * so what is drawn here does not know the place. Nor is it recorded anew with what lies beside it.
  */
-internal fun Modifier.recorded(layer: GraphicsLayer): Modifier = onGloballyPositioned {
-    layer.topLeft = it.positionInRoot().round()
-    layer.pivotOffset = Offset.Zero
-    layer.scaleX = it.scale
-    layer.scaleY = it.scale
-}
-    .graphicsLayer()
-    .drawWithContent {
-        layer.record { this@drawWithContent.drawContent() }
-        drawContent()
-    }
-    .graphicsLayer()
+internal fun Modifier.recorded(layer: GraphicsLayer): Modifier =
+    lies(layer)
+        .graphicsLayer()
+        .drawWithContent {
+            layer.record { this@drawWithContent.drawContent() }
+            drawContent()
+        }
+        .graphicsLayer()
 
 /** What follows from its control now: from the finger's value, or from the described one. */
 internal fun <T> Live<T>.now(live: Map<Id, Float>): T = of(live[source] ?: rest)
