@@ -286,10 +286,6 @@ internal class Backing(turns: Turns?) : Modifier.Node(), TraversableNode {
     override val traverseKey = Backing
     var turns by mutableStateOf(turns)
 
-    /** Whether it is glass to what lies on it, which changes before it does. */
-    val clear
-        get() = turns?.clear ?: true
-
     val turning = Follows(this, Float.VectorConverter, ::goal) { turn }
 
     /**
@@ -302,7 +298,7 @@ internal class Backing(turns: Turns?) : Modifier.Node(), TraversableNode {
     var layer: GraphicsLayer? = null
         private set
 
-    private fun goal() = if (clear) 0f else 1f
+    private fun goal() = if (turns?.clear == false) 1f else 0f
 
     fun asked() = layer ?: requireGraphicsContext().createGraphicsLayer().also { layer = it }
 

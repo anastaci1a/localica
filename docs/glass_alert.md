@@ -72,7 +72,7 @@ With [Reduce transparency](skin_glass.md#reduce-transparency) it is solid at eve
 | Its ground, after a lift        | Is not seen apart from the color below                                           | Own choice      |
 | The light of the finger         | Ends at the start                                                                | Reading         |
 
-What changes on it is the block of a [section](skin_glass.md#sections), the gray of a [pressed row](glass_presses.md#the-rule), the X and the check mark. A block and a gray have two colors, of which one fades in while the other fades out. The glass of a button goes from its [flat numbers](skin_glass.md#glass-on-glass) to the full ones.
+What changes on it is the block of a [section](skin_glass.md#sections), the gray of a [pressed row](glass_presses.md#the-rule), the X and the check mark. A block and a gray have two colors, of which one fades in while the other fades out. A button goes from its [flat numbers](skin_glass.md#glass-on-glass) to the full ones.
 
 The ground is that of the list on the sheet, and has its color. Under a finger to solid it hides the glass, and only the shadow is still seen until the color below is whole. To glass it is gone at once, so the color is seen to go.
 
@@ -145,7 +145,7 @@ These are not known, and something stands in for them:
 - Whether the ground of a `UICollectionView` changes in the frame of what lies on it. It was read for a `UITableView`. Here it always does.
 - What the ground does after a lift. Here it is not seen apart from the color below. In iOS it may fade too, and hide the glass sooner.
 - Whether the ground hides the edge light at once with Reduce transparency too. Here that stays until the end of the turn.
-- How the glass of a button changes after a lift. Here its numbers change, where iOS may fade in new glass over the old.
+- How buttons change after a lift. Here their numbers change, where iOS may fade in new glass over the old. No reading shows that with Reduce transparency.
 - Whether a sheet that a button closes turns as after a lift. Here it does.
 - What a finger does that catches a sheet while it turns. Here what lies on it jumps if caught in the half it leaves, and else goes on softly.
 - Whether a grown sheet has a shadow. Here that goes once the color below is whole.

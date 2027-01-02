@@ -42,7 +42,6 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.Ref
-import androidx.compose.ui.node.findNearestAncestor
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -150,10 +149,10 @@ internal open class Glass(
             .drawBehind {
                 val outline = shape.createOutline(size, layoutDirection, this)
                 if (outline !is Outline.Rounded) return@drawBehind
-                val flat = backing.value?.findNearestAncestor()?.clear == true
-                val plain = flat || backing.value.turned == 1f
-                val rest = outline.roundRect.rim(density, if (plain) 1f else 0f)
-                val below = (if (flat) flatSolid else ground).at(tone)
+                val flat = backing.value.flat
+                val rest =
+                    outline.roundRect.rim(density, if (backing.value.turned == 1f) 1f else flat)
+                val below = flatSolid.at(tone).copy(alpha = flat).compositeOver(ground.at(tone))
                 val color = fill?.at(tone)?.compositeOver(below) ?: below
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                     shadow(rest.frame(Rect.Zero, fill, share = 1f), tone.dark, casts(), own = color)

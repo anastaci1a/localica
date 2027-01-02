@@ -210,5 +210,8 @@ class SheetGlassTest {
                 assertEquals("$next $low", low, line > color.substringBefore(" ").toInt() + 2)
             }
         }
+        // After a lift a button goes over softly.
+        grown = 0f
+        assertEquals("18 18 18", seen(6).split(" / ")[1])
     }
 }
