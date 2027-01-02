@@ -9,7 +9,7 @@ config = []
 deps = []
 public = []
 uses = []
-budget = 61285
+budget = 61342
 page = "README.md"
 stamp = "a5cdbcba1c992edfc853fdf843ec7cb15196facb76bfe1ea30774f92f36e31be"
 
@@ -25,7 +25,7 @@ public = []
 uses = ["name:PlainSkin", "name:mark", "name:glassSkin", "name:Offer", "name:Skin", "name:Pictures", "name:Renderer", "name:Action", "name:Changed", "name:Choice", "name:Chosen", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Following", "name:Further", "name:Icon", "name:Id", "name:Live", "name:Notice", "name:PageGroup", "name:Pick", "name:Picture", "name:Presentation", "name:Role", "name:Screen", "name:Section", "name:Sheet", "name:Slider", "name:Sort", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Toolbar", "name:problems"]
 budget = 4115
 page = "docs/catalogue.md"
-stamp = "544421468cde9dc17e46ee676bc7917aed92e0b0fdd8e19c64904642ac0656d0"
+stamp = "205e8c4e52a3b7b1ba91ba94a4ae927d0c0dbd43c64290c4738420aedc88b24d"
 
 [components.ui_spec]
 role = "ui-spec"
@@ -53,9 +53,9 @@ names = ["Appearance", "Bars", "Buttons", "Colors", "Context", "Fade", "Flow", "
 deps = ["ui_spec"]
 public = ["name:Appearance", "name:Bars", "name:Buttons", "name:Colors", "name:Context", "name:Fade", "name:Flow", "name:Forms", "name:GroupKind", "name:Kind", "name:Layout", "name:Lettering", "name:Low", "name:Material", "name:Materials", "name:Menu", "name:Motion", "name:Offer", "name:Place", "name:Recipe", "name:Shade", "name:Shapes", "name:Skin", "name:Slides", "name:Source", "name:Spacing", "name:Stacked", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:Window", "name:defaultRecipe", "name:faded", "name:fits", "name:scale"]
 uses = ["name:Element", "name:Icon", "name:Role", "name:Sort"]
-budget = 4183
+budget = 4211
 page = "docs/ui_skin.md"
-stamp = "b0b6f04417eed134f739e8c2f3ce9805b8d395bd1018afebf8a581aa6ab78389"
+stamp = "3c4f269025edfd3d1e89e6031d3a52cc72599c8828edf0887cf997e72fa80b6d"
 
 [components.skin_android]
 role = "skin-android"
@@ -84,9 +84,9 @@ names = ["GlassSkin", "glassSkin"]
 deps = ["skin_android", "ui_skin", "ui_spec"]
 public = ["name:GlassSkin", "name:glassSkin"]
 uses = ["name:Appearance", "name:Bars", "name:Buttons", "name:Choice", "name:Colors", "name:Context", "name:Fade", "name:Forms", "name:GroupKind", "name:Id", "name:Kind", "name:Low", "name:Material", "name:Menu", "name:Motion", "name:Offer", "name:Place", "name:PlainSkin", "name:Recipe", "name:Role", "name:Shade", "name:Skin", "name:Slides", "name:Source", "name:Stacked", "name:Switch", "name:Tabs", "name:TextStyles", "name:Tone", "name:Way", "name:Window", "name:defaultRecipe", "name:faded", "name:fits", "name:mark", "name:scale"]
-budget = 40706
+budget = 40697
 page = "docs/skin_glass.md"
-stamp = "adf8e14b0f7808875e92191414363342b40f968c96838a36a9f4cd136cbf922e"
+stamp = "b11fb6d8f75c2cc2ee1396b59e3626bf233ef88d2a653e602eda368b37587f02"
 
 [components.ui_renderer]
 role = "ui-renderer"
@@ -98,8 +98,8 @@ config = []
 names = ["Pictures", "Renderer"]
 deps = ["skin_android", "skin_glass", "ui_skin", "ui_spec"]
 public = ["name:Pictures", "name:Renderer"]
-uses = ["name:Action", "name:Appearance", "name:Bars", "name:Buttons", "name:Changed", "name:Choice", "name:Chosen", "name:Context", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Fade", "name:Flow", "name:Following", "name:Forms", "name:Further", "name:GlassSkin", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Image", "name:Kind", "name:Layout", "name:Lettering", "name:Live", "name:Low", "name:Material", "name:Motion", "name:Notice", "name:PageGroup", "name:Pick", "name:Picture", "name:Place", "name:PlainSkin", "name:Presentation", "name:Recipe", "name:Role", "name:Screen", "name:Section", "name:Shade", "name:Shapes", "name:Sheet", "name:Skin", "name:Slider", "name:Slides", "name:Sort", "name:Source", "name:Spacing", "name:Stacked", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Tone", "name:Toolbar", "name:Way", "name:Window", "name:defaultRecipe", "name:faded", "name:scale"]
-budget = 46204
+uses = ["name:Action", "name:Appearance", "name:Bars", "name:Buttons", "name:Changed", "name:Choice", "name:Chosen", "name:Context", "name:Dialog", "name:Dismissed", "name:Element", "name:ElementList", "name:Event", "name:Fade", "name:Flow", "name:Following", "name:Forms", "name:Further", "name:GlassSkin", "name:Group", "name:GroupKind", "name:Icon", "name:Id", "name:Image", "name:Kind", "name:Layout", "name:Lettering", "name:Live", "name:Low", "name:Material", "name:Motion", "name:Notice", "name:PageGroup", "name:Pick", "name:Picture", "name:Place", "name:PlainSkin", "name:Presentation", "name:Recipe", "name:Role", "name:Screen", "name:Section", "name:Shade", "name:Shapes", "name:Sheet", "name:Skin", "name:Slider", "name:Slides", "name:Sort", "name:Source", "name:Spacing", "name:Stacked", "name:Switch", "name:Switched", "name:TabBar", "name:Tapped", "name:Text", "name:Tone", "name:Toolbar", "name:Way", "name:Window", "name:defaultRecipe", "name:faded", "name:fits", "name:scale"]
+budget = 46458
 testexcess = 299
 page = "docs/ui_renderer.md"
-stamp = "949a3a711454e412c49da50e0d4a5bfd8f1b7d09f7f8711ca2b13faeb4207d43"
+stamp = "f05497263e4c8be7459a2de4598517f96a3ee049cbd7ebc45b77d81d2d151b89"

@@ -3312,10 +3312,15 @@ class ChangeTest : Shown() {
         has("Copy")
     }
 
-    /** Compose takes each new place of a row for a move. */
+    /** Compose takes each new place of a row for a move, and shows others in rows that are gone. */
     @Test
-    fun inTheFirstFrameOfAnotherSkinEveryRowLiesWhereItStays() {
-        val blocks = List(10) { Section(Id("B$it"), texts(it * 10..it * 10 + 9), "T$it", "D$it") }
+    fun inTheFirstFrameOfAnotherSkinOrPlaceEveryRowLiesWhereItStays() {
+        val blocks =
+            List(10) { block ->
+                val words = if (block % 2 == 0) "Words" else "Words\non two lines"
+                val rows = List(10) { Text(Id("$block$it"), words) }
+                Section(Id("B$block"), rows, "T$block", "D$block")
+            }
         show { pageOf(*blocks.toTypedArray(), opens = open) }
         fun places() =
             compose
@@ -3325,8 +3330,14 @@ class ChangeTest : Shown() {
                 .associate { it.id to it.boundsInRoot }
         for (kind in bothKinds + null) {
             open = kind?.let { Screen(Id("$it"), "", content = blocks).opens(it) }
-            for (row in listOf(0, 60)) {
+            compose.waitForIdle()
+            for (row in listOf(0, 36, 60)) {
+                stopClock()
                 scrollTo(row)
+                nextFrame()
+                val shown = places()
+                startClock()
+                assertEquals(shown, places())
                 for (next in listOf(GlassSkin, PlainSkin)) {
                     val before = scrolled()
                     skin = next
@@ -3337,6 +3348,33 @@ class ChangeTest : Shown() {
                 }
             }
         }
+    }
+
+    /** Compose takes a place that follows from a height for a move too. */
+    @Test
+    fun whatLiesBelowARowGoesAlongWithItsHeightAndTravelsOnlyToAnotherPlace() {
+        val rows = actions(0..3)
+        var shown by mutableStateOf(rows)
+        show({ GlassSkin }) { pageOf(Section(Id("Block"), shown)) }
+        fun boxes() = rows.map { named(it.label).seen() }
+        val before = boxes()
+        /** How high the first row is in each of these [frames] once it is this [one]. */
+        fun heights(one: Action, frames: Int): List<Float> {
+            shown = listOf(one) + rows.drop(1)
+            return List(frames) {
+                nextFrame()
+                for ((above, below) in boxes().zipWithNext()) assertEquals(above.bottom, below.top)
+                boxes()[0].height
+            }
+        }
+        stopClock()
+        val grows = heights(rows[0].copy(subtitle = "Second line"), frames = 7)
+        val goes = heights(rows[0], frames = 69)
+        assertTrue("$grows $goes", grows[0] < grows[6] && goes[8] > goes[68])
+        assertEquals(before, boxes())
+        shown = rows.reversed()
+        nextFrame()
+        assertEquals(before, boxes())
     }
 
     @Test

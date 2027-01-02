@@ -314,6 +314,7 @@ private data class Fits(val change: FiniteAnimationSpec<IntOffset>) :
 
     override fun update(node: FitsNode) {
         node.change = change
+        node.onReset()
     }
 }
 
@@ -321,9 +322,17 @@ private class FitsNode(var change: FiniteAnimationSpec<IntOffset>) :
     Modifier.Node(), LayoutModifierNode {
     // What the content alone has changed of its size since it was first laid out. The rest is
     // [given].
-    private val size = Animatable(IntOffset.Zero, IntOffset.VectorConverter)
+    private var size by mutableStateOf(Animatable(IntOffset.Zero, IntOffset.VectorConverter))
     private var given = IntOffset.Zero
     private var room = IntOffset.Zero
+
+    // A list shows another row in this, and another skin lays all out in one frame. Equal words are
+    // measured again only because [size] is a state.
+    override fun onReset() {
+        size = Animatable(IntOffset.Zero, IntOffset.VectorConverter)
+        given = IntOffset.Zero
+        room = IntOffset.Zero
+    }
 
     override fun MeasureScope.measure(
         measurable: Measurable,

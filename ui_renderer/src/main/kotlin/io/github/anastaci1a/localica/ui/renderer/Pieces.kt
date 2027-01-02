@@ -36,6 +36,7 @@ import io.github.anastaci1a.localica.ui.skin.GroupKind
 import io.github.anastaci1a.localica.ui.skin.Kind
 import io.github.anastaci1a.localica.ui.skin.Recipe
 import io.github.anastaci1a.localica.ui.skin.Skin
+import io.github.anastaci1a.localica.ui.skin.fits
 import io.github.anastaci1a.localica.ui.spec.Action
 import io.github.anastaci1a.localica.ui.spec.Icon
 import io.github.anastaci1a.localica.ui.spec.Id
@@ -175,3 +176,11 @@ internal fun Modifier.early(): Modifier = semantics {
     isTraversalGroup = true
     traversalIndex = AFTER_TITLE
 }
+
+/**
+ * Lets another height of words in a page travel, and all that lies on them and below. Those of a
+ * toolbar change their width. What iOS does in a thing that opened was not read.
+ */
+internal fun Modifier.grows(stage: Stage, container: GroupKind): Modifier =
+    if (stage.on == Kind.Page && container != GroupKind.Toolbar) fits(stage.skin.motion.change)
+    else this

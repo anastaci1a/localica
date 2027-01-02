@@ -607,6 +607,8 @@ private class Glassy(tinted: Boolean, override val solid: Boolean) : Skin by Pla
 
     override val motion =
         object : Motion by PlainSkin.motion {
+            override val change = swing<IntOffset>(response = 0.3f)
+
             // Compose ends a spring 0.01 from its goal, which is a jump over so long a way.
             override val passes = swing<Float>(response = 0.3f, rest = 0.001f)
 

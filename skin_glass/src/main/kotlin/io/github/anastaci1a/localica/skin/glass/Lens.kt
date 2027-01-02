@@ -116,7 +116,7 @@ private const val COLORED = 0.225f
  */
 internal class Feel(
     val up: SpringSpec<Float>,
-    val down: SpringSpec<Float>,
+    val down: SpringSpec<Float> = up,
     val stretches: SpringSpec<Offset>,
     val scales: ClosedFloatingPointRange<Float>,
     val one: Int,

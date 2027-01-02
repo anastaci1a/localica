@@ -145,7 +145,10 @@ internal fun ElementView(
             val rest =
                 if (context.container == GroupKind.TabBar)
                     Modifier.wrapContentWidth(unbounded = true)
-                else words.weight(1f, fill = context.container != GroupKind.Toolbar)
+                else
+                    words
+                        .weight(1f, fill = context.container != GroupKind.Toolbar)
+                        .grows(stage, context.container)
             before()
             Parts(group, element, parts, context, stage, rest)
             End(element, parts.quiet, context, stage)

@@ -34,7 +34,6 @@ private val dim = Color(red = 0.93f, green = 0.93f, blue = 0.93f)
 private val feel =
     Feel(
         up = swing(response = 0.25f),
-        down = swing(response = 0.25f),
         stretches = swing(damping = 0.9f, response = 0.5f),
         scales = 0.75f..1.15f,
         one = 2500,

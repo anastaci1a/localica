@@ -465,7 +465,7 @@ interface Motion {
     /** How something that opens and closes gets and loses its strength on its way. */
     fun <T> fade(): FiniteAnimationSpec<T> = move()
 
-    /** How something open goes to the size of new content. */
+    /** How something open and the rows of a page go to the size and the order of new content. */
     val change: FiniteAnimationSpec<IntOffset>
         get() = move()
 

@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.translate
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -94,20 +95,34 @@ private fun LazyGridState.fits(sliding: Sliding?): Boolean {
         .value
 }
 
+/** Gives so many items of a page their numbers, and says the first. */
+private fun numbers(): (Int) -> Int {
+    var above = 0
+    return { count -> above.also { above += count } }
+}
+
+/** What an item of a page is moved by, given its number there. */
+private typealias Moves = @Composable LazyGridItemScope.(at: Int) -> Modifier
+
 /**
- * How an item of a page comes, goes and moves in this [skin], and goes past the end with the page.
- * Compose alone knows where the rows stood, and would take their places in another skin for moves:
- * RendererTest.
+ * How an item of a page comes and goes in this [skin], and goes past the end with the page. It
+ * travels where [content] or [columns] are new and give it another number. Else what lies above it
+ * says where it is in every frame, and Compose would let it lag behind that: RendererTest.
  */
 @Composable
-private fun Past<*>.movesIn(skin: Skin): LazyGridItemScope.() -> Modifier {
-    var stood by remember { mutableStateOf(skin) }
-    SideEffect { stood = skin }
-    val same = stood == skin
-    return {
-        val item =
-            if (same) skin.motion.run { Modifier.animateItem(move(), move(), move()) } else Modifier
-        item.shifted()
+private fun Past<*>.movesIn(skin: Skin, content: List<PageGroup>, columns: Int): Moves {
+    val order = content to columns
+    var stood by remember { mutableStateOf(order) }
+    SideEffect { stood = order }
+    val new = stood != order
+    return { at ->
+        // One that was out of view has no last number, and comes in with the others.
+        val last = remember(columns) { Ref<Int>() }
+        val travels = new && last.value != at
+        SideEffect { last.value = at }
+        skin.motion
+            .run { Modifier.animateItem(move(), change.takeIf { travels }, move()) }
+            .shifted()
     }
 }
 
@@ -151,7 +166,7 @@ internal fun Page(
         remember(stage, arrival, scrolls, pulls) {
             stage.copy(arrival = arrival, scrolls = { pulls || scrolls.value }, goals = null)
         }
-    val moves = past.movesIn(skin)
+    val moves = past.movesIn(skin, content, columns)
     val effect = past.effect()
     LazyVerticalGrid(
         GridCells.Fixed(columns),
@@ -175,11 +190,12 @@ internal fun Page(
         userScrollEnabled = scrolls.value && !fits,
         overscrollEffect = effect?.withoutVisualEffect(),
     ) {
+        val next = numbers()
         // Not the id alone, which in a notice is also that of its words.
         // An empty line with no room above it would count as scrolled away, and a pull as a scroll.
-        if (top != null) line(screen.id.value to null, moves) { top() }
+        if (top != null) line(screen.id.value to null, next(1), moves) { top() }
         for (group in content) {
-            Rows(group, own, moves).run {
+            Rows(group, own, next, moves).run {
                 title()
                 if (group is Toolbar) strip(group)
                 else
@@ -216,15 +232,17 @@ internal fun clear(room: PaddingValues): BringIntoViewSpec {
 
 private fun LazyGridScope.line(
     key: Any,
-    moves: LazyGridItemScope.() -> Modifier,
+    at: Int,
+    moves: Moves,
     content: @Composable (Modifier) -> Unit,
-) = item(key, { GridItemSpan(maxLineSpan) }) { content(moves()) }
+) = item(key, { GridItemSpan(maxLineSpan) }) { content(moves(at)) }
 
-/** What a page shows of a [group]. */
+/** What a page shows of a [group], whose items get the [next] numbers. */
 private class Rows(
     private val group: PageGroup,
     private val stage: Stage,
-    private val moves: LazyGridItemScope.() -> Modifier,
+    private val next: (Int) -> Int,
+    private val moves: Moves,
 ) {
     private val skin = stage.skin
     private val spacing = skin.spacing
@@ -264,15 +282,16 @@ private class Rows(
     ) {
         if (words == null || lettering == null) return
         val room = lettering.room ?: Modifier.padding(top = above, bottom = below)
-        line(key, moves) {
+        line(key, next(1), moves) {
             val sides = it.padding(horizontal = side + stage.room)
-            Words(words, lettering, stage.appearance, sides.then(room).then(named))
+            val own = sides.then(room).then(named).grows(stage, container)
+            Words(words, lettering, stage.appearance, own)
         }
     }
 
     fun LazyGridScope.strip(toolbar: Toolbar) {
         val side = if (stage.on == Kind.Page) stage.room else spacing.edge
-        line(toolbar.id.value to GroupKind.Toolbar, moves) {
+        line(toolbar.id.value to GroupKind.Toolbar, next(1), moves) {
             Box(it.padding(horizontal = side)) { Strip(toolbar, stage) }
         }
     }
@@ -280,6 +299,7 @@ private class Rows(
     /** The elements, each as a [tile] or as a row. The group [follows] another. */
     fun LazyGridScope.elements(tile: Boolean, follows: Boolean, first: Boolean, last: Boolean) {
         val lastIndex = group.elements.lastIndex
+        val from = next(group.elements.size)
         val place = stage.asks(container, tile)
         val lies = block.material?.let { stage.copy(surface = it, texts = null) } ?: stage
         // Compose asks for the keys a few hundred places around what is in view: RendererTest.
@@ -294,7 +314,7 @@ private class Rows(
                 it,
                 place,
                 lies,
-                moves().run {
+                moves(from + it).run {
                     if (group is Section) piece(group, it, follows)
                     else if (tile) padding(horizontal = stage.room - stage.tiles.width / 2)
                     else this

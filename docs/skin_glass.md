@@ -14,7 +14,7 @@ Glass is one [material](ui_skin.md#purpose) for every size and shape. It shows t
 | The chosen tab                                       | The glass below it in other colors, so no second glass. Under a finger a [lens](glass_controls.md#the-mark-of-the-tab-bar) of clear glass |
 | A dialog                                             | Glass, which lies and moves as [Apple's alert](glass_alert.md)                                                                            |
 | A sheet                                              | Glass, which lies and moves as [Apple's](glass_alert.md#a-sheet), and turns [solid](glass_alert.md#from-glass-to-solid) when it grows     |
-| A notice                                             | Glass, with corners as large as in the plain skin, and its travel                                                                         |
+| A notice                                             | Glass, with corners as large as in the plain skin, and its travel. By our own choice its size follows new content as a row does           |
 | A menu                                               | The same, with [distances and corners](#a-menu) of its own. It [flies out of its button](glass_flight.md) or grows from behind its row    |
 | Rows, tiles and the page                             | Never glass, because they are the content                                                                                                 |
 | A [section](#sections)                               | A block with round corners                                                                                                                |
@@ -160,22 +160,23 @@ L is the longer side of the glass and M the shorter. "Quick tap" is the reading 
 
 A page of settings is what iOS calls an inset grouped list. "Blocks" is the reading of iOS 26.6.2 and 27.2.1 for them, and where the two differ the value is that of 26. "Gap" is that of the space below a large title in both.
 
-| What                                                 | Value                                                                         | Source                     |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------- |
-| Sides of a block, and of the words in it             | The margin of the page each: 16, and 20 in a window wider than 402            | Blocks: 1                  |
-| Corner                                               | 26, round. A row in the middle has none                                       | 2.21.10, 2.14.16           |
-| Between two blocks without words                     | 17.5 + 17.5                                                                   | Blocks: 2                  |
-| From the large title, or that of a sheet, to a block | 0                                                                             | Blocks: 2                  |
-| Title                                                | `heading` in `quiet`, its line 20.3 high, with 10 above and 10 below it       | Blocks: 3, 2.14.15, Gap: 2 |
-| Description                                          | 13, line 16, weight 400, spacing −0.0062, in `quiet`, 8 above and 6 below it  | Blocks: 3, 2.14.2, 2.14.15 |
-| A row                                                | At least 52: 15 above and below a line of 22                                  | Blocks: 4, 2.14.14         |
-| Line between two rows                                | 1 pixel, from the words to the margin at the end. None at the ends of a block | Blocks: 4                  |
-| Page                                                 | 242 242 247, in dark 0 0 0                                                    | Blocks: 5                  |
-| Block on it                                          | 255 255 255, in dark 28 28 30                                                 | Blocks: 5                  |
-| Solid sheet with sections                            | 242 242 247, in dark 28 28 30                                                 | Blocks: 5                  |
-| Block on it                                          | 255 255 255, in dark 44 44 46                                                 | Blocks: 5                  |
-| Block on glass                                       | Black at 0.06, in dark white at 0.06                                          | 2.19.18                    |
-| Line                                                 | 60 60 67 @0.12, in dark 84 84 88 @0.5                                         | Blocks: 4                  |
+| What                                                  | Value                                                                                         | Source                                                                  |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Sides of a block, and of the words in it              | The margin of the page each: 16, and 20 in a window wider than 402                            | Blocks: 1                                                               |
+| Corner                                                | 26, round. A row in the middle has none                                                       | 2.21.10, 2.14.16                                                        |
+| Between two blocks without words                      | 17.5 + 17.5                                                                                   | Blocks: 2                                                               |
+| From the large title, or that of a sheet, to a block  | 0                                                                                             | Blocks: 2                                                               |
+| Title                                                 | `heading` in `quiet`, its line 20.3 high, with 10 above and 10 below it                       | Blocks: 3, 2.14.15, Gap: 2                                              |
+| Description                                           | 13, line 16, weight 400, spacing −0.0062, in `quiet`, 8 above and 6 below it                  | Blocks: 3, 2.14.2, 2.14.15                                              |
+| A row                                                 | At least 52: 15 above and below a line of 22                                                  | Blocks: 4, 2.14.14                                                      |
+| Another height of a row, and its way to another place | A spring without a bounce, its response 0.3 s. It uncovers a new line, which is whole at once | Reading, [issue 204](https://github.com/anastaci1a/localica/issues/204) |
+| Line between two rows                                 | 1 pixel, from the words to the margin at the end. None at the ends of a block                 | Blocks: 4                                                               |
+| Page                                                  | 242 242 247, in dark 0 0 0                                                                    | Blocks: 5                                                               |
+| Block on it                                           | 255 255 255, in dark 28 28 30                                                                 | Blocks: 5                                                               |
+| Solid sheet with sections                             | 242 242 247, in dark 28 28 30                                                                 | Blocks: 5                                                               |
+| Block on it                                           | 255 255 255, in dark 44 44 46                                                                 | Blocks: 5                                                               |
+| Block on glass                                        | Black at 0.06, in dark white at 0.06                                                          | 2.19.18                                                                 |
+| Line                                                  | 60 60 67 @0.12, in dark 84 84 88 @0.5                                                         | Blocks: 4                                                               |
 
 The [veil at the bars](glass_buttons.md#the-edge-of-the-page) has the color of the page, so it is gray here in light.
 

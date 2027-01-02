@@ -61,7 +61,7 @@ import kotlinx.coroutines.launch
  */
 internal data class Pressed(
     val comes: AnimationSpec<Float> = snap(),
-    val goes: AnimationSpec<Float> = snap(),
+    val goes: AnimationSpec<Float> = comes,
     val ends: AnimationSpec<Float> = goes,
     val anew: Boolean = false,
     val light: Float = 1f,
@@ -96,11 +96,9 @@ internal val glassRow =
 internal val blockRow =
     glassRow.copy(gray = Shade(Color.Black.copy(alpha = 0.064f), Color.White.copy(alpha = 0.053f)))
 internal val onGlass = Pressed(goes = tween(durationMillis = 470), light = 0.75f)
-private val even = tween<Float>(durationMillis = 100, easing = EaseInOut)
 internal val alertPill =
     Pressed(
-        comes = even,
-        goes = even,
+        comes = tween(durationMillis = 100, easing = EaseInOut),
         anew = true,
         gray = Color.Black.copy(alpha = 0.6f).let { Shade(it, it) },
         blend = BlendMode.DstOut,
@@ -147,7 +145,6 @@ internal val filledButton =
 internal val tile =
     Pressed(
         comes = swing(response = 0.5f),
-        goes = swing(response = 0.5f),
         light = 0.2f,
         dark = 0.4f,
     )
